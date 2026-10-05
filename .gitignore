@@ -18,6 +18,7 @@ packages/native-bridge/CMakeFiles/
 # Electron
 apps/desktop/out/
 apps/desktop/release/
+apps/desktop/release-offline/
 # electron-builder's buildResources dir (installer.nsh, set-server-ip.ps1) —
 # real source, not a build output; the generic "build/" rule above would
 # otherwise swallow it since it happens to be named "build" too.
@@ -76,12 +77,5 @@ tools/dictionary-build/inputs/
 .env.backup*
 *.env.backup*
 
-# Translation model weights, fetched by services/translator/scripts/fetch_models.py.
-# Not needed at all when TRANSLATOR_ENGINE=azure.
+# Local model caches - never commit.
 models/
-
-# Python build artifacts (services/translator)
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.venv/

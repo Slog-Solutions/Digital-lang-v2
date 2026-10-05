@@ -9,7 +9,6 @@ apps/server/generated
 apps/server/LabData
 apps/desktop
 services
-!services/translator
 tools
 infra
 docs
@@ -21,3 +20,4 @@ docs
 *.pdf
 *.txt
 !apps/server/content-packs/**
+deploy

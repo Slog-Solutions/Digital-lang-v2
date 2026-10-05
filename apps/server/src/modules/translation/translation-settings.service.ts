@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   DEFAULT_TRANSLATION_SETTINGS,
   isKnownTranslationLanguage,
@@ -6,6 +7,7 @@ import {
   type TranslationSettings,
 } from '@lab/shared';
 import type { Prisma } from '../../../generated/prisma';
+import type { EnvConfig } from '../../config/env.validation';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /** AppSetting key holding TranslationSettings. */
@@ -31,7 +33,19 @@ export class TranslationSettingsService {
   private readonly logger = new Logger(TranslationSettingsService.name);
   private cache: { value: TranslationSettings; at: number } | null = null;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<EnvConfig, true>,
+  ) {}
+
+  /** Whether a translator service is configured at all (TRANSLATOR_URL).
+   * Lives here, not on TranslatorClient, for the same reason this service
+   * does: ControlModule must be able to ask without importing the module
+   * that depends on it. When false, station snapshots carry no
+   * `translation` block, so the student console never offers the control. */
+  get translatorConfigured(): boolean {
+    return !!this.config.get('TRANSLATOR_URL', { infer: true });
+  }
 
   async get(): Promise<TranslationSettings> {
     if (this.cache && Date.now() - this.cache.at < CACHE_TTL_MS) return this.cache.value;

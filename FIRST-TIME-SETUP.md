@@ -1,5 +1,10 @@
 # First-Time Setup
 
+> **On branch `offline-prod`, use [`OFFLINE-DEPLOY.md`](OFFLINE-DEPLOY.md) instead.** It
+> covers the same ground for the offline lab (fixed server IP `192.168.1.100`, no
+> translation) with one-command scripts under `deploy/`. This older guide is kept for
+> reference; its IP examples and manual steps are for a variable-IP LAN.
+
 How to stand up the Digital Language Lab from scratch on a new set of machines:
 one **server PC** running the Docker stack, and any number of **station PCs**
 running the LabPortal desktop app.

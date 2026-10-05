@@ -24,6 +24,7 @@ import { useAuthStore } from '../stores/auth-store';
 import { classroomApi } from '../lib/classroom-api';
 import { ASSIGNMENT_KINDS } from '../features/assignments/assignment-kinds';
 import { cn } from '@/lib/utils';
+import { TRANSLATION_ENABLED } from '@/lib/features';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 
 interface NavItem {
@@ -40,7 +41,7 @@ const NAV: NavItem[] = [
   { to: '/sessions', label: 'Sessions', icon: Users2 },
   { to: '/pronunciation', label: 'Pronunciation', icon: Mic },
   { to: '/study-library', label: 'Study Library', icon: GraduationCap },
-  { to: '/speech-translation', label: 'Speech Translation', icon: Languages },
+  ...(TRANSLATION_ENABLED ? [{ to: '/speech-translation', label: 'Speech Translation', icon: Languages }] : []),
   { to: '/content-exercises', label: 'Content Exercises', icon: BookOpenCheck },
   { to: '/recordings', label: 'Recordings', icon: Video },
   { to: '/gradebook', label: 'Gradebook', icon: ClipboardList },

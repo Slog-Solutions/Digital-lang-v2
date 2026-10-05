@@ -45,10 +45,15 @@ function makeMember(groupOverride: { session?: Record<string, unknown>; activity
   };
 }
 
-function makeRig(groupOverride: { session?: Record<string, unknown>; activity?: Record<string, unknown> } = {}) {
+function makeRig(
+  groupOverride: { session?: Record<string, unknown>; activity?: Record<string, unknown> } = {},
+  opts: { liveClass?: Record<string, unknown> | null; translatorConfigured?: boolean } = {},
+) {
   const prisma = {
     station: {
-      findUnique: vi.fn().mockResolvedValue({ id: STATION_ID, enabled: true, seatNo: 5, hostname: 'PC-05', liveClass: null }),
+      findUnique: vi
+        .fn()
+        .mockResolvedValue({ id: STATION_ID, enabled: true, seatNo: 5, hostname: 'PC-05', liveClass: opts.liveClass ?? null }),
     },
     sessionMember: { findFirst: vi.fn().mockResolvedValue(makeMember(groupOverride)), findMany: vi.fn().mockResolvedValue([]) },
   };
@@ -65,7 +70,10 @@ function makeRig(groupOverride: { session?: Record<string, unknown>; activity?: 
   // tests predate translation and assert the media/lock/activity halves
   // of the snapshot, so the stubs just have to be inert.
   const translationStore = { statusFor: vi.fn().mockReturnValue({ status: 'starting' }) };
-  const translationSettings = { enabledLanguagesFor: vi.fn().mockResolvedValue(['eng']) };
+  const translationSettings = {
+    enabledLanguagesFor: vi.fn().mockResolvedValue(['eng']),
+    translatorConfigured: opts.translatorConfigured ?? true,
+  };
   const svc = new SessionStateService(
     prisma as unknown as PrismaService,
     media as unknown as MediaService,
@@ -154,5 +162,28 @@ describe('SessionStateService.getDesiredState — timed vocabulary test snapshot
     expect(media.mintToken).toHaveBeenCalledTimes(2); // broadcast + group room
     expect(snapshot.media.rooms).toHaveLength(2);
     expect(snapshot.activity?.timedTest).toBeNull();
+  });
+});
+
+describe('SessionStateService.getDesiredState — translation block', () => {
+  const LIVE_CLASS = {
+    id: 'c1',
+    name: 'Class 1',
+    teacherId: 't1',
+    teacher: { fullName: 'Teacher One' },
+    translationEnabled: false,
+    spokenLanguage: 'eng',
+  };
+
+  it('is null when no translator is configured, even for a seat in a class — the offline build shows no selector', async () => {
+    const { svc } = makeRig({}, { liveClass: LIVE_CLASS, translatorConfigured: false });
+    const snapshot = await svc.getDesiredState(STATION_ID);
+    expect(snapshot.translation).toBeNull();
+  });
+
+  it('is present for a seat in a class when a translator is configured', async () => {
+    const { svc } = makeRig({}, { liveClass: LIVE_CLASS, translatorConfigured: true });
+    const snapshot = await svc.getDesiredState(STATION_ID);
+    expect(snapshot.translation).toMatchObject({ enabled: false, spokenLang: 'eng' });
   });
 });

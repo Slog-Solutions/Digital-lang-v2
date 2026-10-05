@@ -90,6 +90,10 @@ npm run dev --workspace=apps/desktop
 
 ## Deployment
 
+> **Branch `offline-prod` - offline lab build.** Live-class translation is removed, the
+> server address is fixed at `192.168.1.100`, and there is a one-command installer.
+> Follow **[`OFFLINE-DEPLOY.md`](OFFLINE-DEPLOY.md)** - it supersedes the generic notes below.
+
 The real deployment target is air-gapped: no internet, no cloud
 services, TLS via an internal CA, LiveKit and every dependency running
 natively on the lab server. See [`infra/README.md`](infra/README.md).

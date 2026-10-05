@@ -249,8 +249,9 @@ export class SessionStateService {
 
   /**
    * The translation half of a snapshot. Null — so the student console
-   * hides the selector entirely — when the seat is not in a class, or
-   * the teacher has not switched translation on for it. Deliberately
+   * hides the selector entirely — when the seat is not in a class or no
+   * translator is configured on this server. Otherwise present even while
+   * the teacher has translation off for the class. Deliberately
    * reports a `status` even when that status is bad: a student hearing
    * the teacher's original audio while expecting Hindi needs to be told
    * why, and "unavailable" with a reason is the honest answer (the audio
@@ -260,7 +261,9 @@ export class SessionStateService {
     liveClass: { id: string; translationEnabled: boolean; spokenLanguage: string } | null,
     listenLanguage: string | null,
   ): Promise<DesiredStationState['translation']> {
-    if (!liveClass) return null;
+    // No translator configured on this server: no selector at all, rather
+    // than a control that can only ever say "off".
+    if (!liveClass || !this.translationSettings.translatorConfigured) return null;
     const spokenLang = liveClass.spokenLanguage;
     const selectedLang = listenLanguage ?? DEFAULT_TRANSLATION_LANGUAGE;
     const languages = await this.translationSettings.enabledLanguagesFor(spokenLang);

@@ -13,6 +13,8 @@ RUN npm ci --workspace=@lab/web --workspace=@lab/shared --include-workspace-root
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/web apps/web
+# Offline lab build: no live-class translation UI (see apps/web/src/lib/features.ts).
+ENV VITE_FEATURE_TRANSLATION=false
 RUN npm run build --workspace=@lab/shared \
     && npm run build --workspace=@lab/web
 

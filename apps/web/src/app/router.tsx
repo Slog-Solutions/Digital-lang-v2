@@ -28,6 +28,7 @@ import { ContentExercisesPage } from '../features/content/ContentExercisesPage';
 import { ContentExerciseReportPage } from '../features/content/ContentExerciseReportPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { TeacherLayout } from './TeacherLayout';
+import { TRANSLATION_ENABLED } from '../lib/features';
 import { getRuntimeConfig } from '../lib/runtime-config';
 
 /**
@@ -128,7 +129,7 @@ export const router = createHashRouter([
       // live board, keyed by the ActivityInstance id (not a session/group id).
       { path: '/tests/live/:instanceId', element: <LiveTestBoardPage /> },
       { path: '/study-library', element: <StudyLibraryPage /> },
-      { path: '/speech-translation', element: <TranslationPage /> },
+      ...(TRANSLATION_ENABLED ? [{ path: '/speech-translation', element: <TranslationPage /> }] : []),
       // Ser 4 Content Exercise: ready-made + publisher content, grade/level-wise.
       { path: '/content-exercises', element: <ContentExercisesPage /> },
       { path: '/content-exercises/:id', element: <ContentExerciseReportPage /> },

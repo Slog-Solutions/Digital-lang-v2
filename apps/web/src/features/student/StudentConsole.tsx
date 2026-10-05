@@ -36,6 +36,7 @@ import { StudentSignInScreen } from './StudentSignInScreen';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { StudentDrawer, SECTION_TITLES, type StudentSection } from './StudentDrawer';
 import { TranslationBar, shouldMuteOriginal, wantedTranslationLang } from './TranslationBar';
+import { TRANSLATION_ENABLED } from '@/lib/features';
 import { StudentHome } from './StudentHome';
 import { DictionaryPanel } from '../dictionary/DictionaryPanel';
 import { SelectionLookupPopover } from '../dictionary/SelectionLookupPopover';
@@ -881,7 +882,7 @@ export function StudentConsole() {
               save it to. Absent `translation` means the server has no
               translator configured at all — the whole control hides
               rather than offering something that cannot work. */}
-          {student && snapshot?.liveClass && translation && (
+          {TRANSLATION_ENABLED && student && snapshot?.liveClass && translation && (
             <TranslationBar
               translation={translation}
               captions={captions}

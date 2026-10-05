@@ -7,6 +7,7 @@ import { LiveKitRoomClient } from '../../lib/livekit-client';
 import { getLiveKitUrl } from '../../lib/runtime-config';
 import { ClassRecorder, type ClassRecorderState } from './class-recorder';
 import { TranslationControl } from './TranslationControl';
+import { TRANSLATION_ENABLED } from '@/lib/features';
 
 const IDLE_RECORDER_STATE: ClassRecorderState = { status: 'idle', startedAt: null, pendingChunks: 0, withAudio: true, error: null };
 
@@ -263,7 +264,7 @@ export function BroadcastPanel({ isAdmin, classId }: { isAdmin: boolean; classId
       {/* Live translation — only for a real class (the lab-wide ADMIN
           broadcast room has no LiveClass to scope streams or a spoken
           language to, and no roster to compute demand from). */}
-      {classId && (
+      {TRANSLATION_ENABLED && classId && (
         <TranslationControl classId={classId} monitorLang={monitorLang} onMonitorLangChange={setMonitorLang} />
       )}
 

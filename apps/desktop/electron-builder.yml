@@ -60,4 +60,4 @@ publish:
   # LAN auto-update, no internet (design doc §3.8) — points at the lab
   # server's own /updates/win/ path, never a public endpoint.
   provider: generic
-  url: https://labserver.lab.local/updates/win/
+  url: http://192.168.1.100/updates/win/
