@@ -63,6 +63,19 @@ export interface ClaimResponse {
   liveClass: { id: string; title: string; teacherName: string } | null;
 }
 
+export interface StudentActivityEventInput {
+  clientId: string;
+  kind: string;
+  title?: string;
+  category?: string;
+  score?: number;
+  total?: number;
+  percentage?: number;
+  durationSec?: number;
+  payload?: Record<string, unknown>;
+  occurredAt: string;
+}
+
 export const stationApi = {
   /** A real classroom sign-in at this seat (see StationsService.claim's
    * doc comment) — the station's own token authenticates the HTTP caller
@@ -80,6 +93,10 @@ export const stationApi = {
       body: JSON.stringify({ serviceNumber, password, systemNumber }),
     }),
   release: (token: string | null) => stationFetch<{ ok: true }>('/classroom/sign-out', token, { method: 'POST' }),
+
+  /** Student telemetry for the teacher's report card (student-activity module). */
+  postActivityEvents: (token: string | null, events: StudentActivityEventInput[]) =>
+    stationFetch<{ accepted: number }>('/student-activity/events', token, { method: 'POST', body: JSON.stringify({ events }) }),
 
   /** Attaches an already-signed-in seat to the teacher's live class that
    * owns `classCode` (the short code shown on the teacher's dashboard). The

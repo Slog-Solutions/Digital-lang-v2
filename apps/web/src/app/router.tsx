@@ -15,6 +15,8 @@ import { StudyLibraryPage } from '../features/courseware/StudyLibraryPage';
 import { TranslationPage } from '../features/translation/TranslationPage';
 import { GradebookPage } from '../features/gradebook/GradebookPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
+import { StudentReportsPage } from '../features/student-reports/StudentReportsPage';
+import { StudentReportCardPage } from '../features/student-reports/StudentReportCardPage';
 import { ClassRecordingsPage } from '../features/recordings/ClassRecordingsPage';
 import { StudentConsole } from '../features/student/StudentConsole';
 import { PronunciationAuthoringPage } from '../features/exercises/PronunciationAuthoringPage';
@@ -135,6 +137,9 @@ export const router = createHashRouter([
       { path: '/content-exercises/:id', element: <ContentExerciseReportPage /> },
       { path: '/gradebook', element: <GradebookPage /> },
       { path: '/reports', element: <ReportsPage /> },
+      // Per-class roster of every student's results, and one student's full report card.
+      { path: '/student-reports', element: <StudentReportsPage /> },
+      { path: '/student-reports/:studentId', element: <StudentReportCardPage /> },
       { path: '/recordings', element: <ClassRecordingsPage /> },
     ],
   },

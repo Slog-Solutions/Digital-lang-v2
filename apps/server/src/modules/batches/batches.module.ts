@@ -11,6 +11,6 @@ import { ClassHistoryService } from './class-history.service';
   // (assertCanUseBatch) and BatchesService for the GET /sessions/batches
   // delegate (listForPrincipal) — one authority for "who may use which
   // batch", not reimplemented in SessionsService.
-  exports: [BatchAccessService, BatchesService],
+  exports: [BatchAccessService, BatchesService, ClassHistoryService],
 })
 export class BatchesModule {}
