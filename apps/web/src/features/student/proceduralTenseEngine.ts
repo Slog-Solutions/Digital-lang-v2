@@ -709,3 +709,16 @@ export function evaluateTenseExam(
   };
 }
 
+
+/** The questions a student got wrong or skipped on a tense exam, for the teacher's report card. */
+export function buildTenseErrors(
+  questions: TenseQuizQuestion[],
+  answers: Record<number, string>,
+): Array<{ prompt: string; given: string | null; correct: string | null; section: string | null; explanation: string | null }> {
+  return questions.flatMap((q, idx) => {
+    const given = answers[idx]?.trim() || '';
+    const correct = q.options[q.correctIndex] ?? null;
+    if (given && correct && given.toLowerCase() === correct.trim().toLowerCase()) return [];
+    return [{ prompt: q.question, given: given || null, correct, section: q.section || null, explanation: q.explanation || null }];
+  });
+}

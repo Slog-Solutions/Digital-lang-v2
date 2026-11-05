@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
+import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   Languages,
   LayoutDashboard,
@@ -56,6 +57,7 @@ import weekendPlansImg from '../../assets/weekend_plans.png';
 import {
   generateProceduralTenseExam,
   evaluateTenseExam,
+  buildTenseErrors,
 } from './proceduralTenseEngine';
 import {
   DATABASE_SYLLABUS_SPACES,
@@ -84,6 +86,8 @@ import {
 
 interface LingoWorkspaceProps {
   student: StudentSessionUser;
+  /** This seat's station token — what authenticates the report-card telemetry. */
+  stationToken?: string | null;
   seatText?: string | null;
   onOpenDrawer?: () => void;
   onExit?: () => void;
@@ -98,8 +102,18 @@ export interface StudentAttemptSection {
   percentage: number;
 }
 
+/** One question the student got wrong (or skipped) — shown on the teacher's report card. */
+export interface StudentAttemptError {
+  prompt: string;
+  given: string | null;
+  correct: string | null;
+  section?: string | null;
+  explanation?: string | null;
+}
+
 export interface StudentAttemptRecord {
   attemptId: string;
+  errors?: StudentAttemptError[];
   studentId: string;
   timestamp: string;
   formattedDate: string;
@@ -232,6 +246,7 @@ function getQuestionForSpace(spaceId: string): LessonQuestion {
 
 export function LingoWorkspace({
   student,
+  stationToken,
   seatText,
   onOpenDrawer,
   onExit,
@@ -269,11 +284,66 @@ export function LingoWorkspace({
     return [];
   });
 
+  // ── Teacher report-card telemetry ─────────────────────────────────────────
+  // Attempts used to live only in this browser's localStorage, so a teacher
+  // could never see them. Every attempt is now also queued for upload to the
+  // server (keyed by attemptId, so a replay is a no-op), together with the
+  // questions the student got wrong.
+  const uploadAttempt = (a: StudentAttemptRecord) => {
+    const errors = a.errors ?? [];
+    studentTelemetry.log({
+      clientId: a.attemptId,
+      kind: 'TEST_ATTEMPT',
+      title: a.topicName,
+      category: a.category,
+      score: a.score,
+      total: a.total,
+      percentage: a.percentage,
+      durationSec: a.timeSpentSeconds,
+      occurredAt: a.timestamp,
+      payload: {
+        grade: a.grade,
+        difficulty: a.difficulty,
+        attemptNumber: a.attemptNumber,
+        spaceId: a.spaceId,
+        spaceName: a.spaceName,
+        unitName: a.unitName,
+        paperType: a.paperType,
+        sections: a.sectionBreakdown,
+        weakAreas: a.weakAreas,
+        recommendations: a.recommendations,
+        teacherNotes: a.teacherNotes,
+        errorCount: errors.length,
+        errors,
+      },
+    });
+  };
+
+  // Point the telemetry at this seat + student, then replay the local history
+  // (the server skips attempts it already has).
+  useEffect(() => {
+    studentTelemetry.configure({ token: stationToken ?? null, serviceNumber: displayStudentId });
+  }, [stationToken, displayStudentId]);
+  const backlogSentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stationToken || backlogSentRef.current === displayStudentId) return;
+    backlogSentRef.current = displayStudentId;
+    try {
+      const raw = localStorage.getItem(`lab_student_attempts_${displayStudentId}`);
+      const stored: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(stored)) for (const a of stored as StudentAttemptRecord[]) if (a?.attemptId) uploadAttempt(a);
+    } catch {
+      /* unreadable local history — nothing to replay */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stationToken, displayStudentId]);
+
   // Track expanded attempt row in the Verified Assessments table
   const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
 
   // Helper to record a new attempt
   const recordStudentAttempt = (attempt: StudentAttemptRecord) => {
+    uploadAttempt(attempt);
     setStudentAttempts((prev) => {
       const filtered = prev.filter((a) => a.attemptId !== attempt.attemptId);
       const updated = [attempt, ...filtered];
@@ -373,6 +443,14 @@ export function LingoWorkspace({
   // Active question for general spaces
   const currentQuestion = getQuestionForSpace(currentSpace.id);
 
+  // Report-card telemetry: which module the student actually opened.
+  const openedModuleRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (activeTab !== 'lesson' || openedModuleRef.current === currentSpace.id) return;
+    openedModuleRef.current = currentSpace.id;
+    studentTelemetry.log({ kind: 'MODULE_OPEN', title: currentSpace.displayName, category: currentSpace.tag });
+  }, [activeTab, currentSpace.id, currentSpace.displayName, currentSpace.tag]);
+
   // General lesson state
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>('B');
   const [answerChecked, setAnswerChecked] = useState(false);
@@ -401,6 +479,8 @@ export function LingoWorkspace({
   const [storyQuizSelected, setStoryQuizSelected] = useState<number | null>(null);
   const [storyQuizChecked, setStoryQuizChecked] = useState<boolean>(false);
   const [storyQuizScores, setStoryQuizScores] = useState<Record<number, boolean>>({});
+  // What was actually picked per question (state above only keeps right/wrong) — for the report card.
+  const storyQuizGivenRef = useRef<Record<string, string>>({});
 
   const activeStory: ParagraphStory =
     PRE_A1_STORIES[selectedStoryIdx] ?? PRE_A1_STORIES[0];
@@ -409,6 +489,7 @@ export function LingoWorkspace({
   const handleCheckStoryAnswer = () => {
     if (storyQuizSelected === null) return;
     const isCorrect = storyQuizSelected === activeQuizQuestion.correctIndex;
+    storyQuizGivenRef.current[`${activeStory.id}:${storyQuizIdx}`] = activeQuizQuestion.options[storyQuizSelected] ?? '';
     setStoryQuizChecked(true);
     const updated = { ...storyQuizScores, [storyQuizIdx]: isCorrect };
     setStoryQuizScores(updated);
@@ -440,6 +521,19 @@ export function LingoWorkspace({
         formattedDuration: '2m 00s',
         paperType: 'comprehension',
         attemptNumber: 1,
+        errors: activeStory.quiz.flatMap((q, qi) =>
+          updated[qi] === false
+            ? [
+              {
+                prompt: q.question,
+                given: storyQuizGivenRef.current[`${activeStory.id}:${qi}`] || null,
+                correct: q.options[q.correctIndex] ?? null,
+                section: activeStory.title,
+                explanation: q.explanation,
+              },
+            ]
+            : [],
+        ),
         weakAreas: pct < 100 ? ['Story Detail Recall', 'Moral Interpretation'] : [],
         recommendations:
           pct >= 80
@@ -498,7 +592,7 @@ export function LingoWorkspace({
             return parsed.questions;
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     return TENSE_WISE_QUIZZES_DATA.questions;
   });
@@ -514,7 +608,7 @@ export function LingoWorkspace({
             return parsed.targetEndTime;
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     return Date.now() + 1500 * 1000;
   });
@@ -830,11 +924,9 @@ export function LingoWorkspace({
                       percentage: Math.round((secScores.section_d.correct / (secScores.section_d.total || 1)) * 100),
                     },
                   ],
-                  weakAreas: evalRes.weakAreas || [],
-                  recommendations:
-                    evalRes.weakAreas && evalRes.weakAreas.length > 0
-                      ? `Targeted remediation recommended for: ${evalRes.weakAreas.slice(0, 2).join('; ')}`
-                      : 'Outstanding grammar command across all 12 tenses.',
+                  errors: buildTenseErrors(parsed.questions, parsed.selectedAnswers),
+                  weakAreas: evalRes.weakAreas,
+                  recommendations: evalRes.recommendations,
                   teacherNotes:
                     evalRes.percentage >= 80
                       ? 'Proficiency verified against CEFR B2/C1 grammar standards.'
@@ -842,7 +934,7 @@ export function LingoWorkspace({
                 };
                 recordStudentAttempt(rec);
               }
-            } catch (e) {}
+            } catch (e) { }
           } else if (parsed.targetEndTime) {
             setTargetEndTime(parsed.targetEndTime);
             const remaining = Math.max(0, Math.ceil((parsed.targetEndTime - Date.now()) / 1000));
@@ -938,7 +1030,7 @@ export function LingoWorkspace({
                   };
                   recordStudentAttempt(rec);
                 }
-              } catch (e) {}
+              } catch (e) { }
             }
           }
         }
@@ -1053,11 +1145,9 @@ export function LingoWorkspace({
           percentage: Math.round((secScores.section_d.correct / (secScores.section_d.total || 1)) * 100),
         },
       ],
-      weakAreas: evalRes.weakAreas || [],
-      recommendations:
-        evalRes.weakAreas && evalRes.weakAreas.length > 0
-          ? `Targeted remediation recommended for: ${evalRes.weakAreas.slice(0, 2).join('; ')}`
-          : 'Outstanding grammar command across all 12 tenses and complex conditional structures.',
+      errors: buildTenseErrors(tenseQuestions, tenseSelectedAnswers),
+      weakAreas: evalRes.weakAreas,
+      recommendations: evalRes.recommendations,
       teacherNotes:
         evalRes.percentage >= 80
           ? `Candidate demonstrated CEFR B2/C1 grammar proficiency on attempt #${tenseAttemptCount} with ${evalRes.score}/50 marks.`
@@ -1119,6 +1209,11 @@ export function LingoWorkspace({
     setTenseTimerActive(true);
     setTenseMode('quiz');
     setShowFinishConfirmModal(false);
+    studentTelemetry.log({
+      kind: 'TEST_START',
+      title: `Tenses-Wise 50-Question Assessment (Attempt #${newAttemptNum})`,
+      category: 'Diagnostic Exam',
+    });
   };
 
   // Current Question
@@ -1294,11 +1389,10 @@ export function LingoWorkspace({
             <button
               type="button"
               onClick={() => setActiveTab('dashboard')}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-                activeTab === 'dashboard'
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${activeTab === 'dashboard'
                   ? 'bg-[#eeedff] text-[#5555d9]'
                   : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-              }`}
+                }`}
             >
               <LayoutDashboard className="h-4.5 w-4.5" />
               My dashboard
@@ -1306,11 +1400,10 @@ export function LingoWorkspace({
             <button
               type="button"
               onClick={() => setActiveTab('lesson')}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${
-                activeTab === 'lesson'
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${activeTab === 'lesson'
                   ? 'bg-[#eeedff] text-[#5555d9]'
                   : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-              }`}
+                }`}
             >
               <Route className="h-4.5 w-4.5" />
               My learning path
@@ -1387,16 +1480,14 @@ export function LingoWorkspace({
                         setActiveUnitTitle(null);
                         setActiveTab('dashboard');
                       }}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-all text-left ${
-                        isActive
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-all text-left ${isActive
                           ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs'
                           : 'text-[#202438] hover:bg-slate-100/70 font-medium'
-                      }`}
+                        }`}
                     >
                       <Icon
-                        className={`h-4.5 w-4.5 shrink-0 ${
-                          isActive ? 'text-[#5555d9]' : 'text-[#73798b]'
-                        }`}
+                        className={`h-4.5 w-4.5 shrink-0 ${isActive ? 'text-[#5555d9]' : 'text-[#73798b]'
+                          }`}
                       />
                       <span className="truncate">{cleanLabel}</span>
                     </button>
@@ -1417,14 +1508,14 @@ export function LingoWorkspace({
                                   ? '100%'
                                   : mod.id === '10_grammar_and_test_bank'
                                     ? (() => {
-                                        const tenseAttempts = studentAttempts.filter(
-                                          (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                                        );
-                                        const latestTense = tenseAttempts[0];
-                                        return isTestSubmitted || tenseAttempts.length > 0
-                                          ? `${isTestSubmitted ? examEvaluation.percentage : latestTense?.percentage ?? 0}%`
-                                          : `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`;
-                                      })()
+                                      const tenseAttempts = studentAttempts.filter(
+                                        (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                                      );
+                                      const latestTense = tenseAttempts[0];
+                                      return isTestSubmitted || tenseAttempts.length > 0
+                                        ? `${isTestSubmitted ? examEvaluation.percentage : latestTense?.percentage ?? 0}%`
+                                        : `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`;
+                                    })()
                                     : `${mod.progressPercent}%`,
                             }}
                           />
@@ -1518,7 +1609,7 @@ export function LingoWorkspace({
                               : activeListeningSubTab === 'ex3_retell'
                                 ? 'Listen, Remember & Retell'
                                 : 'Video Masterclass'
-                      : activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0]}
+                        : activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0]}
                   </span>
                 </>
               )}
@@ -1634,6 +1725,7 @@ export function LingoWorkspace({
                       onClick={() => {
                         if (currentSpace.id === '10_grammar_and_test_bank') {
                           setTenseMode('quiz');
+                          studentTelemetry.log({ kind: 'TEST_START', title: 'Tenses-Wise 50-Question Assessment', category: 'Diagnostic Exam' });
                         }
                         setActiveTab('lesson');
                       }}
@@ -1645,16 +1737,16 @@ export function LingoWorkspace({
                     <span className="text-xs font-bold text-[#5555d9]">
                       {currentSpace.id === '10_grammar_and_test_bank'
                         ? (() => {
-                            const tenseAtts = studentAttempts.filter(
-                              (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                            );
-                            if (isTestSubmitted || tenseAtts.length > 0) {
-                              const dispScore = isTestSubmitted ? examEvaluation.score : tenseAtts[0]?.score ?? 0;
-                              const dispPct = isTestSubmitted ? examEvaluation.percentage : tenseAtts[0]?.percentage ?? 0;
-                              return `Attempt #${tenseAtts.length || tenseAttemptCount || 1} · ${dispScore}/50 (${dispPct}%)`;
-                            }
-                            return `Question ${tenseCurrentQIdx + 1} of 50 (${examEvaluation.answeredCount} answered)`;
-                          })()
+                          const tenseAtts = studentAttempts.filter(
+                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                          );
+                          if (isTestSubmitted || tenseAtts.length > 0) {
+                            const dispScore = isTestSubmitted ? examEvaluation.score : tenseAtts[0]?.score ?? 0;
+                            const dispPct = isTestSubmitted ? examEvaluation.percentage : tenseAtts[0]?.percentage ?? 0;
+                            return `Attempt #${tenseAtts.length || tenseAttemptCount || 1} · ${dispScore}/50 (${dispPct}%)`;
+                          }
+                          return `Question ${tenseCurrentQIdx + 1} of 50 (${examEvaluation.answeredCount} answered)`;
+                        })()
                         : currentSpace.pickup.questionProgress}
                     </span>
                   </div>
@@ -1755,13 +1847,13 @@ export function LingoWorkspace({
                       ? `${studentAttempts.filter((a) => a.percentage >= 75).length} passed CEFR benchmark`
                       : currentSpace.id === '10_grammar_and_test_bank'
                         ? (() => {
-                            const tAtts = studentAttempts.filter(
-                              (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                            );
-                            return tAtts.length > 0
-                              ? `${tAtts.filter((a) => a.percentage >= 60).length} passed diagnostic benchmark`
-                              : `${currentSpace.progressPercent}% of syllabus complete`;
-                          })()
+                          const tAtts = studentAttempts.filter(
+                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                          );
+                          return tAtts.length > 0
+                            ? `${tAtts.filter((a) => a.percentage >= 60).length} passed diagnostic benchmark`
+                            : `${currentSpace.progressPercent}% of syllabus complete`;
+                        })()
                         : `${currentSpace.progressPercent}% of syllabus complete`}
                   </span>
                 </div>
@@ -1905,7 +1997,7 @@ export function LingoWorkspace({
                               setStudentAttempts([]);
                               try {
                                 localStorage.removeItem(`lab_student_attempts_${displayStudentId}`);
-                              } catch (e) {}
+                              } catch (e) { }
                             }
                           }}
                           className="text-[11px] font-medium text-slate-400 hover:text-red-500 transition-colors"
@@ -1977,9 +2069,8 @@ export function LingoWorkspace({
                               <Fragment key={record.attemptId}>
                                 <tr
                                   onClick={() => setExpandedAttemptId(isExpanded ? null : record.attemptId)}
-                                  className={`cursor-pointer transition-colors ${
-                                    isExpanded ? 'bg-[#f4f5fc]' : 'hover:bg-slate-50/80 bg-white'
-                                  }`}
+                                  className={`cursor-pointer transition-colors ${isExpanded ? 'bg-[#f4f5fc]' : 'hover:bg-slate-50/80 bg-white'
+                                    }`}
                                 >
                                   <td className="px-3 py-3 text-center font-bold text-[#73798b]">
                                     <button
@@ -2022,15 +2113,14 @@ export function LingoWorkspace({
                                   </td>
                                   <td className="px-4 py-3 whitespace-nowrap">
                                     <span
-                                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                                        record.percentage >= 85
+                                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${record.percentage >= 85
                                           ? 'bg-[#eaf5ed] text-[#31835f]'
                                           : record.percentage >= 70
                                             ? 'bg-blue-50 text-blue-700'
                                             : record.percentage >= 50
                                               ? 'bg-amber-50 text-amber-700'
                                               : 'bg-red-50 text-red-600'
-                                      }`}
+                                        }`}
                                     >
                                       {record.percentage}%
                                     </span>
@@ -2194,13 +2284,12 @@ export function LingoWorkspace({
                                                   </div>
                                                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
                                                     <div
-                                                      className={`h-full transition-all rounded-full ${
-                                                        sec.percentage >= 80
+                                                      className={`h-full transition-all rounded-full ${sec.percentage >= 80
                                                           ? 'bg-[#31835f]'
                                                           : sec.percentage >= 60
                                                             ? 'bg-blue-600'
                                                             : 'bg-amber-500'
-                                                      }`}
+                                                        }`}
                                                       style={{ width: `${Math.min(100, sec.percentage)}%` }}
                                                     />
                                                   </div>
@@ -2309,9 +2398,8 @@ export function LingoWorkspace({
                               </span>
                             </div>
                             <ChevronDown
-                              className={`h-4 w-4 text-[#73798b] transition-transform ${
-                                isExpanded ? 'rotate-180' : ''
-                              }`}
+                              className={`h-4 w-4 text-[#73798b] transition-transform ${isExpanded ? 'rotate-180' : ''
+                                }`}
                             />
                           </button>
 
@@ -2325,11 +2413,10 @@ export function LingoWorkspace({
                                   <div className="space-y-0.5 pr-2">
                                     <div className="flex items-center gap-2">
                                       <span
-                                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                                          child.type === 'exercise'
+                                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${child.type === 'exercise'
                                             ? 'bg-amber-100 text-amber-800'
                                             : 'bg-[#eeedff] text-[#5555d9]'
-                                        }`}
+                                          }`}
                                       >
                                         {child.type}
                                       </span>
@@ -2350,16 +2437,16 @@ export function LingoWorkspace({
                                       setActiveLessonTitle(child.displayName || child.name);
                                       setActiveUnitTitle(unit.displayName || unit.name);
                                       if (currentSpace.id === '10_grammar_and_test_bank') {
-                              setTenseMode('quiz');
-                            }
-                            if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
-                              if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
-                                setRlLabMode('active_listening');
-                              } else {
-                                setRlLabMode('read_up_speed_up');
-                              }
-                            }
-                            setActiveTab('lesson');
+                                        setTenseMode('quiz');
+                                      }
+                                      if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
+                                        if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
+                                          setRlLabMode('active_listening');
+                                        } else {
+                                          setRlLabMode('read_up_speed_up');
+                                        }
+                                      }
+                                      setActiveTab('lesson');
                                     }}
                                     className="shrink-0 flex items-center gap-1 rounded-lg bg-[#5555d9] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all"
                                   >
@@ -2383,13 +2470,12 @@ export function LingoWorkspace({
                         <div className="space-y-1 pr-4">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                                unit.type === 'exercise'
+                              className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${unit.type === 'exercise'
                                   ? 'bg-amber-100 text-amber-800'
                                   : unit.type === 'resource'
                                     ? 'bg-slate-100 text-slate-700'
                                     : 'bg-[#eeedff] text-[#5555d9]'
-                              }`}
+                                }`}
                             >
                               {unit.type}
                             </span>
@@ -2510,11 +2596,10 @@ export function LingoWorkspace({
                         stopAudio();
                         setPreA1Mode('story');
                       }}
-                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                        preA1Mode === 'story'
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${preA1Mode === 'story'
                           ? 'bg-[#5555d9] text-white shadow-2xs'
                           : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
-                      }`}
+                        }`}
                     >
                       <BookMarked className="h-3.5 w-3.5" />
                       <span>The Tortoise & the Hare Stories (5)</span>
@@ -2525,11 +2610,10 @@ export function LingoWorkspace({
                         stopAudio();
                         setPreA1Mode('sentences');
                       }}
-                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                        preA1Mode === 'sentences'
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${preA1Mode === 'sentences'
                           ? 'bg-[#5555d9] text-white shadow-2xs'
                           : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
-                      }`}
+                        }`}
                     >
                       <Route className="h-3.5 w-3.5" />
                       <span>60 Progressive Sentences</span>
@@ -2579,11 +2663,10 @@ export function LingoWorkspace({
                         return (
                           <div
                             key={pIdx}
-                            className={`rounded-xl border p-4 transition-all ${
-                              isPlayingThis
+                            className={`rounded-xl border p-4 transition-all ${isPlayingThis
                                 ? 'border-[#5555d9] bg-[#eeedff]/30 shadow-xs'
                                 : 'border-[#e7e9ef] bg-white hover:border-slate-300'
-                            }`}
+                              }`}
                           >
                             <div className="flex items-start justify-between gap-3">
                               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-[#73798b]">
@@ -2674,11 +2757,10 @@ export function LingoWorkspace({
                         </div>
                         {storyQuizChecked && (
                           <span
-                            className={`text-xs font-bold ${
-                              storyQuizSelected === activeQuizQuestion.correctIndex
+                            className={`text-xs font-bold ${storyQuizSelected === activeQuizQuestion.correctIndex
                                 ? 'text-[#31835f]'
                                 : 'text-red-500'
-                            }`}
+                              }`}
                           >
                             {storyQuizSelected === activeQuizQuestion.correctIndex
                               ? '✓ Correct Answer!'
@@ -2717,11 +2799,10 @@ export function LingoWorkspace({
                               className={`flex items-center gap-2 rounded-xl border-2 p-2.5 text-left transition-all ${style}`}
                             >
                               <span
-                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${
-                                  isSelected
+                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${isSelected
                                     ? 'bg-[#5555d9] text-white'
                                     : 'bg-slate-100 text-[#73798b]'
-                                }`}
+                                  }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
                               </span>
@@ -2796,11 +2877,10 @@ export function LingoWorkspace({
                             setPreA1Checked(false);
                             setPreA1SelectedOption(null);
                           }}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
-                            preA1LevelIdx === idx
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${preA1LevelIdx === idx
                               ? 'bg-[#5555d9] text-white shadow-2xs'
                               : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
-                          }`}
+                            }`}
                         >
                           {lvl.shortName} ({lvl.sentences.length})
                         </button>
@@ -2826,13 +2906,12 @@ export function LingoWorkspace({
                       {activeReadingLevel.sentences.map((_, i) => (
                         <div
                           key={i}
-                          className={`h-1.5 rounded-full transition-all ${
-                            i < preA1SentenceIdx
+                          className={`h-1.5 rounded-full transition-all ${i < preA1SentenceIdx
                               ? 'bg-[#31835f]'
                               : i === preA1SentenceIdx
                                 ? 'bg-[#5555d9]'
                                 : 'bg-[#e7e9ef]'
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -2892,11 +2971,10 @@ export function LingoWorkspace({
                             ].map((height, i) => (
                               <div
                                 key={i}
-                                className={`flex-1 rounded-full transition-all ${
-                                  isPlayingAudio && i % 2 === 0
+                                className={`flex-1 rounded-full transition-all ${isPlayingAudio && i % 2 === 0
                                     ? 'bg-[#5555d9]'
                                     : 'bg-[#e7e9ef]'
-                                }`}
+                                  }`}
                                 style={{ height: `${height}%` }}
                               />
                             ))}
@@ -2936,11 +3014,10 @@ export function LingoWorkspace({
                         <span>Comprehension Check: Select the matching Hindi translation</span>
                         {preA1Checked && (
                           <span
-                            className={`text-xs font-bold ${
-                              preA1SelectedOption === activeSentence.id
+                            className={`text-xs font-bold ${preA1SelectedOption === activeSentence.id
                                 ? 'text-[#31835f]'
                                 : 'text-red-500'
-                            }`}
+                              }`}
                           >
                             {preA1SelectedOption === activeSentence.id
                               ? '✓ Correct Translation!'
@@ -2974,11 +3051,10 @@ export function LingoWorkspace({
                               className={`flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition-all ${style}`}
                             >
                               <span
-                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${
-                                  isSelected
+                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${isSelected
                                     ? 'bg-[#5555d9] text-white'
                                     : 'bg-slate-100 text-[#73798b]'
-                                }`}
+                                  }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
                               </span>
@@ -3055,11 +3131,10 @@ export function LingoWorkspace({
                           setStoryQuizChecked(false);
                           setStoryQuizSelected(null);
                         }}
-                        className={`flex w-full items-center justify-between text-left p-2.5 rounded-xl border text-xs transition-all ${
-                          preA1Mode === 'story' && selectedStoryIdx === sIdx
+                        className={`flex w-full items-center justify-between text-left p-2.5 rounded-xl border text-xs transition-all ${preA1Mode === 'story' && selectedStoryIdx === sIdx
                             ? 'border-[#5555d9] bg-[#eeedff]/60 font-bold text-[#5555d9]'
                             : 'border-[#e7e9ef] hover:bg-slate-50 text-[#202438]'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2">
                           <span className="text-base">{story.icon}</span>
@@ -3188,11 +3263,10 @@ export function LingoWorkspace({
                     stopAudio();
                     setTenseMode('quiz');
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
-                    tenseMode === 'quiz'
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'quiz'
                       ? 'bg-[#5555d9] text-white shadow-xs'
                       : 'text-[#73798b] hover:text-[#202438]'
-                  }`}
+                    }`}
                 >
                   <BookCheck className="h-3.5 w-3.5" />
                   <span>
@@ -3207,11 +3281,10 @@ export function LingoWorkspace({
                     stopAudio();
                     setTenseMode('guide');
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
-                    tenseMode === 'guide'
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'guide'
                       ? 'bg-[#5555d9] text-white shadow-xs'
                       : 'text-[#73798b] hover:text-[#202438]'
-                  }`}
+                    }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   <span>12 Tenses Masterclass</span>
@@ -3222,11 +3295,10 @@ export function LingoWorkspace({
                     stopAudio();
                     setTenseMode('summary');
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
-                    tenseMode === 'summary'
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'summary'
                       ? 'bg-[#5555d9] text-white shadow-xs'
                       : 'text-[#73798b] hover:text-[#202438]'
-                  }`}
+                    }`}
                 >
                   <Award className="h-3.5 w-3.5" />
                   <span>
@@ -3270,13 +3342,12 @@ export function LingoWorkspace({
 
                 {/* Wall-Clock Continuous Timer */}
                 <div
-                  className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
-                    isTestSubmitted
+                  className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${isTestSubmitted
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-2xs'
                       : tenseTimerSeconds < 300
                         ? 'bg-red-50 text-red-600 border-red-200 animate-pulse'
                         : 'bg-white text-[#202438] border-[#e7e9ef] shadow-2xs'
-                  }`}
+                    }`}
                 >
                   <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
                   <span>
@@ -3460,9 +3531,8 @@ export function LingoWorkspace({
                                     }));
                                   }
                                 }}
-                                className={`flex items-center gap-3.5 p-4 rounded-xl border text-left transition-all ${cardStyle} ${
-                                  isTestSubmitted ? 'cursor-default' : 'cursor-pointer'
-                                }`}
+                                className={`flex items-center gap-3.5 p-4 rounded-xl border text-left transition-all ${cardStyle} ${isTestSubmitted ? 'cursor-default' : 'cursor-pointer'
+                                  }`}
                               >
                                 <span
                                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${badgeStyle}`}
@@ -3499,16 +3569,15 @@ export function LingoWorkspace({
                       {/* Explanation Box (VISIBLE ONLY AFTER FINISH BUTTON CLICKED) */}
                       {isTestSubmitted && (
                         <div
-                          className={`rounded-xl p-4 border transition-all ${
-                            tenseSelectedAnswers[tenseCurrentQIdx] ===
-                            currentTenseQuestion.options[currentTenseQuestion.correctIndex]
+                          className={`rounded-xl p-4 border transition-all ${tenseSelectedAnswers[tenseCurrentQIdx] ===
+                              currentTenseQuestion.options[currentTenseQuestion.correctIndex]
                               ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
                               : 'bg-amber-50 border-amber-200 text-amber-950'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-center gap-2 mb-1.5 font-bold text-sm">
                             {tenseSelectedAnswers[tenseCurrentQIdx] ===
-                            currentTenseQuestion.options[currentTenseQuestion.correctIndex] ? (
+                              currentTenseQuestion.options[currentTenseQuestion.correctIndex] ? (
                               <>
                                 <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600" />
                                 <span>Correct! You selected the right verb form.</span>
@@ -3643,11 +3712,10 @@ export function LingoWorkspace({
                             key={sec.id}
                             type="button"
                             onClick={() => setTenseSectionFilter(sec.id as any)}
-                            className={`rounded-lg py-1 text-[11px] font-bold transition-all text-center ${
-                              tenseSectionFilter === sec.id
+                            className={`rounded-lg py-1 text-[11px] font-bold transition-all text-center ${tenseSectionFilter === sec.id
                                 ? 'bg-[#5555d9] text-white shadow-2xs'
                                 : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
-                            }`}
+                              }`}
                           >
                             {sec.label}
                           </button>
@@ -3689,9 +3757,8 @@ export function LingoWorkspace({
                                   stopAudio();
                                   setTenseCurrentQIdx(idx);
                                 }}
-                                className={`h-9 rounded-lg border text-xs font-bold transition-all flex items-center justify-center ${btnStyle} ${
-                                  isCurrent ? 'ring-2 ring-[#5555d9] ring-offset-1 scale-105 shadow-xs z-10' : ''
-                                }`}
+                                className={`h-9 rounded-lg border text-xs font-bold transition-all flex items-center justify-center ${btnStyle} ${isCurrent ? 'ring-2 ring-[#5555d9] ring-offset-1 scale-105 shadow-xs z-10' : ''
+                                  }`}
                                 title={`Q${q.number}: ${q.question}`}
                               >
                                 {q.number}
@@ -3802,11 +3869,10 @@ export function LingoWorkspace({
                             setSelectedTenseGuideId(t.id);
                             setTenseGuideSubTab('rules');
                           }}
-                          className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-left transition-all ${
-                            isSel
+                          className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-left transition-all ${isSel
                               ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs'
                               : 'text-[#202438] hover:bg-slate-50 font-medium'
-                          }`}
+                            }`}
                         >
                           <div className="truncate pr-2">
                             <div className="text-xs font-bold truncate">{t.name}</div>
@@ -3855,22 +3921,20 @@ export function LingoWorkspace({
                       <button
                         type="button"
                         onClick={() => setTenseGuideSubTab('rules')}
-                        className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${
-                          tenseGuideSubTab === 'rules'
+                        className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${tenseGuideSubTab === 'rules'
                             ? 'bg-white text-[#202438] shadow-2xs'
                             : 'text-[#73798b] hover:text-[#202438]'
-                        }`}
+                          }`}
                       >
                         Grammar Rules & Structure
                       </button>
                       <button
                         type="button"
                         onClick={() => setTenseGuideSubTab('quiz')}
-                        className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${
-                          tenseGuideSubTab === 'quiz'
+                        className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${tenseGuideSubTab === 'quiz'
                             ? 'bg-white text-[#202438] shadow-2xs'
                             : 'text-[#73798b] hover:text-[#202438]'
-                        }`}
+                          }`}
                       >
                         Practice Drills ({activeTenseGuide.quiz.length})
                       </button>
@@ -4029,9 +4093,8 @@ export function LingoWorkspace({
                                   </button>
                                 ) : (
                                   <span
-                                    className={`text-xs font-bold ${
-                                      isCorrect ? 'text-emerald-600' : 'text-rose-600'
-                                    }`}
+                                    className={`text-xs font-bold ${isCorrect ? 'text-emerald-600' : 'text-rose-600'
+                                      }`}
                                   >
                                     {isCorrect ? '✓ Correct!' : `✗ Answer: ${q.answer}`}
                                   </span>
@@ -4077,11 +4140,10 @@ export function LingoWorkspace({
                       </div>
                     </div>
                     <div
-                      className={`px-4 py-3 rounded-xl font-bold text-xs flex items-center gap-2 ${
-                        examEvaluation.isPassing
+                      className={`px-4 py-3 rounded-xl font-bold text-xs flex items-center gap-2 ${examEvaluation.isPassing
                           ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                           : 'bg-amber-100 text-amber-800 border border-amber-300'
-                      }`}
+                        }`}
                     >
                       {examEvaluation.isPassing ? (
                         <>
@@ -4298,11 +4360,10 @@ export function LingoWorkspace({
                     setIsCustomStopwatchRunning(false);
                     setRlLabMode('read_up_speed_up');
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
-                    rlLabMode === 'read_up_speed_up'
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${rlLabMode === 'read_up_speed_up'
                       ? 'bg-[#5555d9] text-white shadow-xs'
                       : 'text-[#73798b] hover:text-[#202438]'
-                  }`}
+                    }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   <span>Read Up Speed Up (Reading)</span>
@@ -4315,11 +4376,10 @@ export function LingoWorkspace({
                     setIsCustomStopwatchRunning(false);
                     setRlLabMode('active_listening');
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
-                    rlLabMode === 'active_listening'
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${rlLabMode === 'active_listening'
                       ? 'bg-[#5555d9] text-white shadow-xs'
                       : 'text-[#73798b] hover:text-[#202438]'
-                  }`}
+                    }`}
                 >
                   <Headphones className="h-3.5 w-3.5" />
                   <span>Active Listening (Listening)</span>
@@ -4344,11 +4404,10 @@ export function LingoWorkspace({
                         key={ex.id}
                         type="button"
                         onClick={() => handleSelectSpeedLevel(idx)}
-                        className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                          speedLevelIdx === idx
+                        className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${speedLevelIdx === idx
                             ? 'bg-[#5555d9] text-white shadow-xs'
                             : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                        }`}
+                          }`}
                       >
                         <Timer className="h-3.5 w-3.5" />
                         <span>{ex.level}</span>
@@ -4360,11 +4419,10 @@ export function LingoWorkspace({
                     <button
                       type="button"
                       onClick={() => handleSelectSpeedLevel(3)}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                        speedLevelIdx === 3
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${speedLevelIdx === 3
                           ? 'bg-[#5555d9] text-white shadow-xs'
                           : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                      }`}
+                        }`}
                     >
                       <Gauge className="h-3.5 w-3.5" />
                       <span>4. Custom Speedometer</span>
@@ -4435,9 +4493,8 @@ export function LingoWorkspace({
                                     key={spd}
                                     type="button"
                                     onClick={() => setAudioSpeed(spd)}
-                                    className={`rounded px-1.5 py-0.5 transition-all ${
-                                      audioSpeed === spd ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
-                                    }`}
+                                    className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                                      }`}
                                   >
                                     {spd}
                                   </button>
@@ -4588,13 +4645,12 @@ export function LingoWorkspace({
                                     key={q.id}
                                     type="button"
                                     onClick={() => setSpeedQuizCurrentQ(idx)}
-                                    className={`h-2.5 rounded-full transition-all ${
-                                      isCurrent
+                                    className={`h-2.5 rounded-full transition-all ${isCurrent
                                         ? 'w-6 bg-[#5555d9]'
                                         : isAns
                                           ? 'w-2.5 bg-emerald-500'
                                           : 'w-2.5 bg-slate-200'
-                                    }`}
+                                      }`}
                                     title={`Question ${idx + 1}`}
                                   />
                                 );
@@ -4680,9 +4736,8 @@ export function LingoWorkspace({
                                   return (
                                     <div
                                       key={q.id}
-                                      className={`rounded-xl border p-3.5 text-xs transition-all ${
-                                        isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'
-                                      }`}
+                                      className={`rounded-xl border p-3.5 text-xs transition-all ${isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'
+                                        }`}
                                     >
                                       <div className="flex items-start justify-between gap-3">
                                         <div className="space-y-1">
@@ -4909,11 +4964,10 @@ export function LingoWorkspace({
                                 return (
                                   <div
                                     key={bm.range}
-                                    className={`rounded-xl border p-3 text-center transition-all ${
-                                      isCurrent
+                                    className={`rounded-xl border p-3 text-center transition-all ${isCurrent
                                         ? 'border-[#5555d9] bg-[#eeedff] shadow-2xs scale-[1.02]'
                                         : 'border-[#e7e9ef] bg-white'
-                                    }`}
+                                      }`}
                                   >
                                     <span className={`text-[10px] font-extrabold uppercase block ${isCurrent ? 'text-[#5555d9]' : 'text-[#73798b]'}`}>
                                       {bm.range}
@@ -4942,11 +4996,10 @@ export function LingoWorkspace({
                         stopAudio();
                         setActiveListeningSubTab('ex1_choose');
                       }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                        activeListeningSubTab === 'ex1_choose'
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'ex1_choose'
                           ? 'bg-[#5555d9] text-white shadow-xs'
                           : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                      }`}
+                        }`}
                     >
                       <Headphones className="h-3.5 w-3.5" />
                       <span>Exercise 1: Listen & Choose (Rohan)</span>
@@ -4958,11 +5011,10 @@ export function LingoWorkspace({
                         stopAudio();
                         setActiveListeningSubTab('ex2_fill');
                       }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                        activeListeningSubTab === 'ex2_fill'
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'ex2_fill'
                           ? 'bg-[#5555d9] text-white shadow-xs'
                           : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                      }`}
+                        }`}
                     >
                       <FileText className="h-3.5 w-3.5" />
                       <span>Exercise 2: Listen & Fill Blanks (Priya)</span>
@@ -4974,11 +5026,10 @@ export function LingoWorkspace({
                         stopAudio();
                         setActiveListeningSubTab('ex3_retell');
                       }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                        activeListeningSubTab === 'ex3_retell'
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'ex3_retell'
                           ? 'bg-[#5555d9] text-white shadow-xs'
                           : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                      }`}
+                        }`}
                     >
                       <NotebookPen className="h-3.5 w-3.5" />
                       <span>Exercise 3: Remember & Retell</span>
@@ -4990,11 +5041,10 @@ export function LingoWorkspace({
                         stopAudio();
                         setActiveListeningSubTab('video');
                       }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                        activeListeningSubTab === 'video'
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'video'
                           ? 'bg-[#5555d9] text-white shadow-xs'
                           : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                      }`}
+                        }`}
                     >
                       <Video className="h-3.5 w-3.5" />
                       <span>Masterclass Video</span>
@@ -5064,9 +5114,8 @@ export function LingoWorkspace({
                                 key={spd}
                                 type="button"
                                 onClick={() => setAudioSpeed(spd)}
-                                className={`rounded px-1.5 py-0.5 transition-all ${
-                                  audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
-                                }`}
+                                className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
+                                  }`}
                               >
                                 {spd}
                               </button>
@@ -5235,9 +5284,8 @@ export function LingoWorkspace({
                                 key={spd}
                                 type="button"
                                 onClick={() => setAudioSpeed(spd)}
-                                className={`rounded px-1.5 py-0.5 transition-all ${
-                                  audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
-                                }`}
+                                className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
+                                  }`}
                               >
                                 {spd}
                               </button>
@@ -5282,13 +5330,12 @@ export function LingoWorkspace({
                                     setEx2InputAnswers((prev) => ({ ...prev, [q.id]: e.target.value }));
                                   }}
                                   placeholder="type word here..."
-                                  className={`rounded-lg border px-3 py-1 text-sm font-semibold transition-all outline-hidden w-40 ${
-                                    ex2Checked
+                                  className={`rounded-lg border px-3 py-1 text-sm font-semibold transition-all outline-hidden w-40 ${ex2Checked
                                       ? isCorrect
                                         ? 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200'
                                         : 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-200'
                                       : 'border-[#e7e9ef] bg-slate-50 focus:border-[#5555d9] focus:bg-white'
-                                  }`}
+                                    }`}
                                 />
                                 <span>{q.promptSuffix}</span>
                               </div>
@@ -5655,9 +5702,8 @@ export function LingoWorkspace({
                         ].map((height, i) => (
                           <div
                             key={i}
-                            className={`flex-1 rounded-full transition-all ${
-                              i < 16 ? 'bg-[#5555d9]' : 'bg-[#e7e9ef]'
-                            }`}
+                            className={`flex-1 rounded-full transition-all ${i < 16 ? 'bg-[#5555d9]' : 'bg-[#e7e9ef]'
+                              }`}
                             style={{ height: `${height}%` }}
                           />
                         ))}
@@ -5695,7 +5741,7 @@ export function LingoWorkspace({
                     <span className="inline-block min-w-32 border-b-2 border-dashed border-[#5555d9] px-2 py-0.5 font-bold text-[#5555d9]">
                       {selectedAnswer
                         ? currentQuestion.options.find((o) => o.key === selectedAnswer)?.text ??
-                          '________'
+                        '________'
                         : '________'}
                     </span>
                     ”
@@ -5728,11 +5774,10 @@ export function LingoWorkspace({
                         className={`flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all ${style}`}
                       >
                         <span
-                          className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${
-                            isSelected
+                          className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${isSelected
                               ? 'bg-[#5555d9] text-white'
                               : 'bg-slate-100 text-[#73798b]'
-                          }`}
+                            }`}
                         >
                           {opt.key}
                         </span>
@@ -5798,13 +5843,12 @@ export function LingoWorkspace({
                     ].map((step, i) => (
                       <div
                         key={i}
-                        className={`flex items-center gap-2 text-xs rounded-lg px-2.5 py-1 ${
-                          step.active
+                        className={`flex items-center gap-2 text-xs rounded-lg px-2.5 py-1 ${step.active
                             ? 'bg-[#eeedff] text-[#5555d9] font-bold'
                             : step.done
                               ? 'text-[#31835f]'
                               : 'text-[#73798b]'
-                        }`}
+                          }`}
                       >
                         {step.done ? (
                           <Check className="h-3.5 w-3.5 stroke-[3]" />

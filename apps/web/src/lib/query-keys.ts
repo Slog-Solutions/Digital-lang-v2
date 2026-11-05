@@ -4,6 +4,9 @@
 export const queryKeys = {
   stationsStatusBoard: ['stations', 'status-board'] as const,
   batches: ['batches'] as const,
+  reportClasses: ['student-reports', 'classes'] as const,
+  classReport: (batchId: string, passMark: number) => ['student-reports', 'class', batchId, passMark] as const,
+  studentReport: (studentId: string, passMark: number) => ['student-reports', 'student', studentId, passMark] as const,
   sessions: ['sessions'] as const,
   /** One class's sessions, or every session the caller may see. */
   sessionsList: (batchId?: string) => ['sessions', 'list', batchId ?? 'all'] as const,
