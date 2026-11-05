@@ -17,7 +17,7 @@ import type { AuthService } from '../auth/auth.service';
  * attempts.service.spec.ts.
  */
 function makeFakePrisma(overrides: Record<string, unknown> = {}) {
-  const station = { findUnique: vi.fn(), update: vi.fn(), findMany: vi.fn().mockResolvedValue([]), updateMany: vi.fn() };
+  const station = { findUnique: vi.fn(), findFirst: vi.fn().mockResolvedValue(null), update: vi.fn(), findMany: vi.fn().mockResolvedValue([]), updateMany: vi.fn() };
   return {
     station,
     liveClass: { findFirst: vi.fn() },

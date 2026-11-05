@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, GraduationCap, Mic, School } from 'lucide-react';
+import { ClipboardList, GraduationCap, Mic, School, Sparkles, ArrowRight } from 'lucide-react';
 import type { StationControlClient } from '../../lib/station-control-client';
 import { stationApi } from '../../lib/station-api';
 import { batchesApi } from '../../lib/batches-api';
@@ -27,15 +27,8 @@ function formatDue(iso: string): string {
 }
 
 /**
- * A student's personalised landing screen — a greeting plus one summary
- * card per drawer section, each a shortcut into that section. Everything
- * here is read-only; the sections themselves own all actions.
- *
- * `active` is whether Home is the visible section. StudentConsole keeps
- * every section mounted (hidden) so an exercise in progress survives a
- * section switch, which means this component's queries would otherwise
- * never refetch after a student finishes an assignment elsewhere — so they
- * are refetched each time Home becomes visible again.
+ * A student's personalised landing screen — a greeting plus summary
+ * cards per drawer section, each a shortcut into that section.
  */
 export function StudentHome({
   control,
@@ -78,7 +71,6 @@ export function StudentHome({
   const libraryModules = library.data?.modules ?? [];
   const moduleCount = libraryModules.length;
   const exerciseCount = libraryModules.reduce((n, m) => n + m.exercises.length, 0);
-  // Files inside modules plus the loose ones the teacher shared on their own.
   const fileCount = libraryModules.reduce((n, m) => n + m.materials.length, 0) + (library.data?.files.length ?? 0);
   const classCount = classes.data?.length ?? 0;
 
@@ -95,6 +87,40 @@ export function StudentHome({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
+        {/* Featured Language Lab Card */}
+        <Card className="border-[#5555d9]/40 bg-gradient-to-br from-white via-white to-[#eeedff]/50 sm:col-span-2 shadow-xs">
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5555d9] text-white shadow-xs">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div>
+                <CardTitle className="text-base font-bold text-[#202438]">Digital Language Lab</CardTitle>
+                <p className="text-xs text-[#73798b]">
+                  Interactive English workspace, audio listening lab, daily goals & lesson roadmap.
+                </p>
+              </div>
+            </div>
+            <span className="rounded-md bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9]">
+              A2 · Elementary
+            </span>
+          </CardHeader>
+          <CardContent className="pt-2 flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Continue where you left off in Unit 07: “Making weekend plans”.
+            </p>
+            <Button
+              className="bg-[#5555d9] hover:bg-[#4343c4] text-white font-semibold gap-2 shadow-xs shrink-0"
+              size="sm"
+              onClick={() => onNavigate('language-lab')}
+            >
+              <span>Open Language Lab</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Live Class */}
         <Card>
           <CardHeader className="flex-row items-center gap-2 space-y-0">
             <School className="h-4 w-4 text-muted-foreground" />
@@ -127,6 +153,7 @@ export function StudentHome({
           </CardContent>
         </Card>
 
+        {/* Assignments */}
         <Card>
           <CardHeader className="flex-row items-center gap-2 space-y-0">
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
@@ -152,6 +179,7 @@ export function StudentHome({
           </CardContent>
         </Card>
 
+        {/* Study Material */}
         <Card>
           <CardHeader className="flex-row items-center gap-2 space-y-0">
             <GraduationCap className="h-4 w-4 text-muted-foreground" />
@@ -179,6 +207,7 @@ export function StudentHome({
           </CardContent>
         </Card>
 
+        {/* Pronunciation */}
         <Card>
           <CardHeader className="flex-row items-center gap-2 space-y-0">
             <Mic className="h-4 w-4 text-muted-foreground" />

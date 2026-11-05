@@ -248,6 +248,19 @@ export class StationsService {
           await tx.station.update({ where: { id: seatHolder.id }, data: { seatNo: null } });
           movedFromStationId = seatHolder.id;
         }
+
+        const userHolder = await tx.station.findFirst({ where: { currentUserId: user.id } });
+        if (userHolder && userHolder.id !== stationId) {
+          if (opts.isStationOnline(userHolder.id)) {
+            throw new ConflictException('This student is already claimed at another station');
+          }
+          // The student's previous station is offline (stale claim from power cut,
+          // tab closure or moved PC) — release it so the student can sign in here.
+          await tx.station.update({
+            where: { id: userHolder.id },
+            data: { currentUserId: null, liveClassId: null },
+          });
+        }
         await tx.station.update({
           where: { id: stationId },
           data: { seatNo, currentUserId: user.id, liveClassId: liveClass?.id ?? null, lifecycle: StationLifecycle.READY },

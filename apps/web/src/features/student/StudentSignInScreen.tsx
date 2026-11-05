@@ -59,6 +59,7 @@ export function StudentSignInScreen({
     setError(null);
     try {
       const res = await stationApi.claim(stationToken, serviceNumber.trim(), password, systemNumberValue);
+      sessionStorage.setItem('lab-system-number', String(systemNumberValue));
       setSession(res.studentToken, { id: res.userId, serviceNumber: res.serviceNumber, fullName: res.fullName });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');

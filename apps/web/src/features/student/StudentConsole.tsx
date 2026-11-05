@@ -38,6 +38,7 @@ import { StudentDrawer, SECTION_TITLES, type StudentSection } from './StudentDra
 import { TranslationBar, shouldMuteOriginal, wantedTranslationLang } from './TranslationBar';
 import { TRANSLATION_ENABLED } from '@/lib/features';
 import { StudentHome } from './StudentHome';
+import { LingoWorkspace } from './LingoWorkspace';
 import { DictionaryPanel } from '../dictionary/DictionaryPanel';
 import { SelectionLookupPopover } from '../dictionary/SelectionLookupPopover';
 
@@ -1014,6 +1015,23 @@ export function StudentConsole() {
                 Assignments instead. */}
             <div data-section="pronunciation" className={paneClass('pronunciation')}>
               <PronunciationPracticePanel control={controlRef.current} />
+            </div>
+
+            {/* Language Lab — acquires the entire dimension of the complete page, fixed edge-to-edge, zero page scroll */}
+            <div
+              data-section="language-lab"
+              className={`fixed inset-0 z-30 flex h-screen w-screen max-h-screen overflow-hidden bg-[#f5f6f8] ${
+                section === 'language-lab' ? '' : 'hidden pointer-events-none'
+              }`}
+            >
+              <LingoWorkspace
+                student={student}
+                seatText={seatText}
+                onOpenDrawer={() => setDrawerOpen(true)}
+                onExit={() => setSection('home')}
+                onSignOut={() => void signOut()}
+                onOpenDictionary={() => useDictionaryStore.getState().setOpen(true)}
+              />
             </div>
           </>
         )}

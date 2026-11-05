@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, GraduationCap, Languages, LayoutDashboard, LogOut, Mic, School, Search, type LucideIcon } from 'lucide-react';
+import { BookOpen, ClipboardList, GraduationCap, Languages, LayoutDashboard, LogOut, Mic, School, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import type { StudentSessionUser } from '../../stores/student-session-store';
@@ -6,7 +6,7 @@ import type { StudentSessionUser } from '../../stores/student-session-store';
 /** The screens a signed-in student can move between. `class` is the live
  * classroom view (teacher broadcast, live activities); `classes` is the
  * student's classes (join one, open one to see what they did there). */
-export type StudentSection = 'home' | 'class' | 'classes' | 'assignments' | 'course' | 'study' | 'pronunciation';
+export type StudentSection = 'home' | 'class' | 'classes' | 'assignments' | 'course' | 'study' | 'pronunciation' | 'language-lab';
 
 export const SECTION_TITLES: Record<StudentSection, string> = {
   home: 'Home',
@@ -16,6 +16,7 @@ export const SECTION_TITLES: Record<StudentSection, string> = {
   course: 'English Course',
   study: 'Study Material',
   pronunciation: 'Pronunciation',
+  'language-lab': 'Language Lab',
 };
 
 const NAV: Array<{ section: StudentSection; icon: LucideIcon }> = [
@@ -26,6 +27,7 @@ const NAV: Array<{ section: StudentSection; icon: LucideIcon }> = [
   { section: 'course', icon: Languages },
   { section: 'study', icon: GraduationCap },
   { section: 'pronunciation', icon: Mic },
+  { section: 'language-lab', icon: Sparkles },
 ];
 
 /**
