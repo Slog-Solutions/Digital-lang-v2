@@ -52,6 +52,10 @@ Thumbs.db
 # Test / coverage
 coverage/
 
+# Database dumps
+*.sql
+*.dump
+
 # Local data (recordings, uploads) — never commit trainee data
 infra/data/
 LabData/

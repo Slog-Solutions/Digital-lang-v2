@@ -45,6 +45,11 @@ import {
   AlertCircle,
   Flag,
   RefreshCw,
+  Timer,
+  Gauge,
+  Video,
+  FileText,
+  CheckCheck,
 } from 'lucide-react';
 import type { StudentSessionUser } from '../../stores/student-session-store';
 import weekendPlansImg from '../../assets/weekend_plans.png';
@@ -68,6 +73,14 @@ import {
   type TenseQuizSection,
   type TenseReference,
 } from './syllabus-data';
+import {
+  READ_UP_SPEED_UP_DATA,
+  ACTIVE_LISTENING_LAB_DATA,
+  type SpeedReadingExercise,
+  type SpeedReadingQuestion,
+  type ActiveListeningMCQQuestion,
+  type ActiveListeningClozeQuestion,
+} from './reading-listening-data';
 
 interface LingoWorkspaceProps {
   student: StudentSessionUser;
@@ -100,6 +113,7 @@ export interface StudentAttemptRecord {
   percentage: number;
   grade: string;
   difficulty?: string;
+  cefrLevel?: string;
   timeSpentSeconds: number;
   formattedDuration: string;
   paperType?: 'standard' | 'procedural' | 'comprehension' | 'drill';
@@ -273,6 +287,44 @@ export function LingoWorkspace({
       return updated;
     });
   };
+
+  // Expose central resultTrackingManager on window for standalone lab modules
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    (window as any).resultTrackingManager = {
+      recordAttempt: (data: any) => {
+        const total = data.total || 5;
+        const score = data.score || 0;
+        const pct = Math.round((score / total) * 100);
+        const sec = data.timeSpentSeconds || 60;
+        recordStudentAttempt({
+          attemptId: `att_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+          studentId: displayStudentId,
+          timestamp: new Date().toISOString(),
+          formattedDate:
+            new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+            ' ' +
+            new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          spaceId: '09_reading_and_listening_lab',
+          spaceName: 'Reading & Listening Lab',
+          unitName: 'Read Up Speed Up',
+          topicName: data.testName || 'Timed Reading Comprehension',
+          category: data.testCategory || 'Reading Comprehension',
+          score,
+          total,
+          percentage: pct,
+          difficulty: 'Mixed',
+          cefrLevel: 'B1',
+          timeSpentSeconds: sec,
+          formattedDuration: `${Math.floor(sec / 60)}m ${sec % 60}s`,
+          grade: pct >= 85 ? 'A (Mastery)' : pct >= 70 ? 'B (Proficient)' : pct >= 50 ? 'C (Developing)' : 'D (Needs Practice)',
+          weakAreas: data.weakAreas || [],
+          recommendations: pct >= 75 ? 'Strong performance in timed comprehension.' : 'Focus on passage scanning and reviewing explanations.',
+          teacherNotes: `Completed in ${sec}s with ${pct}% score.`
+        });
+      }
+    };
+  }, [displayStudentId]);
 
   // Dynamic statistics calculated from live student attempts (zero dummy data)
   const overallStats = useMemo(() => {
@@ -476,6 +528,214 @@ export function LingoWorkspace({
   const [guideQuizAnswers, setGuideQuizAnswers] = useState<Record<string, string>>({});
   const [guideQuizChecked, setGuideQuizChecked] = useState<Record<string, boolean>>({});
 
+  // ── Reading & Listening Lab State (Ser 3 Comprehension Studio) ──────────────
+  const [rlLabMode, setRlLabMode] = useState<'read_up_speed_up' | 'active_listening'>('read_up_speed_up');
+
+  // Read Up Speed Up State
+  const [speedLevelIdx, setSpeedLevelIdx] = useState<number>(0); // 0=Easy, 1=Medium, 2=Advanced, 3=Custom
+  const [speedReadingPhase, setSpeedReadingPhase] = useState<'reading' | 'quiz' | 'results'>('reading');
+  const [speedReadingSeconds, setSpeedReadingSeconds] = useState<number>(0);
+  const [isReadingTimerActive, setIsReadingTimerActive] = useState<boolean>(true);
+  const [speedQuizAnswers, setSpeedQuizAnswers] = useState<Record<number, number>>({});
+  const [speedQuizCurrentQ, setSpeedQuizCurrentQ] = useState<number>(0);
+  const [calculatedWpm, setCalculatedWpm] = useState<number | null>(null);
+
+  // Custom Speedometer Level State
+  const [customText, setCustomText] = useState<string>(READ_UP_SPEED_UP_DATA.customLevel.defaultSampleText);
+  const [customStopwatchSeconds, setCustomStopwatchSeconds] = useState<number>(0);
+  const [isCustomStopwatchRunning, setIsCustomStopwatchRunning] = useState<boolean>(false);
+  const [customWpmResult, setCustomWpmResult] = useState<number | null>(null);
+
+  // Active Listening Studio State
+  const [activeListeningSubTab, setActiveListeningSubTab] = useState<'ex1_choose' | 'ex2_fill' | 'ex3_retell' | 'video'>('ex1_choose');
+  const [showListeningTranscript, setShowListeningTranscript] = useState<boolean>(false);
+  const [ex1SelectedAnswers, setEx1SelectedAnswers] = useState<Record<number, number>>({});
+  const [ex2InputAnswers, setEx2InputAnswers] = useState<Record<number, string>>({});
+  const [ex2Checked, setEx2Checked] = useState<boolean>(false);
+  const [ex3RetellText, setEx3RetellText] = useState<string>('');
+  const [ex3CheckedPoints, setEx3CheckedPoints] = useState<Record<number, boolean>>({});
+  const [ex3ShowKeyPoints, setEx3ShowKeyPoints] = useState<boolean>(true);
+  const [ex3ShowSample, setEx3ShowSample] = useState<boolean>(false);
+
+  // Stopwatch for Read Up Speed Up (Levels 1-3)
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    if (
+      activeTab === 'lesson' &&
+      (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') &&
+      rlLabMode === 'read_up_speed_up' &&
+      speedReadingPhase === 'reading' &&
+      isReadingTimerActive &&
+      speedLevelIdx < 3
+    ) {
+      interval = setInterval(() => {
+        setSpeedReadingSeconds((prev) => prev + 1);
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [activeTab, currentSpace.id, currentSpace.sidebarLabel, rlLabMode, speedReadingPhase, isReadingTimerActive, speedLevelIdx]);
+
+  // Stopwatch for Custom Level (Level 4)
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    if (
+      activeTab === 'lesson' &&
+      (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') &&
+      rlLabMode === 'read_up_speed_up' &&
+      speedLevelIdx === 3 &&
+      isCustomStopwatchRunning
+    ) {
+      interval = setInterval(() => {
+        setCustomStopwatchSeconds((prev) => prev + 1);
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [activeTab, currentSpace.id, currentSpace.sidebarLabel, rlLabMode, speedLevelIdx, isCustomStopwatchRunning]);
+
+  function handleSelectSpeedLevel(idx: number) {
+    stopAudio();
+    setSpeedLevelIdx(idx);
+    setSpeedReadingPhase('reading');
+    setSpeedReadingSeconds(0);
+    setIsReadingTimerActive(true);
+    setSpeedQuizAnswers({});
+    setSpeedQuizCurrentQ(0);
+    setCalculatedWpm(null);
+    setIsCustomStopwatchRunning(false);
+    setCustomStopwatchSeconds(0);
+    setCustomWpmResult(null);
+  }
+
+  function handleFinishReadingPassage(exercise: SpeedReadingExercise) {
+    stopAudio();
+    setIsReadingTimerActive(false);
+    const words = exercise.passage.trim().split(/\s+/).length;
+    const minutes = Math.max(speedReadingSeconds, 1) / 60;
+    const wpm = Math.round(words / minutes);
+    setCalculatedWpm(wpm);
+    setSpeedReadingPhase('quiz');
+    setSpeedQuizCurrentQ(0);
+  }
+
+  function handleSubmitSpeedQuiz(exercise: SpeedReadingExercise) {
+    stopAudio();
+    const correctCount = exercise.questions.filter((q) => speedQuizAnswers[q.id] === q.correctIndex).length;
+    const total = exercise.questions.length;
+    const percentage = Math.round((correctCount / total) * 100);
+    setSpeedReadingPhase('results');
+
+    const wpm = calculatedWpm || 180;
+    const record: StudentAttemptRecord = {
+      attemptId: `read_up_${exercise.id}_${Date.now()}`,
+      studentId: displayStudentId,
+      timestamp: new Date().toISOString(),
+      formattedDate:
+        new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' +
+        new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      spaceId: '09_reading_and_listening_lab',
+      spaceName: 'Reading & Listening Lab',
+      unitName: 'Read Up Speed Up',
+      topicName: `${exercise.title} (${wpm} WPM)`,
+      category: 'Speed Reading & Comprehension',
+      score: correctCount,
+      total,
+      percentage,
+      difficulty: exercise.level,
+      cefrLevel: exercise.levelCode === 'easy' ? 'A2' : exercise.levelCode === 'medium' ? 'B1' : 'B2',
+      timeSpentSeconds: speedReadingSeconds,
+      formattedDuration: `${Math.floor(speedReadingSeconds / 60)}m ${speedReadingSeconds % 60}s`,
+      grade: percentage >= 85 ? 'A (Mastery)' : percentage >= 70 ? 'B (Proficient)' : percentage >= 50 ? 'C (Developing)' : 'D (Needs Practice)',
+      weakAreas: exercise.questions.filter((q) => speedQuizAnswers[q.id] !== q.correctIndex).map((q) => q.question),
+      recommendations: percentage >= 80 ? 'Superior reading comprehension and velocity. Ready for higher CEFR text complexity.' : 'Practice scanning paragraphs and reading in phrase clusters rather than isolated words.',
+      teacherNotes: `Timed reading finished in ${Math.round(speedReadingSeconds)}s at ${wpm} WPM with ${percentage}% comprehension accuracy.`,
+    };
+    recordStudentAttempt(record);
+  }
+
+  function handleSaveActiveListeningEx1() {
+    stopAudio();
+    const ex1 = ACTIVE_LISTENING_LAB_DATA.exercise1;
+    const correctCount = ex1.questions.filter((q) => ex1SelectedAnswers[q.id] === q.correctIndex).length;
+    const total = ex1.questions.length;
+    const percentage = Math.round((correctCount / total) * 100);
+
+    const record: StudentAttemptRecord = {
+      attemptId: `al_ex1_${Date.now()}`,
+      studentId: displayStudentId,
+      timestamp: new Date().toISOString(),
+      formattedDate:
+        new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' +
+        new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      spaceId: '09_reading_and_listening_lab',
+      spaceName: 'Reading & Listening Lab',
+      unitName: 'Active Listening',
+      topicName: 'Exercise 1: Listen and Choose (Rohan)',
+      category: 'Active Listening • Comprehension',
+      score: correctCount,
+      total,
+      percentage,
+      difficulty: 'Elementary',
+      cefrLevel: 'A2',
+      timeSpentSeconds: 90,
+      formattedDuration: '1m 30s',
+      grade: percentage >= 75 ? 'A (Mastery)' : percentage >= 50 ? 'B (Proficient)' : 'C (Developing)',
+      weakAreas: ex1.questions.filter((q) => ex1SelectedAnswers[q.id] !== q.correctIndex).map((q) => q.question),
+      recommendations: percentage >= 75 ? 'Strong listening precision. Ready for cloze dictation and fast connected speech.' : 'Replay audio at 0.75× speed and focus on key informational nouns and times.',
+      teacherNotes: `Comprehension verified on audio narration (Rohan). Scored ${correctCount}/${total} (${percentage}%).`,
+    };
+    recordStudentAttempt(record);
+  }
+
+  function handleCheckActiveListeningEx2() {
+    stopAudio();
+    setEx2Checked(true);
+    const ex2 = ACTIVE_LISTENING_LAB_DATA.exercise2;
+    const correctCount = ex2.questions.filter((q) => {
+      const userAns = (ex2InputAnswers[q.id] || '').trim().toLowerCase();
+      return q.acceptedAnswers.some((ans) => ans.trim().toLowerCase() === userAns);
+    }).length;
+    const total = ex2.questions.length;
+    const percentage = Math.round((correctCount / total) * 100);
+
+    const record: StudentAttemptRecord = {
+      attemptId: `al_ex2_${Date.now()}`,
+      studentId: displayStudentId,
+      timestamp: new Date().toISOString(),
+      formattedDate:
+        new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' +
+        new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      spaceId: '09_reading_and_listening_lab',
+      spaceName: 'Reading & Listening Lab',
+      unitName: 'Active Listening',
+      topicName: 'Exercise 2: Listen and Fill in the Blanks (Priya)',
+      category: 'Active Listening • Cloze Dictation',
+      score: correctCount,
+      total,
+      percentage,
+      difficulty: 'Elementary',
+      cefrLevel: 'A2',
+      timeSpentSeconds: 110,
+      formattedDuration: '1m 50s',
+      grade: percentage >= 75 ? 'A (Mastery)' : percentage >= 50 ? 'B (Proficient)' : 'C (Developing)',
+      weakAreas: ex2.questions
+        .filter((q) => {
+          const userAns = (ex2InputAnswers[q.id] || '').trim().toLowerCase();
+          return !q.acceptedAnswers.some((ans) => ans.trim().toLowerCase() === userAns);
+        })
+        .map((q) => `${q.promptPrefix}[blank]${q.promptSuffix}`),
+      recommendations: percentage >= 75 ? 'Clean cloze listening retention and spelling accuracy.' : 'Listen closely for spelling and word endings (e.g. plural -s).',
+      teacherNotes: `Cloze listening dictation verified (Priya). Scored ${correctCount}/${total} (${percentage}%).`,
+    };
+    recordStudentAttempt(record);
+  }
+
   // Session Hydration from localStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -504,6 +764,12 @@ export function LingoWorkspace({
               );
               if (!hasTQ && parsed.questions && parsed.selectedAnswers) {
                 const evalRes = evaluateTenseExam(parsed.questions, parsed.selectedAnswers);
+                const secScores = evalRes.sectionScores || {
+                  section_a: { answered: 0, correct: 0, total: 12 },
+                  section_b: { answered: 0, correct: 0, total: 12 },
+                  section_c: { answered: 0, correct: 0, total: 12 },
+                  section_d: { answered: 0, correct: 0, total: 14 },
+                };
                 const rec: StudentAttemptRecord = {
                   attemptId: `tq_restored_att${parsed.attemptCount || 1}`,
                   studentId: displayStudentId,
@@ -512,13 +778,13 @@ export function LingoWorkspace({
                     new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
                     ' ' +
                     new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-                  spaceId: '04_grammer_and_test_bank',
+                  spaceId: '10_grammar_and_test_bank',
                   spaceName: 'Grammar & Test Bank',
-                  unitName: 'Unit 04 · Tenses-Wise Quizzes Diagnostic Assessment',
+                  unitName: 'Unit 10 · Tense-Wise Quizzes & Diagnostics',
                   topicName: `Tenses-Wise 50-Question Assessment (Attempt #${parsed.attemptCount || 1})`,
                   category: 'Diagnostic Exam',
-                  score: evalRes.totalScore,
-                  total: evalRes.totalPossible,
+                  score: evalRes.score,
+                  total: evalRes.totalMarks || 50,
                   percentage: evalRes.percentage,
                   grade:
                     evalRes.percentage >= 90
@@ -533,18 +799,42 @@ export function LingoWorkspace({
                               ? 'C'
                               : 'Needs Practice',
                   difficulty: 'Intermediate to Advanced (B1-C1)',
+                  cefrLevel: 'B2',
                   timeSpentSeconds: 900,
                   formattedDuration: '15m 00s',
                   paperType: parsed.paperType || 'standard',
                   attemptNumber: parsed.attemptCount || 1,
                   sectionBreakdown: [
-                    { name: 'Section A: Present Tense (12 Qs)', score: evalRes.sectionA.score, total: evalRes.sectionA.total, percentage: evalRes.sectionA.percentage },
-                    { name: 'Section B: Past Tense (12 Qs)', score: evalRes.sectionB.score, total: evalRes.sectionB.total, percentage: evalRes.sectionB.percentage },
-                    { name: 'Section C: Future Tense (12 Qs)', score: evalRes.sectionC.score, total: evalRes.sectionC.total, percentage: evalRes.sectionC.percentage },
-                    { name: 'Section D: Mixed & Conditionals (14 Qs)', score: evalRes.sectionD.score, total: evalRes.sectionD.total, percentage: evalRes.sectionD.percentage },
+                    {
+                      name: 'Section A: Present Tense (12 Qs)',
+                      score: secScores.section_a.correct,
+                      total: secScores.section_a.total,
+                      percentage: Math.round((secScores.section_a.correct / (secScores.section_a.total || 1)) * 100),
+                    },
+                    {
+                      name: 'Section B: Past Tense (12 Qs)',
+                      score: secScores.section_b.correct,
+                      total: secScores.section_b.total,
+                      percentage: Math.round((secScores.section_b.correct / (secScores.section_b.total || 1)) * 100),
+                    },
+                    {
+                      name: 'Section C: Future Tense (12 Qs)',
+                      score: secScores.section_c.correct,
+                      total: secScores.section_c.total,
+                      percentage: Math.round((secScores.section_c.correct / (secScores.section_c.total || 1)) * 100),
+                    },
+                    {
+                      name: 'Section D: Mixed & Conditionals (14 Qs)',
+                      score: secScores.section_d.correct,
+                      total: secScores.section_d.total,
+                      percentage: Math.round((secScores.section_d.correct / (secScores.section_d.total || 1)) * 100),
+                    },
                   ],
-                  weakAreas: evalRes.weakAreas,
-                  recommendations: evalRes.recommendations,
+                  weakAreas: evalRes.weakAreas || [],
+                  recommendations:
+                    evalRes.weakAreas && evalRes.weakAreas.length > 0
+                      ? `Targeted remediation recommended for: ${evalRes.weakAreas.slice(0, 2).join('; ')}`
+                      : 'Outstanding grammar command across all 12 tenses.',
                   teacherNotes:
                     evalRes.percentage >= 80
                       ? 'Proficiency verified against CEFR B2/C1 grammar standards.'
@@ -560,6 +850,95 @@ export function LingoWorkspace({
             if (remaining <= 0) {
               setIsTestSubmitted(true);
               setTenseTimerActive(false);
+              try {
+                const stored = localStorage.getItem(`lab_student_attempts_${displayStudentId}`);
+                const attempts: StudentAttemptRecord[] = stored ? JSON.parse(stored) : [];
+                const hasTQ = attempts.some(
+                  (a) =>
+                    a.paperType === (parsed.paperType || 'standard') &&
+                    a.attemptNumber === (parsed.attemptCount || 1)
+                );
+                if (!hasTQ && parsed.questions && parsed.selectedAnswers) {
+                  const evalRes = evaluateTenseExam(parsed.questions, parsed.selectedAnswers);
+                  const secScores = evalRes.sectionScores || {
+                    section_a: { answered: 0, correct: 0, total: 12 },
+                    section_b: { answered: 0, correct: 0, total: 12 },
+                    section_c: { answered: 0, correct: 0, total: 12 },
+                    section_d: { answered: 0, correct: 0, total: 14 },
+                  };
+                  const rec: StudentAttemptRecord = {
+                    attemptId: `tq_restored_att${parsed.attemptCount || 1}`,
+                    studentId: displayStudentId,
+                    timestamp: new Date().toISOString(),
+                    formattedDate:
+                      new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                      ' ' +
+                      new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                    spaceId: '10_grammar_and_test_bank',
+                    spaceName: 'Grammar & Test Bank',
+                    unitName: 'Unit 10 · Tense-Wise Quizzes & Diagnostics',
+                    topicName: `Tenses-Wise 50-Question Assessment (Attempt #${parsed.attemptCount || 1})`,
+                    category: 'Diagnostic Exam',
+                    score: evalRes.score,
+                    total: evalRes.totalMarks || 50,
+                    percentage: evalRes.percentage,
+                    grade:
+                      evalRes.percentage >= 90
+                        ? 'A+'
+                        : evalRes.percentage >= 80
+                          ? 'A'
+                          : evalRes.percentage >= 70
+                            ? 'B+'
+                            : evalRes.percentage >= 60
+                              ? 'B'
+                              : evalRes.percentage >= 50
+                                ? 'C'
+                                : 'Needs Practice',
+                    difficulty: 'Intermediate to Advanced (B1-C1)',
+                    cefrLevel: 'B2',
+                    timeSpentSeconds: 1500,
+                    formattedDuration: '25m 00s',
+                    paperType: parsed.paperType || 'standard',
+                    attemptNumber: parsed.attemptCount || 1,
+                    sectionBreakdown: [
+                      {
+                        name: 'Section A: Present Tense (12 Qs)',
+                        score: secScores.section_a.correct,
+                        total: secScores.section_a.total,
+                        percentage: Math.round((secScores.section_a.correct / (secScores.section_a.total || 1)) * 100),
+                      },
+                      {
+                        name: 'Section B: Past Tense (12 Qs)',
+                        score: secScores.section_b.correct,
+                        total: secScores.section_b.total,
+                        percentage: Math.round((secScores.section_b.correct / (secScores.section_b.total || 1)) * 100),
+                      },
+                      {
+                        name: 'Section C: Future Tense (12 Qs)',
+                        score: secScores.section_c.correct,
+                        total: secScores.section_c.total,
+                        percentage: Math.round((secScores.section_c.correct / (secScores.section_c.total || 1)) * 100),
+                      },
+                      {
+                        name: 'Section D: Mixed & Conditionals (14 Qs)',
+                        score: secScores.section_d.correct,
+                        total: secScores.section_d.total,
+                        percentage: Math.round((secScores.section_d.correct / (secScores.section_d.total || 1)) * 100),
+                      },
+                    ],
+                    weakAreas: evalRes.weakAreas || [],
+                    recommendations:
+                      evalRes.weakAreas && evalRes.weakAreas.length > 0
+                        ? `Targeted remediation recommended for: ${evalRes.weakAreas.slice(0, 2).join('; ')}`
+                        : 'Outstanding grammar command across all 12 tenses.',
+                    teacherNotes:
+                      evalRes.percentage >= 80
+                        ? 'Proficiency verified against CEFR B2/C1 grammar standards.'
+                        : 'Remediation recommended for target aspect forms.',
+                  };
+                  recordStudentAttempt(rec);
+                }
+              } catch (e) {}
             }
           }
         }
@@ -588,42 +967,6 @@ export function LingoWorkspace({
       console.error('Failed to save exam session:', e);
     }
   }, [tenseAttemptCount, currentPaperType, tenseQuestions, tenseSelectedAnswers, tenseCurrentQIdx, targetEndTime, isTestSubmitted, tenseTimerSeconds]);
-
-  // Wall-Clock Continuous Timer with visibility & focus hooks
-  useEffect(() => {
-    if (activeTab !== 'lesson' || currentSpace.id !== '10_grammar_and_test_bank' || !tenseTimerActive || isTestSubmitted) {
-      return;
-    }
-
-    const checkWallClock = () => {
-      const remaining = Math.max(0, Math.ceil((targetEndTime - Date.now()) / 1000));
-      setTenseTimerSeconds(remaining);
-
-      // Auto-submit if 25 minutes elapse
-      if (remaining <= 0) {
-        setIsTestSubmitted(true);
-        setTenseTimerActive(false);
-        setTenseMode('summary');
-      }
-    };
-
-    checkWallClock();
-    const interval = setInterval(checkWallClock, 1000);
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) checkWallClock();
-    };
-    const handleFocus = () => checkWallClock();
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleFocus);
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, [activeTab, currentSpace.id, tenseTimerActive, isTestSubmitted, targetEndTime]);
 
   // Finish Test Action: locks answers, stops timer, evaluates results, records student attempt
   const handleFinishTest = () => {
@@ -657,41 +1000,106 @@ export function LingoWorkspace({
     else if (evalRes.percentage >= 50) grade = 'C';
     else grade = 'Needs Practice';
 
+    const secScores = evalRes.sectionScores || {
+      section_a: { answered: 0, correct: 0, total: 12 },
+      section_b: { answered: 0, correct: 0, total: 12 },
+      section_c: { answered: 0, correct: 0, total: 12 },
+      section_d: { answered: 0, correct: 0, total: 14 },
+    };
+
     const newRecord: StudentAttemptRecord = {
       attemptId: `tq_${Date.now()}_att${tenseAttemptCount}`,
       studentId: displayStudentId,
       timestamp: now.toISOString(),
       formattedDate,
-      spaceId: '04_grammer_and_test_bank',
+      spaceId: '10_grammar_and_test_bank',
       spaceName: 'Grammar & Test Bank',
-      unitName: 'Unit 04 · Tenses-Wise Quizzes Diagnostic Assessment',
+      unitName: 'Unit 10 · Tense-Wise Quizzes & Diagnostics',
       topicName: `Tenses-Wise 50-Question Assessment (Attempt #${tenseAttemptCount})`,
       category: 'Diagnostic Exam',
-      score: evalRes.totalScore,
-      total: evalRes.totalPossible,
+      score: evalRes.score,
+      total: evalRes.totalMarks || 50,
       percentage: evalRes.percentage,
       grade,
       difficulty: 'Intermediate to Advanced (B1-C1)',
+      cefrLevel: 'B2',
       timeSpentSeconds: timeSpent,
       formattedDuration: durStr,
       paperType: currentPaperType,
       attemptNumber: tenseAttemptCount,
       sectionBreakdown: [
-        { name: 'Section A: Present Tense (12 Qs)', score: evalRes.sectionA.score, total: evalRes.sectionA.total, percentage: evalRes.sectionA.percentage },
-        { name: 'Section B: Past Tense (12 Qs)', score: evalRes.sectionB.score, total: evalRes.sectionB.total, percentage: evalRes.sectionB.percentage },
-        { name: 'Section C: Future Tense (12 Qs)', score: evalRes.sectionC.score, total: evalRes.sectionC.total, percentage: evalRes.sectionC.percentage },
-        { name: 'Section D: Mixed & Conditionals (14 Qs)', score: evalRes.sectionD.score, total: evalRes.sectionD.total, percentage: evalRes.sectionD.percentage },
+        {
+          name: 'Section A: Present Tense (12 Qs)',
+          score: secScores.section_a.correct,
+          total: secScores.section_a.total,
+          percentage: Math.round((secScores.section_a.correct / (secScores.section_a.total || 1)) * 100),
+        },
+        {
+          name: 'Section B: Past Tense (12 Qs)',
+          score: secScores.section_b.correct,
+          total: secScores.section_b.total,
+          percentage: Math.round((secScores.section_b.correct / (secScores.section_b.total || 1)) * 100),
+        },
+        {
+          name: 'Section C: Future Tense (12 Qs)',
+          score: secScores.section_c.correct,
+          total: secScores.section_c.total,
+          percentage: Math.round((secScores.section_c.correct / (secScores.section_c.total || 1)) * 100),
+        },
+        {
+          name: 'Section D: Mixed & Conditionals (14 Qs)',
+          score: secScores.section_d.correct,
+          total: secScores.section_d.total,
+          percentage: Math.round((secScores.section_d.correct / (secScores.section_d.total || 1)) * 100),
+        },
       ],
-      weakAreas: evalRes.weakAreas,
-      recommendations: evalRes.recommendations,
+      weakAreas: evalRes.weakAreas || [],
+      recommendations:
+        evalRes.weakAreas && evalRes.weakAreas.length > 0
+          ? `Targeted remediation recommended for: ${evalRes.weakAreas.slice(0, 2).join('; ')}`
+          : 'Outstanding grammar command across all 12 tenses and complex conditional structures.',
       teacherNotes:
         evalRes.percentage >= 80
-          ? `Candidate demonstrated CEFR B2/C1 grammar proficiency on attempt #${tenseAttemptCount} with balanced command across primary aspect structures.`
-          : `Targeted review recommended for flagged aspect structures before proceeding to the next procedural assessment.`,
+          ? `Candidate demonstrated CEFR B2/C1 grammar proficiency on attempt #${tenseAttemptCount} with ${evalRes.score}/50 marks.`
+          : `Candidate scored ${evalRes.score}/50 (${evalRes.percentage}%). Targeted review recommended for flagged aspect structures before proceeding.`,
     };
 
     recordStudentAttempt(newRecord);
   };
+
+  // Wall-Clock Continuous Timer with visibility & focus hooks
+  useEffect(() => {
+    if (activeTab !== 'lesson' || currentSpace.id !== '10_grammar_and_test_bank' || !tenseTimerActive || isTestSubmitted) {
+      return;
+    }
+
+    const checkWallClock = () => {
+      const remaining = Math.max(0, Math.ceil((targetEndTime - Date.now()) / 1000));
+      setTenseTimerSeconds(remaining);
+
+      // Auto-submit if 25 minutes elapse
+      if (remaining <= 0) {
+        handleFinishTest();
+      }
+    };
+
+    checkWallClock();
+    const interval = setInterval(checkWallClock, 1000);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) checkWallClock();
+    };
+    const handleFocus = () => checkWallClock();
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [activeTab, currentSpace.id, tenseTimerActive, isTestSubmitted, targetEndTime]);
 
   // Generate Fresh 50-Question Paper (Unlimited Procedural Synthesis)
   const handleGenerateFreshPaper = () => {
@@ -931,19 +1339,40 @@ export function LingoWorkspace({
                 if (mod.id === 'pre_a1') {
                   progressText = `${mod.completedCount} of 5 stories`;
                 } else if (mod.id === '10_grammar_and_test_bank') {
-                  progressText = isTestSubmitted
-                    ? `Attempt #${tenseAttemptCount} · ${examEvaluation.score}/50`
-                    : `${examEvaluation.answeredCount} of 50 answered`;
+                  const tenseAttempts = studentAttempts.filter(
+                    (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                  );
+                  const latestTense = tenseAttempts[0];
+                  if (isTestSubmitted || tenseAttempts.length > 0) {
+                    const dispScore = isTestSubmitted ? examEvaluation.score : latestTense?.score ?? 0;
+                    const dispCount = tenseAttempts.length || tenseAttemptCount || 1;
+                    progressText = `Attempt #${dispCount} · ${dispScore}/50`;
+                  } else {
+                    progressText = `${examEvaluation.answeredCount} of 50 answered`;
+                  }
+                } else if (mod.id === '09_reading_and_listening_lab' || mod.sidebarLabel === 'Reading_Listening_Lab') {
+                  const rlAttempts = studentAttempts.filter((a) => a.spaceId === '09_reading_and_listening_lab');
+                  progressText = rlAttempts.length > 0 ? `${rlAttempts.length} completed · 2 studios` : `0 of 2 studios`;
                 } else if (mod.id === '13_scores_and_progress') {
-                  progressText = '11 spaces';
+                  progressText = `${studentAttempts.length} assessments`;
                 }
 
                 // Display percentage text
                 let percentText = `${mod.progressPercent}%`;
                 if (mod.id === '10_grammar_and_test_bank') {
-                  percentText = isTestSubmitted
-                    ? `${examEvaluation.percentage}%`
-                    : `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`;
+                  const tenseAttempts = studentAttempts.filter(
+                    (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                  );
+                  const latestTense = tenseAttempts[0];
+                  if (isTestSubmitted || tenseAttempts.length > 0) {
+                    const dispPct = isTestSubmitted ? examEvaluation.percentage : latestTense?.percentage ?? Math.round(((latestTense?.score ?? 0) / 50) * 100);
+                    percentText = `${dispPct}%`;
+                  } else {
+                    percentText = `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`;
+                  }
+                } else if (mod.id === '09_reading_and_listening_lab' || mod.sidebarLabel === 'Reading_Listening_Lab') {
+                  const rlAttempts = studentAttempts.filter((a) => a.spaceId === '09_reading_and_listening_lab');
+                  percentText = rlAttempts.length > 0 ? `${Math.min(100, rlAttempts.length * 50)}%` : `0%`;
                 } else if (mod.id === '13_scores_and_progress') {
                   percentText = 'Overview';
                 }
@@ -987,7 +1416,15 @@ export function LingoWorkspace({
                                 percentText === 'Overview'
                                   ? '100%'
                                   : mod.id === '10_grammar_and_test_bank'
-                                    ? (isTestSubmitted ? `${examEvaluation.percentage}%` : `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`)
+                                    ? (() => {
+                                        const tenseAttempts = studentAttempts.filter(
+                                          (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                                        );
+                                        const latestTense = tenseAttempts[0];
+                                        return isTestSubmitted || tenseAttempts.length > 0
+                                          ? `${isTestSubmitted ? examEvaluation.percentage : latestTense?.percentage ?? 0}%`
+                                          : `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`;
+                                      })()
                                     : `${mod.progressPercent}%`,
                             }}
                           />
@@ -1069,6 +1506,18 @@ export function LingoWorkspace({
                       ? preA1Mode === 'story'
                         ? activeStory.title
                         : activeReadingLevel.title
+                      : currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab'
+                        ? rlLabMode === 'read_up_speed_up'
+                          ? speedLevelIdx === 3
+                            ? 'Custom Speedometer'
+                            : READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx]?.title
+                          : activeListeningSubTab === 'ex1_choose'
+                            ? 'Listen & Choose (Rohan)'
+                            : activeListeningSubTab === 'ex2_fill'
+                              ? 'Listen & Fill Blanks (Priya)'
+                              : activeListeningSubTab === 'ex3_retell'
+                                ? 'Listen, Remember & Retell'
+                                : 'Video Masterclass'
                       : activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0]}
                   </span>
                 </>
@@ -1195,9 +1644,17 @@ export function LingoWorkspace({
                     </button>
                     <span className="text-xs font-bold text-[#5555d9]">
                       {currentSpace.id === '10_grammar_and_test_bank'
-                        ? (isTestSubmitted
-                            ? `Attempt #${tenseAttemptCount} · ${examEvaluation.score}/50 (${examEvaluation.percentage}%)`
-                            : `Question ${tenseCurrentQIdx + 1} of 50 (${examEvaluation.answeredCount} answered)`)
+                        ? (() => {
+                            const tenseAtts = studentAttempts.filter(
+                              (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                            );
+                            if (isTestSubmitted || tenseAtts.length > 0) {
+                              const dispScore = isTestSubmitted ? examEvaluation.score : tenseAtts[0]?.score ?? 0;
+                              const dispPct = isTestSubmitted ? examEvaluation.percentage : tenseAtts[0]?.percentage ?? 0;
+                              return `Attempt #${tenseAtts.length || tenseAttemptCount || 1} · ${dispScore}/50 (${dispPct}%)`;
+                            }
+                            return `Question ${tenseCurrentQIdx + 1} of 50 (${examEvaluation.answeredCount} answered)`;
+                          })()
                         : currentSpace.pickup.questionProgress}
                     </span>
                   </div>
@@ -1283,7 +1740,9 @@ export function LingoWorkspace({
                     <span className="text-xl font-bold text-[#202438]">
                       {currentSpace.id === '13_scores_and_progress'
                         ? `${studentAttempts.length}`
-                        : `${currentSpace.completedCount} / ${currentSpace.totalItems}`}
+                        : currentSpace.id === '10_grammar_and_test_bank'
+                          ? `${studentAttempts.filter((a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank').length} / ${currentSpace.totalItems}`
+                          : `${currentSpace.completedCount} / ${currentSpace.totalItems}`}
                     </span>
                     <span className="text-xs text-[#73798b]">
                       {currentSpace.id === '13_scores_and_progress'
@@ -1294,7 +1753,16 @@ export function LingoWorkspace({
                   <span className="text-xs font-semibold text-[#31835f]">
                     {currentSpace.id === '13_scores_and_progress'
                       ? `${studentAttempts.filter((a) => a.percentage >= 75).length} passed CEFR benchmark`
-                      : `${currentSpace.progressPercent}% of syllabus complete`}
+                      : currentSpace.id === '10_grammar_and_test_bank'
+                        ? (() => {
+                            const tAtts = studentAttempts.filter(
+                              (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                            );
+                            return tAtts.length > 0
+                              ? `${tAtts.filter((a) => a.percentage >= 60).length} passed diagnostic benchmark`
+                              : `${currentSpace.progressPercent}% of syllabus complete`;
+                          })()
+                        : `${currentSpace.progressPercent}% of syllabus complete`}
                   </span>
                 </div>
               </div>
@@ -1307,18 +1775,44 @@ export function LingoWorkspace({
                 <div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-xl font-bold text-[#202438]">
-                      {currentSpace.id === '13_scores_and_progress'
-                        ? (studentAttempts.length > 0 ? `${overallStats.averageScore}%` : '—')
-                        : (currentSpace.averageScore !== null ? `${currentSpace.averageScore}%` : '86%')}
+                      {(() => {
+                        if (currentSpace.id === '13_scores_and_progress') {
+                          return studentAttempts.length > 0 ? `${overallStats.averageScore}%` : '—';
+                        }
+                        if (currentSpace.id === '10_grammar_and_test_bank') {
+                          const tAtts = studentAttempts.filter(
+                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                          );
+                          if (tAtts.length > 0) {
+                            const avg = Math.round(tAtts.reduce((acc, c) => acc + c.percentage, 0) / tAtts.length);
+                            return `${avg}%`;
+                          }
+                          return isTestSubmitted ? `${examEvaluation.percentage}%` : '—';
+                        }
+                        return currentSpace.averageScore !== null ? `${currentSpace.averageScore}%` : '86%';
+                      })()}
                     </span>
                     <span className="text-xs text-[#73798b]">Average score</span>
                   </div>
                   <span className="text-xs font-semibold text-[#31835f]">
-                    {currentSpace.id === '13_scores_and_progress'
-                      ? (studentAttempts.length > 0
+                    {(() => {
+                      if (currentSpace.id === '13_scores_and_progress') {
+                        return studentAttempts.length > 0
                           ? `Highest: ${Math.max(...studentAttempts.map((a) => a.percentage))}%`
-                          : 'No attempts on record')
-                      : (currentSpace.recentGrade || '+4% this month')}
+                          : 'No attempts on record';
+                      }
+                      if (currentSpace.id === '10_grammar_and_test_bank') {
+                        const tAtts = studentAttempts.filter(
+                          (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                        );
+                        if (tAtts.length > 0) {
+                          const highest = Math.max(...tAtts.map((a) => a.percentage));
+                          return `Highest: ${highest}% (${tAtts.length} attempt${tAtts.length > 1 ? 's' : ''})`;
+                        }
+                        return isTestSubmitted ? `Latest: ${examEvaluation.percentage}%` : 'Take test to record score';
+                      }
+                      return currentSpace.recentGrade || '+4% this month';
+                    })()}
                   </span>
                 </div>
               </div>
@@ -1331,20 +1825,45 @@ export function LingoWorkspace({
                 <div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-xl font-bold text-[#202438]">
-                      {currentSpace.id === '13_scores_and_progress'
-                        ? overallStats.timeString
-                        : (currentSpace.timeSpentMinutes > 0 ? `${currentSpace.timeSpentMinutes}m` : overallStats.timeString)}
+                      {(() => {
+                        if (currentSpace.id === '13_scores_and_progress') {
+                          return overallStats.timeString;
+                        }
+                        if (currentSpace.id === '10_grammar_and_test_bank') {
+                          const tAtts = studentAttempts.filter(
+                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                          );
+                          const totalSec = tAtts.reduce((acc, c) => acc + (c.timeSpentSeconds || 0), 0);
+                          if (totalSec > 0) {
+                            const mins = Math.round(totalSec / 60);
+                            return `${mins}m`;
+                          }
+                          return '—';
+                        }
+                        return currentSpace.timeSpentMinutes > 0 ? `${currentSpace.timeSpentMinutes}m` : overallStats.timeString;
+                      })()}
                     </span>
                     <span className="text-xs text-[#73798b]">Learning on record</span>
                   </div>
                   <span className="text-xs font-semibold text-[#31835f]">
-                    {currentSpace.id === '13_scores_and_progress'
-                      ? (studentAttempts.length > 0
+                    {(() => {
+                      if (currentSpace.id === '13_scores_and_progress') {
+                        return studentAttempts.length > 0
                           ? `${studentAttempts.length} verified submissions`
-                          : 'Ready to start exercises')
-                      : (currentSpace.completedCount > 0
-                          ? `${currentSpace.completedCount} assessments submitted`
-                          : '40 min above goal')}
+                          : 'Ready to start exercises';
+                      }
+                      if (currentSpace.id === '10_grammar_and_test_bank') {
+                        const tAtts = studentAttempts.filter(
+                          (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                        );
+                        return tAtts.length > 0
+                          ? `${tAtts.length} exam attempt${tAtts.length > 1 ? 's' : ''} recorded`
+                          : '45-min diagnostic exam';
+                      }
+                      return currentSpace.completedCount > 0
+                        ? `${currentSpace.completedCount} assessments submitted`
+                        : '40 min above goal';
+                    })()}
                   </span>
                 </div>
               </div>
@@ -1414,7 +1933,7 @@ export function LingoWorkspace({
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedSpaceId('04_grammer_and_test_bank');
+                            setSelectedSpaceId('10_grammar_and_test_bank');
                             setActiveTab('lesson');
                           }}
                           className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
@@ -1583,7 +2102,7 @@ export function LingoWorkspace({
                                                 e.stopPropagation();
                                                 setSelectedSpaceId(record.spaceId);
                                                 setActiveTab('lesson');
-                                                if (record.spaceId === '04_grammer_and_test_bank') {
+                                                if (record.spaceId === '10_grammar_and_test_bank' || record.spaceId === '04_grammer_and_test_bank') {
                                                   handleGenerateFreshPaper();
                                                 }
                                               }}
@@ -1833,6 +2352,13 @@ export function LingoWorkspace({
                                       if (currentSpace.id === '10_grammar_and_test_bank') {
                               setTenseMode('quiz');
                             }
+                            if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
+                              if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
+                                setRlLabMode('active_listening');
+                              } else {
+                                setRlLabMode('read_up_speed_up');
+                              }
+                            }
                             setActiveTab('lesson');
                                     }}
                                     className="shrink-0 flex items-center gap-1 rounded-lg bg-[#5555d9] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all"
@@ -1895,6 +2421,13 @@ export function LingoWorkspace({
                             }
                             if (currentSpace.id === '10_grammar_and_test_bank') {
                               setTenseMode('quiz');
+                            }
+                            if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
+                              if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
+                                setRlLabMode('active_listening');
+                              } else {
+                                setRlLabMode('read_up_speed_up');
+                              }
                             }
                             setActiveTab('lesson');
                           }}
@@ -3657,6 +4190,29 @@ export function LingoWorkspace({
                     type="button"
                     onClick={() => {
                       stopAudio();
+                      setSelectedSpaceId('13_scores_and_progress');
+                      setActiveTab('dashboard');
+                    }}
+                    className="flex items-center gap-2 rounded-xl bg-[#202438] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#151724] transition-all shadow-xs"
+                  >
+                    <Award className="h-4 w-4 text-amber-400" />
+                    <span>View in Scores & Progress</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAudio();
+                      setActiveTab('dashboard');
+                    }}
+                    className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-5 py-2.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs"
+                  >
+                    <LayoutDashboard className="h-4 w-4 text-[#5555d9]" />
+                    <span>Return to Dashboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAudio();
                       setTenseMode('guide');
                     }}
                     className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-5 py-2.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs"
@@ -3710,6 +4266,1276 @@ export function LingoWorkspace({
                     </button>
                   </div>
                 </div>
+              </div>
+            )}
+          </main>
+        ) : (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') ? (
+          /* ── VIEW 2D: READING & LISTENING LAB (DATABASE: READ UP SPEED UP & ACTIVE LISTENING) ── */
+          <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-3 h-full bg-[#f8f9fb] relative">
+            {/* Top Subheader */}
+            <div className="flex items-center justify-between shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  setIsReadingTimerActive(false);
+                  setIsCustomStopwatchRunning(false);
+                  setActiveTab('dashboard');
+                }}
+                className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to dashboard
+              </button>
+
+              {/* Lesson Switcher Pill */}
+              <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white p-1 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopAudio();
+                    setIsReadingTimerActive(false);
+                    setIsCustomStopwatchRunning(false);
+                    setRlLabMode('read_up_speed_up');
+                  }}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
+                    rlLabMode === 'read_up_speed_up'
+                      ? 'bg-[#5555d9] text-white shadow-xs'
+                      : 'text-[#73798b] hover:text-[#202438]'
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>Read Up Speed Up (Reading)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopAudio();
+                    setIsReadingTimerActive(false);
+                    setIsCustomStopwatchRunning(false);
+                    setRlLabMode('active_listening');
+                  }}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
+                    rlLabMode === 'active_listening'
+                      ? 'bg-[#5555d9] text-white shadow-xs'
+                      : 'text-[#73798b] hover:text-[#202438]'
+                  }`}
+                >
+                  <Headphones className="h-3.5 w-3.5" />
+                  <span>Active Listening (Listening)</span>
+                </button>
+              </div>
+
+              {/* Status Indicator */}
+              <div className="flex items-center gap-2 text-xs text-[#73798b]">
+                <span className={`flex h-2 w-2 rounded-full ${isPlayingAudio ? 'bg-amber-500 animate-pulse' : 'bg-[#31835f]'}`} />
+                <span>{isPlayingAudio ? 'Audio Speaking...' : 'Reading & Listening Lab Active'}</span>
+              </div>
+            </div>
+
+            {/* ── SUB-VIEW A: READ UP SPEED UP (TIMED READING STUDIO) ─────────────── */}
+            {rlLabMode === 'read_up_speed_up' ? (
+              <div className="flex-1 min-h-0 flex flex-col gap-3">
+                {/* Level Tabs Bar */}
+                <div className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-2 shadow-2xs shrink-0">
+                  <div className="flex items-center gap-1.5 overflow-x-auto">
+                    {READ_UP_SPEED_UP_DATA.exercises.map((ex, idx) => (
+                      <button
+                        key={ex.id}
+                        type="button"
+                        onClick={() => handleSelectSpeedLevel(idx)}
+                        className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                          speedLevelIdx === idx
+                            ? 'bg-[#5555d9] text-white shadow-xs'
+                            : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+                        }`}
+                      >
+                        <Timer className="h-3.5 w-3.5" />
+                        <span>{ex.level}</span>
+                        <span className={`rounded px-1.5 py-0.2 text-[10px] ${speedLevelIdx === idx ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#73798b]'}`}>
+                          {ex.durationMinutes}m
+                        </span>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSpeedLevel(3)}
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                        speedLevelIdx === 3
+                          ? 'bg-[#5555d9] text-white shadow-xs'
+                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+                      }`}
+                    >
+                      <Gauge className="h-3.5 w-3.5" />
+                      <span>4. Custom Speedometer</span>
+                      <span className={`rounded px-1.5 py-0.2 text-[10px] ${speedLevelIdx === 3 ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#73798b]'}`}>
+                        Live
+                      </span>
+                    </button>
+                  </div>
+
+                  {speedLevelIdx < 3 && (
+                    <div className="flex items-center gap-3 text-xs text-[#73798b] pr-2">
+                      <span className="font-semibold text-[#5555d9]">
+                        Phase: {speedReadingPhase === 'reading' ? '1. Read Passage' : speedReadingPhase === 'quiz' ? '2. Answer Quiz' : '3. Results'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Content Area for Levels 1-3 */}
+                {speedLevelIdx < 3 ? (() => {
+                  const currentEx = READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx];
+                  const wordCount = currentEx.passage.trim().split(/\s+/).length;
+                  const minutes = Math.floor(speedReadingSeconds / 60);
+                  const seconds = speedReadingSeconds % 60;
+                  const timeFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+                  return (
+                    <div className="flex-1 min-h-0 flex flex-col gap-3">
+                      {/* Phase 1: Passage Reading */}
+                      {speedReadingPhase === 'reading' && (
+                        <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
+                          {/* Card Header */}
+                          <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-extrabold text-[#5555d9]">
+                                  {currentEx.badge}
+                                </span>
+                                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
+                                  {wordCount} words
+                                </span>
+                              </div>
+                              <h2 className="text-lg font-bold text-[#202438]">{currentEx.title}</h2>
+                            </div>
+
+                            {/* Stopwatch & Audio Controls */}
+                            <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-[#e7e9ef] px-3.5 py-1.5">
+                                <Timer className="h-4 w-4 text-[#5555d9] animate-pulse" />
+                                <span className="text-xs font-mono font-bold text-[#202438]">{timeFormatted}</span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isPlayingAudio) stopAudio();
+                                  else playAudio(currentEx.passage);
+                                }}
+                                className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-[#eeedff] px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
+                              >
+                                {isPlayingAudio ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                                <span>{isPlayingAudio ? 'Stop Read-Aloud' : 'Read Aloud'}</span>
+                              </button>
+
+                              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold text-[#73798b]">
+                                {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
+                                  <button
+                                    key={spd}
+                                    type="button"
+                                    onClick={() => setAudioSpeed(spd)}
+                                    className={`rounded px-1.5 py-0.5 transition-all ${
+                                      audioSpeed === spd ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                                    }`}
+                                  >
+                                    {spd}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Passage Body */}
+                          <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2">
+                            <div className="max-w-3xl mx-auto space-y-4">
+                              <p className="text-[16px] leading-[1.85] text-[#202438] font-normal tracking-wide whitespace-pre-line bg-[#fbfbfe] p-6 rounded-2xl border border-[#e7e9ef]/80">
+                                {currentEx.passage}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Footer Action */}
+                          <div className="flex items-center justify-between pt-4 border-t border-[#e7e9ef] shrink-0">
+                            <div className="flex items-center gap-2 text-xs text-[#73798b]">
+                              <Sparkles className="h-4 w-4 text-[#5555d9]" />
+                              <span>{currentEx.instruction}</span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleFinishReadingPassage(currentEx)}
+                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                            >
+                              <span>I'm Done Reading — Start Comprehension Quiz</span>
+                              <ArrowRight className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Phase 2: Comprehension Quiz */}
+                      {speedReadingPhase === 'quiz' && (
+                        <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
+                          {/* Quiz Header */}
+                          <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
+                                  Reading Speed: {calculatedWpm} WPM ({timeFormatted})
+                                </span>
+                                <span className="text-xs text-[#73798b]">
+                                  Question {speedQuizCurrentQ + 1} of {currentEx.questions.length}
+                                </span>
+                              </div>
+                              <h3 className="text-base font-bold text-[#202438]">{currentEx.title} — Comprehension</h3>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setSpeedReadingPhase('reading')}
+                              className="flex items-center gap-1.5 text-xs font-semibold text-[#5555d9] hover:underline"
+                            >
+                              <BookOpen className="h-3.5 w-3.5" />
+                              <span>Re-read Passage</span>
+                            </button>
+                          </div>
+
+                          {/* Active Question Box */}
+                          <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2">
+                            {(() => {
+                              const currQ = currentEx.questions[speedQuizCurrentQ];
+                              const userSelected = speedQuizAnswers[currQ.id];
+                              const isAnswered = typeof userSelected === 'number';
+
+                              return (
+                                <div className="max-w-2xl mx-auto space-y-5">
+                                  <div className="rounded-xl bg-slate-50 p-4 border border-[#e7e9ef]">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                                      Question {speedQuizCurrentQ + 1}
+                                    </span>
+                                    <h4 className="text-base font-bold text-[#202438]">{currQ.question}</h4>
+                                  </div>
+
+                                  <div className="space-y-2.5">
+                                    {currQ.options.map((opt, oIdx) => {
+                                      const isChosen = userSelected === oIdx;
+                                      const isCorrect = oIdx === currQ.correctIndex;
+                                      let optStyle = 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 text-[#202438]';
+                                      if (isAnswered) {
+                                        if (isCorrect) optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+                                        else if (isChosen) optStyle = 'border-rose-500 bg-rose-50 text-rose-950';
+                                        else optStyle = 'border-[#e7e9ef] bg-slate-50/50 text-[#73798b] opacity-60';
+                                      }
+
+                                      return (
+                                        <button
+                                          key={opt}
+                                          type="button"
+                                          onClick={() => setSpeedQuizAnswers((prev) => ({ ...prev, [currQ.id]: oIdx }))}
+                                          className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-sm text-left transition-all ${optStyle}`}
+                                        >
+                                          <div className="flex items-center gap-3">
+                                            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-[#202438]">
+                                              {String.fromCharCode(65 + oIdx)}
+                                            </span>
+                                            <span>{opt}</span>
+                                          </div>
+                                          {isAnswered && (
+                                            <div>
+                                              {isCorrect && <CheckCircle2 className="h-5 w-5 text-emerald-600" />}
+                                              {isChosen && !isCorrect && <XCircle className="h-5 w-5 text-rose-600" />}
+                                            </div>
+                                          )}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+
+                                  {/* Explanation Banner */}
+                                  {isAnswered && (
+                                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-900 space-y-1">
+                                      <div className="flex items-center gap-1.5 font-bold text-blue-950">
+                                        <Lightbulb className="h-4 w-4 text-blue-600" />
+                                        <span>Explanation</span>
+                                      </div>
+                                      <p className="leading-relaxed">{currQ.explanation}</p>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                          </div>
+
+                          {/* Footer Quiz Navigation */}
+                          <div className="flex items-center justify-between pt-4 border-t border-[#e7e9ef] shrink-0">
+                            <button
+                              type="button"
+                              disabled={speedQuizCurrentQ === 0}
+                              onClick={() => setSpeedQuizCurrentQ((prev) => Math.max(0, prev - 1))}
+                              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-[#73798b] hover:bg-slate-50 disabled:opacity-40 transition-colors"
+                            >
+                              <ArrowLeft className="h-3.5 w-3.5" />
+                              <span>Previous</span>
+                            </button>
+
+                            <div className="flex items-center gap-1.5">
+                              {currentEx.questions.map((q, idx) => {
+                                const isAns = typeof speedQuizAnswers[q.id] === 'number';
+                                const isCurrent = speedQuizCurrentQ === idx;
+                                return (
+                                  <button
+                                    key={q.id}
+                                    type="button"
+                                    onClick={() => setSpeedQuizCurrentQ(idx)}
+                                    className={`h-2.5 rounded-full transition-all ${
+                                      isCurrent
+                                        ? 'w-6 bg-[#5555d9]'
+                                        : isAns
+                                          ? 'w-2.5 bg-emerald-500'
+                                          : 'w-2.5 bg-slate-200'
+                                    }`}
+                                    title={`Question ${idx + 1}`}
+                                  />
+                                );
+                              })}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (speedQuizCurrentQ < currentEx.questions.length - 1) {
+                                  setSpeedQuizCurrentQ((prev) => prev + 1);
+                                } else {
+                                  handleSubmitSpeedQuiz(currentEx);
+                                }
+                              }}
+                              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-colors"
+                            >
+                              <span>{speedQuizCurrentQ < currentEx.questions.length - 1 ? 'Next' : 'Submit Quiz'}</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Phase 3: Results */}
+                      {speedReadingPhase === 'results' && (
+                        <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
+                          {/* Results Header */}
+                          <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
+                            <div className="space-y-1">
+                              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
+                                Verified Assessment Result
+                              </span>
+                              <h3 className="text-base font-bold text-[#202438]">{currentEx.title} — Complete</h3>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
+                              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-1.5 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>Retake Assessment</span>
+                            </button>
+                          </div>
+
+                          {/* Results Summary Box */}
+                          <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2">
+                            <div className="max-w-2xl mx-auto space-y-6">
+                              <div className="grid grid-cols-3 gap-4">
+                                <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-4 text-center">
+                                  <span className="text-[11px] font-bold uppercase text-[#73798b] block mb-1">Comprehension</span>
+                                  <span className="text-2xl font-extrabold text-[#202438]">
+                                    {currentEx.questions.filter((q) => speedQuizAnswers[q.id] === q.correctIndex).length} / {currentEx.questions.length}
+                                  </span>
+                                  <span className="text-[11px] font-bold text-emerald-600 block mt-1">
+                                    {Math.round((currentEx.questions.filter((q) => speedQuizAnswers[q.id] === q.correctIndex).length / currentEx.questions.length) * 100)}%
+                                  </span>
+                                </div>
+
+                                <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-4 text-center">
+                                  <span className="text-[11px] font-bold uppercase text-[#73798b] block mb-1">Reading Velocity</span>
+                                  <span className="text-2xl font-extrabold text-[#5555d9]">
+                                    {calculatedWpm || 180}
+                                  </span>
+                                  <span className="text-[11px] font-bold text-[#5555d9] block mt-1">Words / Min</span>
+                                </div>
+
+                                <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-4 text-center">
+                                  <span className="text-[11px] font-bold uppercase text-[#73798b] block mb-1">Time Elapsed</span>
+                                  <span className="text-2xl font-extrabold text-[#202438]">
+                                    {timeFormatted}
+                                  </span>
+                                  <span className="text-[11px] font-semibold text-[#73798b] block mt-1">Total Time</span>
+                                </div>
+                              </div>
+
+                              {/* Question Breakdown */}
+                              <div className="space-y-3">
+                                <span className="text-xs font-bold uppercase tracking-wider text-[#73798b] block">Question Review</span>
+                                {currentEx.questions.map((q, idx) => {
+                                  const isCorrect = speedQuizAnswers[q.id] === q.correctIndex;
+                                  return (
+                                    <div
+                                      key={q.id}
+                                      className={`rounded-xl border p-3.5 text-xs transition-all ${
+                                        isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'
+                                      }`}
+                                    >
+                                      <div className="flex items-start justify-between gap-3">
+                                        <div className="space-y-1">
+                                          <span className="font-bold text-[#202438]">
+                                            Q{idx + 1}. {q.question}
+                                          </span>
+                                          <div className="text-[#73798b]">
+                                            Your answer: <span className="font-semibold">{q.options[speedQuizAnswers[q.id]] || 'Not answered'}</span>
+                                            {!isCorrect && (
+                                              <span className="ml-2 font-semibold text-emerald-700">
+                                                (Correct: {q.options[q.correctIndex]})
+                                              </span>
+                                            )}
+                                          </div>
+                                        </div>
+                                        {isCorrect ? (
+                                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                                        ) : (
+                                          <XCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Footer Next Level CTA */}
+                          <div className="flex items-center justify-between pt-4 border-t border-[#e7e9ef] shrink-0">
+                            <span className="text-xs text-[#73798b]">
+                              Saved to verified student score history automatically.
+                            </span>
+
+                            {speedLevelIdx < 2 ? (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSpeedLevel(speedLevelIdx + 1)}
+                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                              >
+                                <span>Advance to Next Level ({READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx + 1].level})</span>
+                                <ArrowRight className="h-4 w-4" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSpeedLevel(3)}
+                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                              >
+                                <span>Try Custom Speedometer (Level 4)</span>
+                                <Gauge className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })() : (
+                  /* Level 4: Custom Speedometer (Self-Paced Text Speedometer) */
+                  (() => {
+                    const cEx = READ_UP_SPEED_UP_DATA.customLevel;
+                    const words = customText.trim().split(/\s+/).filter((w) => w.length > 0).length;
+                    const chars = customText.length;
+                    const estSec = Math.max(1, Math.round((words / 200) * 60));
+                    const minutes = Math.floor(customStopwatchSeconds / 60);
+                    const seconds = customStopwatchSeconds % 60;
+                    const stopwatchFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+                    return (
+                      <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
+                        {/* Header */}
+                        <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-extrabold text-[#5555d9]">
+                                {cEx.badge}
+                              </span>
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-[#73798b]">
+                                {words} words • ~{estSec}s est.
+                              </span>
+                            </div>
+                            <h2 className="text-lg font-bold text-[#202438]">{cEx.title}</h2>
+                          </div>
+
+                          {/* Stopwatch Controls */}
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-[#e7e9ef] px-3.5 py-1.5">
+                              <Timer className={`h-4 w-4 ${isCustomStopwatchRunning ? 'text-amber-500 animate-pulse' : 'text-[#73798b]'}`} />
+                              <span className="text-xs font-mono font-bold text-[#202438]">{stopwatchFormatted}</span>
+                            </div>
+
+                            {!isCustomStopwatchRunning && customWpmResult === null && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCustomStopwatchSeconds(0);
+                                  setIsCustomStopwatchRunning(true);
+                                }}
+                                className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all"
+                              >
+                                <Play className="h-3.5 w-3.5 fill-current" />
+                                <span>Start Reading Timer</span>
+                              </button>
+                            )}
+
+                            {isCustomStopwatchRunning && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsCustomStopwatchRunning(false);
+                                  const durMin = Math.max(customStopwatchSeconds, 1) / 60;
+                                  const computed = Math.round(words / durMin);
+                                  setCustomWpmResult(computed);
+
+                                  const record: StudentAttemptRecord = {
+                                    attemptId: `custom_speed_${Date.now()}`,
+                                    studentId: displayStudentId,
+                                    timestamp: new Date().toISOString(),
+                                    formattedDate:
+                                      new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                                      ' ' +
+                                      new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                                    spaceId: '09_reading_and_listening_lab',
+                                    spaceName: 'Reading & Listening Lab',
+                                    unitName: 'Read Up Speed Up',
+                                    topicName: `Custom Speedometer (${computed} WPM)`,
+                                    category: 'Custom Reading Speed Test',
+                                    score: computed,
+                                    total: 350,
+                                    percentage: Math.min(100, Math.round((computed / 300) * 100)),
+                                    difficulty: 'Self-Paced',
+                                    cefrLevel: 'B1',
+                                    timeSpentSeconds: customStopwatchSeconds,
+                                    formattedDuration: `${Math.floor(customStopwatchSeconds / 60)}m ${customStopwatchSeconds % 60}s`,
+                                    grade: computed >= 250 ? 'A (Rapid)' : computed >= 180 ? 'B (Fluent)' : 'C (Standard)',
+                                    weakAreas: [],
+                                    recommendations: `Achieved ${computed} WPM over ${words} words. Continue daily reading drills to boost eye fixation span.`,
+                                    teacherNotes: `Custom text timed test: ${words} words read in ${customStopwatchSeconds} seconds.`,
+                                  };
+                                  recordStudentAttempt(record);
+                                }}
+                                className="flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 shadow-xs transition-all animate-pulse"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                <span>I'm Finished Reading</span>
+                              </button>
+                            )}
+
+                            {customWpmResult !== null && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCustomWpmResult(null);
+                                  setCustomStopwatchSeconds(0);
+                                  setIsCustomStopwatchRunning(false);
+                                }}
+                                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-1.5 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                <span>Reset Timer</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Text Input / Reading Box */}
+                        <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2 space-y-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between text-xs text-[#73798b]">
+                              <span className="font-semibold">Type or paste any English passage to test reading speed:</span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setCustomText(READ_UP_SPEED_UP_DATA.customLevel.defaultSampleText)}
+                                  className="text-[#5555d9] hover:underline font-semibold"
+                                >
+                                  Load Sample Text
+                                </button>
+                                <span>•</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setCustomText('')}
+                                  className="text-rose-600 hover:underline font-semibold"
+                                >
+                                  Clear
+                                </button>
+                              </div>
+                            </div>
+
+                            <textarea
+                              value={customText}
+                              onChange={(e) => setCustomText(e.target.value)}
+                              disabled={isCustomStopwatchRunning}
+                              rows={8}
+                              placeholder="Paste any article, novel excerpt, or speech here..."
+                              className="w-full rounded-2xl border border-[#e7e9ef] bg-[#fbfbfe] p-5 text-sm leading-relaxed text-[#202438] outline-none focus:border-[#5555d9] transition-all disabled:opacity-90 resize-none"
+                            />
+                          </div>
+
+                          {/* Benchmark Comparison Card */}
+                          <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-5 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                                Standard Adult Reading Speed Benchmarks
+                              </span>
+                              {customWpmResult !== null && (
+                                <span className="rounded-md bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">
+                                  Your Speed: {customWpmResult} WPM
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-5 gap-2">
+                              {cEx.benchmarks.map((bm, bIdx) => {
+                                const isCurrent =
+                                  customWpmResult !== null &&
+                                  ((bIdx === 0 && customWpmResult < 100) ||
+                                    (bIdx === 1 && customWpmResult >= 100 && customWpmResult < 180) ||
+                                    (bIdx === 2 && customWpmResult >= 180 && customWpmResult < 250) ||
+                                    (bIdx === 3 && customWpmResult >= 250 && customWpmResult < 350) ||
+                                    (bIdx === 4 && customWpmResult >= 350));
+
+                                return (
+                                  <div
+                                    key={bm.range}
+                                    className={`rounded-xl border p-3 text-center transition-all ${
+                                      isCurrent
+                                        ? 'border-[#5555d9] bg-[#eeedff] shadow-2xs scale-[1.02]'
+                                        : 'border-[#e7e9ef] bg-white'
+                                    }`}
+                                  >
+                                    <span className={`text-[10px] font-extrabold uppercase block ${isCurrent ? 'text-[#5555d9]' : 'text-[#73798b]'}`}>
+                                      {bm.range}
+                                    </span>
+                                    <span className="text-xs font-bold text-[#202438] block mt-0.5 truncate">{bm.label}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()
+                )}
+              </div>
+            ) : (
+              /* ── SUB-VIEW B: ACTIVE LISTENING STUDIO (ROHAN, PRIYA & RETELL) ────── */
+              <div className="flex-1 min-h-0 flex flex-col gap-3">
+                {/* Active Listening Sub-Tab Pill Bar */}
+                <div className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-2 shadow-2xs shrink-0">
+                  <div className="flex items-center gap-1.5 overflow-x-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAudio();
+                        setActiveListeningSubTab('ex1_choose');
+                      }}
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                        activeListeningSubTab === 'ex1_choose'
+                          ? 'bg-[#5555d9] text-white shadow-xs'
+                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+                      }`}
+                    >
+                      <Headphones className="h-3.5 w-3.5" />
+                      <span>Exercise 1: Listen & Choose (Rohan)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAudio();
+                        setActiveListeningSubTab('ex2_fill');
+                      }}
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                        activeListeningSubTab === 'ex2_fill'
+                          ? 'bg-[#5555d9] text-white shadow-xs'
+                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+                      }`}
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>Exercise 2: Listen & Fill Blanks (Priya)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAudio();
+                        setActiveListeningSubTab('ex3_retell');
+                      }}
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                        activeListeningSubTab === 'ex3_retell'
+                          ? 'bg-[#5555d9] text-white shadow-xs'
+                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+                      }`}
+                    >
+                      <NotebookPen className="h-3.5 w-3.5" />
+                      <span>Exercise 3: Remember & Retell</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAudio();
+                        setActiveListeningSubTab('video');
+                      }}
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                        activeListeningSubTab === 'video'
+                          ? 'bg-[#5555d9] text-white shadow-xs'
+                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+                      }`}
+                    >
+                      <Video className="h-3.5 w-3.5" />
+                      <span>Masterclass Video</span>
+                    </button>
+                  </div>
+
+                  <span className="text-xs font-bold text-[#5555d9] pr-2">
+                    A2 · Active Listening
+                  </span>
+                </div>
+
+                {/* Exercise 1: Listen and Choose (Rohan) */}
+                {activeListeningSubTab === 'ex1_choose' && (() => {
+                  const ex1 = ACTIVE_LISTENING_LAB_DATA.exercise1;
+                  const answeredCount = Object.keys(ex1SelectedAnswers).length;
+                  const correctCount = ex1.questions.filter((q) => ex1SelectedAnswers[q.id] === q.correctIndex).length;
+
+                  return (
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+                      {/* Header + Audio Player Bar */}
+                      <div className="space-y-4 pb-4 border-b border-[#e7e9ef]">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                                SPEAKER: ROHAN • A2
+                              </span>
+                              <span className="text-xs text-[#73798b]">{ex1.subtitle}</span>
+                            </div>
+                            <h2 className="text-lg font-bold text-[#202438]">{ex1.title}</h2>
+                            <p className="text-xs text-[#73798b]">{ex1.instruction}</p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowListeningTranscript(!showListeningTranscript)}
+                              className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors"
+                            >
+                              {showListeningTranscript ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              <span>{showListeningTranscript ? 'Hide Transcript' : 'Show Transcript'}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Audio Bar */}
+                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3.5 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isPlayingAudio) stopAudio();
+                                else playAudio(ex1.passage);
+                              }}
+                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                            >
+                              {isPlayingAudio ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                              <span>{isPlayingAudio ? 'Pause Narration' : 'Play Rohan\'s Audio'}</span>
+                            </button>
+
+                            <span className="text-xs text-[#73798b]">Listen carefully to Rohan describing his daily routine.</span>
+                          </div>
+
+                          <div className="flex items-center gap-1 rounded-lg bg-white border border-[#e7e9ef] p-0.5 text-[11px] font-semibold text-[#73798b]">
+                            {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
+                              <button
+                                key={spd}
+                                type="button"
+                                onClick={() => setAudioSpeed(spd)}
+                                className={`rounded px-1.5 py-0.5 transition-all ${
+                                  audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
+                                }`}
+                              >
+                                {spd}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Collapsible Transcript */}
+                        {showListeningTranscript && (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 space-y-1">
+                            <span className="font-bold text-amber-950 block">Audio Transcript:</span>
+                            <p className="leading-relaxed italic">"{ex1.passage}"</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 4 MCQ Questions */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {ex1.questions.map((q) => {
+                          const chosen = ex1SelectedAnswers[q.id];
+                          const isAnswered = typeof chosen === 'number';
+
+                          return (
+                            <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-3 shadow-2xs">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] font-bold uppercase text-[#5555d9]">Question {q.id}</span>
+                                {isAnswered && (
+                                  <span className={`text-[11px] font-bold ${chosen === q.correctIndex ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                    {chosen === q.correctIndex ? '✓ Correct' : '✗ Incorrect'}
+                                  </span>
+                                )}
+                              </div>
+                              <h4 className="text-sm font-bold text-[#202438]">{q.question}</h4>
+
+                              <div className="space-y-2">
+                                {q.options.map((opt, oIdx) => {
+                                  const isSelected = chosen === oIdx;
+                                  const isCorrect = oIdx === q.correctIndex;
+                                  let style = 'border-[#e7e9ef] bg-slate-50/60 hover:border-[#5555d9]/60 text-[#202438]';
+                                  if (isAnswered) {
+                                    if (isCorrect) style = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
+                                    else if (isSelected) style = 'border-rose-500 bg-rose-50 text-rose-950';
+                                    else style = 'border-[#e7e9ef] bg-slate-50 text-slate-400 opacity-60';
+                                  }
+
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => setEx1SelectedAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
+                                      className={`flex w-full items-center justify-between rounded-lg border p-2.5 text-xs text-left transition-all ${style}`}
+                                    >
+                                      <span>{opt}</span>
+                                      {isAnswered && isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                                      {isAnswered && isSelected && !isCorrect && <XCircle className="h-4 w-4 text-rose-600" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {isAnswered && (
+                                <p className="text-[11px] text-blue-900 bg-blue-50/70 p-2.5 rounded-lg border border-blue-200 leading-relaxed">
+                                  💡 {q.explanation}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Footer Score Bar */}
+                      <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <span className="text-xs font-bold text-[#202438]">
+                            Progress: {answeredCount} of {ex1.questions.length} answered
+                          </span>
+                          {answeredCount > 0 && (
+                            <p className="text-[11px] text-[#73798b]">
+                              Score: {correctCount} / {ex1.questions.length} ({Math.round((correctCount / ex1.questions.length) * 100)}%)
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEx1SelectedAnswers({});
+                              stopAudio();
+                            }}
+                            className="rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-white transition-colors"
+                          >
+                            Reset
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={answeredCount < ex1.questions.length}
+                            onClick={handleSaveActiveListeningEx1}
+                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-40 shadow-xs transition-all"
+                          >
+                            <CheckCheck className="h-3.5 w-3.5" />
+                            <span>Save to Student Records</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Exercise 2: Listen and Fill in the Blanks (Priya) */}
+                {activeListeningSubTab === 'ex2_fill' && (() => {
+                  const ex2 = ACTIVE_LISTENING_LAB_DATA.exercise2;
+                  const correctCount = ex2.questions.filter((q) => {
+                    const userAns = (ex2InputAnswers[q.id] || '').trim().toLowerCase();
+                    return q.acceptedAnswers.some((ans) => ans.trim().toLowerCase() === userAns);
+                  }).length;
+
+                  return (
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+                      {/* Header + Audio Player */}
+                      <div className="space-y-4 pb-4 border-b border-[#e7e9ef]">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                                NARRATOR: PRIYA • A2 CLOZE
+                              </span>
+                              <span className="text-xs text-[#73798b]">{ex2.subtitle}</span>
+                            </div>
+                            <h2 className="text-lg font-bold text-[#202438]">{ex2.title}</h2>
+                            <p className="text-xs text-[#73798b]">{ex2.instruction}</p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setShowListeningTranscript(!showListeningTranscript)}
+                            className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors"
+                          >
+                            {showListeningTranscript ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            <span>{showListeningTranscript ? 'Hide Transcript' : 'Show Transcript'}</span>
+                          </button>
+                        </div>
+
+                        {/* Audio Bar */}
+                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3.5 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isPlayingAudio) stopAudio();
+                                else playAudio(ex2.passage);
+                              }}
+                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                            >
+                              {isPlayingAudio ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                              <span>{isPlayingAudio ? 'Pause Narration' : 'Play Priya\'s Audio'}</span>
+                            </button>
+
+                            <span className="text-xs text-[#73798b]">Listen to Priya's Sunday story and type the exact missing words.</span>
+                          </div>
+
+                          <div className="flex items-center gap-1 rounded-lg bg-white border border-[#e7e9ef] p-0.5 text-[11px] font-semibold text-[#73798b]">
+                            {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
+                              <button
+                                key={spd}
+                                type="button"
+                                onClick={() => setAudioSpeed(spd)}
+                                className={`rounded px-1.5 py-0.5 transition-all ${
+                                  audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
+                                }`}
+                              >
+                                {spd}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Collapsible Transcript */}
+                        {showListeningTranscript && (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 space-y-1">
+                            <span className="font-bold text-amber-950 block">Audio Transcript:</span>
+                            <p className="leading-relaxed italic">"{ex2.passage}"</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 4 Fill-in-the-Blank Sentences */}
+                      <div className="space-y-4 max-w-2xl mx-auto">
+                        {ex2.questions.map((q, idx) => {
+                          const userAns = ex2InputAnswers[q.id] || '';
+                          const isCorrect = q.acceptedAnswers.some((ans) => ans.trim().toLowerCase() === userAns.trim().toLowerCase());
+
+                          return (
+                            <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2.5 shadow-2xs">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-bold text-[#5555d9]">Blank #{idx + 1}</span>
+                                {ex2Checked && (
+                                  <span className={`font-bold flex items-center gap-1 ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                    {isCorrect ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                                    {isCorrect ? 'Correct' : 'Needs Correction'}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="text-sm text-[#202438] flex flex-wrap items-center gap-1.5 font-medium leading-relaxed">
+                                <span>{q.promptPrefix}</span>
+                                <input
+                                  type="text"
+                                  value={userAns}
+                                  onChange={(e) => {
+                                    setEx2Checked(false);
+                                    setEx2InputAnswers((prev) => ({ ...prev, [q.id]: e.target.value }));
+                                  }}
+                                  placeholder="type word here..."
+                                  className={`rounded-lg border px-3 py-1 text-sm font-semibold transition-all outline-hidden w-40 ${
+                                    ex2Checked
+                                      ? isCorrect
+                                        ? 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200'
+                                        : 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-200'
+                                      : 'border-[#e7e9ef] bg-slate-50 focus:border-[#5555d9] focus:bg-white'
+                                  }`}
+                                />
+                                <span>{q.promptSuffix}</span>
+                              </div>
+
+                              {ex2Checked && (
+                                <div className="rounded-lg bg-slate-50 p-2.5 border border-[#e7e9ef] text-xs text-[#73798b] space-y-0.5">
+                                  <p>Expected: <strong className="text-emerald-700">{q.displayAnswer}</strong></p>
+                                  <p className="text-[11px] text-slate-500">{q.explanation}</p>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Footer Actions */}
+                      <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between max-w-2xl mx-auto">
+                        <div>
+                          {ex2Checked && (
+                            <span className="text-xs font-bold text-[#202438]">
+                              Score: {correctCount} / {ex2.questions.length} ({Math.round((correctCount / ex2.questions.length) * 100)}%)
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEx2InputAnswers({});
+                              setEx2Checked(false);
+                              stopAudio();
+                            }}
+                            className="rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-white transition-colors"
+                          >
+                            Clear All
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleCheckActiveListeningEx2}
+                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                          >
+                            <CheckCheck className="h-4 w-4" />
+                            <span>Check Answers & Save Record</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Exercise 3: Listen, Remember and Retell */}
+                {activeListeningSubTab === 'ex3_retell' && (() => {
+                  const ex4 = ACTIVE_LISTENING_LAB_DATA.exercise4;
+                  const wordCount = ex3RetellText.trim() ? ex3RetellText.trim().split(/\s+/).length : 0;
+                  const sentenceCount = ex3RetellText.trim() ? ex3RetellText.split(/[.!?]+/).filter(Boolean).length : 0;
+                  const wordStatusColor =
+                    wordCount < ex4.recommendedWordsMin
+                      ? 'text-amber-700 bg-amber-50 border-amber-200'
+                      : wordCount > ex4.recommendedWordsMax
+                        ? 'text-amber-700 bg-amber-50 border-amber-200'
+                        : 'text-emerald-700 bg-emerald-50 border-emerald-200';
+
+                  return (
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+                      <div className="space-y-4 pb-4 border-b border-[#e7e9ef]">
+                        <div className="space-y-1">
+                          <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                            COMPREHENSIVE RETELLING • SPOKEN & WRITTEN RETENTION
+                          </span>
+                          <h2 className="text-lg font-bold text-[#202438]">{ex4.title}</h2>
+                          <p className="text-xs text-[#73798b]">{ex4.instruction}</p>
+                        </div>
+
+                        {/* Audio Bar */}
+                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3.5 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isPlayingAudio) stopAudio();
+                                else playAudio(ex4.passage);
+                              }}
+                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                            >
+                              {isPlayingAudio ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                              <span>{isPlayingAudio ? 'Stop Recording' : 'Listen to Recording'}</span>
+                            </button>
+                            <span className="text-xs text-[#73798b]">Listen to the narrative once or twice without taking notes.</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Prompt & Writing Box */}
+                      <div className="max-w-3xl mx-auto space-y-4">
+                        <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs text-blue-900 space-y-1">
+                          <span className="font-bold text-blue-950 block">{ex4.activityTitle}</span>
+                          <p>{ex4.activityPrompt}</p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#73798b] font-medium">Your Retelling</span>
+                            <div className="flex items-center gap-2">
+                              <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold border ${wordStatusColor}`}>
+                                {wordCount} / {ex4.recommendedWordsMin}–{ex4.recommendedWordsMax} words
+                              </span>
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-[#73798b]">
+                                {sentenceCount} / {ex4.minSentences}–{ex4.maxSentences} sentences
+                              </span>
+                            </div>
+                          </div>
+
+                          <textarea
+                            value={ex3RetellText}
+                            onChange={(e) => setEx3RetellText(e.target.value)}
+                            rows={6}
+                            placeholder="In your own words, summarize Priya's trip to the market, who she met, and what they decided to do..."
+                            className="w-full rounded-xl border border-[#e7e9ef] bg-[#fbfbfe] p-4 text-sm text-[#202438] focus:border-[#5555d9] focus:outline-hidden leading-relaxed"
+                          />
+                        </div>
+
+                        {/* Interactive Key Points Checklist */}
+                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#202438]">Key Points Checklist (Verify your retelling)</span>
+                            <button
+                              type="button"
+                              onClick={() => setEx3ShowKeyPoints(!ex3ShowKeyPoints)}
+                              className="text-xs text-[#5555d9] font-semibold hover:underline"
+                            >
+                              {ex3ShowKeyPoints ? 'Hide Points' : 'Show Points'}
+                            </button>
+                          </div>
+
+                          {ex3ShowKeyPoints && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+                              {ex4.keyPoints.map((pt, pIdx) => {
+                                const isChecked = !!ex3CheckedPoints[pIdx];
+                                return (
+                                  <label
+                                    key={pt.id || pIdx}
+                                    className="flex items-start gap-2.5 rounded-lg border border-[#e7e9ef] bg-white p-2.5 text-xs text-[#202438] cursor-pointer hover:bg-slate-50 transition-colors"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={isChecked}
+                                      onChange={(e) => setEx3CheckedPoints((prev) => ({ ...prev, [pIdx]: e.target.checked }))}
+                                      className="mt-0.5 h-4 w-4 rounded-sm border-gray-300 text-[#5555d9] focus:ring-[#5555d9]"
+                                    />
+                                    <span><strong>{pt.title}:</strong> {pt.description}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Sample Retelling Model Reveal */}
+                        <div className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#202438]">Benchmark Sample Retelling (Model Answer)</span>
+                            <button
+                              type="button"
+                              onClick={() => setEx3ShowSample(!ex3ShowSample)}
+                              className="text-xs text-[#5555d9] font-semibold hover:underline flex items-center gap-1"
+                            >
+                              {ex3ShowSample ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              <span>{ex3ShowSample ? 'Hide Model' : 'Reveal Model'}</span>
+                            </button>
+                          </div>
+
+                          {ex3ShowSample && (
+                            <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-[#e7e9ef] leading-relaxed italic">
+                              "{ex4.sampleRetelling}"
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Masterclass Video */}
+                {activeListeningSubTab === 'video' && (() => {
+                  const video = ACTIVE_LISTENING_LAB_DATA.video;
+
+                  return (
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+                      <div className="space-y-1 pb-4 border-b border-[#e7e9ef]">
+                        <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                          VIDEO MASTERCLASS
+                        </span>
+                        <h2 className="text-lg font-bold text-[#202438]">{video.title}</h2>
+                        <p className="text-xs text-[#73798b]">{video.description}</p>
+                      </div>
+
+                      <div className="max-w-2xl mx-auto space-y-6">
+                        {/* Video Player */}
+                        <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black shadow-lg border border-slate-800 flex items-center justify-center relative">
+                          <video
+                            controls
+                            className="w-full h-full object-cover"
+                            poster={weekendPlansImg}
+                          >
+                            <source src={video.primarySrc} type="video/mp4" />
+                            <source src={video.secondarySrc} type="video/mp4" />
+                            <source src={video.fallbackSrc} type="video/mp4" />
+                            Your browser does not support the video tag.
+                          </video>
+                        </div>
+
+                        {/* Strategy Takeaway Cards */}
+                        <div className="space-y-3">
+                          <h4 className="text-sm font-bold text-[#202438]">Core Active Listening Disciplines</h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-[#5555d9]">1. Focused Attention</span>
+                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                                Resist external distractions and eliminate subvocalization while the speaker communicates.
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-[#5555d9]">2. Distinguishing Core vs Filler</span>
+                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                                Identify high-value nouns, numbers, and key actions while letting small conversational fillers pass.
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-[#5555d9]">3. Mental Chunking</span>
+                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                                Group incoming stream data into meaningful chronological clauses rather than isolated words.
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-[#5555d9]">4. Accurate Retelling</span>
+                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                                Restructure core takeaways into your own words with correct CEFR grammar and sequence markers.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </main>
