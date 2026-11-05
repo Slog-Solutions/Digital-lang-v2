@@ -10,6 +10,7 @@ import {
   Languages,
   ClipboardList,
   FileBarChart,
+  FileUser,
   LogOut,
   Building2,
   UserCog,
@@ -45,6 +46,7 @@ const NAV: NavItem[] = [
   { to: '/content-exercises', label: 'Content Exercises', icon: BookOpenCheck },
   { to: '/recordings', label: 'Recordings', icon: Video },
   { to: '/gradebook', label: 'Gradebook', icon: ClipboardList },
+  { to: '/student-reports', label: 'Student Reports', icon: FileUser },
   { to: '/reports', label: 'Reports', icon: FileBarChart },
 ];
 
@@ -168,7 +170,7 @@ export function TeacherLayout() {
       {/* Sidebar — the one full-green surface on a teacher screen. */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col bg-brand text-brand-ink transition-[width,transform] duration-200',
+          'fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col bg-brand print:hidden text-brand-ink transition-[width,transform] duration-200',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
           rail && 'lg:w-[72px]',
         )}
@@ -221,8 +223,8 @@ export function TeacherLayout() {
       </aside>
 
       {/* Content column */}
-      <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200', rail ? 'lg:pl-[72px]' : 'lg:pl-[260px]')}>
-        <header className="sticky top-0 z-20 flex h-[70px] shrink-0 items-center justify-between gap-4 border-b border-hairline bg-card px-4 sm:px-6">
+      <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200 print:pl-0', rail ? 'lg:pl-[72px]' : 'lg:pl-[260px]')}>
+        <header className="sticky top-0 z-20 print:hidden flex h-[70px] shrink-0 items-center justify-between gap-4 border-b border-hairline bg-card px-4 sm:px-6">
           <button
             type="button"
             onClick={toggleSidebar}

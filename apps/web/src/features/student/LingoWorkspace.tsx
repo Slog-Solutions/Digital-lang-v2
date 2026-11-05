@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
+import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   Languages,
   LayoutDashboard,
@@ -51,6 +52,7 @@ import weekendPlansImg from '../../assets/weekend_plans.png';
 import {
   generateProceduralTenseExam,
   evaluateTenseExam,
+  buildTenseErrors,
 } from './proceduralTenseEngine';
 import {
   DATABASE_SYLLABUS_SPACES,
@@ -71,6 +73,8 @@ import {
 
 interface LingoWorkspaceProps {
   student: StudentSessionUser;
+  /** This seat's station token — what authenticates the report-card telemetry. */
+  stationToken?: string | null;
   seatText?: string | null;
   onOpenDrawer?: () => void;
   onExit?: () => void;
@@ -85,8 +89,18 @@ export interface StudentAttemptSection {
   percentage: number;
 }
 
+/** One question the student got wrong (or skipped) — shown on the teacher's report card. */
+export interface StudentAttemptError {
+  prompt: string;
+  given: string | null;
+  correct: string | null;
+  section?: string | null;
+  explanation?: string | null;
+}
+
 export interface StudentAttemptRecord {
   attemptId: string;
+  errors?: StudentAttemptError[];
   studentId: string;
   timestamp: string;
   formattedDate: string;
@@ -218,6 +232,7 @@ function getQuestionForSpace(spaceId: string): LessonQuestion {
 
 export function LingoWorkspace({
   student,
+  stationToken,
   seatText,
   onOpenDrawer,
   onExit,
@@ -255,11 +270,66 @@ export function LingoWorkspace({
     return [];
   });
 
+  // ── Teacher report-card telemetry ─────────────────────────────────────────
+  // Attempts used to live only in this browser's localStorage, so a teacher
+  // could never see them. Every attempt is now also queued for upload to the
+  // server (keyed by attemptId, so a replay is a no-op), together with the
+  // questions the student got wrong.
+  const uploadAttempt = (a: StudentAttemptRecord) => {
+    const errors = a.errors ?? [];
+    studentTelemetry.log({
+      clientId: a.attemptId,
+      kind: 'TEST_ATTEMPT',
+      title: a.topicName,
+      category: a.category,
+      score: a.score,
+      total: a.total,
+      percentage: a.percentage,
+      durationSec: a.timeSpentSeconds,
+      occurredAt: a.timestamp,
+      payload: {
+        grade: a.grade,
+        difficulty: a.difficulty,
+        attemptNumber: a.attemptNumber,
+        spaceId: a.spaceId,
+        spaceName: a.spaceName,
+        unitName: a.unitName,
+        paperType: a.paperType,
+        sections: a.sectionBreakdown,
+        weakAreas: a.weakAreas,
+        recommendations: a.recommendations,
+        teacherNotes: a.teacherNotes,
+        errorCount: errors.length,
+        errors,
+      },
+    });
+  };
+
+  // Point the telemetry at this seat + student, then replay the local history
+  // (the server skips attempts it already has).
+  useEffect(() => {
+    studentTelemetry.configure({ token: stationToken ?? null, serviceNumber: displayStudentId });
+  }, [stationToken, displayStudentId]);
+  const backlogSentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stationToken || backlogSentRef.current === displayStudentId) return;
+    backlogSentRef.current = displayStudentId;
+    try {
+      const raw = localStorage.getItem(`lab_student_attempts_${displayStudentId}`);
+      const stored: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(stored)) for (const a of stored as StudentAttemptRecord[]) if (a?.attemptId) uploadAttempt(a);
+    } catch {
+      /* unreadable local history — nothing to replay */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stationToken, displayStudentId]);
+
   // Track expanded attempt row in the Verified Assessments table
   const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
 
   // Helper to record a new attempt
   const recordStudentAttempt = (attempt: StudentAttemptRecord) => {
+    uploadAttempt(attempt);
     setStudentAttempts((prev) => {
       const filtered = prev.filter((a) => a.attemptId !== attempt.attemptId);
       const updated = [attempt, ...filtered];
@@ -321,6 +391,14 @@ export function LingoWorkspace({
   // Active question for general spaces
   const currentQuestion = getQuestionForSpace(currentSpace.id);
 
+  // Report-card telemetry: which module the student actually opened.
+  const openedModuleRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (activeTab !== 'lesson' || openedModuleRef.current === currentSpace.id) return;
+    openedModuleRef.current = currentSpace.id;
+    studentTelemetry.log({ kind: 'MODULE_OPEN', title: currentSpace.displayName, category: currentSpace.tag });
+  }, [activeTab, currentSpace.id, currentSpace.displayName, currentSpace.tag]);
+
   // General lesson state
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>('B');
   const [answerChecked, setAnswerChecked] = useState(false);
@@ -349,6 +427,8 @@ export function LingoWorkspace({
   const [storyQuizSelected, setStoryQuizSelected] = useState<number | null>(null);
   const [storyQuizChecked, setStoryQuizChecked] = useState<boolean>(false);
   const [storyQuizScores, setStoryQuizScores] = useState<Record<number, boolean>>({});
+  // What was actually picked per question (state above only keeps right/wrong) — for the report card.
+  const storyQuizGivenRef = useRef<Record<string, string>>({});
 
   const activeStory: ParagraphStory =
     PRE_A1_STORIES[selectedStoryIdx] ?? PRE_A1_STORIES[0];
@@ -357,6 +437,7 @@ export function LingoWorkspace({
   const handleCheckStoryAnswer = () => {
     if (storyQuizSelected === null) return;
     const isCorrect = storyQuizSelected === activeQuizQuestion.correctIndex;
+    storyQuizGivenRef.current[`${activeStory.id}:${storyQuizIdx}`] = activeQuizQuestion.options[storyQuizSelected] ?? '';
     setStoryQuizChecked(true);
     const updated = { ...storyQuizScores, [storyQuizIdx]: isCorrect };
     setStoryQuizScores(updated);
@@ -388,6 +469,19 @@ export function LingoWorkspace({
         formattedDuration: '2m 00s',
         paperType: 'comprehension',
         attemptNumber: 1,
+        errors: activeStory.quiz.flatMap((q, qi) =>
+          updated[qi] === false
+            ? [
+                {
+                  prompt: q.question,
+                  given: storyQuizGivenRef.current[`${activeStory.id}:${qi}`] || null,
+                  correct: q.options[q.correctIndex] ?? null,
+                  section: activeStory.title,
+                  explanation: q.explanation,
+                },
+              ]
+            : [],
+        ),
         weakAreas: pct < 100 ? ['Story Detail Recall', 'Moral Interpretation'] : [],
         recommendations:
           pct >= 80
@@ -543,6 +637,7 @@ export function LingoWorkspace({
                     { name: 'Section C: Future Tense (12 Qs)', score: evalRes.sectionC.score, total: evalRes.sectionC.total, percentage: evalRes.sectionC.percentage },
                     { name: 'Section D: Mixed & Conditionals (14 Qs)', score: evalRes.sectionD.score, total: evalRes.sectionD.total, percentage: evalRes.sectionD.percentage },
                   ],
+                  errors: buildTenseErrors(parsed.questions, parsed.selectedAnswers),
                   weakAreas: evalRes.weakAreas,
                   recommendations: evalRes.recommendations,
                   teacherNotes:
@@ -682,6 +777,7 @@ export function LingoWorkspace({
         { name: 'Section C: Future Tense (12 Qs)', score: evalRes.sectionC.score, total: evalRes.sectionC.total, percentage: evalRes.sectionC.percentage },
         { name: 'Section D: Mixed & Conditionals (14 Qs)', score: evalRes.sectionD.score, total: evalRes.sectionD.total, percentage: evalRes.sectionD.percentage },
       ],
+      errors: buildTenseErrors(tenseQuestions, tenseSelectedAnswers),
       weakAreas: evalRes.weakAreas,
       recommendations: evalRes.recommendations,
       teacherNotes:
@@ -711,6 +807,11 @@ export function LingoWorkspace({
     setTenseTimerActive(true);
     setTenseMode('quiz');
     setShowFinishConfirmModal(false);
+    studentTelemetry.log({
+      kind: 'TEST_START',
+      title: `Tenses-Wise 50-Question Assessment (Attempt #${newAttemptNum})`,
+      category: 'Diagnostic Exam',
+    });
   };
 
   // Current Question
@@ -1185,6 +1286,7 @@ export function LingoWorkspace({
                       onClick={() => {
                         if (currentSpace.id === '10_grammar_and_test_bank') {
                           setTenseMode('quiz');
+                          studentTelemetry.log({ kind: 'TEST_START', title: 'Tenses-Wise 50-Question Assessment', category: 'Diagnostic Exam' });
                         }
                         setActiveTab('lesson');
                       }}

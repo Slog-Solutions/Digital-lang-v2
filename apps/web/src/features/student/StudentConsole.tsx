@@ -1026,6 +1026,7 @@ export function StudentConsole() {
             >
               <LingoWorkspace
                 student={student}
+                stationToken={stationToken}
                 seatText={seatText}
                 onOpenDrawer={() => setDrawerOpen(true)}
                 onExit={() => setSection('home')}

@@ -62,6 +62,7 @@ model User {
   // CLASS_BROADCAST recordings this user (teacher/admin) started.
   createdRecordings   Recording[]      @relation("RecordingCreatedBy")
   translationTests    TranslationTestRun[] @relation("TranslationTestTeacher")
+  activityEvents      StudentActivityEvent[]
 
   @@index([role])
 }
@@ -867,4 +868,34 @@ model TranslationTestRun {
   updatedAt DateTime @updatedAt
 
   @@index([teacherId, createdAt])
+}
+
+/// Everything a student does in the Lingo workspace that the rest of the
+/// schema has no table for: finished tests (with section scores and the exact
+/// questions they got wrong), module/unit opens, test starts and abandons.
+/// Written by the student's own station (POST /student-activity/events),
+/// read only by the teacher's student report card (StudentReportsService).
+/// `clientId` is the browser's own id for the event, so a retried upload or a
+/// replay of the local backlog is a no-op instead of a duplicate row.
+model StudentActivityEvent {
+  id          String   @id @default(cuid())
+  studentId   String
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  stationId   String?
+  clientId    String?
+  /// TEST_ATTEMPT | TEST_START | TEST_ABANDON | MODULE_OPEN | PRACTICE | ...
+  kind        String
+  title       String?
+  category    String?
+  score       Float?
+  total       Float?
+  percentage  Float?
+  durationSec Int?
+  payload     Json?
+  occurredAt  DateTime
+  createdAt   DateTime @default(now())
+
+  @@unique([studentId, clientId])
+  @@index([studentId, occurredAt])
+  @@index([kind, occurredAt])
 }

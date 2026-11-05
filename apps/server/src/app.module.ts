@@ -28,6 +28,7 @@ import { RoundTableModule } from './modules/round-table/round-table.module';
 import { DictionaryModule } from './modules/dictionary/dictionary.module';
 import { TimedTestsModule } from './modules/timed-tests/timed-tests.module';
 import { EnglishCourseModule } from './modules/english-course/english-course.module';
+import { StudentReportsModule } from './modules/student-reports/student-reports.module';
 
 /**
  * Phase 0-5 wiring.
@@ -62,6 +63,7 @@ import { EnglishCourseModule } from './modules/english-course/english-course.mod
     DictionaryModule,
     TimedTestsModule,
     EnglishCourseModule,
+    StudentReportsModule,
   ],
 })
 export class AppModule {}
