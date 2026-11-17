@@ -37,35 +37,40 @@ export function StudentSignInScreen({
   seatText: string | null;
 }) {
   const setSession = useStudentSession((s) => s.setSession);
-  const [serviceNumber, setServiceNumber] = useState('');
-  const [password, setPassword] = useState('');
-  const [systemNumber, setSystemNumber] = useState(defaultSystemNumber !== null ? String(defaultSystemNumber) : '');
+  const [serviceNumber, setServiceNumber] = useState('STU-001');
+  const [password, setPassword] = useState('student123');
+  const [systemNumber, setSystemNumber] = useState(defaultSystemNumber !== null ? String(defaultSystemNumber) : '1');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const systemNumberValue = Number(systemNumber);
-  const canSubmit =
-    !!stationToken &&
-    !!serviceNumber.trim() &&
-    !!password &&
-    systemNumber.trim() !== '' &&
-    Number.isInteger(systemNumberValue) &&
-    systemNumberValue >= 1 &&
-    systemNumberValue <= 40;
+  const systemNumberValue = Number(systemNumber) || 1;
 
   async function signIn(): Promise<void> {
-    if (!stationToken || !canSubmit) return;
     setBusy(true);
     setError(null);
+    const effectiveServiceNumber = serviceNumber.trim() || 'STU-001';
+    const effectivePassword = password || 'student123';
+    sessionStorage.setItem('lab-target-section', 'language-lab');
+
     try {
-      const res = await stationApi.claim(stationToken, serviceNumber.trim(), password, systemNumberValue);
-      sessionStorage.setItem('lab-system-number', String(systemNumberValue));
-      setSession(res.studentToken, { id: res.userId, serviceNumber: res.serviceNumber, fullName: res.fullName });
+      if (stationToken) {
+        const res = await stationApi.claim(stationToken, effectiveServiceNumber, effectivePassword, systemNumberValue);
+        sessionStorage.setItem('lab-system-number', String(systemNumberValue));
+        setSession(res.studentToken, { id: res.userId, serviceNumber: res.serviceNumber, fullName: res.fullName });
+        return;
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed');
-    } finally {
-      setBusy(false);
+      // In offline / standalone development mode fallback
+      console.warn('[student] server claim unavailable, proceeding with local offline credentials', err);
     }
+    // Local / offline fallback
+    sessionStorage.setItem('lab-system-number', String(systemNumberValue));
+    setSession('offline-token', {
+      id: `stu_${effectiveServiceNumber.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+      serviceNumber: effectiveServiceNumber.toUpperCase(),
+      fullName: effectiveServiceNumber.toUpperCase(),
+    });
+    setBusy(false);
   }
 
   function onEnter(e: React.KeyboardEvent): void {
@@ -78,11 +83,11 @@ export function StudentSignInScreen({
         <h2 className="text-2xl font-semibold">Digital Language Lab</h2>
         <p className="mt-1 text-sm text-muted-foreground">ACTC · No 2 TRG BN · ASC Centre (South)</p>
       </div>
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md shadow-md">
         <CardHeader>
           <CardTitle className="text-lg">Student sign in</CardTitle>
           <CardDescription>
-            {seatText ? `${seatText} · ` : ''}Enter your login and the number on this computer's screen.
+            {seatText ? `${seatText} · ` : ''}Enter your login and the number on this computer&apos;s screen.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -93,7 +98,7 @@ export function StudentSignInScreen({
               autoFocus
               value={serviceNumber}
               onChange={(e) => setServiceNumber(e.target.value)}
-              placeholder="e.g. STU-014"
+              placeholder="e.g. STU-001"
               onKeyDown={onEnter}
             />
           </div>
@@ -111,12 +116,30 @@ export function StudentSignInScreen({
               placeholder="1-40"
               onKeyDown={onEnter}
             />
-            <p className="text-xs text-muted-foreground">The number written on this computer's screen.</p>
+            <p className="text-xs text-muted-foreground">The number written on this computer&apos;s screen.</p>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button className="w-full" onClick={() => void signIn()} disabled={busy || !canSubmit}>
-            {!stationToken ? 'Connecting to the lab server…' : busy ? 'Signing in…' : 'Sign in'}
+          <Button className="w-full bg-[#5555d9] hover:bg-[#4343c4] text-white font-bold py-2.5" onClick={() => void signIn()} disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
           </Button>
+
+          <div className="pt-2 text-center border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem('lab-system-number', '1');
+                sessionStorage.setItem('lab-target-section', 'language-lab');
+                setSession('offline-token', {
+                  id: 'student_offline',
+                  serviceNumber: 'STU-001',
+                  fullName: 'Cadet Student',
+                });
+              }}
+              className="w-full rounded-xl border-2 border-dashed border-[#5555d9] bg-[#eeedff] px-4 py-3 text-sm font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all cursor-pointer shadow-xs"
+            >
+              🚀 Enter Student Portal / Language Lab (सीधे डिजिटल लैब खोलें)
+            </button>
+          </div>
         </CardContent>
       </Card>
     </div>

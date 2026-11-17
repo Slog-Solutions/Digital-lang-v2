@@ -665,7 +665,10 @@ export function evaluateTenseExam(
     else if (q.id >= 25 && q.id <= 36) catKey = 'Future Modals & Deadlines (Future Perfect by-time)';
     else if (q.id >= 37 && q.id <= 50) catKey = 'Conditionals & Complex Time Clauses (If/As soon as)';
 
-    weakAreaTallies[catKey].total++;
+    if (!weakAreaTallies[catKey]) {
+      weakAreaTallies[catKey] = { total: 0, incorrect: 0 };
+    }
+    weakAreaTallies[catKey]!.total++;
 
     if (selected !== undefined && selected.trim() !== '') {
       answeredCount++;
@@ -678,11 +681,11 @@ export function evaluateTenseExam(
         correctCount++;
         sectionScores[secKey].correct++;
       } else {
-        weakAreaTallies[catKey].incorrect++;
+        weakAreaTallies[catKey]!.incorrect++;
       }
     } else {
       // Skipped
-      weakAreaTallies[catKey].incorrect++;
+      weakAreaTallies[catKey]!.incorrect++;
     }
   });
 
@@ -697,6 +700,13 @@ export function evaluateTenseExam(
     }
   });
 
+  const recommendations =
+    percentage >= 80
+      ? 'Outstanding grammar command across all 12 tenses. Continue scheduled syllabus exercises.'
+      : weakAreas.length > 0
+        ? `Targeted remediation recommended for: ${weakAreas.slice(0, 2).join('; ')}`
+        : 'Continue targeted exercises to reinforce verb aspects and sequencing.';
+
   return {
     score: correctCount,
     totalMarks: questions.length,
@@ -706,6 +716,7 @@ export function evaluateTenseExam(
     unansweredCount: questions.length - answeredCount,
     sectionScores,
     weakAreas,
+    recommendations,
   };
 }
 

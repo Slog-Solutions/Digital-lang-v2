@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { ActivityType, AttemptStatus, UserRole, type CreatePronunciationExerciseDto } from '@lab/shared';
+import { ActivityType, AttemptStatus, UserRole, type CreatePronunciationExerciseDto, type SpeakVoice } from '@lab/shared';
 import { getActivity } from '@lab/shared/activities';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -175,7 +175,7 @@ export class PronunciationService {
    * generateIpa/generateModelAudio each half fails soft into `warnings` —
    * the same posture PronunciationController.generate takes — so a
    * seat without Piper still gets the IPA and vice versa. */
-  speak(text: string, voice: 'en_US' | 'en_GB'): Promise<SpeakResult> {
+  speak(text: string, voice: SpeakVoice): Promise<SpeakResult> {
     const normalized = text.trim().replace(/\s+/g, ' ');
     const key = `${voice}|${normalized}`;
 
@@ -203,7 +203,7 @@ export class PronunciationService {
     return pending;
   }
 
-  private async synthesize(text: string, voice: 'en_US' | 'en_GB'): Promise<SpeakResult> {
+  private async synthesize(text: string, voice: SpeakVoice): Promise<SpeakResult> {
     const cached = await this.readDiskCache(text, voice);
     if (cached) return cached;
     const result = await this.synthesizeFresh(text, voice);
@@ -245,10 +245,10 @@ export class PronunciationService {
     }
   }
 
-  private async synthesizeFresh(text: string, voice: 'en_US' | 'en_GB'): Promise<SpeakResult> {
+  private async synthesizeFresh(text: string, voice: SpeakVoice): Promise<SpeakResult> {
     const warnings: string[] = [];
     const [ipa, audioBase64] = await Promise.all([
-      this.generateIpa(text).catch((err: Error) => {
+      this.generateIpa(text, voice).catch((err: Error) => {
         warnings.push(err.message);
         return null;
       }),
@@ -329,7 +329,7 @@ export class PronunciationService {
    * a temp file (`-f`), never as a CLI argument — Windows caps a whole
    * command line (CreateProcess) at ~32K characters, which a multi-thousand-
    * word passage can exceed on its own; a file path is always short. */
-  async generateIpa(text: string): Promise<string> {
+  async generateIpa(text: string, voice: SpeakVoice = 'en_US'): Promise<string> {
     const bin = this.config.get('ESPEAK_NG_BIN', { infer: true });
     if (!bin) {
       throw new ServiceUnavailableException(
@@ -340,7 +340,8 @@ export class PronunciationService {
     const inPath = path.join(tempDir, 'in.txt');
     try {
       await writeFile(inPath, text, 'utf-8');
-      const { stdout } = await execFileAsync(bin, ['-q', '--ipa', '-x', '-f', inPath], {
+      const args = voice === 'hi_IN' ? ['-v', 'hi', '-q', '--ipa', '-x', '-f', inPath] : ['-q', '--ipa', '-x', '-f', inPath];
+      const { stdout } = await execFileAsync(bin, args, {
         timeout: IPA_TIMEOUT_MS,
         maxBuffer: 64 * 1024 * 1024,
         env: this.espeakEnv(),
@@ -355,7 +356,7 @@ export class PronunciationService {
 
   /** Model-voice audio via Piper. Voice files follow Piper's standard
    * release layout: `<voice>.onnx` + `<voice>.onnx.json` in PIPER_VOICES_DIR. */
-  async generateModelAudio(text: string, voice: 'en_US' | 'en_GB'): Promise<Buffer> {
+  async generateModelAudio(text: string, voice: SpeakVoice): Promise<Buffer> {
     const bin = this.config.get('PIPER_BIN', { infer: true });
     const voicesDir = this.config.get('PIPER_VOICES_DIR', { infer: true });
     if (!bin || !voicesDir) {

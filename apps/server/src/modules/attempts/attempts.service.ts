@@ -293,11 +293,19 @@ export class AttemptsService {
         const latestAttempt = pending
           ? { ...latestAttemptRaw!, status: AttemptStatus.SUBMITTED, rawScore: null, maxScore: null, scoreOverride: null }
           : latestAttemptRaw;
+        const cfg = a.exercise.config && typeof a.exercise.config === 'object' ? (a.exercise.config as Record<string, unknown>) : null;
+        const instructions = typeof cfg?.instructions === 'string' && cfg.instructions.trim() ? cfg.instructions : null;
         return {
           assignment: a,
           // Never the raw config here either — see the class doc comment.
           // catalogKey: an ENGLISH_COURSE assignment opens the course player.
-          exercise: { id: a.exercise.id, type: a.exercise.type, title: a.exercise.title, catalogKey: a.exercise.catalogKey },
+          exercise: {
+            id: a.exercise.id,
+            type: a.exercise.type,
+            title: a.exercise.title,
+            catalogKey: a.exercise.catalogKey,
+            instructions,
+          },
           latestAttempt,
           oneShot,
           resultsPending: Boolean(pending),

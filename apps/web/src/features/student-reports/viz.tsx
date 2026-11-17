@@ -342,7 +342,7 @@ export function Card({ children, className, dark = false }: { children: ReactNod
   );
 }
 
-/** A KPI card with roomy type; never truncates its caption. */
+/** Compact KPI summary card. */
 export function Kpi({
   icon,
   label,
@@ -366,18 +366,18 @@ export function Kpi({
     info: 'linear-gradient(135deg, #3A8DAA, #1F6F8B)',
   };
   return (
-    <Card className="p-5 transition-shadow hover:shadow-[0_8px_24px_-12px_rgba(11,46,34,0.25)]">
-      <div className="flex items-start justify-between gap-3">
+    <Card className="rounded-[12px] px-3 py-2.5 transition-shadow hover:shadow-[0_6px_18px_-10px_rgba(11,46,34,0.22)]">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
-          <p className="mt-1.5 text-[30px] font-semibold leading-none tracking-tight text-foreground tabular-nums">{value}</p>
+          <p className="text-[11px] font-medium leading-tight text-muted-foreground">{label}</p>
+          <p className="mt-0.5 text-lg font-semibold leading-none tracking-tight text-foreground tabular-nums">{value}</p>
         </div>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-white shadow-sm" style={{ background: bg[tone] }}>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-white shadow-sm [&_svg]:h-3.5 [&_svg]:w-3.5" style={{ background: bg[tone] }}>
           {icon}
         </span>
       </div>
-      {caption && <p className="mt-3 text-[13px] leading-snug text-muted-foreground">{caption}</p>}
-      {children && <div className="mt-3">{children}</div>}
+      {caption && <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{caption}</p>}
+      {children && <div className="mt-1.5">{children}</div>}
     </Card>
   );
 }

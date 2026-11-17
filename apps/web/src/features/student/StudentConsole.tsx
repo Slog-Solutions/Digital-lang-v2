@@ -183,7 +183,10 @@ export function StudentConsole() {
   // stays MOUNTED and is only hidden (see the render below) — an exercise
   // in progress lives in its panel's own state, and the screen-share/audio
   // containers must never move or unmount (see router.tsx's doc comment).
-  const [section, setSection] = useState<StudentSection>('home');
+  const [section, setSection] = useState<StudentSection>(() => {
+    const target = sessionStorage.getItem('lab-target-section') as StudentSection | null;
+    return target || 'language-lab';
+  });
   // Sections visited before the current one, for the header's Back button.
   // Recorded from `section` itself so every way of switching (drawer, Home
   // tiles, a teacher starting a broadcast) is covered. Home is the root:
@@ -377,6 +380,9 @@ export function StudentConsole() {
     setSigningOut(true);
     try {
       await stationApi.release(control.getToken());
+      try {
+        localStorage.removeItem('tq_active_exam_session');
+      } catch { }
       useStudentSession.getState().clear();
       setDrawerOpen(false);
     } catch (err) {
@@ -1032,6 +1038,11 @@ export function StudentConsole() {
                 onExit={() => setSection('home')}
                 onSignOut={() => void signOut()}
                 onOpenDictionary={() => useDictionaryStore.getState().setOpen(true)}
+                onOpenAssignment={(assignmentId) => {
+                  setSection('assignments');
+                  setOpenRequest({ assignmentId, nonce: Date.now() });
+                }}
+                onOpenAssignments={() => setSection('assignments')}
               />
             </div>
           </>

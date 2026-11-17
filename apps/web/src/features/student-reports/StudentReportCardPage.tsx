@@ -8,7 +8,6 @@ import {
   BookOpen,
   CalendarCheck,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ClipboardList,
   Clock,
@@ -19,8 +18,9 @@ import {
   History,
   Languages,
   Lightbulb,
+  Mic,
+  PenTool,
   Printer,
-  Search,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -29,11 +29,15 @@ import { queryKeys } from '../../lib/query-keys';
 import { PageTitle } from '@/components/layout/PageTitle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
 import { BarList, LineChart } from '@/components/charts/charts';
 import { cn } from '@/lib/utils';
-import { EmptyNote, PctChip, Section, StatusBadge, TrendBadge, downloadCsv, fmtDate, fmtDateTime, fmtDuration, timeAgo } from './shared';
+import {
+  AttemptHistoryPanel,
+  hasAttemptVoiceContent,
+  hasAttemptWrittenContent,
+} from './AttemptHistoryPanel';
+import { TopicAssignmentPanel } from './TopicAssignmentPanel';
+import { EmptyNote, Section, StatusBadge, TrendBadge, downloadCsv, fmtDate, fmtDateTime, fmtDuration, timeAgo } from './shared';
 import { AreaTrend, Avatar, Card, Kpi, Meter, ScoreRing, scoreColor } from './viz';
 
 const SOURCE_LABEL: Record<AttemptView['source'], string> = {
@@ -76,12 +80,16 @@ function insights(r: StudentReport): Array<{ tone: 'good' | 'bad' | 'info'; titl
   return out;
 }
 
+const VALID_TABS = new Set<TabKey>(['overview', 'tests', 'skills', 'assignments', 'activity', 'engagement']);
+
 export function StudentReportCardPage() {
   const { studentId = '' } = useParams();
   const [params] = useSearchParams();
   const classId = params.get('class');
+  const initialTab = params.get('tab') as TabKey | null;
   const [passMark] = useState(50);
-  const [tab, setTab] = useState<TabKey>('overview');
+  const [tab, setTab] = useState<TabKey>(() => (initialTab && VALID_TABS.has(initialTab) ? initialTab : 'overview'));
+  const [focusAttemptId, setFocusAttemptId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
 
   const q = useQuery({
@@ -115,7 +123,7 @@ export function StudentReportCardPage() {
 
   const tabs: Array<{ key: TabKey; label: string; icon: ReactNode; count?: number }> = [
     { key: 'overview', label: 'Overview', icon: <BarChart3 className="h-4 w-4" /> },
-    { key: 'tests', label: 'Tests & errors', icon: <ClipboardList className="h-4 w-4" />, count: r.attempts.length },
+    { key: 'tests', label: 'Attempt history & content', icon: <ClipboardList className="h-4 w-4" />, count: r.attempts.length },
     { key: 'skills', label: 'Skills & vocabulary', icon: <Languages className="h-4 w-4" />, count: r.dictionary.total || undefined },
     { key: 'assignments', label: 'Assignments', icon: <BookOpen className="h-4 w-4" />, count: r.assignmentStats.total || undefined },
     { key: 'activity', label: 'Activity log', icon: <History className="h-4 w-4" />, count: r.timeline.length || undefined },
@@ -149,10 +157,10 @@ export function StudentReportCardPage() {
 
       <Hero r={r} passRate={passRate} />
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={<FileText className="h-5 w-5" />} label="Tests completed" value={r.summary.attempts} tone="info" caption={`${r.summary.passed} passed · ${r.summary.failed} failed${r.summary.inProgress ? ` · ${r.summary.inProgress} unfinished` : ''}`} />
         <Kpi icon={<Gauge className="h-5 w-5" />} label="Average score" value={r.summary.avgPercentage === null ? '—' : `${r.summary.avgPercentage}%`} tone={r.summary.avgPercentage !== null && r.summary.avgPercentage < r.passMark ? 'bad' : 'good'} caption={<span className="inline-flex items-center gap-2">Trend <TrendBadge value={r.summary.trend} /></span>}>
-          <Meter value={r.summary.avgPercentage} passMark={r.passMark} />
+          <Meter value={r.summary.avgPercentage} passMark={r.passMark} height={6} />
         </Kpi>
         <Kpi icon={<Trophy className="h-5 w-5" />} label="Best score" value={r.summary.bestPercentage === null ? '—' : `${r.summary.bestPercentage}%`} tone="good" caption={r.summary.worstPercentage === null ? 'No tests yet' : `Lowest score ${r.summary.worstPercentage}%`} />
         <Kpi icon={<CheckCircle2 className="h-5 w-5" />} label="Pass rate" value={passRate === null ? '—' : `${passRate}%`} tone="good" caption={`Across ${r.summary.attempts} completed tests`} />
@@ -185,10 +193,18 @@ export function StudentReportCardPage() {
       </nav>
 
       <div className="mt-5 space-y-6">
-        {show('overview') && <Overview r={r} />}
-        {show('tests') && <Tests r={r} printing={printing} />}
+        {show('overview') && (
+          <Overview
+            r={r}
+            onInspectAttempt={(attemptId) => {
+              setFocusAttemptId(attemptId);
+              setTab('tests');
+            }}
+          />
+        )}
+        {show('tests') && <AttemptHistoryPanel report={r} classId={classId} printing={printing} focusAttemptId={focusAttemptId} />}
         {show('skills') && <Skills r={r} />}
-        {show('assignments') && <Assignments r={r} />}
+        {show('assignments') && <TopicAssignmentPanel report={r} classId={classId} printing={printing} />}
         {show('activity') && <ActivityLog r={r} />}
         {show('engagement') && <Engagement r={r} />}
       </div>
@@ -196,10 +212,20 @@ export function StudentReportCardPage() {
   );
 }
 
+function summarizeSubmittedContent(a: AttemptView): string {
+  if (a.writtenSubmission?.submittedText?.trim()) return a.writtenSubmission.submittedText;
+  if (a.responses?.length) {
+    return a.responses
+      .map((item) => `Q${item.order}: ${item.prompt} -> ${item.given ?? 'Skipped'}`)
+      .join(' | ');
+  }
+  return '';
+}
+
 function exportAttempts(r: StudentReport) {
   downloadCsv(`report-${r.student.serviceNumber}.csv`, [
-    ['Date', 'Test', 'Category', 'Source', 'Status', 'Score', 'Total', 'Percentage', 'Result', 'Grade', 'Duration', 'Wrong answers', 'Weak areas'],
-    ...r.attempts.map((a) => [fmtDateTime(a.submittedAt ?? a.startedAt), a.title, a.category, SOURCE_LABEL[a.source], a.status === 'COMPLETED' ? 'Completed' : 'Not finished', a.score, a.total, a.percentage, a.passed === null ? '' : a.passed ? 'Passed' : 'Failed', a.grade ?? '', fmtDuration(a.durationSec), a.errorCount, a.weakAreas.join('; ')]),
+    ['Date', 'Test', 'Category', 'Source', 'Status', 'Score', 'Total', 'Percentage', 'Result', 'Grade', 'Duration', 'Wrong answers', 'Weak areas', 'Submitted content'],
+    ...r.attempts.map((a) => [fmtDateTime(a.submittedAt ?? a.startedAt), a.title, a.category, SOURCE_LABEL[a.source], a.status === 'COMPLETED' ? 'Completed' : 'Not finished', a.score, a.total, a.percentage, a.passed === null ? '' : a.passed ? 'Passed' : 'Failed', a.grade ?? '', fmtDuration(a.durationSec), a.errorCount, a.weakAreas.join('; '), summarizeSubmittedContent(a)]),
   ]);
 }
 
@@ -215,9 +241,7 @@ function Hero({ r, passRate }: { r: StudentReport; passRate: number | null }) {
         <div className="min-w-0 flex-1 basis-72">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-[28px] font-semibold leading-tight text-brand-ink">{r.student.fullName}</h2>
-            <span className="rounded-pill bg-card p-0.5">
-              <StatusBadge status={r.status} className="border-transparent" />
-            </span>
+            <StatusBadge status={r.status} onDark className="px-3 py-1 text-xs" />
             {!r.student.active && <Badge variant="destructive">Account disabled</Badge>}
           </div>
           <p className="mt-1.5 text-sm text-brand-ink-muted">
@@ -267,25 +291,29 @@ function HeroMini({ label, value }: { label: string; value: ReactNode }) {
 // ------------------------------------------------------------------ overview
 
 const TONE_CARD: Record<'good' | 'bad' | 'info', { box: string; icon: ReactNode }> = {
-  good: { box: 'border-status-online/25 bg-status-online/[0.07]', icon: <CheckCircle2 className="h-5 w-5 text-status-online" aria-hidden /> },
-  bad: { box: 'border-destructive/20 bg-destructive/[0.06]', icon: <AlertTriangle className="h-5 w-5 text-destructive" aria-hidden /> },
-  info: { box: 'border-border bg-muted/50', icon: <Lightbulb className="h-5 w-5 text-status-info" aria-hidden /> },
+  good: { box: 'border-status-online/25 bg-status-online/[0.07]', icon: <CheckCircle2 className="h-4 w-4 text-status-online" aria-hidden /> },
+  bad: { box: 'border-destructive/20 bg-destructive/[0.06]', icon: <AlertTriangle className="h-4 w-4 text-destructive" aria-hidden /> },
+  info: { box: 'border-border bg-muted/50', icon: <Lightbulb className="h-4 w-4 text-status-info" aria-hidden /> },
 };
 
-function Overview({ r }: { r: StudentReport }) {
+function Overview({ r, onInspectAttempt }: { r: StudentReport; onInspectAttempt: (attemptId: string | null) => void }) {
   const found = insights(r);
   const cats = [...r.categories].sort((a, b) => b.avgPercentage - a.avgPercentage);
   return (
     <>
       <section aria-label="What stands out">
-        <h2 className="mb-3 text-base font-semibold text-foreground">What stands out</h2>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <h2 className="mb-2 text-sm font-semibold text-foreground">What stands out</h2>
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {found.map((i) => (
-            <div key={i.title + i.text} className={cn('flex gap-3.5 rounded-[16px] border p-4 print:break-inside-avoid', TONE_CARD[i.tone].box)}>
+            <div
+              key={i.title + i.text}
+              title={i.text}
+              className={cn('flex items-start gap-2.5 rounded-[11px] border px-3 py-2 print:break-inside-avoid', TONE_CARD[i.tone].box)}
+            >
               <span className="mt-0.5 shrink-0">{TONE_CARD[i.tone].icon}</span>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{i.title}</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{i.text}</p>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold leading-tight text-foreground">{i.title}</p>
+                <p className="mt-0.5 line-clamp-2 text-[11px] leading-tight text-muted-foreground">{i.text}</p>
               </div>
             </div>
           ))}
@@ -320,246 +348,139 @@ function Overview({ r }: { r: StudentReport }) {
         </Section>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="Weak areas" description="Topics flagged by tests, or sections scored under the pass mark">
+      <div className="grid gap-6 lg:grid-cols-2 items-start">
+        <Section
+          title="Weak Areas"
+          icon={<BarChart3 className="h-5 w-5" />}
+          description="Topics flagged by tests, or sections scored under the pass mark"
+        >
           {r.weakAreas.length === 0 ? (
             <EmptyNote>Nothing flagged — no recurring weak spots.</EmptyNote>
           ) : (
-            <ul className="space-y-4">
-              {r.weakAreas.map((w, i) => {
-                const max = r.weakAreas[0]!.occurrences;
+            <div className="overflow-x-auto rounded-xl border border-border/70">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/40 border-b border-border/70 text-xs font-semibold text-muted-foreground">
+                  <tr>
+                    <th className="w-11 px-3 py-2.5 text-center">#</th>
+                    <th className="px-3 py-2.5 text-left">Topic</th>
+                    <th className="w-20 px-3 py-2.5 text-center">Attempts</th>
+                    <th className="w-28 px-3 py-2.5 text-right whitespace-nowrap">Last Attempt</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {r.weakAreas.map((w, i) => {
+                    const cleanTopic = w.name.replace(/\s*\(\d+%\s+error\s+rate\)\s*$/i, '').trim() || w.name;
+                    return (
+                      <tr key={w.name} className="hover:bg-muted/25 transition-colors">
+                        <td className="px-3 py-2.5 text-center">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-[11px] font-bold text-emerald-700 tabular-nums">
+                            {i + 1}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-[13px] font-medium text-foreground leading-snug" title={w.name}>
+                          {cleanTopic}
+                        </td>
+                        <td className="px-3 py-2.5 text-center text-[13px] font-medium text-foreground tabular-nums">
+                          {w.occurrences}×
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-xs text-muted-foreground whitespace-nowrap">
+                          {timeAgo(w.lastSeenAt)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Section>
+
+        <Section
+          title="Latest Results"
+          icon={<ClipboardList className="h-5 w-5" />}
+          description="Click any attempt to inspect its submitted written, voice, or Q&A content"
+          action={
+            r.attempts.length > 0 ? (
+              <Button variant="outline" size="sm" onClick={() => onInspectAttempt(r.attempts[0]?.id ?? null)}>
+                View All Attempts
+              </Button>
+            ) : undefined
+          }
+        >
+          {r.attempts.length === 0 ? (
+            <EmptyNote>No tests yet.</EmptyNote>
+          ) : (
+            <ul className="space-y-2.5">
+              {r.attempts.slice(0, 5).map((a) => {
+                const isWritten = hasAttemptWrittenContent(a);
+                const isVoice = hasAttemptVoiceContent(a);
+                const done = a.status === 'COMPLETED' && a.percentage !== null;
+                const pct = a.percentage ?? 0;
+                const scoreBoxClass = !done
+                  ? 'bg-muted text-muted-foreground'
+                  : pct >= r.passMark
+                    ? 'bg-[#108962] text-white'
+                    : pct >= Math.max(25, r.passMark - 25)
+                      ? 'bg-[#f4d88c] text-[#4e3800]'
+                      : 'bg-[#e05247] text-white';
+
                 return (
-                  <li key={w.name} className="flex items-start gap-3.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-status-pending/15 text-xs font-bold text-status-pending tabular-nums">{i + 1}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm font-medium leading-snug text-foreground">{w.name}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">{w.occurrences}× · {timeAgo(w.lastSeenAt)}</span>
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() => onInspectAttempt(a.id)}
+                      className="flex w-full items-center gap-3.5 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-muted/40"
+                    >
+                      <span
+                        className={cn(
+                          'flex h-9 w-12 shrink-0 items-center justify-center rounded-lg text-sm font-bold tabular-nums',
+                          scoreBoxClass,
+                        )}
+                      >
+                        {done ? pct : '—'}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-sm font-semibold text-foreground">{a.title}</p>
+                          {isWritten && (
+                            <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                              <PenTool className="h-2.5 w-2.5" aria-hidden /> Written
+                            </span>
+                          )}
+                          {isVoice && (
+                            <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                              <Mic className="h-2.5 w-2.5" aria-hidden /> Voice
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {a.category} · {fmtDateTime(a.submittedAt ?? a.startedAt)}
+                        </p>
                       </div>
-                      <Meter value={(w.occurrences / max) * 100} color="var(--color-status-pending)" height={6} className="mt-1.5" />
-                    </div>
+                      {a.passed !== null ? (
+                        a.passed ? (
+                          <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                            Passed
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700">
+                            Failed
+                          </span>
+                        )
+                      ) : (
+                        <Badge variant="outline" className="shrink-0">
+                          Unfinished
+                        </Badge>
+                      )}
+                    </button>
                   </li>
                 );
               })}
             </ul>
           )}
         </Section>
-
-        <Section title="Latest results" description="The five most recent tests">
-          {r.attempts.length === 0 ? (
-            <EmptyNote>No tests yet.</EmptyNote>
-          ) : (
-            <ul className="space-y-3">
-              {r.attempts.slice(0, 5).map((a) => (
-                <li key={a.id} className="flex items-center gap-4 rounded-[14px] border border-border/70 px-4 py-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-sm font-bold tabular-nums text-white" style={{ background: a.status === 'COMPLETED' ? scoreColor(a.percentage, r.passMark) : 'var(--color-muted-foreground)' }}>
-                    {a.status === 'COMPLETED' ? a.percentage : '—'}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">{a.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {a.category} · {fmtDateTime(a.submittedAt ?? a.startedAt)}
-                    </p>
-                  </div>
-                  {a.passed !== null ? a.passed ? <Badge variant="success">Passed</Badge> : <Badge variant="destructive">Failed</Badge> : <Badge variant="outline">Unfinished</Badge>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
       </div>
     </>
-  );
-}
-
-// ----------------------------------------------------------------- tests tab
-
-function Tests({ r, printing }: { r: StudentReport; printing: boolean }) {
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('all');
-  const [result, setResult] = useState<'all' | 'passed' | 'failed' | 'unfinished'>('all');
-  const [open, setOpen] = useState<string | null>(null);
-  const categories = useMemo(() => [...new Set(r.attempts.map((a) => a.category))].sort(), [r.attempts]);
-  const list = r.attempts.filter((a) => {
-    if (category !== 'all' && a.category !== category) return false;
-    if (result === 'passed' && a.passed !== true) return false;
-    if (result === 'failed' && a.passed !== false) return false;
-    if (result === 'unfinished' && a.status !== 'IN_PROGRESS') return false;
-    return !search.trim() || a.title.toLowerCase().includes(search.trim().toLowerCase());
-  });
-
-  return (
-    <Section
-      title={`All test attempts · ${list.length}`}
-      description="Open a test to see section scores, weak areas and every question answered wrongly"
-      action={
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <span className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input className="h-9 w-48 pl-8 text-sm" placeholder="Search tests" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </span>
-          <NativeSelect compact className="w-44" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
-            <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </NativeSelect>
-          <NativeSelect compact className="w-36" value={result} onChange={(e) => setResult(e.target.value as typeof result)} aria-label="Result">
-            <option value="all">Any result</option>
-            <option value="passed">Passed</option>
-            <option value="failed">Failed</option>
-            <option value="unfinished">Not finished</option>
-          </NativeSelect>
-        </div>
-      }
-    >
-      {list.length === 0 ? (
-        <EmptyNote>{r.attempts.length === 0 ? 'This student has not taken any test yet.' : 'No tests match these filters.'}</EmptyNote>
-      ) : (
-        <ul className="space-y-3">
-          {list.map((a) => {
-            const expanded = printing || open === a.id;
-            const rail = a.passed === null ? 'var(--color-muted-foreground)' : a.passed ? 'var(--color-status-online)' : 'var(--color-destructive)';
-            return (
-              <li key={a.id} className="overflow-hidden rounded-[16px] border border-border bg-card print:break-inside-avoid" style={{ boxShadow: `inset 4px 0 0 ${rail}` }}>
-                <button type="button" onClick={() => setOpen(expanded && !printing ? null : a.id)} aria-expanded={expanded} className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 py-4 pl-6 pr-5 text-left transition-colors hover:bg-accent/40">
-                  <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-[12px] text-base font-bold tabular-nums text-white" style={{ background: a.status === 'COMPLETED' ? scoreColor(a.percentage, r.passMark) : 'var(--color-muted-foreground)' }}>
-                    {a.status === 'COMPLETED' ? `${a.percentage}%` : '—'}
-                  </span>
-                  <div className="min-w-0 flex-1 basis-60">
-                    <p className="truncate text-[15px] font-semibold text-foreground">{a.title}</p>
-                    <p className="mt-0.5 text-[13px] text-muted-foreground">
-                      {a.category} · {fmtDateTime(a.submittedAt ?? a.startedAt)} · {SOURCE_LABEL[a.source]}
-                      {a.attemptNo ? ` · attempt #${a.attemptNo}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-5 text-[13px] text-muted-foreground tabular-nums">
-                    {a.score !== null && a.total !== null && <span>{a.score}/{a.total}</span>}
-                    <span className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" aria-hidden />{fmtDuration(a.durationSec)}</span>
-                    {a.errorCount > 0 && <span className="font-semibold text-destructive">{a.errorCount} wrong</span>}
-                  </div>
-                  {a.passed !== null ? a.passed ? <Badge variant="success">Passed</Badge> : <Badge variant="destructive">Failed</Badge> : <Badge variant="outline">Not finished</Badge>}
-                  <ChevronDown className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-180')} aria-hidden />
-                </button>
-                {expanded && <AttemptDetail a={a} passMark={r.passMark} />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Section>
-  );
-}
-
-function AttemptDetail({ a, passMark }: { a: AttemptView; passMark: number }) {
-  return (
-    <div className="space-y-5 border-t border-border bg-muted/30 px-6 py-5">
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px] sm:grid-cols-4">
-        <Meta label="Started" value={fmtDateTime(a.startedAt)} />
-        <Meta label="Submitted" value={a.submittedAt ? fmtDateTime(a.submittedAt) : 'Never submitted'} />
-        <Meta label="Time taken" value={fmtDuration(a.durationSec)} />
-        <Meta label="Grade" value={a.grade ?? '—'} />
-        {a.difficulty && <Meta label="Difficulty" value={a.difficulty} />}
-      </dl>
-
-      {a.override && (
-        <p className="rounded-[12px] border border-status-pending/30 bg-status-pending/10 px-4 py-2.5 text-[13px] text-foreground">
-          <strong>Score changed by a teacher:</strong> {a.override.oldScore ?? '—'} → {a.override.newScore}. Reason: {a.override.reason}
-        </p>
-      )}
-
-      {a.sections.length > 0 && (
-        <div>
-          <h4 className="mb-3 text-sm font-semibold text-foreground">Section scores</h4>
-          <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-            {a.sections.map((s) => (
-              <li key={s.name}>
-                <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
-                  <span className="font-medium text-foreground">{s.name}</span>
-                  <span className="shrink-0 font-semibold tabular-nums" style={{ color: scoreColor(s.percentage, passMark) }}>{s.score}/{s.total} · {s.percentage}%</span>
-                </div>
-                <Meter value={s.percentage} passMark={passMark} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {a.weakAreas.length > 0 && (
-        <div>
-          <h4 className="mb-2 text-sm font-semibold text-foreground">Weak areas flagged</h4>
-          <div className="flex flex-wrap gap-2">
-            {a.weakAreas.map((w) => (
-              <span key={w} className="rounded-pill bg-status-pending/15 px-3 py-1 text-[13px] text-status-pending">{w}</span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {(a.recommendations || a.teacherNotes) && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {a.recommendations && <Note title="Recommendation" text={a.recommendations} />}
-          {a.teacherNotes && <Note title="Note" text={a.teacherNotes} />}
-        </div>
-      )}
-
-      {a.errors.length > 0 ? (
-        <div>
-          <h4 className="mb-3 text-sm font-semibold text-foreground">Questions answered wrongly or skipped · {a.errorCount}</h4>
-          <ol className="space-y-3">
-            {a.errors.map((e, i) => (
-              <li key={`${i}-${e.prompt}`} className="rounded-[14px] border border-border bg-card p-4 print:break-inside-avoid">
-                <p className="text-sm font-medium leading-snug text-foreground">
-                  <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[11px] tabular-nums text-muted-foreground">{i + 1}</span>
-                  {e.prompt}
-                </p>
-                <div className="mt-3 grid gap-2 text-[13px] sm:grid-cols-2">
-                  <div className="rounded-[10px] bg-destructive/[0.07] px-3 py-2 text-destructive">
-                    <span className="text-xs opacity-80">Student answered</span>
-                    <p className="font-semibold">{e.given ?? 'Skipped'}</p>
-                  </div>
-                  {e.correct && (
-                    <div className="rounded-[10px] bg-status-online/[0.09] px-3 py-2 text-status-online">
-                      <span className="text-xs opacity-80">Correct answer</span>
-                      <p className="font-semibold">{e.correct}</p>
-                    </div>
-                  )}
-                </div>
-                {(e.explanation || e.section) && (
-                  <p className="mt-2.5 text-xs leading-snug text-muted-foreground">
-                    {e.section && <span className="mr-2 rounded-pill bg-muted px-2 py-0.5 font-medium">{e.section}</span>}
-                    {e.explanation}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
-          {a.errorCount > a.errors.length && <p className="mt-2 text-xs text-muted-foreground">Showing the first {a.errors.length} of {a.errorCount}.</p>}
-        </div>
-      ) : (
-        a.status === 'COMPLETED' && (a.passed === false || (a.percentage ?? 100) < 100) && a.source !== 'EXERCISE' && <p className="text-[13px] text-muted-foreground">This record does not include a per-question breakdown.</p>
-      )}
-
-      {a.status === 'IN_PROGRESS' && <p className="text-[13px] text-muted-foreground">Started but never submitted — no answers were recorded.</p>}
-    </div>
-  );
-}
-
-function Meta({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-medium text-foreground">{value}</dd>
-    </div>
-  );
-}
-
-function Note({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="rounded-[14px] border border-border bg-card px-4 py-3">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h4>
-      <p className="mt-1 text-[13px] leading-snug text-foreground">{text}</p>
-    </div>
   );
 }
 
@@ -632,55 +553,6 @@ function Skills({ r }: { r: StudentReport }) {
         </Section>
       </div>
     </>
-  );
-}
-
-// ----------------------------------------------------------- assignments tab
-
-const ASSIGNMENT_BADGE: Record<StudentReport['assignments'][number]['status'], { label: string; cls: string }> = {
-  COMPLETED: { label: 'Completed', cls: 'bg-status-online/12 text-status-online' },
-  IN_PROGRESS: { label: 'In progress', cls: 'bg-status-info/12 text-status-info' },
-  OVERDUE: { label: 'Overdue', cls: 'bg-destructive/12 text-destructive' },
-  PENDING: { label: 'Not started', cls: 'bg-muted text-muted-foreground' },
-};
-
-function Assignments({ r }: { r: StudentReport }) {
-  const s = r.assignmentStats;
-  return (
-    <Section title={`Assignments · ${s.total}`} description={`${s.completed} completed · ${s.inProgress} in progress · ${s.pending} not started · ${s.overdue} overdue`}>
-      {r.assignments.length === 0 ? (
-        <EmptyNote>No assignments have been given to this student.</EmptyNote>
-      ) : (
-        <div className="-mx-6 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead>
-              <tr className="border-y border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="py-3 pl-6 pr-3 font-medium">Assignment</th>
-                <th className="px-3 py-3 font-medium">Type</th>
-                <th className="px-3 py-3 font-medium">Assigned</th>
-                <th className="px-3 py-3 font-medium">Due</th>
-                <th className="px-3 py-3 font-medium">Status</th>
-                <th className="px-3 py-3 text-right font-medium">Tries</th>
-                <th className="py-3 pl-3 pr-6 text-right font-medium">Best</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.assignments.map((a) => (
-                <tr key={a.id} className="border-b border-border/60 last:border-0">
-                  <td className="py-3.5 pl-6 pr-3 font-medium text-foreground">{a.title}</td>
-                  <td className="px-3 py-3.5 text-muted-foreground">{a.type}</td>
-                  <td className="px-3 py-3.5 text-[13px] text-muted-foreground">{fmtDate(a.assignedAt)}</td>
-                  <td className="px-3 py-3.5 text-[13px] text-muted-foreground">{a.dueAt ? fmtDate(a.dueAt) : '—'}</td>
-                  <td className="px-3 py-3.5"><span className={cn('rounded-pill px-2.5 py-1 text-xs font-medium', ASSIGNMENT_BADGE[a.status].cls)}>{ASSIGNMENT_BADGE[a.status].label}</span></td>
-                  <td className="px-3 py-3.5 text-right tabular-nums">{a.attempts}</td>
-                  <td className="py-3.5 pl-3 pr-6 text-right"><PctChip value={a.bestPercentage} passMark={r.passMark} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Section>
   );
 }
 
@@ -808,7 +680,7 @@ function Heatmap({ days }: { days: StudentReport['activityByDay'] }) {
 function Engagement({ r }: { r: StudentReport }) {
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={<CalendarCheck className="h-5 w-5" />} label="Seat sign-ins" value={r.summary.signIns} tone="brand" caption={`First activity ${fmtDate(r.summary.firstActivityAt)}`} />
         <Kpi icon={<Activity className="h-5 w-5" />} label="Live activities" value={r.summary.liveActivities} tone="info" caption="Group sessions joined" />
         <Kpi icon={<FileText className="h-5 w-5" />} label="Recordings" value={r.summary.recordings} tone="brand" caption="Speaking takes saved" />

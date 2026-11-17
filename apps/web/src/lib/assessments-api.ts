@@ -54,7 +54,13 @@ export interface AssessmentAttempt {
   revealAt: string | null;
   /** `given` is the student's answer — a writing test's essay, or a reading test's Recording id. */
   responses: Array<{ itemId: string; given: string; correct: boolean | null }>;
-  override: { newScore: number; reason: string } | null;
+  override: {
+    newScore: number;
+    maxScore?: number | null;
+    grade?: string | null;
+    reason: string;
+    teacherAnswer?: string | null;
+  } | null;
 }
 
 /** A "Launch in lab" run of a vocabulary test — keyed by ActivityInstance,
@@ -166,6 +172,8 @@ export const assessmentsApi = {
   /** The ON_TEACHER_RELEASE manual step for the assignment/individual path
    * (a lab run's own release goes through timedTestsApi.release instead). */
   release: (id: string) => apiFetch<{ ok: true; released: number }>(`/assessments/${id}/release`, { method: 'POST' }),
-  grade: (attemptId: string, dto: { score: number; feedback?: string }) =>
-    apiFetch(`/assessments/attempts/${attemptId}/grade`, { method: 'POST', body: JSON.stringify(dto) }),
+  grade: (
+    attemptId: string,
+    dto: { score: number; maxScore?: number; grade?: string; feedback?: string; teacherAnswer?: string },
+  ) => apiFetch(`/assessments/attempts/${attemptId}/grade`, { method: 'POST', body: JSON.stringify(dto) }),
 };

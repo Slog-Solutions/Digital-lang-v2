@@ -31,7 +31,7 @@ const envSchema = z.object({
   // media-library video takes down the process on an air-gapped box with
   // no ops team to page).
   MAX_UPLOAD_MB: z.coerce.number().int().positive().default(500),
-  MAX_JSON_BODY_KB: z.coerce.number().int().positive().default(2048),
+  MAX_JSON_BODY_KB: z.coerce.number().int().positive().default(10240),
   // Phase 3 — offline speech pipeline (design doc "Speech (offline)").
   // Both are optional: absent means the pronunciation pipeline degrades
   // to "record only, no IPA/model audio" rather than failing to boot —

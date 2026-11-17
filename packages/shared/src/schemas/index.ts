@@ -286,16 +286,26 @@ export type AssignmentDto = z.infer<typeof zAssignmentDto>;
 
 // ---- Score override (Ser 4 — teachers must be able to edit scores) -------------
 
-export const zScoreOverrideDto = z.object({
-  attemptId: z.string().cuid2(),
-  newScore: z.number().min(0).max(100),
-  reason: z.string().min(1).max(500),
-});
+export const zScoreOverrideDto = z
+  .object({
+    attemptId: z.string().cuid2(),
+    newScore: z.number().min(0).max(10_000),
+    maxScore: z.number().positive().max(10_000).optional(),
+    grade: z.string().trim().min(1).max(20).optional(),
+    reason: z.string().min(1).max(2000),
+    teacherAnswer: z.string().trim().max(5000).optional(),
+  })
+  .refine((d) => d.newScore <= (d.maxScore ?? 100), {
+    message: 'Marks cannot exceed maximum marks',
+    path: ['newScore'],
+  });
 export type ScoreOverrideDto = z.infer<typeof zScoreOverrideDto>;
 
 // ---- Pronunciation practice + teacher-run pronunciation test (Ser 7) ------------
 
 export const zPronunciationVoice = z.enum(['en_US', 'en_GB']);
+export const zSpeakVoice = z.enum(['en_US', 'en_GB', 'hi_IN']);
+export type SpeakVoice = z.infer<typeof zSpeakVoice>;
 
 /** Shared ceiling for any pronunciation sourceText/speak text — zSpeakDto,
  * zGenerateDto (pronunciation.controller.ts) and
@@ -313,7 +323,7 @@ export const PRONUNCIATION_TEXT_MAX_LENGTH = 60_000;
  * couldn't) pre-generate model audio at authoring time. */
 export const zSpeakDto = z.object({
   text: z.string().trim().min(1).max(PRONUNCIATION_TEXT_MAX_LENGTH),
-  voice: zPronunciationVoice.default('en_GB'),
+  voice: zSpeakVoice.default('en_GB'),
 });
 export type SpeakDto = z.infer<typeof zSpeakDto>;
 
@@ -457,12 +467,20 @@ export const zCreateAssessmentDto = z.discriminatedUnion('type', [
 export type CreateAssessmentDto = z.infer<typeof zCreateAssessmentDto>;
 
 /** A teacher's mark for one hand-marked submission — a writing test's essay
- * or a reading test's recording — 0-100 plus the feedback the student sees
- * next to it on their console. */
-export const zGradeAssessmentDto = z.object({
-  score: z.number().min(0).max(100),
-  feedback: z.string().trim().max(500).optional(),
-});
+ * or a reading test's recording — plus grade, remarks, and optional model/corrected
+ * answer that the student sees on their console. */
+export const zGradeAssessmentDto = z
+  .object({
+    score: z.number().min(0).max(10_000),
+    maxScore: z.number().positive().max(10_000).optional(),
+    grade: z.string().trim().min(1).max(20).optional(),
+    feedback: z.string().trim().max(2000).optional(),
+    teacherAnswer: z.string().trim().max(5000).optional(),
+  })
+  .refine((d) => d.score <= (d.maxScore ?? 100), {
+    message: 'Marks cannot exceed maximum marks',
+    path: ['score'],
+  });
 export type GradeAssessmentDto = z.infer<typeof zGradeAssessmentDto>;
 /** @deprecated Use zGradeAssessmentDto — kept so existing imports keep compiling. */
 export const zGradeWritingTestDto = zGradeAssessmentDto;

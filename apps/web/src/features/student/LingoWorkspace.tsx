@@ -1,5 +1,13 @@
-import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, Fragment } from 'react';
 import { studentTelemetry } from '../../lib/student-telemetry';
+import { stationApi } from '../../lib/station-api';
+import {
+  AssignmentNotificationRow,
+  collectSeenNotificationKeys,
+  countUnseenNotifications,
+  sortAssignmentsForBell,
+  type StudentAssignmentItem,
+} from './AssignmentNotificationsList';
 import {
   Languages,
   LayoutDashboard,
@@ -12,11 +20,13 @@ import {
   Music2,
   Headphones,
   NotebookPen,
+  PenTool,
   ChartNoAxesCombined,
   Sparkles,
   CircleHelp,
   ChevronRight,
   ChevronDown,
+  ChevronUp,
   Flame,
   Bell,
   ArrowLeft,
@@ -30,7 +40,6 @@ import {
   Target,
   Clock3,
   GraduationCap,
-  MoreHorizontal,
   CheckCircle2,
   XCircle,
   Menu,
@@ -51,8 +60,15 @@ import {
   Video,
   FileText,
   CheckCheck,
+  Search,
+  Layers,
+  Mic,
+  Edit3,
+  History,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
-import type { StudentSessionUser } from '../../stores/student-session-store';
+import { useStudentSession, type StudentSessionUser } from '../../stores/student-session-store';
 import weekendPlansImg from '../../assets/weekend_plans.png';
 import {
   generateProceduralTenseExam,
@@ -68,6 +84,7 @@ import {
   TENSES_DATABASE,
   getStudentOverallSummary,
   type SyllabusSpace,
+  type SyllabusNodeItem,
   type ReadingSentence,
   type ReadingLevel,
   type ParagraphStory,
@@ -83,6 +100,79 @@ import {
   type ActiveListeningMCQQuestion,
   type ActiveListeningClozeQuestion,
 } from './reading-listening-data';
+import { UppercaseLowercaseLessonView } from './UppercaseLowercaseLessonView';
+import { LetterNamesSoundsLessonView } from './LetterNamesSoundsLessonView';
+import { VowelsConsonantsLessonView } from './VowelsConsonantsLessonView';
+import { BasicPhonicsLessonView } from './BasicPhonicsLessonView';
+import { SimpleWordReadingLessonView } from './SimpleWordReadingLessonView';
+import { WordRecognitionLessonView } from './WordRecognitionLessonView';
+import { PictureWordMatchingLessonView } from './PictureWordMatchingLessonView';
+import { ListeningPracticeA1LessonView } from './ListeningPracticeA1LessonView';
+import { InteractiveExercisesA1LessonView } from './InteractiveExercisesA1LessonView';
+import { SubjectPronounsA1LessonView } from './SubjectPronounsA1LessonView';
+import { AmIsAreA1LessonView } from './AmIsAreA1LessonView';
+import { HaveAndHasA1LessonView } from './HaveAndHasA1LessonView';
+import { ThereIsAreA1LessonView } from './ThereIsAreA1LessonView';
+import { SingularPluralA1LessonView } from './SingularPluralA1LessonView';
+import { BasicAdjectivesA1LessonView } from './BasicAdjectivesA1LessonView';
+import { PrepositionsPlaceA1LessonView } from './PrepositionsPlaceA1LessonView';
+import { GrammarPracticeA1LessonView } from './GrammarPracticeA1LessonView';
+import { WhatWhoWhereA1LessonView } from './WhatWhoWhereA1LessonView';
+import { YesNoQuestionsA1LessonView } from './YesNoQuestionsA1LessonView';
+import { AskingInfoA1LessonView } from './AskingInfoA1LessonView';
+import { SentenceWritingA1LessonView } from './SentenceWritingA1LessonView';
+import { DemonstrativesA1LessonView } from './DemonstrativesA1LessonView';
+import { ArticlesA1LessonView } from './ArticlesA1LessonView';
+import { FirstConversationsA1LessonView } from './FirstConversationsA1LessonView';
+import { VocabularyBankDictionaryView } from './VocabularyBankDictionaryView';
+import { ListeningQuestionBankView } from './ListeningQuestionBankView';
+import { WritingAssessmentView } from './WritingAssessmentView';
+import { DailyRoutinesLessonView } from './DailyRoutinesLessonView';
+import { VerbFormsLessonView } from './VerbFormsLessonView';
+import { TensesGrammarLessonView } from './TensesGrammarLessonView';
+import { DescribingPeoplePlacesLessonView } from './DescribingPeoplePlacesLessonView';
+import { ShoppingTravelLessonView } from './ShoppingTravelLessonView';
+import { ConversationRoleplayLessonView } from './ConversationRoleplayLessonView';
+import { ListeningReadingLessonView } from './ListeningReadingLessonView';
+import { ParagraphWritingLessonView } from './ParagraphWritingLessonView';
+import { NarrationExperiencesLessonView } from './NarrationExperiencesLessonView';
+import { GroupDiscussionLessonView } from './GroupDiscussionLessonView';
+import { InterviewListeningLessonView } from './InterviewListeningLessonView';
+import { ReadingComprehensionB1LessonView } from './ReadingComprehensionB1LessonView';
+import { EssayWritingLessonView } from './EssayWritingLessonView';
+import { StressRhythmLessonView } from './StressRhythmLessonView';
+import { PresentationLessonView } from './PresentationLessonView';
+import { B2GrammarLessonView } from './B2GrammarLessonView';
+import { AuthenticListeningB2LessonView } from './AuthenticListeningB2LessonView';
+import { CriticalReadingB2LessonView } from './CriticalReadingB2LessonView';
+import { FormalWritingB2LessonView } from './FormalWritingB2LessonView';
+import { ConnectedSpeechB2LessonView } from './ConnectedSpeechB2LessonView';
+import { DebatesDiscussionsB2LessonView } from './DebatesDiscussionsB2LessonView';
+import { ProfessionalCommC1LessonView } from './ProfessionalCommC1LessonView';
+import { AdvListeningReadingC1LessonView } from './AdvListeningReadingC1LessonView';
+import { ReportsProposalsC1LessonView } from './ReportsProposalsC1LessonView';
+import { NegotiationDebateC1LessonView } from './NegotiationDebateC1LessonView';
+import { IntonationC1LessonView } from './IntonationC1LessonView';
+import { AdvVocabC1LessonView } from './AdvVocabC1LessonView';
+import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  AttemptHistoryBankView,
+  WrittenSubmissionDetailsCard,
+  isWrittenTaskSubmission,
+} from './AttemptHistoryBankView';
+import { LearningPathOverviewView, type DailyStudyBucket } from './LearningPathOverviewView';
+import { computeSyllabusProgressMap, matchesSyllabusSpace } from './syllabusProgress';
+import { buildStudyDayMap, computeConsecutiveDayStreak, toLocalDateKey } from './studyStreak';
+import { speakOffline, stopOfflineSpeech } from './offlineSpeech';
+import {
+  getAttemptDurations,
+  formatDurationCompact,
+  startLessonTimer,
+  stopLessonTimer,
+  getActiveLessonDurationSeconds,
+  type WrittenTaskSubmissionDetails,
+} from './resultTracker';
+import { HelpAndSupportModal } from './HelpAndSupportModal';
 
 interface LingoWorkspaceProps {
   student: StudentSessionUser;
@@ -93,6 +183,8 @@ interface LingoWorkspaceProps {
   onExit?: () => void;
   onSignOut?: () => void;
   onOpenDictionary?: () => void;
+  onOpenAssignment?: (assignmentId: string) => void;
+  onOpenAssignments?: () => void;
 }
 
 export interface StudentAttemptSection {
@@ -130,12 +222,17 @@ export interface StudentAttemptRecord {
   cefrLevel?: string;
   timeSpentSeconds: number;
   formattedDuration: string;
+  lessonTimeSpentSeconds?: number;
+  assessmentTimeSpentSeconds?: number;
+  formattedLessonDuration?: string;
+  formattedAssessmentDuration?: string;
   paperType?: 'standard' | 'procedural' | 'comprehension' | 'drill';
   attemptNumber?: number;
   sectionBreakdown?: StudentAttemptSection[];
   weakAreas?: string[];
   recommendations?: string;
   teacherNotes?: string;
+  writtenSubmission?: WrittenTaskSubmissionDetails;
 }
 
 function getSpaceIcon(type: string) {
@@ -252,6 +349,8 @@ export function LingoWorkspace({
   onExit,
   onSignOut,
   onOpenDictionary,
+  onOpenAssignment,
+  onOpenAssignments,
 }: LingoWorkspaceProps) {
   // Student ID used during login (e.g. STU-001)
   const displayStudentId =
@@ -268,27 +367,84 @@ export function LingoWorkspace({
 
   const studentName = student.fullName || displayStudentId;
 
-  // Student Attempt History (live per student, persisted in localStorage, 0 dummy default entries)
+  // Student Attempt History (live per student, persisted in localStorage, with server sync and seed fallback)
   const [studentAttempts, setStudentAttempts] = useState<StudentAttemptRecord[]>(() => {
     if (typeof window !== 'undefined') {
       try {
+        // Clean legacy global session key
+        localStorage.removeItem('tq_active_exam_session');
         const raw = localStorage.getItem(`lab_student_attempts_${displayStudentId}`);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) {
+            // Filter out any bogus auto-restored 0/50 attempts where student didn't actually answer
+            const valid = parsed.filter((a: StudentAttemptRecord) => {
+              if (a.attemptId?.startsWith('tq_restored_')) return false;
+              if (
+                a.score === 0 &&
+                a.total === 50 &&
+                (a.category === 'Diagnostic Exam' || a.topicName?.includes('Tenses-Wise')) &&
+                (!a.errors || a.errors.length === 0 || a.errors.every((err) => !err.given))
+              ) {
+                return false;
+              }
+              return true;
+            });
+            if (valid.length !== parsed.length) {
+              localStorage.setItem(`lab_student_attempts_${displayStudentId}`, JSON.stringify(valid));
+            }
+            return valid;
+          }
         }
       } catch (e) {
         console.error('Failed to load student attempts:', e);
       }
     }
-    return [];
+    // Also include imported/seed records from STUDENT_SCORE_RECORDS if available
+    const seedRecords: StudentAttemptRecord[] = STUDENT_SCORE_RECORDS.filter(
+      (s) => s.studentId === displayStudentId || s.studentId === student.serviceNumber
+    ).map((s) => {
+      const durations = getAttemptDurations({
+        timeSpentSeconds: s.timeSpentSeconds,
+        topicName: s.testName,
+        unitName: s.testName,
+        total: s.total,
+      });
+      return {
+        attemptId: s.attemptId,
+        studentId: s.studentId,
+        timestamp: new Date(s.timestamp).toISOString(),
+        formattedDate: s.formattedDate,
+        spaceId: s.folderId,
+        spaceName: DATABASE_SYLLABUS_SPACES.find((sp) => sp.id === s.folderId)?.displayName || 'Grammar & Test Bank',
+        unitName: s.testName,
+        topicName: s.testName,
+        category: s.testCategory,
+        score: s.score,
+        total: s.total,
+        percentage: s.percentage,
+        difficulty: s.difficulty,
+        cefrLevel: 'B1',
+        timeSpentSeconds: durations.totalSeconds,
+        formattedDuration: durations.formattedTotalDuration,
+        lessonTimeSpentSeconds: durations.lessonSeconds,
+        assessmentTimeSpentSeconds: durations.assessmentSeconds,
+        formattedLessonDuration: durations.formattedLessonDuration,
+        formattedAssessmentDuration: durations.formattedAssessmentDuration,
+        grade: s.grade,
+        weakAreas: [],
+        recommendations: s.recommendations,
+        teacherNotes: s.teacherNotes,
+        paperType: 'standard' as const,
+      };
+    });
+    return seedRecords;
   });
 
   // ── Teacher report-card telemetry ─────────────────────────────────────────
-  // Attempts used to live only in this browser's localStorage, so a teacher
-  // could never see them. Every attempt is now also queued for upload to the
-  // server (keyed by attemptId, so a replay is a no-op), together with the
-  // questions the student got wrong.
+  // Every attempt is queued for upload to the server (keyed by attemptId,
+  // so a replay is a no-op), together with section diagnostics and questions
+  // the student got wrong so the teacher portal report card reflects full analysis.
   const uploadAttempt = (a: StudentAttemptRecord) => {
     const errors = a.errors ?? [];
     studentTelemetry.log({
@@ -315,6 +471,7 @@ export function LingoWorkspace({
         teacherNotes: a.teacherNotes,
         errorCount: errors.length,
         errors,
+        writtenSubmission: a.writtenSubmission,
       },
     });
   };
@@ -324,29 +481,583 @@ export function LingoWorkspace({
   useEffect(() => {
     studentTelemetry.configure({ token: stationToken ?? null, serviceNumber: displayStudentId });
   }, [stationToken, displayStudentId]);
+
+  const [serverActivityDates, setServerActivityDates] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem(`lab.activity_dates_${displayStudentId}`);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((d): d is string => typeof d === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(`lab.activity_dates_${displayStudentId}`);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      setServerActivityDates(Array.isArray(parsed) ? parsed.filter((d): d is string => typeof d === 'string') : []);
+    } catch {
+      setServerActivityDates([]);
+    }
+  }, [displayStudentId]);
+
   const backlogSentRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!stationToken || backlogSentRef.current === displayStudentId) return;
-    backlogSentRef.current = displayStudentId;
+    const syncToken = stationToken ?? useStudentSession.getState().token ?? null;
+    const syncKey = `${displayStudentId}:${syncToken ?? 'local'}`;
+    if (backlogSentRef.current === syncKey) return;
+    backlogSentRef.current = syncKey;
     try {
       const raw = localStorage.getItem(`lab_student_attempts_${displayStudentId}`);
       const stored: unknown = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(stored)) for (const a of stored as StudentAttemptRecord[]) if (a?.attemptId) uploadAttempt(a);
+      if (Array.isArray(stored)) {
+        for (const a of stored as StudentAttemptRecord[]) if (a?.attemptId) uploadAttempt(a);
+      }
     } catch {
       /* unreadable local history — nothing to replay */
     }
+
+    // Also fetch any recorded activity events from the server to keep student and teacher portal synchronized
+    stationApi.myActivityEvents(syncToken).then((serverEvents) => {
+      if (!Array.isArray(serverEvents) || serverEvents.length === 0) return;
+      const syncedDates = new Set<string>();
+      for (const e of serverEvents) {
+        if (e.kind === 'TEST_ABANDON') continue;
+        const d = new Date(e.occurredAt);
+        if (!Number.isNaN(d.getTime())) syncedDates.add(toLocalDateKey(d));
+      }
+      if (syncedDates.size > 0) {
+        setServerActivityDates((prev) => {
+          const merged = [...new Set([...prev, ...syncedDates])].sort();
+          if (merged.length === prev.length) return prev;
+          try {
+            localStorage.setItem(`lab.activity_dates_${displayStudentId}`, JSON.stringify(merged));
+          } catch { }
+          return merged;
+        });
+      }
+      const testAttempts = serverEvents.filter((e) => e.kind === 'TEST_ATTEMPT');
+      if (testAttempts.length === 0) return;
+      setStudentAttempts((prev) => {
+        const existingIds = new Set(prev.map((a) => a.attemptId));
+        const newRecords: StudentAttemptRecord[] = [];
+        for (const e of testAttempts) {
+          const clientId = e.clientId || e.id;
+          if (existingIds.has(clientId)) continue;
+          if (clientId?.startsWith('tq_restored_')) continue;
+          if (
+            e.score === 0 &&
+            e.total === 50 &&
+            (e.category === 'Diagnostic Exam' || e.title?.includes('Tenses-Wise'))
+          ) {
+            continue;
+          }
+          const p = (e.payload && typeof e.payload === 'object' ? e.payload : {}) as Record<string, any>;
+          const total = e.total || 50;
+          const score = e.score || 0;
+          const pct = e.percentage ?? Math.round((score / total) * 100);
+          const sec = e.durationSec || 60;
+          newRecords.push({
+            attemptId: clientId,
+            studentId: e.studentId || displayStudentId,
+            timestamp: e.occurredAt,
+            formattedDate:
+              new Date(e.occurredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+              ' ' +
+              new Date(e.occurredAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+            spaceId: p.spaceId || '10_grammar_and_test_bank',
+            spaceName: p.spaceName || 'Grammar & Test Bank',
+            unitName: p.unitName || 'Assessment',
+            topicName: e.title || 'Assessment',
+            category: e.category || 'Practice',
+            score,
+            total,
+            percentage: pct,
+            difficulty: p.difficulty || 'Normal',
+            cefrLevel: p.cefrLevel || 'B1',
+            timeSpentSeconds: sec,
+            formattedDuration: `${Math.floor(sec / 60)}m ${sec % 60}s`,
+            grade: p.grade || (pct >= 85 ? 'A (Mastery)' : pct >= 70 ? 'B (Proficient)' : pct >= 50 ? 'C (Developing)' : 'D (Needs Practice)'),
+            sectionBreakdown: p.sections || [],
+            weakAreas: p.weakAreas || [],
+            recommendations: p.recommendations || '',
+            teacherNotes: p.teacherNotes || '',
+            paperType: p.paperType || 'procedural',
+            attemptNumber: p.attemptNumber || 1,
+            errors: p.errors || [],
+            writtenSubmission: p.writtenSubmission,
+          });
+        }
+        if (newRecords.length === 0) return prev;
+        const merged = [...newRecords, ...prev];
+        try {
+          localStorage.setItem(`lab_student_attempts_${displayStudentId}`, JSON.stringify(merged));
+        } catch { }
+        return merged;
+      });
+    }).catch(() => {
+      /* offline or unauthenticated station — relies on local queue */
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stationToken, displayStudentId]);
 
   // Track expanded attempt row in the Verified Assessments table
   const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
+  const scoresRowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
+  const scoresExpandedOriginsRef = useRef<Map<string, { viewportTop: number; scrollY: number }>>(new Map());
+  const pendingScoresAnchorRef = useRef<{ id: string; targetViewportTop: number } | null>(null);
 
-  // Helper to record a new attempt
+  const handleToggleScoresAttempt = (attemptId: string) => {
+    const isClosing = expandedAttemptId === attemptId;
+    const el = scoresRowRefs.current.get(attemptId);
+
+    if (isClosing) {
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const isHeaderInView = rect.top >= 100 && rect.top <= window.innerHeight - 120;
+        let targetViewportTop: number;
+        if (isHeaderInView) {
+          targetViewportTop = rect.top;
+        } else {
+          const origin = scoresExpandedOriginsRef.current.get(attemptId);
+          if (origin && origin.viewportTop >= 100 && origin.viewportTop <= window.innerHeight - 120) {
+            targetViewportTop = origin.viewportTop;
+          } else {
+            targetViewportTop = 130;
+          }
+        }
+        pendingScoresAnchorRef.current = { id: attemptId, targetViewportTop };
+      } else {
+        pendingScoresAnchorRef.current = null;
+      }
+      setExpandedAttemptId(null);
+    } else {
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const currentScrollY = window.scrollY || document.documentElement.scrollTop;
+        scoresExpandedOriginsRef.current.set(attemptId, {
+          viewportTop: rect.top,
+          scrollY: currentScrollY,
+        });
+        const targetViewportTop = rect.top >= 100 && rect.top <= window.innerHeight - 180 ? rect.top : 130;
+        pendingScoresAnchorRef.current = { id: attemptId, targetViewportTop };
+      }
+      setExpandedAttemptId(attemptId);
+    }
+  };
+
+  useLayoutEffect(() => {
+    if (!pendingScoresAnchorRef.current) return;
+    const { id, targetViewportTop } = pendingScoresAnchorRef.current;
+    pendingScoresAnchorRef.current = null;
+
+    const el = scoresRowRefs.current.get(id);
+    if (!el) return;
+
+    const restorePosition = () => {
+      const cardRect = el.getBoundingClientRect();
+      const currentScrollY = window.scrollY || document.documentElement.scrollTop;
+      const cardDocTop = cardRect.top + currentScrollY;
+      const targetScrollY = Math.max(0, Math.round(cardDocTop - targetViewportTop));
+      window.scrollTo({
+        top: targetScrollY,
+        behavior: 'instant' as ScrollBehavior,
+      });
+    };
+
+    restorePosition();
+    const rafId = requestAnimationFrame(() => {
+      restorePosition();
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [expandedAttemptId]);
+
+  const [scoresFilterModule, setScoresFilterModule] = useState<string>('all');
+  const [scoresSearchQuery, setScoresSearchQuery] = useState<string>('');
+
+  // Lesson mode: 'study' opens lesson from the beginning; 'assessment' opens & scrolls to quiz/assessment
+  const [lessonInitialMode, setLessonInitialMode] = useState<'study' | 'assessment'>('study');
+  const [lessonResetKey, setLessonResetKey] = useState<number>(0);
+
+  const openAttemptRecordInWorkspace = (record: StudentAttemptRecord, retake = false) => {
+    stopAudio();
+    const mode: 'study' | 'assessment' = retake ? 'assessment' : 'study';
+    setLessonInitialMode(mode);
+    setLessonResetKey(Date.now());
+
+    const norm = (str?: string) => (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const recAttemptId = (record.attemptId || '').toLowerCase();
+    const recSpaceId = (record.spaceId || '').toLowerCase();
+    const recSpaceName = norm(record.spaceName);
+    const recUnitName = norm(record.unitName);
+    const recTopicName = norm(record.topicName);
+    const recCategory = norm(record.category);
+
+    // ── 1. Pre-A1 Diagnostic Space ──
+    if (
+      recSpaceId === 'pre_a1' ||
+      recSpaceName.includes('prea1') ||
+      recAttemptId.startsWith('story_') ||
+      recAttemptId.startsWith('01_pt_reading')
+    ) {
+      setSelectedSpaceId('pre_a1');
+      if (
+        recAttemptId.includes('01_pt_reading') ||
+        recTopicName.includes('60progressive') ||
+        recTopicName.includes('sentencereading')
+      ) {
+        setActiveUnitId('01_pt_reading');
+        setActiveLessonTitle('Progressive Sentence Reading (60 Sentences)');
+        setActiveUnitTitle('Pre-A1 Placement Diagnostic');
+        setPreA1Mode('sentences');
+        if (retake) {
+          setPreA1SentenceAnswers({});
+          setPreA1SelectedOption(null);
+          setPreA1Checked(false);
+          setPreA1QuizSubmitted(false);
+          setPreA1SentenceIdx(0);
+        }
+      } else {
+        const matchStoryIdx = PRE_A1_STORIES.findIndex((s) => {
+          const sId = s.id.toLowerCase();
+          const sTitle = norm(s.title);
+          return (
+            recAttemptId.includes(sId) ||
+            recTopicName.includes(sTitle) ||
+            recUnitName.includes(sTitle) ||
+            recTopicName.includes(norm(s.hindiTitle))
+          );
+        });
+        const resolvedStoryIdx = matchStoryIdx >= 0 ? matchStoryIdx : 0;
+        const targetStory = PRE_A1_STORIES[resolvedStoryIdx];
+        setActiveUnitId(`story_${targetStory.id}`);
+        setActiveLessonTitle(targetStory.title);
+        setActiveUnitTitle('Pre-A1 Placement Diagnostic: 5 Stories');
+        setPreA1Mode('story');
+        setSelectedStoryIdx(resolvedStoryIdx);
+        if (retake) {
+          setStoryQuizAnswers({});
+          setStoryQuizSubmitted(false);
+          setStoryQuizIdx(0);
+        }
+      }
+      setActiveTab('lesson');
+      return;
+    }
+
+    // ── 2. Reading & Listening Lab Space ──
+    if (
+      recSpaceId === '09_reading_and_listening_lab' ||
+      recSpaceName.includes('readingandlistening') ||
+      recSpaceName.includes('readinglistening')
+    ) {
+      setSelectedSpaceId('09_reading_and_listening_lab');
+      if (
+        recAttemptId.startsWith('ru_su') ||
+        recUnitName.includes('readupspeedup') ||
+        recTopicName.includes('readupspeedup') ||
+        recCategory.includes('readingcomprehension')
+      ) {
+        setRlLabMode('read_up_speed_up');
+        setActiveUnitId('09_read_up_speed_up');
+        setActiveLessonTitle('Read Up Speed Up');
+        setActiveUnitTitle('Read Up Speed Up');
+        if (retake) {
+          setSpeedReadingPhase('reading');
+          setSpeedReadingSeconds(0);
+          setSpeedQuizAnswers({});
+          setIsReadingTimerActive(true);
+        }
+      } else {
+        setRlLabMode('active_listening');
+        setActiveUnitId('09_active_listening');
+        setActiveLessonTitle('Active Listening');
+        setActiveUnitTitle('Active Listening');
+      }
+      setActiveTab('lesson');
+      return;
+    }
+
+    // ── 3. Grammar & Test Bank Space ──
+    if (
+      recSpaceId === '10_grammar_and_test_bank' ||
+      recSpaceId === '04_grammer_and_test_bank' ||
+      recSpaceName.includes('grammartestbank')
+    ) {
+      setSelectedSpaceId('10_grammar_and_test_bank');
+      if (
+        recAttemptId.startsWith('wr_task') ||
+        recUnitName.includes('writingassessment') ||
+        recTopicName.includes('writingtask') ||
+        recCategory.includes('writingtask')
+      ) {
+        setActiveUnitId('10_wr_tasks');
+        setActiveLessonTitle('Writing Assessment Tasks');
+        setActiveUnitTitle('Writing Assessment Tasks');
+      } else if (
+        recAttemptId.startsWith('lis_bank') ||
+        recUnitName.includes('listeningquestionbank') ||
+        recTopicName.includes('listeningbank') ||
+        recCategory.includes('listeninglab')
+      ) {
+        setActiveUnitId('10_lis_bank');
+        setActiveLessonTitle('Listening Question Bank');
+        setActiveUnitTitle('Listening Question Bank');
+      } else if (
+        recAttemptId.startsWith('vocab_bank') ||
+        recUnitName.includes('vocabularyquestionbank') ||
+        recTopicName.includes('vocabbank')
+      ) {
+        setActiveUnitId('10_vocab_bank');
+        setActiveLessonTitle('Vocabulary Question Bank');
+        setActiveUnitTitle('Vocabulary Question Bank');
+      } else {
+        setActiveUnitId('10_tense_quizzes');
+        setActiveLessonTitle('Tense-Wise Quizzes');
+        setActiveUnitTitle('Grammar & Test Bank');
+        setTenseMode('quiz');
+        if (retake) {
+          handleGenerateFreshPaper();
+        }
+      }
+      setActiveTab('lesson');
+      return;
+    }
+
+    // ── 4. Search across all curriculum spaces & units/children (A1, A2, B1, B2, C1) ──
+    let matchedSpace: SyllabusSpace | undefined;
+    let matchedUnit: SyllabusNodeItem | undefined;
+    let matchedChild: SyllabusNodeItem | undefined;
+
+    // Collect all candidate leaves across all spaces
+    const candidates: Array<{
+      space: SyllabusSpace;
+      unit: SyllabusNodeItem;
+      child?: SyllabusNodeItem;
+      leaf: SyllabusNodeItem;
+    }> = [];
+
+    for (const sp of DATABASE_SYLLABUS_SPACES) {
+      if (sp.id === '13_scores_and_progress') continue;
+      for (const u of sp.units) {
+        if (u.children && u.children.length > 0) {
+          for (const ch of u.children) {
+            candidates.push({ space: sp, unit: u, child: ch, leaf: ch });
+          }
+        } else {
+          candidates.push({ space: sp, unit: u, child: undefined, leaf: u });
+        }
+      }
+    }
+
+    // Pass 1: Match by leaf ID in attemptId
+    const foundById = candidates.find((c) => {
+      const lid = c.leaf.id.toLowerCase();
+      return recAttemptId.includes(lid) || recAttemptId.startsWith(lid);
+    });
+
+    if (foundById) {
+      matchedSpace = foundById.space;
+      matchedUnit = foundById.unit;
+      matchedChild = foundById.child;
+    }
+
+    // Pass 2: Match by exact names or displayNames
+    if (!matchedSpace) {
+      const foundByName = candidates.find((c) => {
+        const lName = norm(c.leaf.name);
+        const lDisp = norm(c.leaf.displayName);
+        return (
+          lName === recUnitName ||
+          lDisp === recUnitName ||
+          lName === recTopicName ||
+          lDisp === recTopicName
+        );
+      });
+      if (foundByName) {
+        matchedSpace = foundByName.space;
+        matchedUnit = foundByName.unit;
+        matchedChild = foundByName.child;
+      }
+    }
+
+    // Pass 3: Match by substring keywords in topicName or unitName
+    if (!matchedSpace) {
+      const foundBySubstring = candidates.find((c) => {
+        const lDisp = norm(c.leaf.displayName);
+        if (lDisp.length < 4) return false;
+        return (
+          recTopicName.includes(lDisp) ||
+          recUnitName.includes(lDisp) ||
+          lDisp.includes(recUnitName) ||
+          lDisp.includes(recTopicName)
+        );
+      });
+      if (foundBySubstring) {
+        matchedSpace = foundBySubstring.space;
+        matchedUnit = foundBySubstring.unit;
+        matchedChild = foundBySubstring.child;
+      }
+    }
+
+    // Pass 4: Specific topic aliases
+    if (!matchedSpace) {
+      const aliasMap: Array<{ pattern: RegExp; spaceId: string; unitId: string }> = [
+        // A2 Elementary
+        { pattern: /tense.*60|60.*question|tenses.*grammar|a2.*tense/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u02_tenses_grammar' },
+        { pattern: /tense.*50|50.*mcq|tense.*diagnostics/i, spaceId: '10_grammar_and_test_bank', unitId: '10_tense_quizzes' },
+        { pattern: /tense/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u02_tenses_grammar' },
+        { pattern: /verb.*form|conjugation/i, spaceId: '03_level_a2_elementary', unitId: 'a2_verb_and_its_forms' },
+        { pattern: /daily.*routine/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u01_daily_routines' },
+        { pattern: /describ/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u03_describing_people' },
+        { pattern: /shopping|travel/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u04_shopping_travel' },
+        { pattern: /conversation|role.*play/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u05_conversation_roleplay' },
+        { pattern: /listening.*reading/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u06_listening_reading' },
+        { pattern: /paragraph.*writing/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u07_paragraph_writing' },
+        { pattern: /revision.*assessment/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u08_revision_assessment' },
+
+        // Pronunciation Lab
+        { pattern: /minimal.*pair/i, spaceId: '07_pronunciation_lab', unitId: '07_minimal_pairs' },
+        { pattern: /word.*stress|phrasal.*stress/i, spaceId: '07_pronunciation_lab', unitId: '07_word_stress' },
+        { pattern: /pronunciation/i, spaceId: '07_pronunciation_lab', unitId: '07_minimal_pairs' },
+
+        // A1 Foundation
+        { pattern: /self.*intro/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u06_self_intro' },
+        { pattern: /greeting.*goodbye/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u06_greetings_goodbyes' },
+        { pattern: /everyday.*dialogue/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u06_dialogues' },
+        { pattern: /simple.*spoken.*english|listening.*spoken/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u06_listening_spoken' },
+        { pattern: /have.*has/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u07_have_has' },
+        { pattern: /there.*(is|are)/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u07_there_is_are' },
+        { pattern: /singular.*plural/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u07_singular_plural' },
+        { pattern: /adjective/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u07_basic_adjectives' },
+        { pattern: /preposition/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u07_prep_place' },
+        { pattern: /grammar.*practice/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u07_grammar_practice' },
+        { pattern: /wh.*question|what.*who.*where/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u05_what_who_where' },
+        { pattern: /yes.*no/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u05_yes_no_questions' },
+        { pattern: /asking.*(info|for information)/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u05_asking_info' },
+        { pattern: /sentence.*writing/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u10_sentence_writing' },
+        { pattern: /article/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u04_articles' },
+        { pattern: /demonstrative|this.*that/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u04_demonstratives' },
+        { pattern: /am.*is.*are/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u04_am_is_are' },
+        { pattern: /subject.*pronoun/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u04_subject_pronouns' },
+        { pattern: /interactive.*exercise/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u02_interactive_exercises' },
+        { pattern: /listening.*practice/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u02_listening_practice' },
+        { pattern: /picture.*word/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u03_picture_word_matching' },
+        { pattern: /word.*recognition/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u03_word_recognition' },
+        { pattern: /simple.*word.*reading/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u03_simple_word_reading' },
+        { pattern: /letter.*(name|sound)/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u01_letter_names_sounds' },
+        { pattern: /vowel.*consonant/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u01_vowels_consonants' },
+        { pattern: /basic.*phonics|phonics/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u01_basic_phonics' },
+        { pattern: /uppercase.*lowercase|capital.*small/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u01_uppercase_lowercase' },
+
+        // B1 Intermediate
+        { pattern: /narration|experience/i, spaceId: '05_level_b1_intermediate', unitId: 'b1_u01_narration' },
+        { pattern: /group.*discussion/i, spaceId: '05_level_b1_intermediate', unitId: 'b1_u03_group_discussion' },
+        { pattern: /interview/i, spaceId: '05_level_b1_intermediate', unitId: 'b1_u04_interviews_listening' },
+        { pattern: /b1.*reading|reading.*comp/i, spaceId: '05_level_b1_intermediate', unitId: 'b1_u05_reading_comp' },
+        { pattern: /essay/i, spaceId: '05_level_b1_intermediate', unitId: 'b1_u06_essay_writing' },
+        { pattern: /stress.*rhythm/i, spaceId: '05_level_b1_intermediate', unitId: 'b1_u07_stress_rhythm' },
+
+        // B2 Upper Intermediate
+        { pattern: /presentation/i, spaceId: '07_level_b2_upper_intermediate', unitId: 'b2_u01_presentations' },
+        { pattern: /b2.*grammar/i, spaceId: '07_level_b2_upper_intermediate', unitId: 'b2_u02_grammar' },
+        { pattern: /authentic.*listening/i, spaceId: '07_level_b2_upper_intermediate', unitId: 'b2_u03_authentic_listening' },
+        { pattern: /critical.*reading/i, spaceId: '07_level_b2_upper_intermediate', unitId: 'b2_u04_critical_reading' },
+        { pattern: /formal.*writing/i, spaceId: '07_level_b2_upper_intermediate', unitId: 'b2_u05_formal_writing' },
+        { pattern: /connected.*speech/i, spaceId: '07_level_b2_upper_intermediate', unitId: 'b2_u06_connected_speech' },
+        { pattern: /debate/i, spaceId: '07_level_b2_upper_intermediate', unitId: 'b2_u07_debates' },
+
+        // C1 Advanced
+        { pattern: /professional.*comm/i, spaceId: '08_level_c1_advanced', unitId: 'c1_u01_prof_comm' },
+        { pattern: /adv.*vocab/i, spaceId: '08_level_c1_advanced', unitId: 'c1_u02_adv_vocab' },
+        { pattern: /adv.*listening/i, spaceId: '08_level_c1_advanced', unitId: 'c1_u03_adv_listening_reading' },
+        { pattern: /report.*proposal/i, spaceId: '08_level_c1_advanced', unitId: 'c1_u04_reports_proposals' },
+        { pattern: /negotiat/i, spaceId: '08_level_c1_advanced', unitId: 'c1_u05_negotiation_debate' },
+        { pattern: /intonation/i, spaceId: '08_level_c1_advanced', unitId: 'c1_u06_intonation' },
+      ];
+
+      for (const alias of aliasMap) {
+        if (alias.pattern.test(record.topicName) || alias.pattern.test(record.unitName) || alias.pattern.test(record.attemptId)) {
+          const sp = DATABASE_SYLLABUS_SPACES.find((s) => s.id === alias.spaceId);
+          if (sp) {
+            for (const u of sp.units) {
+              if (u.id === alias.unitId) {
+                matchedSpace = sp;
+                matchedUnit = u;
+                break;
+              }
+              const ch = u.children?.find((c) => c.id === alias.unitId);
+              if (ch) {
+                matchedSpace = sp;
+                matchedUnit = u;
+                matchedChild = ch;
+                break;
+              }
+            }
+          }
+          if (matchedSpace) break;
+        }
+      }
+    }
+
+    if (matchedSpace && matchedUnit) {
+      const target = matchedChild ?? matchedUnit;
+      setSelectedSpaceId(matchedSpace.id);
+      setActiveUnitTitle(matchedUnit.displayName || matchedUnit.name);
+      setActiveLessonTitle(target.displayName || target.name);
+      setActiveUnitId(target.id);
+    } else {
+      // Fallback
+      const targetSpace = DATABASE_SYLLABUS_SPACES.find(
+        (s) =>
+          s.id === record.spaceId ||
+          s.slug === record.spaceId ||
+          matchesSyllabusSpace(record, s) ||
+          s.displayName.toLowerCase() === (record.spaceName || '').toLowerCase()
+      );
+      if (targetSpace) {
+        setSelectedSpaceId(targetSpace.id);
+      } else {
+        setSelectedSpaceId(record.spaceId);
+      }
+      setActiveUnitId(record.unitName);
+      setActiveLessonTitle(record.unitName);
+      setActiveUnitTitle(record.spaceName);
+    }
+
+    setActiveTab('lesson');
+  };
+
+  // Helper to record a new attempt with live lesson duration tracking
   const recordStudentAttempt = (attempt: StudentAttemptRecord) => {
-    uploadAttempt(attempt);
+    const elapsedLessonSeconds =
+      getActiveLessonDurationSeconds() ||
+      (activeLessonStartedAtRef.current > 0
+        ? Math.max(1, Math.round((Date.now() - activeLessonStartedAtRef.current) / 1000))
+        : 0);
+
+    const enrichedAttempt = { ...attempt };
+    if (!enrichedAttempt.lessonTimeSpentSeconds || enrichedAttempt.lessonTimeSpentSeconds <= 0) {
+      if (elapsedLessonSeconds > 0) {
+        enrichedAttempt.lessonTimeSpentSeconds = elapsedLessonSeconds;
+        enrichedAttempt.formattedLessonDuration = formatDurationCompact(elapsedLessonSeconds);
+      }
+    }
+    const durations = getAttemptDurations(enrichedAttempt);
+    enrichedAttempt.lessonTimeSpentSeconds = durations.lessonSeconds;
+    enrichedAttempt.assessmentTimeSpentSeconds = durations.assessmentSeconds;
+    enrichedAttempt.timeSpentSeconds = durations.totalSeconds;
+    enrichedAttempt.formattedLessonDuration = durations.formattedLessonDuration;
+    enrichedAttempt.formattedAssessmentDuration = durations.formattedAssessmentDuration;
+    enrichedAttempt.formattedDuration = durations.formattedTotalDuration;
+
+    uploadAttempt(enrichedAttempt);
     setStudentAttempts((prev) => {
-      const filtered = prev.filter((a) => a.attemptId !== attempt.attemptId);
-      const updated = [attempt, ...filtered];
+      const filtered = prev.filter((a) => a.attemptId !== enrichedAttempt.attemptId);
+      const updated = [enrichedAttempt, ...filtered];
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem(`lab_student_attempts_${displayStudentId}`, JSON.stringify(updated));
@@ -358,45 +1069,241 @@ export function LingoWorkspace({
     });
   };
 
-  // Expose central resultTrackingManager on window for standalone lab modules
+  // Expose central resultTrackingManager on window for all lab modules & listen to custom event
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    const handleRecord = (data: any) => {
+      if (!data) return;
+      const total = data.total || 5;
+      const score = typeof data.score === 'number' ? data.score : 0;
+      const pct = typeof data.percentage === 'number' ? data.percentage : Math.round((score / total) * 100);
+      const sec = data.timeSpentSeconds || 60;
+      const grade =
+        data.grade ||
+        (pct >= 85
+          ? 'A (Mastery)'
+          : pct >= 70
+            ? 'B (Proficient)'
+            : pct >= 50
+              ? 'C (Developing)'
+              : 'D (Needs Practice)');
+
+      const elapsedLessonSeconds =
+        getActiveLessonDurationSeconds() ||
+        (activeLessonStartedAtRef.current > 0
+          ? Math.max(1, Math.round((Date.now() - activeLessonStartedAtRef.current) / 1000))
+          : 0);
+
+      const durations = getAttemptDurations({
+        timeSpentSeconds: data.timeSpentSeconds,
+        lessonTimeSpentSeconds:
+          data.lessonTimeSpentSeconds || (elapsedLessonSeconds > 0 ? elapsedLessonSeconds : undefined),
+        assessmentTimeSpentSeconds: data.assessmentTimeSpentSeconds,
+        formattedDuration: data.formattedDuration,
+        formattedLessonDuration: data.formattedLessonDuration,
+        formattedAssessmentDuration: data.formattedAssessmentDuration,
+        topicName: data.topicName || data.testName,
+        unitName: data.unitName,
+        total,
+      });
+
+      const attemptRecord: StudentAttemptRecord = {
+        attemptId: data.attemptId || `att_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        studentId: displayStudentId,
+        timestamp: data.timestamp || new Date().toISOString(),
+        formattedDate:
+          new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+          ' ' +
+          new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        spaceId: data.spaceId || '06_level_c1_advanced',
+        spaceName: data.spaceName || 'Course Space',
+        unitName: data.unitName || 'Exercise',
+        topicName: data.topicName || data.testName || 'Practice Activity',
+        category: data.category || data.testCategory || 'Assessment',
+        score,
+        total,
+        percentage: pct,
+        difficulty: data.difficulty || 'Standard',
+        cefrLevel: data.cefrLevel || 'B2',
+        timeSpentSeconds: durations.totalSeconds,
+        formattedDuration: durations.formattedTotalDuration,
+        lessonTimeSpentSeconds: durations.lessonSeconds,
+        assessmentTimeSpentSeconds: durations.assessmentSeconds,
+        formattedLessonDuration: durations.formattedLessonDuration,
+        formattedAssessmentDuration: durations.formattedAssessmentDuration,
+        grade,
+        paperType: data.paperType || 'standard',
+        weakAreas: data.weakAreas || [],
+        recommendations:
+          data.recommendations ||
+          (pct >= 75
+            ? 'Strong performance verified. Proceed to next topic.'
+            : 'Targeted review recommended for flagged areas.'),
+        teacherNotes: data.teacherNotes || `Completed in ${durations.formattedAssessmentDuration} (Lesson: ${durations.formattedLessonDuration}) with ${pct}% score.`,
+        sectionBreakdown: data.sectionBreakdown,
+        errors: data.errors || [],
+        writtenSubmission: data.writtenSubmission,
+      };
+
+      recordStudentAttempt(attemptRecord);
+    };
+
     (window as any).resultTrackingManager = {
-      recordAttempt: (data: any) => {
-        const total = data.total || 5;
-        const score = data.score || 0;
-        const pct = Math.round((score / total) * 100);
-        const sec = data.timeSpentSeconds || 60;
-        recordStudentAttempt({
-          attemptId: `att_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-          studentId: displayStudentId,
-          timestamp: new Date().toISOString(),
-          formattedDate:
-            new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-            ' ' +
-            new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-          spaceId: '09_reading_and_listening_lab',
-          spaceName: 'Reading & Listening Lab',
-          unitName: 'Read Up Speed Up',
-          topicName: data.testName || 'Timed Reading Comprehension',
-          category: data.testCategory || 'Reading Comprehension',
-          score,
-          total,
-          percentage: pct,
-          difficulty: 'Mixed',
-          cefrLevel: 'B1',
-          timeSpentSeconds: sec,
-          formattedDuration: `${Math.floor(sec / 60)}m ${sec % 60}s`,
-          grade: pct >= 85 ? 'A (Mastery)' : pct >= 70 ? 'B (Proficient)' : pct >= 50 ? 'C (Developing)' : 'D (Needs Practice)',
-          weakAreas: data.weakAreas || [],
-          recommendations: pct >= 75 ? 'Strong performance in timed comprehension.' : 'Focus on passage scanning and reviewing explanations.',
-          teacherNotes: `Completed in ${sec}s with ${pct}% score.`
-        });
+      recordAttempt: handleRecord,
+    };
+
+    const onCustomEvent = (evt: Event) => {
+      const customEvt = evt as CustomEvent;
+      if (customEvt.detail) {
+        handleRecord(customEvt.detail);
       }
+    };
+
+    const onOpenHistory = () => {
+      stopOfflineSpeech();
+      setSelectedSpaceId('10_grammar_and_test_bank');
+      setActiveUnitId('10_attempt_history');
+      setActiveLessonTitle('Attempt History');
+      setActiveUnitTitle('Grammar & Test Bank — Attempt History');
+      setActiveTab('lesson');
+    };
+
+    window.addEventListener('lab:record_attempt', onCustomEvent);
+    window.addEventListener('lab:open_attempt_history', onOpenHistory);
+
+    return () => {
+      window.removeEventListener('lab:record_attempt', onCustomEvent);
+      window.removeEventListener('lab:open_attempt_history', onOpenHistory);
     };
   }, [displayStudentId]);
 
-  // Dynamic statistics calculated from live student attempts (zero dummy data)
+  // Dynamic statistics placeholder removed — computed below with combinedActiveDates & liveStreakDays.
+
+  // Filtered assessment attempts for Scores & Progress page
+  const filteredStudentAttempts = useMemo(() => {
+    return studentAttempts.filter((rec) => {
+      if (scoresFilterModule !== 'all') {
+        const sid = (rec.spaceId || '').toLowerCase();
+        const sname = (rec.spaceName || '').toLowerCase();
+        const f = scoresFilterModule.toLowerCase();
+
+        if (f === 'c1' && !(sid.includes('c1') || sname.includes('c1'))) return false;
+        else if (f === 'b2' && !(sid.includes('b2') || sname.includes('b2'))) return false;
+        else if (f === 'b1' && !(sid.includes('b1') || sname.includes('b1'))) return false;
+        else if (f === 'a2' && !(sid.includes('a2') || sname.includes('a2'))) return false;
+        else if (f === 'a1' && !(sid.includes('a1') || sname.includes('a1'))) return false;
+        else if (f === 'reading_listening' && !(sid.includes('09') || sid.includes('reading') || sname.includes('reading'))) return false;
+        else if (f === 'grammar' && !(sid.includes('10') || sid.includes('grammar') || sname.includes('grammar'))) return false;
+        else if (!['c1', 'b2', 'b1', 'a2', 'a1', 'reading_listening', 'grammar'].includes(f)) {
+          if (!sid.includes(f) && !sname.includes(f)) return false;
+        }
+      }
+
+      if (scoresSearchQuery.trim()) {
+        const q = scoresSearchQuery.toLowerCase().trim();
+        const match =
+          (rec.topicName || '').toLowerCase().includes(q) ||
+          (rec.unitName || '').toLowerCase().includes(q) ||
+          (rec.spaceName || '').toLowerCase().includes(q) ||
+          (rec.category || '').toLowerCase().includes(q) ||
+          (rec.grade || '').toLowerCase().includes(q);
+        if (!match) return false;
+      }
+
+      return true;
+    });
+  }, [studentAttempts, scoresFilterModule, scoresSearchQuery]);
+
+  const [todayDateKey, setTodayDateKey] = useState(() => toLocalDateKey(new Date()));
+  useEffect(() => {
+    const syncDate = () => {
+      const next = toLocalDateKey(new Date());
+      setTodayDateKey((prev) => (prev === next ? prev : next));
+    };
+    const timer = window.setInterval(syncDate, 60_000);
+    window.addEventListener('focus', syncDate);
+    document.addEventListener('visibilitychange', syncDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncDate);
+      document.removeEventListener('visibilitychange', syncDate);
+    };
+  }, []);
+
+  // Navigation tabs: 'dashboard' | 'learning_path' | 'lesson'
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'learning_path' | 'lesson'>('dashboard');
+
+  // Daily study-time log (per YYYY-MM-DD key) accumulated during active lesson sessions
+  const [dailyStudyLog, setDailyStudyLog] = useState<Record<string, DailyStudyBucket>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = localStorage.getItem(`lab.study_log_${displayStudentId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed as Record<string, DailyStudyBucket>;
+      }
+    } catch {
+      /* ignore unreadable local study log */
+    }
+    return {};
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(`lab.study_log_${displayStudentId}`);
+      setDailyStudyLog(raw ? (JSON.parse(raw) as Record<string, DailyStudyBucket>) : {});
+    } catch {
+      setDailyStudyLog({});
+    }
+  }, [displayStudentId]);
+
+  const recordDailyStudySeconds = useCallback(
+    (deltaSec: number, isReviewScope = false) => {
+      const dateKey = toLocalDateKey(new Date());
+      setDailyStudyLog((prev) => {
+        const curr = prev[dateKey] ?? { lessonSec: 0, reviewSec: 0 };
+        const updated: Record<string, DailyStudyBucket> = {
+          ...prev,
+          [dateKey]: isReviewScope
+            ? { lessonSec: curr.lessonSec, reviewSec: curr.reviewSec + deltaSec }
+            : { lessonSec: curr.lessonSec + deltaSec, reviewSec: curr.reviewSec },
+        };
+        try {
+          localStorage.setItem(`lab.study_log_${displayStudentId}`, JSON.stringify(updated));
+        } catch {
+          /* ignore quota errors */
+        }
+        return updated;
+      });
+    },
+    [displayStudentId],
+  );
+
+  // ── Teacher-sent assignments (Notification Bell + Learning Updates sync) ──
+  const [assignedTasks, setAssignedTasks] = useState<StudentAssignmentItem[]>([]);
+  const [isHeaderBellOpen, setIsHeaderBellOpen] = useState(false);
+  const headerBellRef = useRef<HTMLDivElement>(null);
+
+  const combinedActiveDates = useMemo(() => {
+    const dates = new Set<string>(serverActivityDates);
+    for (const row of assignedTasks) {
+      const ts = row.latestAttempt?.submittedAt ?? row.latestAttempt?.startedAt;
+      if (!ts) continue;
+      const d = new Date(ts);
+      if (!Number.isNaN(d.getTime())) dates.add(toLocalDateKey(d));
+    }
+    return [...dates];
+  }, [serverActivityDates, assignedTasks]);
+
+  const liveStreakDays = useMemo(() => {
+    const dayMap = buildStudyDayMap(dailyStudyLog, studentAttempts, combinedActiveDates);
+    return computeConsecutiveDayStreak(dayMap, new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dailyStudyLog, studentAttempts, combinedActiveDates, todayDateKey]);
+
+  // Dynamic statistics calculated from live student attempts + synced study streak
   const overallStats = useMemo(() => {
     const count = studentAttempts.length;
     if (count === 0) {
@@ -405,7 +1312,7 @@ export function LingoWorkspace({
         averageScore: 0,
         totalTimeMinutes: 0,
         timeString: '0m',
-        streakDays: 1,
+        streakDays: liveStreakDays,
         completedSpacesCount: 0,
       };
     }
@@ -421,24 +1328,1166 @@ export function LingoWorkspace({
       averageScore: avg,
       totalTimeMinutes: totalMins,
       timeString,
-      streakDays: 1,
+      streakDays: liveStreakDays,
       completedSpacesCount: distinctSpaces,
     };
-  }, [studentAttempts]);
+  }, [studentAttempts, liveStreakDays]);
 
-  // Navigation tabs: 'dashboard' | 'lesson'
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'lesson'>('dashboard');
+  const refreshAssignedTasks = useCallback(() => {
+    if (!stationToken) return;
+    void stationApi
+      .myAssignments(stationToken)
+      .then((rows) => setAssignedTasks(rows))
+      .catch(() => {
+        /* seat disconnected or signed out */
+      });
+  }, [stationToken]);
+
+  useEffect(() => {
+    if (!stationToken) {
+      setAssignedTasks([]);
+      return;
+    }
+    refreshAssignedTasks();
+    const timer = window.setInterval(refreshAssignedTasks, 30_000);
+    window.addEventListener('focus', refreshAssignedTasks);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshAssignedTasks);
+    };
+  }, [stationToken, student.id, refreshAssignedTasks]);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (headerBellRef.current && !headerBellRef.current.contains(e.target as Node)) {
+        setIsHeaderBellOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const sortedAssignedTasks = useMemo(
+    () => sortAssignmentsForBell(assignedTasks),
+    [assignedTasks],
+  );
+  const [seenNotificationKeys, setSeenNotificationKeys] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem(`lab.seen_notifications_${displayStudentId}`);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(`lab.seen_notifications_${displayStudentId}`);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      setSeenNotificationKeys(Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : []);
+    } catch {
+      setSeenNotificationKeys([]);
+    }
+  }, [displayStudentId]);
+
+  const seenKeySet = useMemo(() => new Set(seenNotificationKeys), [seenNotificationKeys]);
+  const unseenAssignedCount = useMemo(
+    () => countUnseenNotifications(sortedAssignedTasks, seenKeySet),
+    [sortedAssignedTasks, seenKeySet],
+  );
+
+  const markNotificationsSeen = useCallback(() => {
+    const incoming = collectSeenNotificationKeys(sortedAssignedTasks);
+    if (incoming.length === 0) return;
+    setSeenNotificationKeys((prev) => {
+      const prevSet = new Set(prev);
+      if (incoming.every((k) => prevSet.has(k))) return prev;
+      const merged = [...new Set([...prev, ...incoming])];
+      try {
+        localStorage.setItem(`lab.seen_notifications_${displayStudentId}`, JSON.stringify(merged));
+      } catch { }
+      return merged;
+    });
+  }, [sortedAssignedTasks, displayStudentId]);
+
+  useEffect(() => {
+    if (isHeaderBellOpen) markNotificationsSeen();
+  }, [isHeaderBellOpen, markNotificationsSeen]);
+
+  // ── Slidable & Collapsible Navigation Sidebar ──────────────────────────────
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return localStorage.getItem('lab.lingo.sidebar.open') !== '0';
+      } catch {
+        return true;
+      }
+    }
+    return true;
+  });
+
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const v = Number(localStorage.getItem('lab.lingo.sidebar.width'));
+        if (!isNaN(v) && v >= 220 && v <= 480) return v;
+      } catch { }
+    }
+    return 288;
+  });
+
+  const [isResizing, setIsResizing] = useState<boolean>(false);
+  const isResizingRef = useRef<boolean>(false);
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('lab.lingo.sidebar.open', next ? '1' : '0');
+      } catch { }
+      return next;
+    });
+  };
+
+  // Drag-to-slide resize handler
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizingRef.current) return;
+      const newWidth = Math.min(480, Math.max(220, e.clientX));
+      setSidebarWidth(newWidth);
+    };
+
+    const handleMouseUp = () => {
+      if (isResizingRef.current) {
+        isResizingRef.current = false;
+        setIsResizing(false);
+        try {
+          localStorage.setItem('lab.lingo.sidebar.width', String(sidebarWidth));
+        } catch { }
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [sidebarWidth]);
+
+  const handleStartResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizingRef.current = true;
+    setIsResizing(true);
+  };
+
+  // Ctrl+B shortcut to slide sidebar open/close
+  useEffect(() => {
+    const handleGlobalShortcuts = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener('keydown', handleGlobalShortcuts);
+    return () => window.removeEventListener('keydown', handleGlobalShortcuts);
+  }, []);
 
   // Selected syllabus module - default to first syllabus space ('pre_a1')
   const [selectedSpaceId, setSelectedSpaceId] = useState<string>(DATABASE_SYLLABUS_SPACES[0].id);
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== 'lesson') return;
+    const isReviewScope =
+      selectedSpaceId === '10_grammar_and_test_bank' ||
+      selectedSpaceId === '09_reading_and_listening_lab';
+    const initialTick = window.setTimeout(() => recordDailyStudySeconds(3, isReviewScope), 3000);
+    const interval = window.setInterval(() => recordDailyStudySeconds(15, isReviewScope), 15000);
+    return () => {
+      window.clearTimeout(initialTick);
+      window.clearInterval(interval);
+    };
+  }, [activeTab, selectedSpaceId, recordDailyStudySeconds]);
 
   // Active lesson details if user clicks a specific unit child
   const [activeLessonTitle, setActiveLessonTitle] = useState<string | null>(null);
   const [activeUnitTitle, setActiveUnitTitle] = useState<string | null>(null);
+  const [activeUnitId, setActiveUnitId] = useState<string | null>(null);
+
+  // Auto-scroll to assessment section if retaking assessment, or scroll to top if reviewing topic
+  useEffect(() => {
+    if (activeTab === 'lesson' && lessonInitialMode === 'assessment') {
+      const timer = setTimeout(() => {
+        const el =
+          document.getElementById('assessment-section') ||
+          document.getElementById('quiz-section') ||
+          document.querySelector('[data-assessment-section="true"]');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 200);
+      return () => clearTimeout(timer);
+    } else if (activeTab === 'lesson' && lessonInitialMode === 'study') {
+      const timer = setTimeout(() => {
+        const scrollable = document.querySelector('main.overflow-y-auto, .overflow-y-auto');
+        if (scrollable) {
+          scrollable.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [activeTab, lessonInitialMode, lessonResetKey, activeUnitId]);
 
   const currentSpace: SyllabusSpace =
-    DATABASE_SYLLABUS_SPACES.find((s) => s.id === selectedSpaceId || s.sidebarLabel === selectedSpaceId) ??
-    DATABASE_SYLLABUS_SPACES[0];
+    DATABASE_SYLLABUS_SPACES.find(
+      (s) =>
+        s.id === selectedSpaceId ||
+        s.sidebarLabel === selectedSpaceId ||
+        s.slug === selectedSpaceId ||
+        s.id.toLowerCase() === selectedSpaceId.toLowerCase() ||
+        s.sidebarLabel.toLowerCase() === selectedSpaceId.toLowerCase()
+    ) ?? DATABASE_SYLLABUS_SPACES[0];
+
+  const isB2PresentationLesson = Boolean(
+    (
+      currentSpace.id === '05_level_b2_upper_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+      currentSpace.slug === 'level_b2_upper_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+    ) &&
+    (
+      activeUnitId === 'b2_u01_presentations' ||
+      activeUnitId?.toLowerCase().includes('presentation') ||
+      activeLessonTitle?.toLowerCase().includes('presentation') ||
+      activeUnitTitle?.toLowerCase().includes('presentation')
+    )
+  );
+
+  const isB2GrammarLesson = Boolean(
+    !isB2PresentationLesson &&
+    (
+      currentSpace.id === '05_level_b2_upper_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+      currentSpace.slug === 'level_b2_upper_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+    ) &&
+    (
+      activeUnitId === 'b2_u02_grammar' ||
+      activeUnitId?.toLowerCase().includes('grammar') ||
+      activeUnitId?.toLowerCase().includes('grammer') ||
+      activeLessonTitle?.toLowerCase().includes('grammar') ||
+      activeLessonTitle?.toLowerCase().includes('grammer') ||
+      activeUnitTitle?.toLowerCase().includes('grammar') ||
+      activeUnitTitle?.toLowerCase().includes('grammer')
+    )
+  );
+
+  const isB2AuthenticListeningLesson = Boolean(
+    !isB2PresentationLesson &&
+    !isB2GrammarLesson &&
+    (
+      currentSpace.id === '05_level_b2_upper_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+      currentSpace.slug === 'level_b2_upper_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+    ) &&
+    (
+      activeUnitId === 'b2_u03_authentic_listening' ||
+      activeUnitId?.toLowerCase().includes('authentic_listening') ||
+      activeUnitId?.toLowerCase().includes('authentic') ||
+      activeLessonTitle?.toLowerCase().includes('authentic listening') ||
+      activeLessonTitle?.toLowerCase().includes('authentic') ||
+      activeUnitTitle?.toLowerCase().includes('authentic listening') ||
+      activeUnitTitle?.toLowerCase().includes('authentic')
+    )
+  );
+
+  const isB2CriticalReadingLesson = Boolean(
+    !isB2PresentationLesson &&
+    !isB2GrammarLesson &&
+    !isB2AuthenticListeningLesson &&
+    (
+      currentSpace.id === '05_level_b2_upper_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+      currentSpace.slug === 'level_b2_upper_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+    ) &&
+    (
+      activeUnitId === 'b2_u04_critical_reading' ||
+      activeUnitId?.toLowerCase().includes('critical_reading') ||
+      activeUnitId?.toLowerCase().includes('critical') ||
+      activeLessonTitle?.toLowerCase().includes('critical reading') ||
+      activeLessonTitle?.toLowerCase().includes('critical') ||
+      activeUnitTitle?.toLowerCase().includes('critical reading') ||
+      activeUnitTitle?.toLowerCase().includes('critical')
+    )
+  );
+
+  const isB2FormalWritingLesson = Boolean(
+    !isB2PresentationLesson &&
+    !isB2GrammarLesson &&
+    !isB2AuthenticListeningLesson &&
+    !isB2CriticalReadingLesson &&
+    (
+      currentSpace.id === '05_level_b2_upper_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+      currentSpace.slug === 'level_b2_upper_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+    ) &&
+    (
+      activeUnitId === 'b2_u05_formal_writing' ||
+      activeUnitId?.toLowerCase().includes('formal_writing') ||
+      activeUnitId?.toLowerCase().includes('formal') ||
+      activeLessonTitle?.toLowerCase().includes('formal writing') ||
+      activeLessonTitle?.toLowerCase().includes('formal') ||
+      activeUnitTitle?.toLowerCase().includes('formal writing') ||
+      activeUnitTitle?.toLowerCase().includes('formal')
+    )
+  );
+
+  const isB2ConnectedSpeechLesson = Boolean(
+    !isB2PresentationLesson &&
+    !isB2GrammarLesson &&
+    !isB2AuthenticListeningLesson &&
+    !isB2CriticalReadingLesson &&
+    !isB2FormalWritingLesson &&
+    (
+      currentSpace.id === '05_level_b2_upper_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+      currentSpace.slug === 'level_b2_upper_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+    ) &&
+    (
+      activeUnitId === 'b2_u06_connected_speech' ||
+      activeUnitId?.toLowerCase().includes('connected_speech') ||
+      activeUnitId?.toLowerCase().includes('connected') ||
+      activeLessonTitle?.toLowerCase().includes('connected speech') ||
+      activeLessonTitle?.toLowerCase().includes('connected') ||
+      activeUnitTitle?.toLowerCase().includes('connected speech') ||
+      activeUnitTitle?.toLowerCase().includes('connected')
+    )
+  );
+
+  const isB2DebatesLesson = Boolean(
+    !isB2PresentationLesson &&
+    !isB2GrammarLesson &&
+    !isB2AuthenticListeningLesson &&
+    !isB2CriticalReadingLesson &&
+    !isB2FormalWritingLesson &&
+    !isB2ConnectedSpeechLesson &&
+    (
+      currentSpace.id === '05_level_b2_upper_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+      currentSpace.slug === 'level_b2_upper_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+    ) &&
+    (
+      activeUnitId === 'b2_u07_debates' ||
+      activeUnitId?.toLowerCase().includes('debates') ||
+      activeUnitId?.toLowerCase().includes('debate') ||
+      activeLessonTitle?.toLowerCase().includes('debate') ||
+      activeLessonTitle?.toLowerCase().includes('debates') ||
+      activeUnitTitle?.toLowerCase().includes('debate') ||
+      activeUnitTitle?.toLowerCase().includes('debates') ||
+      activeLessonTitle?.toLowerCase().includes('discussion') ||
+      activeUnitTitle?.toLowerCase().includes('discussion')
+    )
+  );
+
+  const isC1ProfCommLesson = Boolean(
+    (
+      currentSpace.id === '06_level_c1_advanced' ||
+      currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.slug === 'level_c1_advanced' ||
+      currentSpace.id?.toLowerCase().includes('c1')
+    ) &&
+    (
+      activeUnitId === 'c1_u01_prof_comm' ||
+      activeUnitId?.toLowerCase().includes('prof_comm') ||
+      activeUnitId?.toLowerCase().includes('professional') ||
+      activeLessonTitle?.toLowerCase().includes('professional communication') ||
+      activeLessonTitle?.toLowerCase().includes('professional') ||
+      activeUnitTitle?.toLowerCase().includes('professional communication') ||
+      activeUnitTitle?.toLowerCase().includes('professional')
+    )
+  );
+
+  const isC1AdvListeningReadingLesson = Boolean(
+    !isC1ProfCommLesson &&
+    (
+      currentSpace.id === '06_level_c1_advanced' ||
+      currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.slug === 'level_c1_advanced' ||
+      currentSpace.id?.toLowerCase().includes('c1')
+    ) &&
+    (
+      activeUnitId === 'c1_u03_adv_listening_reading' ||
+      activeUnitId?.toLowerCase().includes('adv_listening_reading') ||
+      activeUnitId?.toLowerCase().includes('listening_reading') ||
+      (activeUnitId?.toLowerCase().includes('listening') && activeUnitId?.toLowerCase().includes('reading')) ||
+      (activeLessonTitle?.toLowerCase().includes('listening') && activeLessonTitle?.toLowerCase().includes('reading')) ||
+      (activeUnitTitle?.toLowerCase().includes('listening') && activeUnitTitle?.toLowerCase().includes('reading'))
+    )
+  );
+
+  const isC1ReportsProposalsLesson = Boolean(
+    !isC1ProfCommLesson &&
+    !isC1AdvListeningReadingLesson &&
+    (
+      currentSpace.id === '06_level_c1_advanced' ||
+      currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.slug === 'level_c1_advanced' ||
+      currentSpace.id?.toLowerCase().includes('c1')
+    ) &&
+    (
+      activeUnitId === 'c1_u04_reports_proposals' ||
+      activeUnitId?.toLowerCase().includes('reports_proposals') ||
+      activeUnitId?.toLowerCase().includes('report') ||
+      activeUnitId?.toLowerCase().includes('proposal') ||
+      activeLessonTitle?.toLowerCase().includes('report') ||
+      activeLessonTitle?.toLowerCase().includes('proposal') ||
+      activeUnitTitle?.toLowerCase().includes('report') ||
+      activeUnitTitle?.toLowerCase().includes('proposal')
+    )
+  );
+
+  const isC1NegotiationDebateLesson = Boolean(
+    !isC1ProfCommLesson &&
+    !isC1AdvListeningReadingLesson &&
+    !isC1ReportsProposalsLesson &&
+    (
+      currentSpace.id === '06_level_c1_advanced' ||
+      currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.slug === 'level_c1_advanced' ||
+      currentSpace.id?.toLowerCase().includes('c1')
+    ) &&
+    (
+      activeUnitId === 'c1_u05_negotiation_debate' ||
+      activeUnitId?.toLowerCase().includes('negotiat') ||
+      activeUnitId?.toLowerCase().includes('negociation') ||
+      activeLessonTitle?.toLowerCase().includes('negotiat') ||
+      activeLessonTitle?.toLowerCase().includes('negociation') ||
+      activeUnitTitle?.toLowerCase().includes('negotiat') ||
+      activeUnitTitle?.toLowerCase().includes('negociation')
+    )
+  );
+
+  const isC1IntonationLesson = Boolean(
+    !isC1ProfCommLesson &&
+    !isC1AdvListeningReadingLesson &&
+    !isC1ReportsProposalsLesson &&
+    !isC1NegotiationDebateLesson &&
+    (
+      currentSpace.id === '06_level_c1_advanced' ||
+      currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.slug === 'level_c1_advanced' ||
+      currentSpace.id?.toLowerCase().includes('c1')
+    ) &&
+    (
+      activeUnitId === 'c1_u06_intonation' ||
+      activeUnitId?.toLowerCase().includes('intonation') ||
+      activeLessonTitle?.toLowerCase().includes('intonation') ||
+      activeUnitTitle?.toLowerCase().includes('intonation')
+    )
+  );
+
+  const isC1AdvVocabLesson = Boolean(
+    !isC1ProfCommLesson &&
+    !isC1AdvListeningReadingLesson &&
+    !isC1ReportsProposalsLesson &&
+    !isC1NegotiationDebateLesson &&
+    !isC1IntonationLesson &&
+    (
+      currentSpace.id === '06_level_c1_advanced' ||
+      currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.slug === 'level_c1_advanced' ||
+      currentSpace.id?.toLowerCase().includes('c1')
+    ) &&
+    (
+      activeUnitId === 'c1_u02_adv_vocab' ||
+      activeUnitId?.toLowerCase().includes('adv_vocab') ||
+      activeUnitId?.toLowerCase().includes('vocab') ||
+      activeLessonTitle?.toLowerCase().includes('vocab') ||
+      activeUnitTitle?.toLowerCase().includes('vocab')
+    )
+  );
+
+  const isB1StressRhythmLesson = Boolean(
+    (
+      currentSpace.id === '04_level_b1_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
+      currentSpace.slug === 'level_b1_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+    ) &&
+    (
+      activeUnitId === 'b1_u07_stress_rhythm' ||
+      activeUnitId?.toLowerCase().includes('stress_rhythm') ||
+      activeUnitId?.toLowerCase().includes('stress') ||
+      activeUnitId?.toLowerCase().includes('rhythm') ||
+      activeLessonTitle?.toLowerCase().includes('stress') ||
+      activeUnitTitle?.toLowerCase().includes('stress') ||
+      activeLessonTitle?.toLowerCase().includes('rhythm') ||
+      activeUnitTitle?.toLowerCase().includes('rhythm')
+    )
+  );
+
+  const isB1EssayWritingLesson = Boolean(
+    !isB1StressRhythmLesson &&
+    (
+      currentSpace.id === '04_level_b1_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
+      currentSpace.slug === 'level_b1_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+    ) &&
+    (
+      activeUnitId === 'b1_u06_essay_writing' ||
+      activeUnitId?.toLowerCase().includes('essay_writing') ||
+      activeUnitId?.toLowerCase().includes('essay') ||
+      activeLessonTitle?.toLowerCase().includes('essay writing') ||
+      activeUnitTitle?.toLowerCase().includes('essay writing') ||
+      activeLessonTitle?.toLowerCase().includes('essay') ||
+      activeUnitTitle?.toLowerCase().includes('essay')
+    )
+  );
+
+  const isB1ReadingCompLesson = Boolean(
+    !isB1StressRhythmLesson &&
+    !isB1EssayWritingLesson &&
+    (
+      currentSpace.id === '04_level_b1_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
+      currentSpace.slug === 'level_b1_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+    ) &&
+    (
+      activeUnitId === 'b1_u05_reading_comp' ||
+      activeUnitId?.toLowerCase().includes('reading_comp') ||
+      activeUnitId?.toLowerCase().includes('reading') ||
+      activeLessonTitle?.toLowerCase().includes('reading comprehension') ||
+      activeUnitTitle?.toLowerCase().includes('reading comprehension') ||
+      activeLessonTitle?.toLowerCase().includes('reading') ||
+      activeUnitTitle?.toLowerCase().includes('reading')
+    )
+  );
+
+  const isB1InterviewLesson = Boolean(
+    !isB1StressRhythmLesson &&
+    !isB1EssayWritingLesson &&
+    !isB1ReadingCompLesson &&
+    (
+      currentSpace.id === '04_level_b1_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
+      currentSpace.slug === 'level_b1_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+    ) &&
+    (
+      activeUnitId === 'b1_u04_interviews_listening' ||
+      activeUnitId?.toLowerCase().includes('interviews_listening') ||
+      activeUnitId?.toLowerCase().includes('interview') ||
+      activeLessonTitle?.toLowerCase().includes('interview') ||
+      activeUnitTitle?.toLowerCase().includes('interview')
+    )
+  );
+
+  const isB1GroupDiscussionLesson = Boolean(
+    !isB1StressRhythmLesson &&
+    !isB1EssayWritingLesson &&
+    !isB1ReadingCompLesson &&
+    !isB1InterviewLesson &&
+    (
+      currentSpace.id === '04_level_b1_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
+      currentSpace.slug === 'level_b1_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+    ) &&
+    (
+      activeUnitId === 'b1_u03_group_discussion' ||
+      activeUnitId?.toLowerCase().includes('group_discussion') ||
+      activeUnitId?.toLowerCase().includes('discussion') ||
+      activeLessonTitle?.toLowerCase().includes('group discussion') ||
+      activeUnitTitle?.toLowerCase().includes('group discussion') ||
+      activeLessonTitle?.toLowerCase().includes('discussion') ||
+      activeUnitTitle?.toLowerCase().includes('discussion')
+    )
+  );
+
+  const isB1NarrationLesson = Boolean(
+    !isB1StressRhythmLesson &&
+    !isB1EssayWritingLesson &&
+    !isB1ReadingCompLesson &&
+    !isB1InterviewLesson &&
+    !isB1GroupDiscussionLesson &&
+    (
+      currentSpace.id === '04_level_b1_intermediate' ||
+      currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
+      currentSpace.slug === 'level_b1_intermediate' ||
+      currentSpace.id?.toLowerCase().includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+    ) &&
+    (
+      activeUnitId === 'b1_u01_narration' ||
+      activeUnitId?.toLowerCase().includes('narration') ||
+      activeUnitId?.toLowerCase().includes('experiences') ||
+      activeLessonTitle?.toLowerCase().includes('narration') ||
+      activeUnitTitle?.toLowerCase().includes('narration') ||
+      activeLessonTitle?.toLowerCase().includes('experiences') ||
+      activeUnitTitle?.toLowerCase().includes('experiences')
+    )
+  );
+
+  const isA2ParagraphWritingLesson = Boolean(
+    (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+    (
+      activeUnitId === 'a2_u07_paragraph_writing' ||
+      activeUnitId?.toLowerCase().includes('paragraph') ||
+      activeLessonTitle?.toLowerCase().includes('paragraph writing') ||
+      activeUnitTitle?.toLowerCase().includes('paragraph writing') ||
+      activeLessonTitle?.toLowerCase().includes('paragraph_writing') ||
+      activeUnitTitle?.toLowerCase().includes('paragraph_writing')
+    )
+  );
+
+  const isA2ListeningReadingLesson = Boolean(
+    !isA2ParagraphWritingLesson &&
+    (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+    (
+      activeUnitId === 'a2_u06_listening_reading' ||
+      activeUnitId?.toLowerCase().includes('listening_reading') ||
+      activeLessonTitle?.toLowerCase().includes('listening and reading') ||
+      activeUnitTitle?.toLowerCase().includes('listening and reading') ||
+      activeLessonTitle?.toLowerCase().includes('listening & reading') ||
+      activeUnitTitle?.toLowerCase().includes('listening & reading') ||
+      activeLessonTitle?.toLowerCase().includes('listening_and_reading') ||
+      activeUnitTitle?.toLowerCase().includes('listening_and_reading')
+    )
+  );
+
+  const isA2ConversationRoleplayLesson = Boolean(
+    !isA2ListeningReadingLesson &&
+    (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+    (
+      activeUnitId === 'a2_u05_conversation_roleplay' ||
+      activeUnitId?.toLowerCase().includes('conversation') ||
+      activeUnitId?.toLowerCase().includes('roleplay') ||
+      activeLessonTitle?.toLowerCase().includes('conversation') ||
+      activeUnitTitle?.toLowerCase().includes('conversation') ||
+      activeLessonTitle?.toLowerCase().includes('roleplay') ||
+      activeUnitTitle?.toLowerCase().includes('roleplay')
+    )
+  );
+
+  const isA2ShoppingTravelLesson = Boolean(
+    !isA2ConversationRoleplayLesson &&
+    (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+    (
+      activeUnitId === 'a2_u04_shopping_travel' ||
+      activeUnitId?.toLowerCase().includes('shopping') ||
+      activeUnitId?.toLowerCase().includes('travel') ||
+      activeLessonTitle?.toLowerCase().includes('shopping') ||
+      activeUnitTitle?.toLowerCase().includes('shopping') ||
+      activeLessonTitle?.toLowerCase().includes('travel') ||
+      activeUnitTitle?.toLowerCase().includes('travel')
+    )
+  );
+
+  const isA2DescribingPeopleLesson = Boolean(
+    !isA2ShoppingTravelLesson &&
+    (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+    (
+      activeUnitId === 'a2_u03_describing_people' ||
+      activeUnitId?.toLowerCase().includes('describing') ||
+      activeLessonTitle?.toLowerCase().includes('describing') ||
+      activeUnitTitle?.toLowerCase().includes('describing') ||
+      activeLessonTitle?.toLowerCase().includes('people and places') ||
+      activeUnitTitle?.toLowerCase().includes('people and places')
+    )
+  );
+
+  const isListeningBankLesson = Boolean(
+    activeUnitId === '10_lis_bank' ||
+    (currentSpace.id === '10_grammar_and_test_bank' &&
+      (activeUnitId === '10_lis_bank' ||
+        activeUnitId?.toLowerCase().includes('lis_bank') ||
+        activeLessonTitle?.toLowerCase().includes('listening question bank') ||
+        activeUnitTitle?.toLowerCase().includes('listening question bank')))
+  );
+
+  const isVocabBankLesson = Boolean(
+    activeUnitId === '10_vocab_bank' ||
+    (currentSpace.id === '10_grammar_and_test_bank' &&
+      (activeUnitId === '10_vocab_bank' ||
+        activeUnitId?.toLowerCase().includes('vocab') ||
+        activeLessonTitle?.toLowerCase().includes('vocabulary') ||
+        activeUnitTitle?.toLowerCase().includes('vocabulary')))
+  );
+
+  const isWritingAssessmentLesson = Boolean(
+    activeUnitId === '10_wr_tasks' ||
+    (currentSpace.id === '10_grammar_and_test_bank' &&
+      (activeUnitId === '10_wr_tasks' ||
+        activeUnitId?.toLowerCase().includes('wr_task') ||
+        activeLessonTitle?.toLowerCase().includes('writing assessment') ||
+        activeUnitTitle?.toLowerCase().includes('writing assessment')))
+  );
+
+  const isAttemptHistoryLesson = Boolean(
+    activeUnitId === '10_attempt_history' ||
+    (currentSpace.id === '10_grammar_and_test_bank' &&
+      (activeUnitId === '10_attempt_history' ||
+        activeUnitId?.toLowerCase().includes('attempt_history') ||
+        activeLessonTitle?.toLowerCase().includes('attempt history') ||
+        activeUnitTitle?.toLowerCase().includes('attempt history')))
+  );
+
+  const isA2RevisionAssessmentLesson = Boolean(
+    (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+    (
+      activeUnitId === 'a2_u08_revision_assessment' ||
+      activeUnitId?.toLowerCase().includes('revision') ||
+      activeLessonTitle?.toLowerCase().includes('revision') ||
+      activeUnitTitle?.toLowerCase().includes('revision')
+    )
+  );
+
+  const isA2TensesGrammarLesson = Boolean(
+    !isA2RevisionAssessmentLesson &&
+    !isA2DescribingPeopleLesson &&
+    (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+    (
+      activeUnitId === 'a2_u02_tenses_grammar' ||
+      activeUnitId?.toLowerCase().includes('tense') ||
+      activeUnitId?.toLowerCase().includes('tenses_grammar') ||
+      activeLessonTitle?.toLowerCase().includes('tense') ||
+      activeUnitTitle?.toLowerCase().includes('tense') ||
+      activeLessonTitle?.toLowerCase().includes('tenses and grammer') ||
+      activeUnitTitle?.toLowerCase().includes('tenses and grammer')
+    )
+  );
+
+  const isVerbFormsLesson = Boolean(
+    !isA2RevisionAssessmentLesson &&
+    !isA2TensesGrammarLesson &&
+    (
+      activeUnitId === 'a2_verb_and_its_forms' ||
+      activeUnitId?.toLowerCase().includes('verb') ||
+      activeLessonTitle?.toLowerCase().includes('verb') ||
+      activeUnitTitle?.toLowerCase().includes('verb') ||
+      ((currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
+        Boolean(
+          currentSpace.pickup?.unit?.toLowerCase().includes('verb') ||
+          currentSpace.pickup?.lesson?.toLowerCase().includes('verb')
+        )
+      )
+    )
+  );
+
+  const isDailyRoutinesLesson = Boolean(
+    !isA2RevisionAssessmentLesson &&
+    !isA2TensesGrammarLesson &&
+    !isVerbFormsLesson && (
+      activeUnitId === 'a2_u01_daily_routines' ||
+      activeUnitId?.toLowerCase().includes('daily') ||
+      activeLessonTitle?.toLowerCase().includes('daily') ||
+      activeLessonTitle?.toLowerCase().includes('routine') ||
+      activeUnitTitle?.toLowerCase().includes('daily') ||
+      activeUnitTitle?.toLowerCase().includes('routine') ||
+      ((currentSpace.id.toLowerCase().includes('a2') ||
+        currentSpace.sidebarLabel.toLowerCase().includes('a2') ||
+        currentSpace.slug?.toLowerCase().includes('a2') ||
+        currentSpace.displayName.toLowerCase().includes('a2')) &&
+        (!activeUnitId || activeUnitId === 'a2_u01_daily_routines' || activeLessonTitle?.toLowerCase().includes('daily')))
+    )
+  );
+
+  const isSubjectPronounsLesson = Boolean(
+    activeUnitId === 'a1_u04_subject_pronouns' ||
+    activeUnitId === 'a1_u04_sp_singular' ||
+    activeUnitId === 'a1_u04_sp_plural' ||
+    activeUnitId?.toLowerCase().includes('subject_pronoun') ||
+    activeUnitId?.toLowerCase().includes('subject pronoun') ||
+    activeUnitId?.toLowerCase().includes('pronoun') ||
+    activeLessonTitle?.toLowerCase().includes('subject pronoun') ||
+    activeLessonTitle?.toLowerCase().includes('subject_pronoun') ||
+    activeUnitTitle?.toLowerCase().includes('subject pronoun') ||
+    (activeLessonTitle?.toLowerCase().includes('pronoun') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+  );
+
+  const isHaveAndHasLesson = Boolean(
+    activeUnitId === 'a1_u07_have_has' ||
+    activeUnitId?.toLowerCase().includes('have_and_has') ||
+    activeUnitId?.toLowerCase().includes('have_has') ||
+    activeLessonTitle?.toLowerCase().includes('have and has') ||
+    activeLessonTitle?.toLowerCase().includes('have_and_has') ||
+    (activeLessonTitle?.toLowerCase().includes('have') &&
+      activeLessonTitle?.toLowerCase().includes('has') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isA1SelfIntroLesson = Boolean(
+    activeUnitId === 'a1_u06_self_intro' ||
+    activeUnitId?.toLowerCase().includes('self_intro') ||
+    ((activeLessonTitle?.toLowerCase().includes('self introduction') ||
+      activeLessonTitle?.toLowerCase().includes('self_introduction') ||
+      activeLessonTitle?.toLowerCase().includes('self-introduction')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isA1GreetingsGoodbyesLesson = Boolean(
+    activeUnitId === 'a1_u06_greetings_goodbyes' ||
+    activeUnitId?.toLowerCase().includes('greetings_goodbyes') ||
+    ((activeLessonTitle?.toLowerCase().includes('greeting') &&
+      activeLessonTitle?.toLowerCase().includes('goodbye')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isA1DialoguesLesson = Boolean(
+    activeUnitId === 'a1_u06_dialogues' ||
+    activeUnitId?.toLowerCase().includes('a1_u06_dialogues') ||
+    ((activeLessonTitle?.toLowerCase().includes('everyday dialogue') ||
+      activeLessonTitle?.toLowerCase().includes('everyday_dialogues') ||
+      (activeLessonTitle?.toLowerCase().includes('dialogue') && !activeLessonTitle?.toLowerCase().includes('b2'))) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isA1ListeningSpokenLesson = Boolean(
+    activeUnitId === 'a1_u06_listening_spoken' ||
+    activeUnitId?.toLowerCase().includes('listening_spoken') ||
+    ((activeLessonTitle?.toLowerCase().includes('listening to simple spoken english') ||
+      activeLessonTitle?.toLowerCase().includes('simple spoken english') ||
+      activeLessonTitle?.toLowerCase().includes('simple_spoken_english')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isSentenceWritingA1Lesson = Boolean(
+    activeUnitId === 'a1_u10_sentence_writing' ||
+    activeUnitId?.toLowerCase().includes('sentence_writing') ||
+    ((activeLessonTitle?.toLowerCase().includes('sentence writing') ||
+      activeLessonTitle?.toLowerCase().includes('sentence_writing')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isAskingInfoLesson = Boolean(
+    activeUnitId === 'a1_u05_asking_info' ||
+    activeUnitId?.toLowerCase().includes('asking_info') ||
+    activeLessonTitle?.toLowerCase().includes('asking for information') ||
+    activeLessonTitle?.toLowerCase().includes('asking_for_information') ||
+    (activeLessonTitle?.toLowerCase().includes('asking') &&
+      activeLessonTitle?.toLowerCase().includes('information') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isYesNoQuestionsLesson = Boolean(
+    activeUnitId === 'a1_u05_yes_no_questions' ||
+    activeUnitId?.toLowerCase().includes('yes_no_questions') ||
+    activeLessonTitle?.toLowerCase().includes('yes and no questions') ||
+    activeLessonTitle?.toLowerCase().includes('yes_and_no_questions') ||
+    activeLessonTitle?.toLowerCase().includes('yes/no questions') ||
+    (activeLessonTitle?.toLowerCase().includes('yes') &&
+      activeLessonTitle?.toLowerCase().includes('no') &&
+      activeLessonTitle?.toLowerCase().includes('question') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isWhatWhoWhereLesson = Boolean(
+    activeUnitId === 'a1_u05_what_who_where' ||
+    activeUnitId?.toLowerCase().includes('what_who_where') ||
+    activeLessonTitle?.toLowerCase().includes('what who where') ||
+    activeLessonTitle?.toLowerCase().includes('what_who_where') ||
+    ((activeLessonTitle?.toLowerCase().includes('wh questions') ||
+      (activeLessonTitle?.toLowerCase().includes('what') &&
+        activeLessonTitle?.toLowerCase().includes('who') &&
+        activeLessonTitle?.toLowerCase().includes('where'))) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isGrammarPracticeLesson = Boolean(
+    activeUnitId === 'a1_u07_grammar_practice' ||
+    activeUnitId?.toLowerCase().includes('grammar_practice') ||
+    ((activeLessonTitle?.toLowerCase().includes('grammar practice') ||
+      activeLessonTitle?.toLowerCase().includes('grammar_practice')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isPrepositionsPlaceLesson = Boolean(
+    activeUnitId === 'a1_u07_prep_place' ||
+    activeUnitId?.toLowerCase().includes('prep_place') ||
+    activeLessonTitle?.toLowerCase().includes('prepositions of place') ||
+    activeLessonTitle?.toLowerCase().includes('prepositions_of_place') ||
+    (activeLessonTitle?.toLowerCase().includes('preposition') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isBasicAdjectivesLesson = Boolean(
+    activeUnitId === 'a1_u07_basic_adjectives' ||
+    activeUnitId?.toLowerCase().includes('basic_adjectives') ||
+    activeLessonTitle?.toLowerCase().includes('basic adjectives') ||
+    activeLessonTitle?.toLowerCase().includes('basic_adjectives') ||
+    (activeLessonTitle?.toLowerCase().includes('adjective') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isSingularPluralLesson = Boolean(
+    activeUnitId === 'a1_u07_singular_plural' ||
+    activeUnitId?.toLowerCase().includes('singular_and_plural') ||
+    activeUnitId?.toLowerCase().includes('singular_plural') ||
+    activeLessonTitle?.toLowerCase().includes('singular and plural') ||
+    activeLessonTitle?.toLowerCase().includes('singular_and_plural') ||
+    (activeLessonTitle?.toLowerCase().includes('singular') &&
+      activeLessonTitle?.toLowerCase().includes('plural') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+  const isThereIsAreLesson = Boolean(
+    activeUnitId === 'a1_u07_there_is_are' ||
+    activeUnitId?.toLowerCase().includes('there_is_and_there_are') ||
+    activeUnitId?.toLowerCase().includes('there_is_are') ||
+    activeLessonTitle?.toLowerCase().includes('there is and there are') ||
+    activeLessonTitle?.toLowerCase().includes('there_is_and_there_are') ||
+    (activeLessonTitle?.toLowerCase().includes('there is') &&
+      activeLessonTitle?.toLowerCase().includes('there are') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+  );
+
+  const isAmIsAreLesson = Boolean(
+    activeUnitId === 'a1_u04_am_is_are' ||
+    activeUnitId?.toLowerCase().includes('am_is_are') ||
+    activeUnitId?.toLowerCase().includes('am is are') ||
+    activeLessonTitle?.toLowerCase().includes('am is are') ||
+    activeLessonTitle?.toLowerCase().includes('am_is_are') ||
+    activeLessonTitle?.toLowerCase().includes('is, am, are') ||
+    activeUnitTitle?.toLowerCase().includes('am is are') ||
+    ((activeLessonTitle?.toLowerCase().includes('am') || activeLessonTitle?.toLowerCase().includes('is') || activeLessonTitle?.toLowerCase().includes('are')) &&
+      activeLessonTitle?.toLowerCase().includes('are') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+  );
+
+  const isArticlesLesson = Boolean(
+    activeUnitId === 'a1_u04_articles' ||
+    activeUnitId?.toLowerCase().includes('article') ||
+    activeLessonTitle?.toLowerCase().includes('articles') ||
+    activeLessonTitle?.toLowerCase().includes('a, an, the') ||
+    activeLessonTitle?.toLowerCase().includes('a an the') ||
+    activeUnitTitle?.toLowerCase().includes('articles') ||
+    (activeLessonTitle?.toLowerCase().includes('article') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+  );
+
+  const isDemonstrativesLesson = Boolean(
+    activeUnitId === 'a1_u04_demonstratives' ||
+    activeUnitId?.toLowerCase().includes('demonstrative') ||
+    activeUnitId?.toLowerCase().includes('this_that') ||
+    activeUnitId?.toLowerCase().includes('this that') ||
+    activeLessonTitle?.toLowerCase().includes('this that these those') ||
+    activeLessonTitle?.toLowerCase().includes('this, that') ||
+    activeLessonTitle?.toLowerCase().includes('demonstrative') ||
+    activeUnitTitle?.toLowerCase().includes('this that') ||
+    (activeLessonTitle?.toLowerCase().includes('this') &&
+      activeLessonTitle?.toLowerCase().includes('that') &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+  );
+
+  const isA1InteractiveExercisesLesson = Boolean(
+    activeUnitId === 'a1_u02_interactive_exercises' ||
+    activeUnitId?.toLowerCase().includes('interactive_exercises') ||
+    (activeLessonTitle?.toLowerCase().includes('interactive exercise') &&
+      (activeUnitTitle?.toLowerCase().includes('phonic') ||
+        activeUnitId?.toLowerCase().includes('a1') ||
+        currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+  );
+
+  const isA1ListeningPracticeLesson = Boolean(
+    !isA1InteractiveExercisesLesson && (
+      activeUnitId === 'a1_u02_listening_practice' ||
+      activeUnitId?.toLowerCase().includes('listening_practice') ||
+      (activeLessonTitle?.toLowerCase().includes('listening practice') &&
+        (activeUnitTitle?.toLowerCase().includes('phonic') ||
+          activeUnitId?.toLowerCase().includes('a1') ||
+          currentSpace.id === '02_level_a1_foundation' ||
+          currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+          currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
+          currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+    )
+  );
+
+  const isPictureWordMatchingLesson = Boolean(
+    !isA1ListeningPracticeLesson && (
+      activeUnitId === 'a1_u02_picture_word_matching' ||
+      activeUnitId?.toLowerCase().includes('picture_word') ||
+      activeUnitId?.toLowerCase().includes('picture_and_word') ||
+      activeLessonTitle?.toLowerCase().includes('picture and word') ||
+      activeLessonTitle?.toLowerCase().includes('picture & word') ||
+      activeLessonTitle?.toLowerCase().includes('picture_and_word') ||
+      activeLessonTitle?.toLowerCase().includes('picture word')
+    )
+  );
+
+  const isWordRecognitionLesson = Boolean(
+    !isPictureWordMatchingLesson && (
+      activeUnitId === 'a1_u02_word_recognition' ||
+      activeUnitId?.toLowerCase().includes('word_recognition') ||
+      activeLessonTitle?.toLowerCase().includes('word recognition') ||
+      activeLessonTitle?.toLowerCase().includes('word_recognition')
+    )
+  );
+
+  const isSimpleWordReadingLesson = Boolean(
+    !isWordRecognitionLesson && (
+      activeUnitId === 'a1_u02_simple_word_reading' ||
+      activeUnitId?.toLowerCase().includes('simple_word') ||
+      activeLessonTitle?.toLowerCase().includes('simple word') ||
+      (activeLessonTitle?.toLowerCase().includes('word reading') && !activeLessonTitle?.toLowerCase().includes('recognition'))
+    )
+  );
+
+  const isBasicPhonicsLesson = Boolean(
+    activeUnitId === 'a1_u01_basic_phonics' ||
+    activeUnitId?.toLowerCase().includes('basic_phonics') ||
+    activeLessonTitle?.toLowerCase().includes('basic phonics') ||
+    (activeLessonTitle?.toLowerCase().includes('phonics') && !activeLessonTitle?.toLowerCase().includes('advanced')) ||
+    (activeUnitId?.toLowerCase().includes('phonics') && !activeUnitId?.toLowerCase().includes('advanced'))
+  );
+
+  const isVowelsConsonantsLesson = Boolean(
+    !isBasicPhonicsLesson && (
+      activeUnitId === 'a1_u01_vowels_consonants' ||
+      activeUnitId?.toLowerCase().includes('vowel') ||
+      activeLessonTitle?.toLowerCase().includes('vowel') ||
+      activeLessonTitle?.toLowerCase().includes('consonant')
+    )
+  );
+
+  const isLetterNamesSoundsLesson = Boolean(
+    activeUnitId === 'a1_u01_letter_names_sounds' ||
+    activeUnitId?.toLowerCase().includes('letter_name') ||
+    activeLessonTitle?.toLowerCase().includes('letter name') ||
+    activeLessonTitle?.toLowerCase().includes('letter sound') ||
+    activeLessonTitle?.toLowerCase().includes('names and sound')
+  );
+
+  const isUppercaseLowercaseLesson = Boolean(
+    !isWritingAssessmentLesson &&
+    !isListeningBankLesson &&
+    !isVocabBankLesson &&
+    !isArticlesLesson &&
+    !isA1SelfIntroLesson &&
+    !isA1GreetingsGoodbyesLesson &&
+    !isA1DialoguesLesson &&
+    !isA1ListeningSpokenLesson &&
+    !isDemonstrativesLesson &&
+    !isSentenceWritingA1Lesson &&
+    !isAskingInfoLesson &&
+    !isYesNoQuestionsLesson &&
+    !isWhatWhoWhereLesson &&
+    !isGrammarPracticeLesson &&
+    !isPrepositionsPlaceLesson &&
+    !isBasicAdjectivesLesson &&
+    !isSingularPluralLesson &&
+    !isThereIsAreLesson &&
+    !isHaveAndHasLesson &&
+    !isAmIsAreLesson &&
+    !isSubjectPronounsLesson &&
+    !isA1InteractiveExercisesLesson &&
+    !isA1ListeningPracticeLesson &&
+    !isPictureWordMatchingLesson &&
+    !isWordRecognitionLesson &&
+    !isSimpleWordReadingLesson &&
+    !isLetterNamesSoundsLesson &&
+    !isVowelsConsonantsLesson &&
+    !isBasicPhonicsLesson && (
+      activeUnitId === 'a1_u01_uppercase_lowercase' ||
+      activeUnitId?.toLowerCase().includes('uppercase') ||
+      activeLessonTitle?.toLowerCase().includes('uppercase') ||
+      activeLessonTitle?.toLowerCase().includes('alphabet')
+    )
+  );
 
   // Active question for general spaces
   const currentQuestion = getQuestionForSpace(currentSpace.id);
@@ -465,91 +2514,617 @@ export function LingoWorkspace({
   const [newNote, setNewNote] = useState('');
   const [isAddingNote, setIsAddingNote] = useState(false);
 
-  // Expanded units accordion state in Dashboard
+  // Expanded units accordion state in Dashboard (contracted/collapsed by default)
   const [expandedUnitId, setExpandedUnitId] = useState<string | null>(null);
+  useEffect(() => {
+    setExpandedUnitId(null);
+  }, [selectedSpaceId]);
 
-  // ── Pre-A1 State: Mode ('story' vs 'sentences') ──────────────────────────
+  // ── Pre-A1 State: Mode ('story' vs 'sentences') + Persisted Resume Position ──
+  const initialPreA1Resume = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(`lab.prea1_resume_${displayStudentId}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, [displayStudentId]);
+
   const [preA1Mode, setPreA1Mode] = useState<'story' | 'sentences'>('story');
-  const [selectedStoryIdx, setSelectedStoryIdx] = useState<number>(0); // 0 = The Tortoise and the Hare
+  const [selectedStoryIdx, setSelectedStoryIdx] = useState<number>(() =>
+    typeof initialPreA1Resume?.selectedStoryIdx === 'number'
+      ? initialPreA1Resume.selectedStoryIdx
+      : 0
+  ); // 0 = The Tortoise and the Hare
+  const prevStoryIdxRef = useRef<number>(selectedStoryIdx);
   const [showHindi, setShowHindi] = useState<boolean>(true);
   const [playingParagraphIdx, setPlayingParagraphIdx] = useState<number | null>(null);
+  const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
 
-  // Pre-A1 Story Quiz State
-  const [storyQuizIdx, setStoryQuizIdx] = useState<number>(0);
-  const [storyQuizSelected, setStoryQuizSelected] = useState<number | null>(null);
-  const [storyQuizChecked, setStoryQuizChecked] = useState<boolean>(false);
-  const [storyQuizScores, setStoryQuizScores] = useState<Record<number, boolean>>({});
-  // What was actually picked per question (state above only keeps right/wrong) — for the report card.
+  // Track completed stories per student in localStorage
+  const [completedStories, setCompletedStories] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const stored = localStorage.getItem(`lab.completed_stories_${displayStudentId}`);
+      if (stored) return JSON.parse(stored);
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const prevCompletedTrackRef = useRef<{ student: string; count: number }>({
+    student: displayStudentId,
+    count: completedStories.length,
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(`lab.completed_stories_${displayStudentId}`, JSON.stringify(completedStories));
+    } catch {
+      // ignore
+    }
+    const prev = prevCompletedTrackRef.current;
+    if (prev.student === displayStudentId && completedStories.length > prev.count) {
+      recordDailyStudySeconds(5, false);
+    }
+    prevCompletedTrackRef.current = { student: displayStudentId, count: completedStories.length };
+  }, [completedStories, displayStudentId, recordDailyStudySeconds]);
+
+  // Unified sequential syllabus & lesson progression (only Pre-A1 and Scores & Progress open initially)
+  const syllabusProgress = useMemo(
+    () => computeSyllabusProgressMap(completedStories, studentAttempts),
+    [completedStories, studentAttempts]
+  );
+  const overallCurrentSpaceProgress =
+    syllabusProgress.orderedLearningSpaces.find((s) => s.unlocked && !s.allCompleted) ??
+    syllabusProgress.orderedLearningSpaces[syllabusProgress.orderedLearningSpaces.length - 1] ??
+    syllabusProgress.bySpaceId['pre_a1'];
+  const currentSpaceProgress = syllabusProgress.bySpaceId[currentSpace.id];
+  const pickupSpaceState =
+    !currentSpaceProgress ||
+      currentSpace.id === '13_scores_and_progress' ||
+      currentSpaceProgress.allCompleted
+      ? overallCurrentSpaceProgress
+      : currentSpaceProgress;
+
+  // On initial mount, land on the student's active in-progress space rather than resetting to Story 1 of completed Pre-A1
+  const didInitActiveSpaceRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (didInitActiveSpaceRef.current) return;
+    didInitActiveSpaceRef.current = true;
+    const activeSpaceId = overallCurrentSpaceProgress?.space.id;
+    if (activeSpaceId && activeSpaceId !== selectedSpaceId) {
+      setSelectedSpaceId(activeSpaceId);
+    }
+  }, [overallCurrentSpaceProgress, selectedSpaceId]);
+
+  // Ensure the student cannot remain positioned inside a locked syllabus space
+  useEffect(() => {
+    const sp = syllabusProgress.bySpaceId[selectedSpaceId];
+    if (sp && !sp.unlocked) {
+      setSelectedSpaceId(overallCurrentSpaceProgress?.space.id || 'pre_a1');
+      setActiveLessonTitle(null);
+      setActiveUnitTitle(null);
+      setActiveUnitId(null);
+    }
+  }, [selectedSpaceId, syllabusProgress, overallCurrentSpaceProgress]);
+
+  // Active lesson timing: Starts when student clicks "Start lesson" (activeTab === 'lesson')
+  // and calculates elapsed time untill student clicks "Save & Quit"
+  const activeLessonStartedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (activeTab === 'lesson') {
+      const now = Date.now();
+      activeLessonStartedAtRef.current = now;
+      const topicId = activeUnitId || activeLessonTitle || 'active_lesson';
+      startLessonTimer(topicId);
+    }
+  }, [activeTab, activeUnitId, activeLessonTitle]);
+
+  // Mark a unit Done and record calculated lesson duration (from Start Lesson until Save & Quit)
+  const markA2LessonDoneAndExit = (unitId: string, ...aliases: string[]) => {
+    stopOfflineSpeech();
+    stopAudio();
+
+    // 1. Calculate duration from when "Start lesson" was clicked until "Save & Quit" was clicked
+    const elapsedLessonSeconds =
+      stopLessonTimer() ||
+      (activeLessonStartedAtRef.current > 0
+        ? Math.max(1, Math.round((Date.now() - activeLessonStartedAtRef.current) / 1000))
+        : 60);
+    const formattedLessonDuration = formatDurationCompact(elapsedLessonSeconds);
+
+    // 2. Mark unit done in completedStories
+    setCompletedStories((prev) => {
+      const next = new Set(prev);
+      next.add(unitId);
+      next.add(`lesson_${unitId}`);
+      aliases.forEach((alias) => {
+        if (alias) next.add(alias);
+      });
+      return Array.from(next);
+    });
+
+    // 3. Finalize/record attempt with exact tracked lesson duration in studentAttempts
+    setStudentAttempts((prev) => {
+      const uId = unitId.toLowerCase();
+      const existingIdx = prev.findIndex((rec) => {
+        const matchUnit =
+          (rec.unitName && rec.unitName.toLowerCase().includes(uId)) ||
+          (rec.topicName && rec.topicName.toLowerCase().includes(uId)) ||
+          (rec.attemptId && rec.attemptId.toLowerCase().includes(uId)) ||
+          aliases.some(
+            (a) =>
+              a &&
+              ((rec.unitName && rec.unitName.toLowerCase().includes(a.toLowerCase())) ||
+                (rec.topicName && rec.topicName.toLowerCase().includes(a.toLowerCase())))
+          );
+        const isRecent = Date.now() - new Date(rec.timestamp).getTime() < 3 * 3600 * 1000;
+        return matchUnit && isRecent;
+      });
+
+      if (existingIdx >= 0) {
+        const existing = prev[existingIdx];
+        const durations = getAttemptDurations({
+          ...existing,
+          lessonTimeSpentSeconds: elapsedLessonSeconds,
+          formattedLessonDuration: formattedLessonDuration,
+        });
+        const updatedRec: StudentAttemptRecord = {
+          ...existing,
+          lessonTimeSpentSeconds: elapsedLessonSeconds,
+          formattedLessonDuration: formattedLessonDuration,
+          timeSpentSeconds: durations.totalSeconds,
+          formattedDuration: durations.formattedTotalDuration,
+          teacherNotes: `Completed in ${durations.formattedAssessmentDuration} (Lesson: ${formattedLessonDuration}) with ${existing.percentage}% score.`,
+        };
+        uploadAttempt(updatedRec);
+        const updatedList = [...prev];
+        updatedList[existingIdx] = updatedRec;
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(`lab_student_attempts_${displayStudentId}`, JSON.stringify(updatedList));
+          } catch (e) {
+            console.error('Failed saving attempt on Save & Quit:', e);
+          }
+        }
+        return updatedList;
+      } else {
+        const now = new Date();
+        const topic = activeLessonTitle || unitId.replace(/_/g, ' ');
+        const unit = activeUnitTitle || currentSpace.displayName;
+        const newRec: StudentAttemptRecord = {
+          attemptId: `att_${unitId}_${Date.now()}`,
+          studentId: displayStudentId,
+          timestamp: now.toISOString(),
+          formattedDate:
+            now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+            ' ' +
+            now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          spaceId: currentSpace.id,
+          spaceName: currentSpace.displayName,
+          unitName: unit,
+          topicName: topic,
+          category: 'Lesson Study & Completion',
+          score: 10,
+          total: 10,
+          percentage: 100,
+          grade: 'A (Completed)',
+          difficulty: currentSpace.cefr || 'Standard',
+          cefrLevel: currentSpace.cefr || 'A2',
+          lessonTimeSpentSeconds: elapsedLessonSeconds,
+          formattedLessonDuration: formattedLessonDuration,
+          assessmentTimeSpentSeconds: 0,
+          formattedAssessmentDuration: '0s',
+          timeSpentSeconds: elapsedLessonSeconds,
+          formattedDuration: formattedLessonDuration,
+          paperType: 'comprehension',
+          attemptNumber: 1,
+          teacherNotes: `Lesson study completed in ${formattedLessonDuration} from Start Lesson to Save & Quit.`,
+        };
+        uploadAttempt(newRec);
+        const updatedList = [newRec, ...prev];
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(`lab_student_attempts_${displayStudentId}`, JSON.stringify(updatedList));
+          } catch (e) {
+            console.error('Failed saving attempt on Save & Quit:', e);
+          }
+        }
+        return updatedList;
+      }
+    });
+
+    // 4. Record study streak
+    recordDailyStudySeconds(elapsedLessonSeconds);
+
+    setActiveTab('dashboard');
+  };
+
+  // Handler for Level A1 First Conversations (4 lessons) to mark done & save to dashboard
+  const handleA1FirstConversationCompleted = (
+    unitId: string,
+    lessonTitle: string,
+    score: number,
+    total: number,
+    category: string
+  ) => {
+    stopOfflineSpeech();
+    stopAudio();
+    const elapsedLessonSeconds =
+      stopLessonTimer() ||
+      (activeLessonStartedAtRef.current > 0
+        ? Math.max(1, Math.round((Date.now() - activeLessonStartedAtRef.current) / 1000))
+        : 360);
+    const formattedLessonDuration = formatDurationCompact(elapsedLessonSeconds);
+    const assessmentSec = Math.max(60, Math.round(total * 25));
+    const formattedAssessment = formatDurationCompact(assessmentSec);
+
+    // 1. Mark unit done in completedStories with all relevant aliases so Re-attempt shows on dashboard
+    setCompletedStories((prev) => {
+      const next = new Set(prev);
+      next.add(unitId);
+      next.add(`lesson_${unitId}`);
+      next.add(unitId.replace('a1_u06_', ''));
+      if (unitId === 'a1_u06_self_intro') {
+        next.add('Self_Introduction');
+        next.add('Self Introduction');
+        next.add('lesson_Self_Introduction');
+      } else if (unitId === 'a1_u06_greetings_goodbyes') {
+        next.add('Greetings_And_Goodbyes');
+        next.add('Greetings And Goodbyes');
+        next.add('lesson_Greetings_And_Goodbyes');
+      } else if (unitId === 'a1_u06_dialogues') {
+        next.add('Everyday_Dialogues');
+        next.add('Everyday Dialogues');
+        next.add('lesson_Everyday_Dialogues');
+      } else if (unitId === 'a1_u06_listening_spoken') {
+        next.add('Listening_To_Simple_Spoken_English');
+        next.add('Listening To Simple Spoken English');
+        next.add('lesson_Listening_To_Simple_Spoken_English');
+      }
+      return Array.from(next);
+    });
+
+    // 2. Record student attempt with accurate dual durations
+    const pct = Math.round((score / total) * 100);
+    const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+    const now = new Date();
+    const newRec: StudentAttemptRecord = {
+      attemptId: `${unitId}_${Date.now()}`,
+      studentId: displayStudentId,
+      timestamp: now.toISOString(),
+      formattedDate:
+        now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' +
+        now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      spaceId: '02_level_a1_foundation',
+      spaceName: 'A1 Foundation',
+      unitName: 'First Conversations',
+      topicName: lessonTitle,
+      category,
+      score,
+      total,
+      percentage: pct,
+      grade,
+      difficulty: 'A1 Beginner',
+      cefrLevel: 'A1',
+      lessonTimeSpentSeconds: elapsedLessonSeconds,
+      formattedLessonDuration: formattedLessonDuration,
+      assessmentTimeSpentSeconds: assessmentSec,
+      formattedAssessmentDuration: formattedAssessment,
+      timeSpentSeconds: elapsedLessonSeconds + assessmentSec,
+      formattedDuration: formatDurationCompact(elapsedLessonSeconds + assessmentSec),
+      paperType: 'comprehension',
+      attemptNumber: 1,
+      teacherNotes: `Masterclass & practice completed in ${formattedLessonDuration} (Assessment: ${formattedAssessment}) with ${pct}% score.`,
+    };
+
+    recordStudentAttempt(newRec);
+    recordDailyStudySeconds(elapsedLessonSeconds);
+    setActiveTab('dashboard');
+  };
+
+  const handleLaunchFromLearningPath = (
+    space: SyllabusSpace,
+    unit: SyllabusNodeItem,
+    child?: SyllabusNodeItem
+  ) => {
+    const spState = syllabusProgress.bySpaceId[space.id];
+    if (spState && !spState.unlocked) return;
+
+    const target = child ?? unit;
+    const flatEntry = spState?.flatLessons.find(
+      (f) => f.leaf.id === target.id || (f.unit.id === unit.id && !child)
+    );
+    if (flatEntry && !flatEntry.unlocked) return;
+
+    stopAudio();
+    setSelectedSpaceId(space.id);
+    setActiveLessonTitle(target.displayName || target.name);
+    setActiveUnitTitle(unit.displayName || unit.name);
+    setActiveUnitId(target.id || unit.id);
+
+    if (space.id === 'pre_a1') {
+      const isReattempt = Boolean(flatEntry?.done);
+      if (unit.id === '01_pt_reading' || unit.action?.type === 'sentence_reading') {
+        setPreA1Mode('sentences');
+        if (isReattempt || preA1QuizSubmitted) {
+          setPreA1LevelIdx(0);
+          setPreA1SentenceIdx(0);
+          setPreA1SentenceAnswers({});
+          setPreA1SelectedOption(null);
+          setPreA1Checked(false);
+          setPreA1QuizSubmitted(false);
+        }
+        preA1SentencesStartRef.current = Date.now();
+      } else {
+        setPreA1Mode('story');
+        const matchStoryIdx = PRE_A1_STORIES.findIndex(
+          (s) =>
+            unit.action?.storyId === s.id ||
+            unit.id === `story_${s.id}` ||
+            unit.name.toLowerCase().includes(s.id.split('_')[0] ?? '')
+        );
+        const resolvedIdx = matchStoryIdx >= 0 ? matchStoryIdx : 0;
+        const isSameInProgressStory =
+          resolvedIdx === selectedStoryIdx && !isReattempt && !storyQuizSubmitted;
+        if (!isSameInProgressStory) {
+          setStoryQuizIdx(0);
+          setStoryQuizAnswers({});
+          setStoryQuizSubmitted(false);
+        }
+        setSelectedStoryIdx(resolvedIdx);
+      }
+    } else if (
+      space.id === '09_reading_and_listening_lab' ||
+      space.sidebarLabel === 'Reading_Listening_Lab'
+    ) {
+      if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
+        setRlLabMode('active_listening');
+        setActiveUnitId('09_active_listening');
+        setActiveLessonTitle('Active Listening');
+        setActiveUnitTitle('Active Listening');
+      } else {
+        setRlLabMode('read_up_speed_up');
+        setActiveUnitId('09_read_up_speed_up');
+        setActiveLessonTitle('Read Up Speed Up');
+        setActiveUnitTitle('Read Up Speed Up');
+      }
+    } else if (space.id === '10_grammar_and_test_bank') {
+      const lowId = (target.id || '').toLowerCase();
+      const lowName = (target.name || '').toLowerCase();
+      const lowDisp = (target.displayName || '').toLowerCase();
+      if (target.id === '10_vocab_bank' || lowName.includes('vocab') || lowDisp.includes('vocab')) {
+        setActiveUnitId('10_vocab_bank');
+        setActiveLessonTitle('Vocabulary Question Bank');
+        setActiveUnitTitle('Vocabulary Question Bank');
+      } else if (target.id === '10_lis_bank' || lowId.includes('lis') || lowDisp.includes('listening')) {
+        setActiveUnitId('10_lis_bank');
+        setActiveLessonTitle('Listening Question Bank');
+        setActiveUnitTitle('Listening Question Bank');
+      } else if (target.id === '10_wr_tasks' || lowName.includes('wr_task') || lowDisp.includes('writing')) {
+        setActiveUnitId('10_wr_tasks');
+        setActiveLessonTitle('Writing Assessment Tasks');
+        setActiveUnitTitle('Writing Assessment Tasks');
+      } else if (target.id === '10_attempt_history' || lowName.includes('attempt_history') || lowDisp.includes('attempt history')) {
+        setActiveUnitId('10_attempt_history');
+        setActiveLessonTitle('Attempt History');
+        setActiveUnitTitle('Grammar & Test Bank — Attempt History');
+      } else {
+        setTenseMode('quiz');
+      }
+    }
+
+    setActiveTab('lesson');
+  };
+
+  const handleA2RevisionCompleted = (score: number, total: number) => {
+    stopAudio();
+    const unitId = 'a2_u08_revision_assessment';
+    const pct = Math.round((score / total) * 100);
+    const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+    const now = new Date();
+    const newRec: StudentAttemptRecord = {
+      attemptId: `a2_revision_${Date.now()}`,
+      studentId: displayStudentId,
+      timestamp: now.toISOString(),
+      formattedDate:
+        now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' +
+        now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      spaceId: '03_level_a2_elementary',
+      spaceName: 'A2 Elementary',
+      unitName: 'Revision And Assessment',
+      topicName: 'A2 Revision & Writing Assessment Portfolio',
+      category: 'Writing Task',
+      score,
+      total,
+      percentage: pct,
+      grade,
+      difficulty: 'A2 Elementary',
+      cefrLevel: 'A2',
+      timeSpentSeconds: 420,
+      formattedDuration: '7m 00s',
+      paperType: 'comprehension',
+      attemptNumber: 1,
+      teacherNotes: `Completed A2 Revision & Assessment Writing Studio (${score}/${total}, ${pct}%). Individual written tasks are archived with full details in Attempt History.`,
+    };
+    recordStudentAttempt(newRec);
+    markA2LessonDoneAndExit(unitId, 'Revision_And_Assessment');
+  };
+
+  // Pre-A1 Story Quiz State: Attempt all questions first, then Submit, then Save & Exit
+  const [storyQuizIdx, setStoryQuizIdx] = useState<number>(() =>
+    typeof initialPreA1Resume?.storyQuizIdx === 'number' ? initialPreA1Resume.storyQuizIdx : 0
+  );
+  const [storyQuizAnswers, setStoryQuizAnswers] = useState<Record<number, number>>(() =>
+    initialPreA1Resume?.storyQuizAnswers && typeof initialPreA1Resume.storyQuizAnswers === 'object'
+      ? initialPreA1Resume.storyQuizAnswers
+      : {}
+  );
+  const [storyQuizSubmitted, setStoryQuizSubmitted] = useState<boolean>(false);
+  // What was actually picked per question (option text) — for the report card.
   const storyQuizGivenRef = useRef<Record<string, string>>({});
 
   const activeStory: ParagraphStory =
     PRE_A1_STORIES[selectedStoryIdx] ?? PRE_A1_STORIES[0];
   const activeQuizQuestion = activeStory?.quiz[storyQuizIdx] ?? activeStory?.quiz[0];
+  const totalQuizQuestions = activeStory?.quiz?.length || 5;
+  const answeredQuizCount = Object.keys(storyQuizAnswers).filter(
+    (k) => storyQuizAnswers[Number(k)] !== undefined && storyQuizAnswers[Number(k)] !== null
+  ).length;
+  const allQuizAttempted = answeredQuizCount >= totalQuizQuestions;
 
-  const handleCheckStoryAnswer = () => {
-    if (storyQuizSelected === null) return;
-    const isCorrect = storyQuizSelected === activeQuizQuestion.correctIndex;
-    storyQuizGivenRef.current[`${activeStory.id}:${storyQuizIdx}`] = activeQuizQuestion.options[storyQuizSelected] ?? '';
-    setStoryQuizChecked(true);
-    const updated = { ...storyQuizScores, [storyQuizIdx]: isCorrect };
-    setStoryQuizScores(updated);
-
-    if (Object.keys(updated).length >= activeStory.quiz.length) {
-      const correctCount = Object.values(updated).filter(Boolean).length;
-      const total = activeStory.quiz.length;
-      const pct = Math.round((correctCount / total) * 100);
-      const now = new Date();
-      const newRec: StudentAttemptRecord = {
-        attemptId: `story_${activeStory.id}_${Date.now()}`,
-        studentId: displayStudentId,
-        timestamp: now.toISOString(),
-        formattedDate:
-          now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-          ' ' +
-          now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-        spaceId: 'pre_a1',
-        spaceName: 'Pre-A1 Absolute Beginner',
-        unitName: 'Unit 03 · Moral Stories with Bilingual Context',
-        topicName: `${activeStory.title} — Comprehension Quiz`,
-        category: 'Story Comprehension',
-        score: correctCount,
-        total,
-        percentage: pct,
-        grade: pct >= 80 ? 'A' : pct >= 60 ? 'B' : 'Needs Practice',
-        difficulty: 'Pre-A1 Elementary',
-        timeSpentSeconds: 120,
-        formattedDuration: '2m 00s',
-        paperType: 'comprehension',
-        attemptNumber: 1,
-        errors: activeStory.quiz.flatMap((q, qi) =>
-          updated[qi] === false
-            ? [
-              {
-                prompt: q.question,
-                given: storyQuizGivenRef.current[`${activeStory.id}:${qi}`] || null,
-                correct: q.options[q.correctIndex] ?? null,
-                section: activeStory.title,
-                explanation: q.explanation,
-              },
-            ]
-            : [],
-        ),
-        weakAreas: pct < 100 ? ['Story Detail Recall', 'Moral Interpretation'] : [],
-        recommendations:
-          pct >= 80
-            ? 'Excellent narrative comprehension. Proceed to the next bilingual story.'
-            : 'Re-read the story paragraphs to solidify key narrative vocabulary.',
-        teacherNotes: `Comprehension verified on bilingual story "${activeStory.title}".`,
-      };
-      recordStudentAttempt(newRec);
+  // Reset quiz answers only when the user actually switches to a different story
+  useEffect(() => {
+    if (prevStoryIdxRef.current !== selectedStoryIdx) {
+      prevStoryIdxRef.current = selectedStoryIdx;
+      setStoryQuizIdx(0);
+      setStoryQuizAnswers({});
+      setStoryQuizSubmitted(false);
     }
+  }, [selectedStoryIdx]);
+
+  const handleSaveAndQuitStory = () => {
+    stopAudio();
+    const storyId = activeStory.id;
+    const matchingUnitId = `story_${storyId}`;
+
+    // 1. Evaluate all questions in this story's quiz
+    const total = activeStory.quiz.length;
+    let correctCount = 0;
+    const finalScores: Record<number, boolean> = {};
+
+    activeStory.quiz.forEach((q, qi) => {
+      const selectedOption = storyQuizAnswers[qi];
+      const isCorrect = selectedOption !== undefined && selectedOption === q.correctIndex;
+      finalScores[qi] = isCorrect;
+      if (isCorrect) correctCount++;
+      storyQuizGivenRef.current[`${activeStory.id}:${qi}`] =
+        selectedOption !== undefined && selectedOption !== null && q.options[selectedOption]
+          ? q.options[selectedOption]
+          : 'No answer selected';
+    });
+
+    // 2. Mark as completed in state & localStorage
+    setCompletedStories((prev) => {
+      const next = new Set(prev);
+      next.add(storyId);
+      next.add(matchingUnitId);
+      return Array.from(next);
+    });
+
+    // 3. Compute final test score accurately
+    const pct = Math.round((correctCount / total) * 100);
+    const grade =
+      pct >= 80
+        ? 'A (Mastery)'
+        : pct >= 60
+          ? 'B (Proficient)'
+          : pct >= 40
+            ? 'C (Developing)'
+            : 'Needs Practice';
+
+    const now = new Date();
+    const newRec: StudentAttemptRecord = {
+      attemptId: `story_${storyId}_${Date.now()}`,
+      studentId: displayStudentId,
+      timestamp: now.toISOString(),
+      formattedDate:
+        now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' +
+        now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      spaceId: 'pre_a1',
+      spaceName: 'Pre-A1 Placement Diagnostic',
+      unitName: `${activeStory.title} (${activeStory.hindiTitle})`,
+      topicName: `${activeStory.title} — Comprehension Quiz`,
+      category: 'Diagnostic Exam',
+      score: correctCount,
+      total,
+      percentage: pct,
+      grade,
+      difficulty: 'Pre-A1 Elementary',
+      cefrLevel: 'Pre-A1',
+      timeSpentSeconds: 150,
+      formattedDuration: '2m 30s',
+      paperType: 'comprehension',
+      attemptNumber: 1,
+      errors: activeStory.quiz.flatMap((q, qi) =>
+        finalScores[qi] !== true
+          ? [
+            {
+              prompt: q.question,
+              given: storyQuizGivenRef.current[`${activeStory.id}:${qi}`] || 'No answer selected',
+              correct: q.options[q.correctIndex] ?? null,
+              section: activeStory.title,
+              explanation: q.explanation,
+            },
+          ]
+          : [],
+      ),
+      weakAreas: pct < 100 ? ['Story Detail Recall', 'Reading Comprehension'] : [],
+      recommendations:
+        pct >= 80
+          ? 'Excellent narrative comprehension. Proceed to the next bilingual story.'
+          : 'Re-read the story paragraphs to solidify key narrative vocabulary and retake.',
+      teacherNotes: `Comprehension quiz submitted on "${activeStory.title}". Verified test score: ${correctCount}/${total} (${pct}%).`,
+    };
+
+    recordStudentAttempt(newRec);
+    setStoryQuizIdx(0);
+    setStoryQuizAnswers({});
+    setStoryQuizSubmitted(false);
+    setActiveTab('dashboard');
   };
 
   // ── Pre-A1 Sentence Reading State (for sentences mode) ────────────────────
-  const [preA1LevelIdx, setPreA1LevelIdx] = useState<number>(0);
-  const [preA1SentenceIdx, setPreA1SentenceIdx] = useState<number>(0);
+  const [preA1LevelIdx, setPreA1LevelIdx] = useState<number>(() =>
+    typeof initialPreA1Resume?.preA1LevelIdx === 'number' ? initialPreA1Resume.preA1LevelIdx : 0
+  );
+  const [preA1SentenceIdx, setPreA1SentenceIdx] = useState<number>(() =>
+    typeof initialPreA1Resume?.preA1SentenceIdx === 'number' ? initialPreA1Resume.preA1SentenceIdx : 0
+  );
   const [preA1SelectedOption, setPreA1SelectedOption] = useState<number | null>(null);
   const [preA1Checked, setPreA1Checked] = useState<boolean>(false);
+  const [preA1SentenceAnswers, setPreA1SentenceAnswers] = useState<Record<number, number>>(() =>
+    initialPreA1Resume?.preA1SentenceAnswers && typeof initialPreA1Resume.preA1SentenceAnswers === 'object'
+      ? initialPreA1Resume.preA1SentenceAnswers
+      : {}
+  );
+  const [preA1QuizSubmitted, setPreA1QuizSubmitted] = useState<boolean>(false);
+  const preA1SentencesStartRef = useRef<number>(Date.now());
+
+  // Persist Pre-A1 in-progress story & sentence position per student so "Continue lesson" resumes exactly where left
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(
+        `lab.prea1_resume_${displayStudentId}`,
+        JSON.stringify({
+          selectedStoryIdx,
+          storyQuizIdx,
+          storyQuizAnswers,
+          preA1LevelIdx,
+          preA1SentenceIdx,
+          preA1SentenceAnswers,
+        })
+      );
+    } catch {
+      /* ignore localStorage quota errors */
+    }
+  }, [
+    displayStudentId,
+    selectedStoryIdx,
+    storyQuizIdx,
+    storyQuizAnswers,
+    preA1LevelIdx,
+    preA1SentenceIdx,
+    preA1SentenceAnswers,
+  ]);
 
   const activeReadingLevel: ReadingLevel =
     SENTENCE_READING_DATA.SENTENCE_READING_LEVELS[preA1LevelIdx] ??
@@ -558,6 +3133,122 @@ export function LingoWorkspace({
   const activeSentence: ReadingSentence =
     activeReadingLevel?.sentences[preA1SentenceIdx] ??
     activeReadingLevel?.sentences[0];
+
+  const totalPreA1Sentences = SENTENCE_READING_DATA.ALL_SENTENCES.length;
+  const preA1AnsweredCount = Object.keys(preA1SentenceAnswers).filter(
+    (k) => preA1SentenceAnswers[Number(k)] !== undefined && preA1SentenceAnswers[Number(k)] !== null
+  ).length;
+  const preA1CorrectCount = SENTENCE_READING_DATA.ALL_SENTENCES.filter(
+    (s) => preA1SentenceAnswers[s.id] === s.id
+  ).length;
+  const isLastReadingLevel =
+    preA1LevelIdx >= SENTENCE_READING_DATA.SENTENCE_READING_LEVELS.length - 1;
+  const isLastSentenceInLevel =
+    preA1SentenceIdx >= (activeReadingLevel?.sentences.length ?? 1) - 1;
+  const isFinal60thSentence = isLastReadingLevel && isLastSentenceInLevel;
+  const currentPreA1Selection = activeSentence
+    ? (preA1SentenceAnswers[activeSentence.id] ?? preA1SelectedOption)
+    : preA1SelectedOption;
+
+  const handleSaveAndQuitSentences = () => {
+    stopAudio();
+    const allSentences = SENTENCE_READING_DATA.ALL_SENTENCES;
+    const total = allSentences.length;
+    let correctCount = 0;
+    const errors: NonNullable<StudentAttemptRecord['errors']> = [];
+
+    for (const s of allSentences) {
+      const selectedId = preA1SentenceAnswers[s.id];
+      const isCorrect = selectedId !== undefined && selectedId === s.id;
+      if (isCorrect) {
+        correctCount++;
+      } else {
+        const givenSentence =
+          selectedId !== undefined
+            ? allSentences.find((item) => item.id === selectedId)
+            : undefined;
+        errors.push({
+          prompt: `${s.en} — Select matching Hindi translation`,
+          given: givenSentence ? givenSentence.hi : 'No answer selected',
+          correct: s.hi,
+          section: s.levelTitle,
+          explanation: `"${s.en}" translates in Hindi to "${s.hi}".`,
+        });
+      }
+    }
+
+    setCompletedStories((prev) => {
+      const next = new Set(prev);
+      next.add('01_pt_reading');
+      next.add('sentence_reading');
+      return Array.from(next);
+    });
+
+    const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+    const grade =
+      pct >= 80
+        ? 'A (Mastery)'
+        : pct >= 60
+          ? 'B (Proficient)'
+          : pct >= 40
+            ? 'C (Developing)'
+            : 'Needs Practice';
+
+    const elapsedSec = Math.max(
+      30,
+      Math.round((Date.now() - preA1SentencesStartRef.current) / 1000)
+    );
+    const mins = Math.floor(elapsedSec / 60);
+    const secs = elapsedSec % 60;
+    const prevSentenceAttempts = studentAttempts.filter(
+      (a) =>
+        a.spaceId === 'pre_a1' &&
+        (a.attemptId.startsWith('01_pt_reading_') ||
+          a.topicName.toLowerCase().includes('60 progressive'))
+    ).length;
+
+    const now = new Date();
+    const newRec: StudentAttemptRecord = {
+      attemptId: `01_pt_reading_sentences_${Date.now()}`,
+      studentId: displayStudentId,
+      timestamp: now.toISOString(),
+      formattedDate:
+        now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' +
+        now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      spaceId: 'pre_a1',
+      spaceName: 'Pre-A1 Placement Diagnostic',
+      unitName: '60 Progressive Bilingual Sentences (5 Levels)',
+      topicName: '60 Progressive Bilingual Sentences (5 Levels) — Quiz',
+      category: 'Diagnostic Exam',
+      score: correctCount,
+      total,
+      percentage: pct,
+      grade,
+      difficulty: 'Pre-A1 Elementary',
+      cefrLevel: 'Pre-A1',
+      timeSpentSeconds: elapsedSec,
+      formattedDuration: `${mins}m ${secs.toString().padStart(2, '0')}s`,
+      paperType: 'comprehension',
+      attemptNumber: prevSentenceAttempts + 1,
+      errors,
+      weakAreas: pct < 100 ? ['Bilingual Sentence Comprehension', 'Hindi-English Mapping'] : [],
+      recommendations:
+        pct >= 80
+          ? 'Excellent mastery across all 5 sentence reading levels. Ready for Level A1 Foundation.'
+          : 'Review missed bilingual sentences across Levels 1–5 and re-attempt to strengthen recall.',
+      teacherNotes: `Completed 60 Progressive Bilingual Sentences quiz. Verified score: ${correctCount}/${total} (${pct}%).`,
+    };
+
+    recordStudentAttempt(newRec);
+    setPreA1QuizSubmitted(false);
+    setPreA1SentenceAnswers({});
+    setPreA1SelectedOption(null);
+    setPreA1Checked(false);
+    setPreA1LevelIdx(0);
+    setPreA1SentenceIdx(0);
+    setActiveTab('dashboard');
+  };
 
   // Pre-A1 Comprehension Drill Options (for sentences mode)
   const preA1Options = useMemo(() => {
@@ -585,10 +3276,10 @@ export function LingoWorkspace({
   const [tenseQuestions, setTenseQuestions] = useState<TenseQuizQuestion[]>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const raw = localStorage.getItem('tq_active_exam_session');
+        const raw = localStorage.getItem(`tq_active_exam_session_${displayStudentId}`);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.questions && Array.isArray(parsed.questions) && parsed.questions.length === 50) {
+          if (parsed.studentId === displayStudentId && parsed.questions && Array.isArray(parsed.questions) && parsed.questions.length === 50) {
             return parsed.questions;
           }
         }
@@ -601,10 +3292,10 @@ export function LingoWorkspace({
   const [targetEndTime, setTargetEndTime] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const raw = localStorage.getItem('tq_active_exam_session');
+        const raw = localStorage.getItem(`tq_active_exam_session_${displayStudentId}`);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.targetEndTime && typeof parsed.targetEndTime === 'number') {
+          if (parsed.studentId === displayStudentId && parsed.targetEndTime && typeof parsed.targetEndTime === 'number') {
             return parsed.targetEndTime;
           }
         }
@@ -614,7 +3305,7 @@ export function LingoWorkspace({
   });
 
   const [tenseTimerSeconds, setTenseTimerSeconds] = useState<number>(1500);
-  const [tenseTimerActive, setTenseTimerActive] = useState<boolean>(true);
+  const [tenseTimerActive, setTenseTimerActive] = useState<boolean>(false);
 
   // 12 Tenses Masterclass State
   const [selectedTenseGuideId, setSelectedTenseGuideId] = useState<string>('simple_present');
@@ -644,6 +3335,7 @@ export function LingoWorkspace({
   const [activeListeningSubTab, setActiveListeningSubTab] = useState<'ex1_choose' | 'ex2_fill' | 'ex3_retell' | 'video'>('ex1_choose');
   const [showListeningTranscript, setShowListeningTranscript] = useState<boolean>(false);
   const [ex1SelectedAnswers, setEx1SelectedAnswers] = useState<Record<number, number>>({});
+  const [ex1Submitted, setEx1Submitted] = useState<boolean>(false);
   const [ex2InputAnswers, setEx2InputAnswers] = useState<Record<number, string>>({});
   const [ex2Checked, setEx2Checked] = useState<boolean>(false);
   const [ex3RetellText, setEx3RetellText] = useState<string>('');
@@ -753,6 +3445,7 @@ export function LingoWorkspace({
 
   function handleSaveActiveListeningEx1() {
     stopAudio();
+    setEx1Submitted(true);
     const ex1 = ACTIVE_LISTENING_LAB_DATA.exercise1;
     const correctCount = ex1.questions.filter((q) => ex1SelectedAnswers[q.id] === q.correctIndex).length;
     const total = ex1.questions.length;
@@ -834,10 +3527,18 @@ export function LingoWorkspace({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      const raw = localStorage.getItem('tq_active_exam_session');
+      // Clean legacy unscoped key
+      localStorage.removeItem('tq_active_exam_session');
+      const raw = localStorage.getItem(`tq_active_exam_session_${displayStudentId}`);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed.questions && parsed.questions.length === 50) {
+        if (
+          parsed &&
+          parsed.studentId === displayStudentId &&
+          parsed.questions &&
+          Array.isArray(parsed.questions) &&
+          parsed.questions.length === 50
+        ) {
           setTenseQuestions(parsed.questions);
           setTenseSelectedAnswers(parsed.selectedAnswers || {});
           setTenseCurrentQIdx(parsed.currentQIdx || 0);
@@ -848,203 +3549,45 @@ export function LingoWorkspace({
           if (parsed.isSubmitted) {
             setTenseTimerActive(false);
             setTenseTimerSeconds(0);
-            try {
-              const stored = localStorage.getItem(`lab_student_attempts_${displayStudentId}`);
-              const attempts: StudentAttemptRecord[] = stored ? JSON.parse(stored) : [];
-              const hasTQ = attempts.some(
-                (a) =>
-                  a.paperType === (parsed.paperType || 'standard') &&
-                  a.attemptNumber === (parsed.attemptCount || 1)
-              );
-              if (!hasTQ && parsed.questions && parsed.selectedAnswers) {
-                const evalRes = evaluateTenseExam(parsed.questions, parsed.selectedAnswers);
-                const secScores = evalRes.sectionScores || {
-                  section_a: { answered: 0, correct: 0, total: 12 },
-                  section_b: { answered: 0, correct: 0, total: 12 },
-                  section_c: { answered: 0, correct: 0, total: 12 },
-                  section_d: { answered: 0, correct: 0, total: 14 },
-                };
-                const rec: StudentAttemptRecord = {
-                  attemptId: `tq_restored_att${parsed.attemptCount || 1}`,
-                  studentId: displayStudentId,
-                  timestamp: new Date().toISOString(),
-                  formattedDate:
-                    new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-                    ' ' +
-                    new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-                  spaceId: '10_grammar_and_test_bank',
-                  spaceName: 'Grammar & Test Bank',
-                  unitName: 'Unit 10 · Tense-Wise Quizzes & Diagnostics',
-                  topicName: `Tenses-Wise 50-Question Assessment (Attempt #${parsed.attemptCount || 1})`,
-                  category: 'Diagnostic Exam',
-                  score: evalRes.score,
-                  total: evalRes.totalMarks || 50,
-                  percentage: evalRes.percentage,
-                  grade:
-                    evalRes.percentage >= 90
-                      ? 'A+'
-                      : evalRes.percentage >= 80
-                        ? 'A'
-                        : evalRes.percentage >= 70
-                          ? 'B+'
-                          : evalRes.percentage >= 60
-                            ? 'B'
-                            : evalRes.percentage >= 50
-                              ? 'C'
-                              : 'Needs Practice',
-                  difficulty: 'Intermediate to Advanced (B1-C1)',
-                  cefrLevel: 'B2',
-                  timeSpentSeconds: 900,
-                  formattedDuration: '15m 00s',
-                  paperType: parsed.paperType || 'standard',
-                  attemptNumber: parsed.attemptCount || 1,
-                  sectionBreakdown: [
-                    {
-                      name: 'Section A: Present Tense (12 Qs)',
-                      score: secScores.section_a.correct,
-                      total: secScores.section_a.total,
-                      percentage: Math.round((secScores.section_a.correct / (secScores.section_a.total || 1)) * 100),
-                    },
-                    {
-                      name: 'Section B: Past Tense (12 Qs)',
-                      score: secScores.section_b.correct,
-                      total: secScores.section_b.total,
-                      percentage: Math.round((secScores.section_b.correct / (secScores.section_b.total || 1)) * 100),
-                    },
-                    {
-                      name: 'Section C: Future Tense (12 Qs)',
-                      score: secScores.section_c.correct,
-                      total: secScores.section_c.total,
-                      percentage: Math.round((secScores.section_c.correct / (secScores.section_c.total || 1)) * 100),
-                    },
-                    {
-                      name: 'Section D: Mixed & Conditionals (14 Qs)',
-                      score: secScores.section_d.correct,
-                      total: secScores.section_d.total,
-                      percentage: Math.round((secScores.section_d.correct / (secScores.section_d.total || 1)) * 100),
-                    },
-                  ],
-                  errors: buildTenseErrors(parsed.questions, parsed.selectedAnswers),
-                  weakAreas: evalRes.weakAreas,
-                  recommendations: evalRes.recommendations,
-                  teacherNotes:
-                    evalRes.percentage >= 80
-                      ? 'Proficiency verified against CEFR B2/C1 grammar standards.'
-                      : 'Remediation recommended for target aspect forms.',
-                };
-                recordStudentAttempt(rec);
-              }
-            } catch (e) { }
           } else if (parsed.targetEndTime) {
             setTargetEndTime(parsed.targetEndTime);
             const remaining = Math.max(0, Math.ceil((parsed.targetEndTime - Date.now()) / 1000));
             setTenseTimerSeconds(remaining);
             if (remaining <= 0) {
-              setIsTestSubmitted(true);
-              setTenseTimerActive(false);
-              try {
-                const stored = localStorage.getItem(`lab_student_attempts_${displayStudentId}`);
-                const attempts: StudentAttemptRecord[] = stored ? JSON.parse(stored) : [];
-                const hasTQ = attempts.some(
-                  (a) =>
-                    a.paperType === (parsed.paperType || 'standard') &&
-                    a.attemptNumber === (parsed.attemptCount || 1)
-                );
-                if (!hasTQ && parsed.questions && parsed.selectedAnswers) {
-                  const evalRes = evaluateTenseExam(parsed.questions, parsed.selectedAnswers);
-                  const secScores = evalRes.sectionScores || {
-                    section_a: { answered: 0, correct: 0, total: 12 },
-                    section_b: { answered: 0, correct: 0, total: 12 },
-                    section_c: { answered: 0, correct: 0, total: 12 },
-                    section_d: { answered: 0, correct: 0, total: 14 },
-                  };
-                  const rec: StudentAttemptRecord = {
-                    attemptId: `tq_restored_att${parsed.attemptCount || 1}`,
-                    studentId: displayStudentId,
-                    timestamp: new Date().toISOString(),
-                    formattedDate:
-                      new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-                      ' ' +
-                      new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-                    spaceId: '10_grammar_and_test_bank',
-                    spaceName: 'Grammar & Test Bank',
-                    unitName: 'Unit 10 · Tense-Wise Quizzes & Diagnostics',
-                    topicName: `Tenses-Wise 50-Question Assessment (Attempt #${parsed.attemptCount || 1})`,
-                    category: 'Diagnostic Exam',
-                    score: evalRes.score,
-                    total: evalRes.totalMarks || 50,
-                    percentage: evalRes.percentage,
-                    grade:
-                      evalRes.percentage >= 90
-                        ? 'A+'
-                        : evalRes.percentage >= 80
-                          ? 'A'
-                          : evalRes.percentage >= 70
-                            ? 'B+'
-                            : evalRes.percentage >= 60
-                              ? 'B'
-                              : evalRes.percentage >= 50
-                                ? 'C'
-                                : 'Needs Practice',
-                    difficulty: 'Intermediate to Advanced (B1-C1)',
-                    cefrLevel: 'B2',
-                    timeSpentSeconds: 1500,
-                    formattedDuration: '25m 00s',
-                    paperType: parsed.paperType || 'standard',
-                    attemptNumber: parsed.attemptCount || 1,
-                    sectionBreakdown: [
-                      {
-                        name: 'Section A: Present Tense (12 Qs)',
-                        score: secScores.section_a.correct,
-                        total: secScores.section_a.total,
-                        percentage: Math.round((secScores.section_a.correct / (secScores.section_a.total || 1)) * 100),
-                      },
-                      {
-                        name: 'Section B: Past Tense (12 Qs)',
-                        score: secScores.section_b.correct,
-                        total: secScores.section_b.total,
-                        percentage: Math.round((secScores.section_b.correct / (secScores.section_b.total || 1)) * 100),
-                      },
-                      {
-                        name: 'Section C: Future Tense (12 Qs)',
-                        score: secScores.section_c.correct,
-                        total: secScores.section_c.total,
-                        percentage: Math.round((secScores.section_c.correct / (secScores.section_c.total || 1)) * 100),
-                      },
-                      {
-                        name: 'Section D: Mixed & Conditionals (14 Qs)',
-                        score: secScores.section_d.correct,
-                        total: secScores.section_d.total,
-                        percentage: Math.round((secScores.section_d.correct / (secScores.section_d.total || 1)) * 100),
-                      },
-                    ],
-                    weakAreas: evalRes.weakAreas || [],
-                    recommendations:
-                      evalRes.weakAreas && evalRes.weakAreas.length > 0
-                        ? `Targeted remediation recommended for: ${evalRes.weakAreas.slice(0, 2).join('; ')}`
-                        : 'Outstanding grammar command across all 12 tenses.',
-                    teacherNotes:
-                      evalRes.percentage >= 80
-                        ? 'Proficiency verified against CEFR B2/C1 grammar standards.'
-                        : 'Remediation recommended for target aspect forms.',
-                  };
-                  recordStudentAttempt(rec);
-                }
-              } catch (e) { }
+              const answeredCount = Object.keys(parsed.selectedAnswers || {}).length;
+              if (answeredCount > 0) {
+                setIsTestSubmitted(true);
+                setTenseTimerActive(false);
+              } else {
+                localStorage.removeItem(`tq_active_exam_session_${displayStudentId}`);
+                setIsTestSubmitted(false);
+                setTenseTimerActive(false);
+                setTenseTimerSeconds(1500);
+              }
+            } else if (activeTab === 'lesson' && currentSpace.id === '10_grammar_and_test_bank') {
+              setTenseTimerActive(true);
             }
           }
+        } else {
+          // Stale or foreign session — clear it
+          localStorage.removeItem(`tq_active_exam_session_${displayStudentId}`);
         }
       }
     } catch (e) {
       console.error('Failed to restore exam session:', e);
     }
-  }, []);
+  }, [displayStudentId, activeTab, currentSpace.id]);
 
   // Save active session
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
+      if (!tenseTimerActive && Object.keys(tenseSelectedAnswers).length === 0 && !isTestSubmitted) {
+        localStorage.removeItem(`tq_active_exam_session_${displayStudentId}`);
+        return;
+      }
       const sessionPayload = {
+        studentId: displayStudentId,
         attemptCount: tenseAttemptCount,
         paperType: currentPaperType,
         questions: tenseQuestions,
@@ -1054,11 +3597,11 @@ export function LingoWorkspace({
         isSubmitted: isTestSubmitted,
         timeSpentSeconds: Math.max(0, 1500 - tenseTimerSeconds),
       };
-      localStorage.setItem('tq_active_exam_session', JSON.stringify(sessionPayload));
+      localStorage.setItem(`tq_active_exam_session_${displayStudentId}`, JSON.stringify(sessionPayload));
     } catch (e) {
       console.error('Failed to save exam session:', e);
     }
-  }, [tenseAttemptCount, currentPaperType, tenseQuestions, tenseSelectedAnswers, tenseCurrentQIdx, targetEndTime, isTestSubmitted, tenseTimerSeconds]);
+  }, [displayStudentId, tenseAttemptCount, currentPaperType, tenseQuestions, tenseSelectedAnswers, tenseCurrentQIdx, targetEndTime, isTestSubmitted, tenseTimerSeconds, tenseTimerActive]);
 
   // Finish Test Action: locks answers, stops timer, evaluates results, records student attempt
   const handleFinishTest = () => {
@@ -1067,6 +3610,10 @@ export function LingoWorkspace({
     setTenseTimerActive(false);
     setShowFinishConfirmModal(false);
     setTenseMode('summary');
+    try {
+      localStorage.removeItem(`tq_active_exam_session_${displayStudentId}`);
+      localStorage.removeItem('tq_active_exam_session');
+    } catch (e) { }
 
     const evalRes = evaluateTenseExam(tenseQuestions, tenseSelectedAnswers);
     const timeSpent = Math.max(15, 1500 - tenseTimerSeconds);
@@ -1155,6 +3702,12 @@ export function LingoWorkspace({
     };
 
     recordStudentAttempt(newRecord);
+    setCompletedStories((prev) => {
+      const next = new Set(prev);
+      next.add('10_tense_quizzes');
+      next.add('lesson_10_tense_quizzes');
+      return Array.from(next);
+    });
   };
 
   // Wall-Clock Continuous Timer with visibility & focus hooks
@@ -1247,43 +3800,53 @@ export function LingoWorkspace({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Audio speech synthesis helper
-  function playAudio(text: string, pIdx?: number) {
+  // Pre-load speech synthesis voices for English & Hindi
+  useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      const speedNum = audioSpeed === '0.75×' ? 0.75 : audioSpeed === '1.25×' ? 1.25 : 1.0;
-      utterance.rate = speedNum;
-      utterance.volume = isMuted ? 0 : 1;
-      utterance.onstart = () => {
-        setIsPlayingAudio(true);
-        if (pIdx !== undefined) setPlayingParagraphIdx(pIdx);
+      window.speechSynthesis.getVoices();
+      const onVoicesChanged = () => {
+        window.speechSynthesis.getVoices();
       };
-      utterance.onend = () => {
-        setIsPlayingAudio(false);
-        setPlayingParagraphIdx(null);
+      window.speechSynthesis.addEventListener('voiceschanged', onVoicesChanged);
+      return () => {
+        window.speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged);
       };
-      utterance.onerror = () => {
-        setIsPlayingAudio(false);
-        setPlayingParagraphIdx(null);
-      };
-      window.speechSynthesis.speak(utterance);
-    } else {
-      setIsPlayingAudio(true);
-      if (pIdx !== undefined) setPlayingParagraphIdx(pIdx);
-      setTimeout(() => {
-        setIsPlayingAudio(false);
-        setPlayingParagraphIdx(null);
-      }, 1500);
     }
+  }, []);
+
+  // Offline neural TTS (Piper English en_US & Hindi hi_IN) with local OS fallback
+  function playAudio(text: string, pIdx?: number, lang: 'en' | 'hi' = 'en', audioKey?: string) {
+    const activeKey = audioKey ?? (pIdx !== undefined ? `para-${pIdx}-${lang}` : `audio-${lang}`);
+    const speedNum = audioSpeed === '0.75×' ? 0.75 : audioSpeed === '1.25×' ? 1.25 : 1.0;
+
+    void speakOffline({
+      text,
+      lang,
+      rate: speedNum,
+      muted: isMuted,
+      stationToken,
+      onStart: () => {
+        setIsPlayingAudio(true);
+        setPlayingAudioKey(activeKey);
+        if (pIdx !== undefined) setPlayingParagraphIdx(pIdx);
+      },
+      onEnd: () => {
+        setIsPlayingAudio(false);
+        setPlayingAudioKey(null);
+        setPlayingParagraphIdx(null);
+      },
+      onError: () => {
+        setIsPlayingAudio(false);
+        setPlayingAudioKey(null);
+        setPlayingParagraphIdx(null);
+      },
+    });
   }
 
   function stopAudio() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopOfflineSpeech();
     setIsPlayingAudio(false);
+    setPlayingAudioKey(null);
     setPlayingParagraphIdx(null);
   }
 
@@ -1373,25 +3936,49 @@ export function LingoWorkspace({
 
   return (
     <div className="flex h-screen w-screen max-h-screen overflow-hidden bg-[#fdf6e7] text-[#202438] font-sans antialiased select-none">
-      {/* ── LEFT NAVIGATION SIDEBAR (Figma 300px white sidebar) ─────────────── */}
-      <aside className="flex w-72 flex-col justify-between border-r border-[#e7e9ef] bg-white p-5 select-none shrink-0 overflow-hidden h-full">
-        <div className="space-y-4 flex flex-col min-h-0 flex-1">
-          {/* Brand */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5555d9] text-white shadow-xs">
-              <Languages className="h-5 w-5" />
-            </div>
+      {/* ── LEFT NAVIGATION SIDEBAR (Slidable & Collapsible) ─────────────── */}
+      <aside
+        style={{
+          width: isSidebarOpen ? `${sidebarWidth}px` : '0px',
+          minWidth: isSidebarOpen ? `${sidebarWidth}px` : '0px',
+        }}
+        className={`relative flex flex-col justify-between border-r border-[#e7e9ef] bg-white select-none shrink-0 h-full z-20 ${isResizing ? 'select-none pointer-events-auto' : 'transition-[width,min-width,padding,opacity] duration-300 ease-in-out'
+          } ${isSidebarOpen
+            ? 'p-5 opacity-100 overflow-hidden'
+            : 'p-0 min-w-0 w-0 border-r-0 opacity-0 overflow-hidden pointer-events-none'
+          }`}
+      >
+        <div className={`space-y-4 flex flex-col min-h-0 flex-1 ${!isSidebarOpen ? 'hidden' : ''}`}>
+          {/* Brand + Slide Collapse Button */}
+          <div className="flex items-center justify-between shrink-0">
             <span className="text-xl font-bold tracking-tight text-[#202438]">Language Lab</span>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="rounded-lg p-1.5 text-[#73798b] hover:bg-slate-100 hover:text-[#202438] transition-colors"
+              title="Slide sidebar closed (Ctrl+B)"
+              aria-label="Slide sidebar closed"
+            >
+              <PanelLeftClose className="h-4.5 w-4.5" />
+            </button>
           </div>
 
           {/* Primary Navigation */}
           <nav className="space-y-1 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => {
+                if (
+                  currentSpace.id === '13_scores_and_progress' ||
+                  currentSpaceProgress?.allCompleted
+                ) {
+                  setSelectedSpaceId(overallCurrentSpaceProgress.space.id);
+                }
+                setActiveTab('dashboard');
+              }}
               className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${activeTab === 'dashboard'
-                  ? 'bg-[#eeedff] text-[#5555d9]'
-                  : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+                ? 'bg-[#eeedff] text-[#5555d9]'
+                : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
                 }`}
             >
               <LayoutDashboard className="h-4.5 w-4.5" />
@@ -1399,10 +3986,10 @@ export function LingoWorkspace({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('lesson')}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${activeTab === 'lesson'
-                  ? 'bg-[#eeedff] text-[#5555d9]'
-                  : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
+              onClick={() => setActiveTab('learning_path')}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${activeTab === 'learning_path'
+                ? 'bg-[#eeedff] text-[#5555d9]'
+                : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
                 }`}
             >
               <Route className="h-4.5 w-4.5" />
@@ -1412,25 +3999,39 @@ export function LingoWorkspace({
 
           {/* Syllabus Heading & Scrollable Module List */}
           <div className="flex-1 min-h-0 flex flex-col pt-2">
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#73798b] shrink-0 pb-2.5 px-0.5">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#73798b] shrink-0 pb-2 px-0.5">
               <span>YOUR SYLLABUS</span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#73798b]">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#73798b]">
                 11 spaces
               </span>
             </div>
 
             {/* Syllabus Module List from PostgreSQL database */}
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
               {DATABASE_SYLLABUS_SPACES.map((mod) => {
                 const isActive = mod.id === currentSpace.id;
                 const Icon = getSpaceIcon(mod.iconType);
+                const spaceProg = syllabusProgress.bySpaceId[mod.id];
+                const isSpaceOpen =
+                  mod.id === '13_scores_and_progress' ||
+                  mod.id === 'pre_a1' ||
+                  Boolean(spaceProg?.unlocked);
                 // Strip leading numbers and underscores (e.g. "02_Level_A1_Foundation" -> "Level_A1_Foundation")
                 const cleanLabel = mod.sidebarLabel.replace(/^\d+[\s_-]*/, '');
 
-                // Display lessons text
-                let progressText = `${mod.completedCount} of ${mod.totalItems} lessons`;
-                if (mod.id === 'pre_a1') {
-                  progressText = `${mod.completedCount} of 5 stories`;
+                // Display lessons text & percent directly from shared sequential tracker
+                let progressText =
+                  spaceProg && spaceProg.totalLessons > 0
+                    ? `${spaceProg.doneLessons} of ${spaceProg.totalLessons} completed`
+                    : `${mod.completedCount} of ${mod.totalItems} lessons`;
+                let percentText =
+                  spaceProg && spaceProg.totalLessons > 0
+                    ? `${Math.round(spaceProg.percent)}%`
+                    : `${mod.progressPercent}%`;
+
+                if (mod.id === '13_scores_and_progress') {
+                  progressText = `${studentAttempts.length} assessments`;
+                  percentText = 'Overview';
                 } else if (mod.id === '10_grammar_and_test_bank') {
                   const tenseAttempts = studentAttempts.filter(
                     (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
@@ -1440,62 +4041,54 @@ export function LingoWorkspace({
                     const dispScore = isTestSubmitted ? examEvaluation.score : latestTense?.score ?? 0;
                     const dispCount = tenseAttempts.length || tenseAttemptCount || 1;
                     progressText = `Attempt #${dispCount} · ${dispScore}/50`;
-                  } else {
-                    progressText = `${examEvaluation.answeredCount} of 50 answered`;
+                  } else if (spaceProg) {
+                    progressText = `${spaceProg.doneLessons} of ${spaceProg.totalLessons} completed`;
                   }
-                } else if (mod.id === '09_reading_and_listening_lab' || mod.sidebarLabel === 'Reading_Listening_Lab') {
-                  const rlAttempts = studentAttempts.filter((a) => a.spaceId === '09_reading_and_listening_lab');
-                  progressText = rlAttempts.length > 0 ? `${rlAttempts.length} completed · 2 studios` : `0 of 2 studios`;
-                } else if (mod.id === '13_scores_and_progress') {
-                  progressText = `${studentAttempts.length} assessments`;
-                }
-
-                // Display percentage text
-                let percentText = `${mod.progressPercent}%`;
-                if (mod.id === '10_grammar_and_test_bank') {
-                  const tenseAttempts = studentAttempts.filter(
-                    (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                  );
-                  const latestTense = tenseAttempts[0];
-                  if (isTestSubmitted || tenseAttempts.length > 0) {
-                    const dispPct = isTestSubmitted ? examEvaluation.percentage : latestTense?.percentage ?? Math.round(((latestTense?.score ?? 0) / 50) * 100);
-                    percentText = `${dispPct}%`;
-                  } else {
-                    percentText = `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`;
-                  }
-                } else if (mod.id === '09_reading_and_listening_lab' || mod.sidebarLabel === 'Reading_Listening_Lab') {
-                  const rlAttempts = studentAttempts.filter((a) => a.spaceId === '09_reading_and_listening_lab');
-                  percentText = rlAttempts.length > 0 ? `${Math.min(100, rlAttempts.length * 50)}%` : `0%`;
-                } else if (mod.id === '13_scores_and_progress') {
-                  percentText = 'Overview';
                 }
 
                 return (
                   <div key={mod.id} className="space-y-1">
                     <button
                       type="button"
+                      disabled={!isSpaceOpen}
+                      title={!isSpaceOpen ? spaceProg?.lockedReason || 'Complete previous module to unlock' : mod.displayName}
                       onClick={() => {
+                        if (!isSpaceOpen) return;
                         setSelectedSpaceId(mod.id);
                         setActiveLessonTitle(null);
                         setActiveUnitTitle(null);
+                        setActiveUnitId(null);
                         setActiveTab('dashboard');
                       }}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-all text-left ${isActive
-                          ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs'
-                          : 'text-[#202438] hover:bg-slate-100/70 font-medium'
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[13px] transition-all text-left ${!isSpaceOpen
+                          ? 'text-slate-400 bg-slate-50/70 opacity-75 cursor-not-allowed font-medium'
+                          : isActive
+                            ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs'
+                            : 'text-[#202438] hover:bg-slate-100/70 font-medium'
                         }`}
                     >
-                      <Icon
-                        className={`h-4.5 w-4.5 shrink-0 ${isActive ? 'text-[#5555d9]' : 'text-[#73798b]'
-                          }`}
-                      />
-                      <span className="truncate">{cleanLabel}</span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${!isSpaceOpen
+                              ? 'text-slate-400'
+                              : isActive
+                                ? 'text-[#5555d9]'
+                                : 'text-[#73798b]'
+                            }`}
+                        />
+                        <span className="truncate">{cleanLabel}</span>
+                      </div>
+                      {!isSpaceOpen ? (
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      ) : spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#31835f]" />
+                      ) : null}
                     </button>
 
                     {/* Progress track if active */}
                     {isActive && (
-                      <div className="rounded-xl bg-slate-50 p-2.5 border border-[#e7e9ef]">
-                        <div className="flex justify-between text-xs font-semibold text-[#73798b]">
+                      <div className="rounded-xl bg-slate-50 p-2 border border-[#e7e9ef]">
+                        <div className="flex justify-between text-[11px] font-semibold text-[#73798b]">
                           <span>{progressText}</span>
                           <span className="font-bold text-[#5555d9]">{percentText}</span>
                         </div>
@@ -1506,17 +4099,7 @@ export function LingoWorkspace({
                               width:
                                 percentText === 'Overview'
                                   ? '100%'
-                                  : mod.id === '10_grammar_and_test_bank'
-                                    ? (() => {
-                                      const tenseAttempts = studentAttempts.filter(
-                                        (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                                      );
-                                      const latestTense = tenseAttempts[0];
-                                      return isTestSubmitted || tenseAttempts.length > 0
-                                        ? `${isTestSubmitted ? examEvaluation.percentage : latestTense?.percentage ?? 0}%`
-                                        : `${Math.round((examEvaluation.answeredCount / 50) * 100)}%`;
-                                    })()
-                                    : `${mod.progressPercent}%`,
+                                  : `${spaceProg ? Math.min(100, Math.round(spaceProg.percent)) : mod.progressPercent}%`,
                             }}
                           />
                         </div>
@@ -1543,21 +4126,47 @@ export function LingoWorkspace({
 
           <button
             type="button"
-            onClick={onOpenDictionary}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[#73798b] hover:text-[#202438] hover:bg-slate-50 transition-colors"
+            onClick={() => setIsHelpModalOpen(true)}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[#73798b] hover:text-[#5555d9] hover:bg-slate-50 transition-colors"
+            title="Help & learning support (Syllabus, Rules & Features)"
           >
             <CircleHelp className="h-4 w-4" />
             <span>Help & learning support</span>
           </button>
         </div>
+
+        {/* Drag handle on right edge for sliding resize */}
+        {isSidebarOpen && (
+          <div
+            onMouseDown={handleStartResize}
+            className="absolute -right-1.5 top-0 bottom-0 w-3 cursor-col-resize hover:bg-[#5555d9]/30 active:bg-[#5555d9] transition-colors z-30 group flex items-center justify-center"
+            title="Drag to slide & resize sidebar"
+          >
+            <div className="h-10 w-1 rounded-full bg-slate-300 group-hover:bg-[#5555d9] group-active:bg-[#5555d9] transition-colors" />
+          </div>
+        )}
       </aside>
 
       {/* ── MAIN CONTENT AREA ──────────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col overflow-hidden h-full bg-[#fdf6e7]">
         {/* Workspace Top Header (Seamless #fdf6e7 warm canvas) */}
         <header className="flex h-16 items-center justify-between px-8 shrink-0">
-          {/* Breadcrumb + Drawer Menu */}
+          {/* Breadcrumb + Drawer Menu + Slidable Sidebar Toggle */}
           <div className="flex items-center gap-3">
+            {/* Slidable Sidebar Toggle Button (only visible when sidebar is collapsed/not visible) */}
+            {!isSidebarOpen && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="flex items-center gap-1.5 rounded-xl border border-[#5555d9]/30 bg-white px-2.5 py-1.5 text-xs font-bold text-[#5555d9] shadow-xs hover:bg-[#eeedff] transition-all"
+                title="Slide sidebar open (Ctrl+B)"
+                aria-label="Open sidebar"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+                <span className="font-semibold">Sidebar</span>
+              </button>
+            )}
+
             {onOpenDrawer && (
               <button
                 type="button"
@@ -1570,21 +4179,41 @@ export function LingoWorkspace({
               </button>
             )}
             <div className="flex items-center gap-2 text-sm font-medium text-[#73798b]">
-              <span
-                className="hover:text-[#202438] cursor-pointer"
-                onClick={() => setActiveTab('dashboard')}
-              >
-                My learning
-              </span>
-              <ChevronRight className="h-4 w-4 text-[#73798b]" />
               {activeTab === 'dashboard' ? (
                 <>
-                  <span className="font-semibold text-[#202438]">Dashboard</span>
+                  <span
+                    className="font-semibold text-[#202438] hover:text-[#5555d9] cursor-pointer"
+                    onClick={() => setActiveTab('dashboard')}
+                  >
+                    Dashboard
+                  </span>
                   <ChevronRight className="h-4 w-4 text-[#73798b]" />
                   <span className="font-semibold text-[#5555d9]">{currentSpace.displayName}</span>
                 </>
+              ) : activeTab === 'learning_path' ? (
+                <>
+                  <span
+                    className="hover:text-[#202438] cursor-pointer"
+                    onClick={() => setActiveTab('dashboard')}
+                  >
+                    Dashboard
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
+                  <span className="font-semibold text-[#202438]">Learning Path</span>
+                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
+                  <span className="font-semibold text-[#5555d9]">
+                    {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
+                  </span>
+                </>
               ) : (
                 <>
+                  <span
+                    className="hover:text-[#202438] cursor-pointer"
+                    onClick={() => setActiveTab('dashboard')}
+                  >
+                    Dashboard
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
                   <span
                     className="hover:text-[#202438] cursor-pointer"
                     onClick={() => setActiveTab('dashboard')}
@@ -1609,7 +4238,113 @@ export function LingoWorkspace({
                               : activeListeningSubTab === 'ex3_retell'
                                 ? 'Listen, Remember & Retell'
                                 : 'Video Masterclass'
-                        : activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0]}
+                        : isC1ProfCommLesson
+                          ? 'Professional Communication'
+                          : isC1AdvListeningReadingLesson
+                            ? 'Advanced Listening and Reading'
+                            : isC1ReportsProposalsLesson
+                              ? 'Reports and Proposals'
+                              : isC1NegotiationDebateLesson
+                                ? 'Negotiation Skills'
+                                : isC1IntonationLesson
+                                  ? 'Intonation'
+                                  : isC1AdvVocabLesson
+                                    ? 'Advanced Vocabulary'
+                                    : isB2PresentationLesson
+                                      ? 'Presentations'
+                                      : isB2GrammarLesson
+                                        ? 'Grammar'
+                                        : isB2AuthenticListeningLesson
+                                          ? 'Authentic Listening'
+                                          : isB2CriticalReadingLesson
+                                            ? 'Critical Reading'
+                                            : isB2FormalWritingLesson
+                                              ? 'Formal Writing'
+                                              : isB2ConnectedSpeechLesson
+                                                ? 'Connected Speech'
+                                                : isWritingAssessmentLesson
+                                                  ? 'Writing Assessment Tasks (10 Tasks)'
+                                                  : isListeningBankLesson
+                                                    ? 'Listening Question Bank (10 Audios · 30 Qs)'
+                                                    : isVocabBankLesson
+                                                      ? 'Vocabulary Question Bank (Dictionary)'
+                                                      : isB2DebatesLesson
+                                                        ? 'Debates and Discussions'
+                                                        : isB1StressRhythmLesson
+                                                          ? 'Stress and Rhythm'
+                                                          : isB1EssayWritingLesson
+                                                            ? 'Essay Writing'
+                                                            : isB1ReadingCompLesson
+                                                              ? 'Reading Comprehension'
+                                                              : isB1InterviewLesson
+                                                                ? 'Interviews and Listening'
+                                                                : isB1GroupDiscussionLesson
+                                                                  ? 'Group Discussion'
+                                                                  : isB1NarrationLesson
+                                                                    ? 'Narration and Experiences'
+                                                                    : isA2ParagraphWritingLesson
+                                                                      ? 'Paragraph Writing'
+                                                                      : isA2ListeningReadingLesson
+                                                                        ? 'Listening and Reading'
+                                                                        : isA2ConversationRoleplayLesson
+                                                                          ? 'Conversation and Roleplay'
+                                                                          : isA2ShoppingTravelLesson
+                                                                            ? 'Shopping and Travel'
+                                                                            : isA2DescribingPeopleLesson
+                                                                              ? 'Describing People and Places'
+                                                                              : isA2TensesGrammarLesson
+                                                                                ? 'Tenses and Grammar'
+                                                                                : isVerbFormsLesson
+                                                                                  ? 'Verb and Its Forms'
+                                                                                  : isDailyRoutinesLesson
+                                                                                    ? 'Daily Routines'
+                                                                                    : isArticlesLesson
+                                                                                      ? 'Articles (A, An, The)'
+                                                                                      : isDemonstrativesLesson
+                                                                                        ? 'This That These Those'
+                                                                                        : isSentenceWritingA1Lesson
+                                                                                          ? 'Sentence Writing'
+                                                                                          : isAskingInfoLesson
+                                                                                            ? 'Asking for Information'
+                                                                                            : isYesNoQuestionsLesson
+                                                                                              ? 'Yes/No Questions'
+                                                                                              : isWhatWhoWhereLesson
+                                                                                                ? 'WH Questions – What, Who, Where'
+                                                                                                : isGrammarPracticeLesson
+                                                                                                  ? 'Grammar Practice'
+                                                                                                  : isPrepositionsPlaceLesson
+                                                                                                    ? 'Prepositions of Place'
+                                                                                                    : isBasicAdjectivesLesson
+                                                                                                      ? 'Basic Adjectives'
+                                                                                                      : isSingularPluralLesson
+                                                                                                        ? 'Singular and Plural Nouns'
+                                                                                                        : isThereIsAreLesson
+                                                                                                          ? 'There Is and There Are'
+                                                                                                          : isHaveAndHasLesson
+                                                                                                            ? 'Have and Has'
+                                                                                                            : isAmIsAreLesson
+                                                                                                              ? 'Am Is Are'
+                                                                                                              : isSubjectPronounsLesson
+                                                                                                                ? 'Subject Pronouns'
+                                                                                                                : isA1InteractiveExercisesLesson
+                                                                                                                  ? 'Interactive Exercises'
+                                                                                                                  : isA1ListeningPracticeLesson
+                                                                                                                    ? 'Listening Practice'
+                                                                                                                    : isPictureWordMatchingLesson
+                                                                                                                      ? 'Picture and Word Matching'
+                                                                                                                      : isWordRecognitionLesson
+                                                                                                                        ? 'Word Recognition'
+                                                                                                                        : isSimpleWordReadingLesson
+                                                                                                                          ? 'Simple Word Reading'
+                                                                                                                          : isBasicPhonicsLesson
+                                                                                                                            ? 'Basic Phonics'
+                                                                                                                            : isVowelsConsonantsLesson
+                                                                                                                              ? 'Vowels and Consonants'
+                                                                                                                              : isLetterNamesSoundsLesson
+                                                                                                                                ? 'Letter Names and Sounds'
+                                                                                                                                : isUppercaseLowercaseLesson
+                                                                                                                                  ? 'Uppercase and Lowercase'
+                                                                                                                                  : activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0]}
                   </span>
                 </>
               )}
@@ -1625,13 +4360,83 @@ export function LingoWorkspace({
             </div>
 
             {/* Notification Bell */}
+            <div ref={headerBellRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !isHeaderBellOpen;
+                  setIsHeaderBellOpen(next);
+                  if (next) {
+                    markNotificationsSeen();
+                    refreshAssignedTasks();
+                  }
+                }}
+                aria-label="Notifications"
+                className="relative rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#202438] transition-colors"
+                title="Teacher assignments & notifications"
+              >
+                <Bell className="h-4 w-4" />
+                {unseenAssignedCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5555d9] px-1 text-[10px] font-bold text-white">
+                    {unseenAssignedCount}
+                  </span>
+                )}
+              </button>
+
+              {isHeaderBellOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#dfe4f0] bg-white p-3 shadow-xl z-50 space-y-2.5 max-h-96 overflow-y-auto">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-bold text-[#1f2437]">
+                      Notifications
+                      {unseenAssignedCount > 0 ? ` (${unseenAssignedCount} new)` : ''}
+                    </span>
+                    {onOpenAssignments && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsHeaderBellOpen(false);
+                          onOpenAssignments();
+                        }}
+                        className="text-[11px] font-semibold text-[#5555d9] hover:underline"
+                      >
+                        Open Assignments
+                      </button>
+                    )}
+                  </div>
+                  {sortedAssignedTasks.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#e5e8f2] bg-[#fafbfe] px-3 py-4 text-center text-xs text-[#73798b]">
+                      No assignments from your teacher yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {sortedAssignedTasks.map((row) => (
+                        <AssignmentNotificationRow
+                          key={row.assignment.id}
+                          row={row}
+                          variant="indigo"
+                          onSelect={() => {
+                            markNotificationsSeen();
+                            setIsHeaderBellOpen(false);
+                            if (onOpenAssignment) onOpenAssignment(row.assignment.id);
+                            else onOpenAssignments?.();
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Help & Learning Support Modal Trigger */}
             <button
               type="button"
-              className="relative rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#202438] transition-colors"
-              title="Notifications"
+              onClick={() => setIsHelpModalOpen(true)}
+              aria-label="Help & learning support"
+              className="rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#5555d9] transition-colors"
+              title="Help & learning support (Syllabus, Rules & Features)"
             >
-              <Bell className="h-4 w-4" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#5555d9]" />
+              <CircleHelp className="h-4 w-4" />
             </button>
 
             <div className="h-5 w-[1px] bg-[#e7e9ef]" />
@@ -1697,269 +4502,93 @@ export function LingoWorkspace({
               </div>
             </div>
 
-            {/* Learning Focus Row (Continue Learning Card + Daily Goal Card) */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 shrink-0">
-              {/* Continue Learning Banner (2 cols) */}
-              <div className="lg:col-span-2 rounded-[20px] border border-[#e7e9ef] bg-white p-6 shadow-2xs flex items-center justify-between relative overflow-hidden">
-                <div className="space-y-3 flex-1 pr-6">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
-                    PICK UP WHERE YOU LEFT OFF
-                  </span>
-                  <div>
-                    <h2 className="text-xl font-bold text-[#202438]">
-                      {activeLessonTitle || currentSpace.pickup.lesson}
-                    </h2>
-                    <p className="text-xs text-[#73798b] mt-0.5">
-                      {activeUnitTitle || currentSpace.pickup.unit}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs">
-                    <span className="font-semibold text-[#5555d9]">
-                      {currentSpace.pickup.category}
+            {/* Continue Learning Banner (hidden on Scores & Progress gradebook) */}
+            {currentSpace.id !== '13_scores_and_progress' && (() => {
+              const nextLeaf = pickupSpaceState?.nextUnlockedLesson;
+              const displayTitle =
+                nextLeaf?.leaf.displayName || nextLeaf?.leaf.name || pickupSpaceState.space.pickup.lesson;
+              const displayUnit = nextLeaf
+                ? nextLeaf.child
+                  ? `${pickupSpaceState.space.displayName} · ${nextLeaf.unit.displayName || nextLeaf.unit.name}`
+                  : `${pickupSpaceState.space.displayName} · Lesson ${nextLeaf.flatIndex + 1} of ${pickupSpaceState.totalLessons}`
+                : pickupSpaceState.space.pickup.unit;
+
+              let resumeProgressText =
+                pickupSpaceState.totalLessons > 0
+                  ? `Lesson ${(nextLeaf?.flatIndex ?? 0) + 1} of ${pickupSpaceState.totalLessons} · ${pickupSpaceState.doneLessons}/${pickupSpaceState.totalLessons} completed`
+                  : pickupSpaceState.space.pickup.questionProgress;
+
+              if (nextLeaf?.leaf.id === '01_pt_reading' && preA1AnsweredCount > 0) {
+                const flatSentenceNum = preA1LevelIdx * 12 + preA1SentenceIdx + 1;
+                resumeProgressText = `Sentence ${flatSentenceNum} of ${totalPreA1Sentences} (${preA1AnsweredCount} answered)`;
+              } else if (
+                pickupSpaceState.space.id === 'pre_a1' &&
+                nextLeaf &&
+                nextLeaf.leaf.id !== '01_pt_reading' &&
+                answeredQuizCount > 0
+              ) {
+                resumeProgressText = `Quiz Q${storyQuizIdx + 1} of ${totalQuizQuestions} (${answeredQuizCount} answered)`;
+              } else if (nextLeaf?.leaf.id === '10_tense_quizzes') {
+                const tenseAtts = studentAttempts.filter(
+                  (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                );
+                if (isTestSubmitted || tenseAtts.length > 0) {
+                  const dispScore = isTestSubmitted ? examEvaluation.score : tenseAtts[0]?.score ?? 0;
+                  const dispPct = isTestSubmitted ? examEvaluation.percentage : tenseAtts[0]?.percentage ?? 0;
+                  resumeProgressText = `Attempt #${tenseAtts.length || tenseAttemptCount || 1} · ${dispScore}/50 (${dispPct}%)`;
+                } else {
+                  resumeProgressText = `Question ${tenseCurrentQIdx + 1} of 50 (${examEvaluation.answeredCount} answered)`;
+                }
+              }
+
+              return (
+                <div className="shrink-0 rounded-[20px] border border-[#e7e9ef] bg-white p-6 shadow-2xs flex items-center justify-between relative overflow-hidden">
+                  <div className="space-y-3 flex-1 pr-6">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+                      PICK UP WHERE YOU LEFT OFF
                     </span>
-                    <span className="text-[#73798b]">{currentSpace.pickup.timeEstimate}</span>
-                  </div>
-                  <div className="pt-2 flex items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (currentSpace.id === '10_grammar_and_test_bank') {
-                          setTenseMode('quiz');
-                          studentTelemetry.log({ kind: 'TEST_START', title: 'Tenses-Wise 50-Question Assessment', category: 'Diagnostic Exam' });
-                        }
-                        setActiveTab('lesson');
-                      }}
-                      className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all"
-                    >
-                      <span>Continue lesson</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="text-xs font-bold text-[#5555d9]">
-                      {currentSpace.id === '10_grammar_and_test_bank'
-                        ? (() => {
-                          const tenseAtts = studentAttempts.filter(
-                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                          );
-                          if (isTestSubmitted || tenseAtts.length > 0) {
-                            const dispScore = isTestSubmitted ? examEvaluation.score : tenseAtts[0]?.score ?? 0;
-                            const dispPct = isTestSubmitted ? examEvaluation.percentage : tenseAtts[0]?.percentage ?? 0;
-                            return `Attempt #${tenseAtts.length || tenseAttemptCount || 1} · ${dispScore}/50 (${dispPct}%)`;
-                          }
-                          return `Question ${tenseCurrentQIdx + 1} of 50 (${examEvaluation.answeredCount} answered)`;
-                        })()
-                        : currentSpace.pickup.questionProgress}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Learning illustration */}
-                <div className="shrink-0 flex items-center justify-center">
-                  <img
-                    src={weekendPlansImg}
-                    alt={currentSpace.pickup.lesson}
-                    className="h-44 w-44 object-contain rounded-2xl select-none pointer-events-none"
-                  />
-                </div>
-              </div>
-
-              {/* Daily Goal Card (1 col) */}
-              <div className="rounded-[20px] border border-[#e7e9ef] bg-white p-6 flex flex-col justify-between shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-[#202438]">Your daily goal</h3>
-                  <MoreHorizontal className="h-4 w-4 text-[#73798b] cursor-pointer" />
-                </div>
-
-                <div className="my-2 flex items-center gap-4">
-                  <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-[#eaf5ed] border-4 border-[#31835f] shrink-0">
-                    <div className="text-center">
-                      <span className="block text-sm font-extrabold text-[#202438] leading-tight">
-                        12
+                    <div>
+                      <h2 className="text-xl font-bold text-[#202438]">{displayTitle}</h2>
+                      <p className="text-xs text-[#73798b] mt-0.5">{displayUnit}</p>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs">
+                      <span className="font-semibold text-[#5555d9]">
+                        {pickupSpaceState.space.tag}
                       </span>
-                      <span className="block text-[9px] text-[#73798b] leading-tight">
-                        of 20 min
+                      <span className="text-[#73798b]">{pickupSpaceState.space.pickup.timeEstimate}</span>
+                    </div>
+                    <div className="pt-2 flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (pickupSpaceState && nextLeaf) {
+                            handleLaunchFromLearningPath(pickupSpaceState.space, nextLeaf.unit, nextLeaf.child);
+                          } else {
+                            setActiveTab('learning_path');
+                          }
+                        }}
+                        className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                      >
+                        <span>Continue lesson</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="text-xs font-bold text-[#5555d9]">
+                        {resumeProgressText}
                       </span>
                     </div>
                   </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#202438]">You’re 60% there!</h4>
-                    <p className="text-[11px] text-[#73798b] mt-0.5 leading-snug">
-                      One more lesson will get you to your goal.
-                    </p>
+
+                  {/* Learning illustration */}
+                  <div className="shrink-0 flex items-center justify-center">
+                    <img
+                      src={weekendPlansImg}
+                      alt={displayTitle}
+                      className="h-44 w-44 object-contain rounded-2xl select-none pointer-events-none"
+                    />
                   </div>
                 </div>
-
-                {/* Day consistency bubbles */}
-                <div className="flex items-center justify-between pt-2 border-t border-[#e7e9ef]">
-                  {[
-                    { day: 'M', done: true },
-                    { day: 'T', done: true },
-                    { day: 'W', done: true },
-                    { day: 'T', active: true, min: 12 },
-                    { day: 'F', dot: true },
-                    { day: 'S', dot: true },
-                    { day: 'S', dot: true },
-                  ].map((d, i) => (
-                    <div key={i} className="flex flex-col items-center gap-1">
-                      {d.done ? (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#31835f] text-white">
-                          <Check className="h-3 w-3 stroke-[3]" />
-                        </div>
-                      ) : d.active ? (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#eaf5ed] text-[10px] font-bold text-[#31835f]">
-                          {d.min}
-                        </div>
-                      ) : (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f8f9fb] text-xs text-[#73798b]">
-                          ·
-                        </div>
-                      )}
-                      <span className="text-[10px] font-semibold text-[#73798b]">{d.day}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Learning Statistics Row (3 Cards connected to live student attempts & PostgreSQL syllabus) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 shrink-0">
-              {/* Card 1: Lessons complete / Assessments completed */}
-              <div className="rounded-xl border border-[#e7e9ef] bg-white p-5 flex items-center gap-4 shadow-2xs">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f8f9fb] text-[#5555d9] shrink-0">
-                  <BookCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xl font-bold text-[#202438]">
-                      {currentSpace.id === '13_scores_and_progress'
-                        ? `${studentAttempts.length}`
-                        : currentSpace.id === '10_grammar_and_test_bank'
-                          ? `${studentAttempts.filter((a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank').length} / ${currentSpace.totalItems}`
-                          : `${currentSpace.completedCount} / ${currentSpace.totalItems}`}
-                    </span>
-                    <span className="text-xs text-[#73798b]">
-                      {currentSpace.id === '13_scores_and_progress'
-                        ? 'Assessments on record'
-                        : `${currentSpace.displayName} lessons`}
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold text-[#31835f]">
-                    {currentSpace.id === '13_scores_and_progress'
-                      ? `${studentAttempts.filter((a) => a.percentage >= 75).length} passed CEFR benchmark`
-                      : currentSpace.id === '10_grammar_and_test_bank'
-                        ? (() => {
-                          const tAtts = studentAttempts.filter(
-                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                          );
-                          return tAtts.length > 0
-                            ? `${tAtts.filter((a) => a.percentage >= 60).length} passed diagnostic benchmark`
-                            : `${currentSpace.progressPercent}% of syllabus complete`;
-                        })()
-                        : `${currentSpace.progressPercent}% of syllabus complete`}
-                  </span>
-                </div>
-              </div>
-
-              {/* Card 2: Average Score */}
-              <div className="rounded-xl border border-[#e7e9ef] bg-white p-5 flex items-center gap-4 shadow-2xs">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f8f9fb] text-[#5555d9] shrink-0">
-                  <Target className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xl font-bold text-[#202438]">
-                      {(() => {
-                        if (currentSpace.id === '13_scores_and_progress') {
-                          return studentAttempts.length > 0 ? `${overallStats.averageScore}%` : '—';
-                        }
-                        if (currentSpace.id === '10_grammar_and_test_bank') {
-                          const tAtts = studentAttempts.filter(
-                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                          );
-                          if (tAtts.length > 0) {
-                            const avg = Math.round(tAtts.reduce((acc, c) => acc + c.percentage, 0) / tAtts.length);
-                            return `${avg}%`;
-                          }
-                          return isTestSubmitted ? `${examEvaluation.percentage}%` : '—';
-                        }
-                        return currentSpace.averageScore !== null ? `${currentSpace.averageScore}%` : '86%';
-                      })()}
-                    </span>
-                    <span className="text-xs text-[#73798b]">Average score</span>
-                  </div>
-                  <span className="text-xs font-semibold text-[#31835f]">
-                    {(() => {
-                      if (currentSpace.id === '13_scores_and_progress') {
-                        return studentAttempts.length > 0
-                          ? `Highest: ${Math.max(...studentAttempts.map((a) => a.percentage))}%`
-                          : 'No attempts on record';
-                      }
-                      if (currentSpace.id === '10_grammar_and_test_bank') {
-                        const tAtts = studentAttempts.filter(
-                          (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                        );
-                        if (tAtts.length > 0) {
-                          const highest = Math.max(...tAtts.map((a) => a.percentage));
-                          return `Highest: ${highest}% (${tAtts.length} attempt${tAtts.length > 1 ? 's' : ''})`;
-                        }
-                        return isTestSubmitted ? `Latest: ${examEvaluation.percentage}%` : 'Take test to record score';
-                      }
-                      return currentSpace.recentGrade || '+4% this month';
-                    })()}
-                  </span>
-                </div>
-              </div>
-
-              {/* Card 3: Learning time */}
-              <div className="rounded-xl border border-[#e7e9ef] bg-white p-5 flex items-center gap-4 shadow-2xs">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f8f9fb] text-[#5555d9] shrink-0">
-                  <Clock3 className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xl font-bold text-[#202438]">
-                      {(() => {
-                        if (currentSpace.id === '13_scores_and_progress') {
-                          return overallStats.timeString;
-                        }
-                        if (currentSpace.id === '10_grammar_and_test_bank') {
-                          const tAtts = studentAttempts.filter(
-                            (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                          );
-                          const totalSec = tAtts.reduce((acc, c) => acc + (c.timeSpentSeconds || 0), 0);
-                          if (totalSec > 0) {
-                            const mins = Math.round(totalSec / 60);
-                            return `${mins}m`;
-                          }
-                          return '—';
-                        }
-                        return currentSpace.timeSpentMinutes > 0 ? `${currentSpace.timeSpentMinutes}m` : overallStats.timeString;
-                      })()}
-                    </span>
-                    <span className="text-xs text-[#73798b]">Learning on record</span>
-                  </div>
-                  <span className="text-xs font-semibold text-[#31835f]">
-                    {(() => {
-                      if (currentSpace.id === '13_scores_and_progress') {
-                        return studentAttempts.length > 0
-                          ? `${studentAttempts.length} verified submissions`
-                          : 'Ready to start exercises';
-                      }
-                      if (currentSpace.id === '10_grammar_and_test_bank') {
-                        const tAtts = studentAttempts.filter(
-                          (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                        );
-                        return tAtts.length > 0
-                          ? `${tAtts.length} exam attempt${tAtts.length > 1 ? 's' : ''} recorded`
-                          : '45-min diagnostic exam';
-                      }
-                      return currentSpace.completedCount > 0
-                        ? `${currentSpace.completedCount} assessments submitted`
-                        : '40 min above goal';
-                    })()}
-                  </span>
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* ── COURSE UNITS & LESSONS BROWSER (INTEGRATED DIRECTLY FROM DATABASE) ── */}
             <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
@@ -1978,7 +4607,7 @@ export function LingoWorkspace({
                 <span className="rounded-full bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#5555d9] border border-[#e7e9ef]">
                   {currentSpace.id === '13_scores_and_progress'
                     ? `${studentAttempts.length} verified attempts`
-                    : `${currentSpace.totalItems} items in database`}
+                    : `${currentSpace.totalItems} items`}
                 </span>
               </div>
 
@@ -1988,26 +4617,97 @@ export function LingoWorkspace({
                   <div className="flex items-center justify-between text-xs font-semibold text-[#73798b]">
                     <span>Verified Assessment Attempts ({studentAttempts.length})</span>
                     <div className="flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                        <Check className="h-3 w-3 stroke-[2.5]" />
+                        <span>Synced with Teacher Reports</span>
+                      </span>
                       <span>Student: {displayStudentId} ({displaySystemNo})</span>
-                      {studentAttempts.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm('Clear all local assessment history for this student?')) {
-                              setStudentAttempts([]);
-                              try {
-                                localStorage.removeItem(`lab_student_attempts_${displayStudentId}`);
-                              } catch (e) { }
-                            }
-                          }}
-                          className="text-[11px] font-medium text-slate-400 hover:text-red-500 transition-colors"
-                          title="Reset student attempts"
-                        >
-                          Clear History
-                        </button>
-                      )}
                     </div>
                   </div>
+
+                  {studentAttempts.length > 0 && (
+                    <>
+                      {/* ── Skill-Wise Progress Benchmarks ── */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
+                        {[
+                          { label: 'Grammar & Syntax', icon: Layers, filter: 'grammar', color: 'text-indigo-600 bg-indigo-50 border-indigo-200' },
+                          { label: 'Vocabulary Nuance', icon: Sparkles, filter: 'vocab', color: 'text-sky-600 bg-sky-50 border-sky-200' },
+                          { label: 'Listening Lab', icon: Headphones, filter: 'listening', color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
+                          { label: 'Critical Reading', icon: BookOpen, filter: 'reading', color: 'text-amber-600 bg-amber-50 border-amber-200' },
+                          { label: 'Speech & Pitch', icon: Mic, filter: 'intonat', color: 'text-rose-600 bg-rose-50 border-rose-200' },
+                          { label: 'Formal Writing', icon: Edit3, filter: 'writing', color: 'text-purple-600 bg-purple-50 border-purple-200' },
+                        ].map((skill) => {
+                          const skillAtts = studentAttempts.filter(
+                            (a) =>
+                              (a.category || '').toLowerCase().includes(skill.filter) ||
+                              (a.topicName || '').toLowerCase().includes(skill.filter) ||
+                              (a.unitName || '').toLowerCase().includes(skill.filter)
+                          );
+                          const avg = skillAtts.length > 0
+                            ? Math.round(skillAtts.reduce((s, a) => s + a.percentage, 0) / skillAtts.length)
+                            : null;
+                          const IconComp = skill.icon;
+                          return (
+                            <div key={skill.label} className="p-3 rounded-xl border border-gray-200/80 bg-white shadow-2xs space-y-1">
+                              <div className="flex items-center justify-between">
+                                <div className={`p-1.5 rounded-lg border ${skill.color}`}>
+                                  <IconComp className="h-3.5 w-3.5" />
+                                </div>
+                                <span className="text-[11px] font-bold text-gray-400">
+                                  {skillAtts.length} tests
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-semibold text-gray-700 truncate" title={skill.label}>
+                                {skill.label}
+                              </div>
+                              <div className="text-base font-extrabold text-gray-900">
+                                {avg !== null ? `${avg}%` : '—'}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* ── Filters & Search Bar ── */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                          {[
+                            { id: 'all', label: `All Modules (${studentAttempts.length})` },
+                            { id: 'c1', label: 'C1 Advanced' },
+                            { id: 'b2', label: 'B2 Upper Int' },
+                            { id: 'b1', label: 'B1 Intermediate' },
+                            { id: 'a2', label: 'A2 Elementary' },
+                            { id: 'a1', label: 'A1 Foundation' },
+                            { id: 'reading_listening', label: 'Reading & Listening' },
+                            { id: 'grammar', label: 'Grammar Bank' },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setScoresFilterModule(f.id)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${scoresFilterModule === f.id
+                                  ? 'bg-[#5555d9] text-white shadow-2xs'
+                                  : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="relative w-full sm:w-64">
+                          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-400" />
+                          <input
+                            type="text"
+                            placeholder="Search attempts by topic..."
+                            value={scoresSearchQuery}
+                            onChange={(e) => setScoresSearchQuery(e.target.value)}
+                            className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
 
                   {studentAttempts.length === 0 ? (
                     /* Clean Empty State Card - zero dummy entries */
@@ -2022,27 +4722,38 @@ export function LingoWorkspace({
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                        {syllabusProgress.bySpaceId['10_grammar_and_test_bank']?.unlocked && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const gSpace = syllabusProgress.bySpaceId['10_grammar_and_test_bank'];
+                              const firstUnit = gSpace?.units[0]?.unit;
+                              if (gSpace && firstUnit) {
+                                handleLaunchFromLearningPath(gSpace.space, firstUnit);
+                              }
+                            }}
+                            className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                          >
+                            <Target className="h-4 w-4" />
+                            <span>Launch Tense-Wise Quiz (50 Questions)</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedSpaceId('10_grammar_and_test_bank');
-                            setActiveTab('lesson');
+                            const preA1 = syllabusProgress.bySpaceId['pre_a1'];
+                            const nextFlat = preA1?.nextUnlockedLesson;
+                            if (preA1 && nextFlat) {
+                              handleLaunchFromLearningPath(preA1.space, nextFlat.unit, nextFlat.child);
+                            } else {
+                              setSelectedSpaceId('pre_a1');
+                              setActiveTab('dashboard');
+                            }
                           }}
-                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-2xs"
                         >
-                          <Target className="h-4 w-4" />
-                          <span>Launch Tense-Wise Quiz (50 Questions)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedSpaceId('pre_a1');
-                            setActiveTab('lesson');
-                          }}
-                          className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs"
-                        >
-                          <BookOpen className="h-4 w-4 text-[#5555d9]" />
-                          <span>Explore Pre-A1 Bilingual Stories</span>
+                          <BookOpen className="h-4 w-4" />
+                          <span>Start Pre-A1 Learning Path</span>
                         </button>
                       </div>
                     </div>
@@ -2059,307 +4770,393 @@ export function LingoWorkspace({
                             <th className="px-4 py-3">Score</th>
                             <th className="px-4 py-3">Percentage</th>
                             <th className="px-4 py-3">Grade</th>
+                            <th className="px-4 py-3">Time Spent (Lesson / Test)</th>
                             <th className="px-4 py-3 text-center">Diagnostics</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#e7e9ef]">
-                          {studentAttempts.map((record) => {
-                            const isExpanded = expandedAttemptId === record.attemptId;
-                            return (
-                              <Fragment key={record.attemptId}>
-                                <tr
-                                  onClick={() => setExpandedAttemptId(isExpanded ? null : record.attemptId)}
-                                  className={`cursor-pointer transition-colors ${isExpanded ? 'bg-[#f4f5fc]' : 'hover:bg-slate-50/80 bg-white'
-                                    }`}
-                                >
-                                  <td className="px-3 py-3 text-center font-bold text-[#73798b]">
-                                    <button
-                                      type="button"
-                                      className={`p-1 rounded-md transition-transform ${isExpanded ? 'bg-[#5555d9] text-white rotate-90' : 'text-slate-400 hover:text-[#202438]'}`}
-                                      aria-label={isExpanded ? 'Collapse' : 'Expand'}
-                                    >
-                                      <ChevronRight className="h-3.5 w-3.5" />
-                                    </button>
-                                  </td>
-                                  <td className="px-4 py-3 text-[#73798b] whitespace-nowrap font-medium">
-                                    {record.formattedDate}
-                                  </td>
-                                  <td className="px-4 py-3 font-bold text-[#202438]">
-                                    <div className="flex items-center gap-1.5">
-                                      <span>{record.topicName}</span>
-                                      {record.paperType === 'procedural' && (
-                                        <span className="inline-flex items-center gap-1 rounded bg-[#eeedff] px-1.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
-                                          <Sparkles className="h-2.5 w-2.5" />
-                                          AI Paper
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="text-[11px] font-normal text-[#73798b] truncate max-w-xs">
-                                      {record.unitName}
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-3 whitespace-nowrap">
-                                    <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-[#202438]">
-                                      {record.spaceName}
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-3 whitespace-nowrap">
-                                    <span className="text-[#5555d9] font-medium">
-                                      {record.category}
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-3 font-bold text-[#202438] whitespace-nowrap">
-                                    {record.score} / {record.total}
-                                  </td>
-                                  <td className="px-4 py-3 whitespace-nowrap">
-                                    <span
-                                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${record.percentage >= 85
+                          {filteredStudentAttempts.length === 0 ? (
+                            <tr>
+                              <td colSpan={10} className="py-8 text-center text-gray-500 font-medium">
+                                No assessment records match your filter criteria. Try resetting the module filter or search box.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredStudentAttempts.map((record) => {
+                              const isExpanded = expandedAttemptId === record.attemptId;
+                              const durations = getAttemptDurations(record);
+                              return (
+                                <Fragment key={record.attemptId}>
+                                  <tr
+                                    ref={(node) => {
+                                      if (node) scoresRowRefs.current.set(record.attemptId, node);
+                                      else scoresRowRefs.current.delete(record.attemptId);
+                                    }}
+                                    onClick={() => handleToggleScoresAttempt(record.attemptId)}
+                                    style={{ overflowAnchor: 'none' }}
+                                    className={`cursor-pointer transition-colors ${isExpanded ? 'bg-[#f4f5fc]' : 'hover:bg-slate-50/80 bg-white'
+                                      }`}
+                                  >
+                                    <td className="px-3 py-3 text-center font-bold text-[#73798b]">
+                                      <button
+                                        type="button"
+                                        className={`p-1 rounded-md transition-transform ${isExpanded ? 'bg-[#5555d9] text-white rotate-90' : 'text-slate-400 hover:text-[#202438]'}`}
+                                        aria-label={isExpanded ? 'Collapse' : 'Expand'}
+                                      >
+                                        <ChevronRight className="h-3.5 w-3.5" />
+                                      </button>
+                                    </td>
+                                    <td className="px-4 py-3 text-[#73798b] whitespace-nowrap font-medium">
+                                      {record.formattedDate}
+                                    </td>
+                                    <td className="px-4 py-3 font-bold text-[#202438]">
+                                      <div className="flex items-center gap-1.5">
+                                        <span>{record.topicName}</span>
+                                      </div>
+                                      <div className="text-[11px] font-normal text-[#73798b] truncate max-w-xs">
+                                        {record.unitName}
+                                      </div>
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-[#202438]">
+                                        {record.spaceName}
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                      <span className="text-[#5555d9] font-medium">
+                                        {record.category}
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-3 font-bold text-[#202438] whitespace-nowrap">
+                                      {record.score} / {record.total}
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                      <span
+                                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${record.percentage >= 85
                                           ? 'bg-[#eaf5ed] text-[#31835f]'
                                           : record.percentage >= 70
                                             ? 'bg-blue-50 text-blue-700'
                                             : record.percentage >= 50
                                               ? 'bg-amber-50 text-amber-700'
                                               : 'bg-red-50 text-red-600'
-                                        }`}
-                                    >
-                                      {record.percentage}%
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-3 whitespace-nowrap font-extrabold text-[#202438]">
-                                    {record.grade}
-                                  </td>
-                                  <td className="px-4 py-3 text-center whitespace-nowrap">
-                                    <span className="text-[11px] font-bold text-[#5555d9] underline hover:text-[#4343c4]">
-                                      {isExpanded ? 'Hide Details' : 'View Breakdown →'}
-                                    </span>
-                                  </td>
-                                </tr>
-
-                                {/* Expandable Accordion Drawer with Full Subject, Topic & Diagnostic Info */}
-                                {isExpanded && (
-                                  <tr className="bg-gradient-to-b from-[#f8f9fe] to-[#f4f5fa] border-y border-[#5555d9]/30">
-                                    <td colSpan={9} className="p-6">
-                                      <div className="rounded-2xl border border-[#e2e4f0] bg-white p-6 shadow-sm space-y-6">
-                                        {/* Header Banner */}
-                                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#e7e9ef]">
-                                          <div className="space-y-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                              <span className="rounded-md bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9]">
-                                                {record.spaceName}
-                                              </span>
-                                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-[#73798b]">
-                                                {record.category}
-                                              </span>
-                                              {record.paperType && (
-                                                <span className="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                                                  {record.paperType === 'procedural'
-                                                    ? 'Procedural Synthesized Exam'
-                                                    : record.paperType === 'standard'
-                                                      ? 'Standard Baseline Paper'
-                                                      : 'Interactive Comprehension'}
-                                                </span>
-                                              )}
-                                              {record.attemptNumber && (
-                                                <span className="rounded-md bg-emerald-50 text-emerald-800 px-2 py-0.5 text-[11px] font-bold">
-                                                  Attempt #{record.attemptNumber}
-                                                </span>
-                                              )}
-                                            </div>
-                                            <h4 className="text-base font-extrabold text-[#202438]">
-                                              {record.topicName}
-                                            </h4>
-                                            <p className="text-xs text-[#73798b]">
-                                              Curriculum Module: <strong className="text-[#202438]">{record.unitName}</strong> · Completed on <span className="font-semibold">{record.formattedDate}</span>
-                                            </p>
-                                          </div>
-
-                                          <div className="flex items-center gap-2 shrink-0">
-                                            <button
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                setSelectedSpaceId(record.spaceId);
-                                                setActiveTab('lesson');
-                                              }}
-                                              className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-[#eeedff] px-3.5 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
-                                            >
-                                              <BookOpen className="h-3.5 w-3.5" />
-                                              <span>Open & Review Topic</span>
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                setSelectedSpaceId(record.spaceId);
-                                                setActiveTab('lesson');
-                                                if (record.spaceId === '10_grammar_and_test_bank' || record.spaceId === '04_grammer_and_test_bank') {
-                                                  handleGenerateFreshPaper();
-                                                }
-                                              }}
-                                              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
-                                            >
-                                              <RotateCcw className="h-3.5 w-3.5" />
-                                              <span>Retake Assessment</span>
-                                            </button>
-                                          </div>
+                                          }`}
+                                      >
+                                        {record.percentage}%
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap font-extrabold text-[#202438]">
+                                      {record.grade}
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                      <div className="flex flex-col gap-1 text-[11px]">
+                                        <div className="flex items-center gap-1.5" title="1. Time taken to complete lesson study">
+                                          <span className="font-semibold text-slate-500">📖 Lesson:</span>
+                                          <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded-md">
+                                            {durations.formattedLessonDuration}
+                                          </span>
                                         </div>
-
-                                        {/* Metrics Grid (4 Key Indicators) */}
-                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
-                                              Final Score
-                                            </span>
-                                            <div className="mt-1 flex items-baseline gap-1.5">
-                                              <span className="text-2xl font-black text-[#202438]">
-                                                {record.score}
-                                              </span>
-                                              <span className="text-xs font-bold text-[#73798b]">
-                                                / {record.total} pts
-                                              </span>
-                                            </div>
-                                          </div>
-
-                                          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
-                                              Accuracy Percentage
-                                            </span>
-                                            <div className="mt-1 flex items-baseline gap-1.5">
-                                              <span className={`text-2xl font-black ${record.percentage >= 80 ? 'text-[#31835f]' : record.percentage >= 60 ? 'text-blue-700' : 'text-amber-700'}`}>
-                                                {record.percentage}%
-                                              </span>
-                                              <span className="text-[11px] font-semibold text-[#73798b]">
-                                                {record.percentage >= 75 ? 'Benchmark Met' : 'Practice Needed'}
-                                              </span>
-                                            </div>
-                                          </div>
-
-                                          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
-                                              CEFR Grade
-                                            </span>
-                                            <div className="mt-1 flex items-baseline gap-1.5">
-                                              <span className="text-2xl font-black text-[#5555d9]">
-                                                {record.grade}
-                                              </span>
-                                              <span className="text-[11px] font-semibold text-[#73798b]">
-                                                {record.difficulty || 'Standard'}
-                                              </span>
-                                            </div>
-                                          </div>
-
-                                          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
-                                              Time Duration
-                                            </span>
-                                            <div className="mt-1 flex items-baseline gap-1.5">
-                                              <span className="text-2xl font-black text-[#202438]">
-                                                {record.formattedDuration || '—'}
-                                              </span>
-                                              <span className="text-[11px] font-semibold text-[#73798b]">
-                                                duration
-                                              </span>
-                                            </div>
-                                          </div>
+                                        <div className="flex items-center gap-1.5" title="2. Time taken to complete assessment questions">
+                                          <span className="font-semibold text-slate-500">⏱️ Test:</span>
+                                          <span className="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">
+                                            {durations.formattedAssessmentDuration}
+                                          </span>
                                         </div>
+                                      </div>
+                                    </td>
+                                    <td className="px-4 py-3 text-center whitespace-nowrap">
+                                      <span className="text-[11px] font-bold text-[#5555d9] underline hover:text-[#4343c4]">
+                                        {isExpanded ? 'Hide Details' : 'View Breakdown →'}
+                                      </span>
+                                    </td>
+                                  </tr>
 
-                                        {/* Curricular Section Breakdown (if available) */}
-                                        {record.sectionBreakdown && record.sectionBreakdown.length > 0 && (
-                                          <div className="space-y-3">
-                                            <h5 className="text-xs font-bold uppercase tracking-wider text-[#202438] flex items-center gap-1.5">
-                                              <Target className="h-4 w-4 text-[#5555d9]" />
-                                              <span>Curricular Section Diagnostics</span>
-                                            </h5>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                              {record.sectionBreakdown.map((sec, sIdx) => (
-                                                <div
-                                                  key={sIdx}
-                                                  className="rounded-xl border border-[#e7e9ef] bg-[#fbfcfd] p-3.5 space-y-2"
-                                                >
-                                                  <div className="flex items-center justify-between text-xs">
-                                                    <span className="font-bold text-[#202438]">{sec.name}</span>
-                                                    <span className="font-extrabold text-[#5555d9]">
-                                                      {sec.score} / {sec.total} ({sec.percentage}%)
-                                                    </span>
-                                                  </div>
-                                                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                                                    <div
-                                                      className={`h-full transition-all rounded-full ${sec.percentage >= 80
+                                  {/* Expandable Accordion Drawer with Full Subject, Topic & Diagnostic Info */}
+                                  {isExpanded && (
+                                    <tr className="bg-gradient-to-b from-[#f8f9fe] to-[#f4f5fa] border-y border-[#5555d9]/30">
+                                      <td colSpan={10} className="p-6">
+                                        <div className="rounded-2xl border border-[#e2e4f0] bg-white p-6 shadow-sm space-y-6">
+                                          {/* Header Banner */}
+                                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#e7e9ef]">
+                                            <div className="space-y-1">
+                                              <div className="flex flex-wrap items-center gap-2">
+                                                <span className="rounded-md bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9]">
+                                                  {record.spaceName}
+                                                </span>
+                                                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-[#73798b]">
+                                                  {record.category}
+                                                </span>
+                                                {record.paperType && (
+                                                  <span className="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                                    {record.paperType === 'procedural'
+                                                      ? 'Procedural Synthesized Exam'
+                                                      : record.paperType === 'standard'
+                                                        ? 'Standard Baseline Paper'
+                                                        : 'Interactive Comprehension'}
+                                                  </span>
+                                                )}
+                                                {record.attemptNumber && (
+                                                  <span className="rounded-md bg-emerald-50 text-emerald-800 px-2 py-0.5 text-[11px] font-bold">
+                                                    Attempt #{record.attemptNumber}
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <h4 className="text-base font-extrabold text-[#202438]">
+                                                {record.topicName}
+                                              </h4>
+                                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#73798b]">
+                                                <span>
+                                                  Curriculum Module: <strong className="text-[#202438]">{record.unitName}</strong> · Completed on <span className="font-semibold">{record.formattedDate}</span>
+                                                </span>
+                                                <span className="hidden sm:inline text-slate-300">•</span>
+                                                <span className="inline-flex items-center gap-1 font-semibold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded-md">
+                                                  📖 1. Lesson: {durations.formattedLessonDuration}
+                                                </span>
+                                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">
+                                                  ⏱️ 2. Test: {durations.formattedAssessmentDuration}
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2 shrink-0">
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  openAttemptRecordInWorkspace(record, false);
+                                                }}
+                                                className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-[#eeedff] px-3.5 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
+                                              >
+                                                <BookOpen className="h-3.5 w-3.5" />
+                                                <span>Open & Review Topic</span>
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  openAttemptRecordInWorkspace(record, true);
+                                                }}
+                                                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                                              >
+                                                <RotateCcw className="h-3.5 w-3.5" />
+                                                <span>Retake Assessment</span>
+                                              </button>
+                                            </div>
+                                          </div>
+
+                                          {record.writtenSubmission && (
+                                            <WrittenSubmissionDetailsCard written={record.writtenSubmission} />
+                                          )}
+
+                                          {/* Metrics Grid (Score, Accuracy, 1. Lesson Duration, 2. Assessment Duration, Total Time) */}
+                                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
+                                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
+                                                Final Score
+                                              </span>
+                                              <div className="mt-1 flex items-baseline gap-1.5">
+                                                <span className="text-2xl font-black text-[#202438]">
+                                                  {record.score}
+                                                </span>
+                                                <span className="text-xs font-bold text-[#73798b]">
+                                                  / {record.total} pts
+                                                </span>
+                                              </div>
+                                              <div className="mt-1">
+                                                <span className="inline-flex items-center rounded-md bg-[#eeedff] px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                                                  Grade {record.grade} ({record.difficulty || 'Standard'})
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
+                                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
+                                                Accuracy Percentage
+                                              </span>
+                                              <div className="mt-1 flex items-baseline gap-1.5">
+                                                <span className={`text-2xl font-black ${record.percentage >= 80 ? 'text-[#31835f]' : record.percentage >= 60 ? 'text-blue-700' : 'text-amber-700'}`}>
+                                                  {record.percentage}%
+                                                </span>
+                                              </div>
+                                              <div className="mt-1">
+                                                <span className="text-[11px] font-semibold text-[#73798b]">
+                                                  {record.percentage >= 75 ? 'Benchmark Met' : 'Practice Needed'}
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+                                              <div className="flex items-center justify-between">
+                                                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
+                                                  1. Lesson Duration
+                                                </span>
+                                                <span className="text-xs" aria-hidden="true">📖</span>
+                                              </div>
+                                              <div className="mt-1 flex items-baseline gap-1.5">
+                                                <span className="text-2xl font-black text-blue-950">
+                                                  {durations.formattedLessonDuration}
+                                                </span>
+                                              </div>
+                                              <div className="mt-1">
+                                                <span className="text-[11px] font-medium text-blue-800">
+                                                  Time to complete lesson
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                                              <div className="flex items-center justify-between">
+                                                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
+                                                  2. Assessment Duration
+                                                </span>
+                                                <span className="text-xs" aria-hidden="true">⏱️</span>
+                                              </div>
+                                              <div className="mt-1 flex items-baseline gap-1.5">
+                                                <span className="text-2xl font-black text-emerald-950">
+                                                  {durations.formattedAssessmentDuration}
+                                                </span>
+                                              </div>
+                                              <div className="mt-1">
+                                                <span className="text-[11px] font-medium text-emerald-800">
+                                                  Time to complete assessment
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
+                                              <div className="flex items-center justify-between">
+                                                <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
+                                                  Total Duration
+                                                </span>
+                                                <span className="text-xs" aria-hidden="true">⌛</span>
+                                              </div>
+                                              <div className="mt-1 flex items-baseline gap-1.5">
+                                                <span className="text-2xl font-black text-[#202438]">
+                                                  {durations.formattedTotalDuration}
+                                                </span>
+                                              </div>
+                                              <div className="mt-1">
+                                                <span className="text-[11px] font-medium text-[#73798b]">
+                                                  Lesson + assessment combined
+                                                </span>
+                                              </div>
+                                            </div>
+                                          </div>
+
+                                          {/* Curricular Section Breakdown (if available) */}
+                                          {record.sectionBreakdown && record.sectionBreakdown.length > 0 && (
+                                            <div className="space-y-3">
+                                              <h5 className="text-xs font-bold uppercase tracking-wider text-[#202438] flex items-center gap-1.5">
+                                                <Target className="h-4 w-4 text-[#5555d9]" />
+                                                <span>Curricular Section Diagnostics</span>
+                                              </h5>
+                                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                {record.sectionBreakdown.map((sec, sIdx) => (
+                                                  <div
+                                                    key={sIdx}
+                                                    className="rounded-xl border border-[#e7e9ef] bg-[#fbfcfd] p-3.5 space-y-2"
+                                                  >
+                                                    <div className="flex items-center justify-between text-xs">
+                                                      <span className="font-bold text-[#202438]">{sec.name}</span>
+                                                      <span className="font-extrabold text-[#5555d9]">
+                                                        {sec.score} / {sec.total} ({sec.percentage}%)
+                                                      </span>
+                                                    </div>
+                                                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                                      <div
+                                                        className={`h-full transition-all rounded-full ${sec.percentage >= 80
                                                           ? 'bg-[#31835f]'
                                                           : sec.percentage >= 60
                                                             ? 'bg-blue-600'
                                                             : 'bg-amber-500'
-                                                        }`}
-                                                      style={{ width: `${Math.min(100, sec.percentage)}%` }}
-                                                    />
+                                                          }`}
+                                                        style={{ width: `${Math.min(100, sec.percentage)}%` }}
+                                                      />
+                                                    </div>
                                                   </div>
-                                                </div>
-                                              ))}
-                                            </div>
-                                          </div>
-                                        )}
-
-                                        {/* Weak Areas and Remediation */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                          {/* Diagnostic Weak Areas */}
-                                          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-4 space-y-2">
-                                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1.5">
-                                              <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
-                                              <span>Identified Weak Areas / Grammar Aspects</span>
-                                            </span>
-                                            {record.weakAreas && record.weakAreas.length > 0 ? (
-                                              <div className="flex flex-wrap gap-1.5 pt-1">
-                                                {record.weakAreas.map((w, wIdx) => (
-                                                  <span
-                                                    key={wIdx}
-                                                    className="inline-flex items-center rounded-lg bg-red-50 border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700"
-                                                  >
-                                                    {w}
-                                                  </span>
                                                 ))}
                                               </div>
-                                            ) : (
-                                              <div className="flex items-center gap-2 pt-1 text-xs font-bold text-[#31835f]">
-                                                <CheckCircle2 className="h-4 w-4" />
-                                                <span>No critical gaps detected. High proficiency across all tested items.</span>
-                                              </div>
-                                            )}
+                                            </div>
+                                          )}
+
+                                          {/* Weak Areas and Remediation */}
+                                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {/* Diagnostic Weak Areas */}
+                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-4 space-y-2">
+                                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1.5">
+                                                <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
+                                                <span>Identified Weak Areas / Grammar Aspects</span>
+                                              </span>
+                                              {record.weakAreas && record.weakAreas.length > 0 ? (
+                                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                                  {record.weakAreas.map((w, wIdx) => (
+                                                    <span
+                                                      key={wIdx}
+                                                      className="inline-flex items-center rounded-lg bg-red-50 border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700"
+                                                    >
+                                                      {w}
+                                                    </span>
+                                                  ))}
+                                                </div>
+                                              ) : (
+                                                <div className="flex items-center gap-2 pt-1 text-xs font-bold text-[#31835f]">
+                                                  <CheckCircle2 className="h-4 w-4" />
+                                                  <span>No critical gaps detected. High proficiency across all tested items.</span>
+                                                </div>
+                                              )}
+                                            </div>
+
+                                            {/* Pedagogical Guidance */}
+                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-4 space-y-2">
+                                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1.5">
+                                                <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+                                                <span>Pedagogical Action & Recommendations</span>
+                                              </span>
+                                              <p className="text-xs text-[#202438] leading-relaxed font-medium">
+                                                {record.recommendations || 'Continue scheduled syllabus exercises to maintain recall velocity and mastery.'}
+                                              </p>
+                                            </div>
                                           </div>
 
-                                          {/* Pedagogical Guidance */}
-                                          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-4 space-y-2">
-                                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1.5">
-                                              <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
-                                              <span>Pedagogical Action & Recommendations</span>
-                                            </span>
-                                            <p className="text-xs text-[#202438] leading-relaxed font-medium">
-                                              {record.recommendations || 'Continue scheduled syllabus exercises to maintain recall velocity and mastery.'}
-                                            </p>
+                                          {/* Teacher Evaluation & Audit Notes */}
+                                          <div className="rounded-xl border border-[#e7e9ef] bg-[#fafafa] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                                            <div className="space-y-0.5">
+                                              <span className="font-bold text-[#73798b] uppercase tracking-wider text-[10px]">
+                                                Instructor / Institutional Evaluation
+                                              </span>
+                                              <p className="font-semibold text-[#202438]">
+                                                {record.teacherNotes || 'Verified against institutional CEFR proficiency criteria.'}
+                                              </p>
+                                            </div>
+                                            <div className="shrink-0 text-[11px] text-[#73798b] text-right">
+                                              <div>Candidate ID: <strong className="text-[#202438]">{record.studentId}</strong></div>
+                                              <div>Station: <span className="font-semibold text-[#202438]">{displaySystemNo}</span></div>
+                                            </div>
                                           </div>
-                                        </div>
 
-                                        {/* Teacher Evaluation & Audit Notes */}
-                                        <div className="rounded-xl border border-[#e7e9ef] bg-[#fafafa] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                                          <div className="space-y-0.5">
-                                            <span className="font-bold text-[#73798b] uppercase tracking-wider text-[10px]">
-                                              Instructor / Institutional Evaluation
-                                            </span>
-                                            <p className="font-semibold text-[#202438]">
-                                              {record.teacherNotes || 'Verified against institutional CEFR proficiency criteria.'}
+                                          <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-4">
+                                            <p className="text-xs text-[#73798b]">
+                                              Finished reviewing this attempt breakdown?
                                             </p>
-                                          </div>
-                                          <div className="shrink-0 text-[11px] text-[#73798b] text-right">
-                                            <div>Candidate ID: <strong className="text-[#202438]">{record.studentId}</strong></div>
-                                            <div>Station: <span className="font-semibold text-[#202438]">{displaySystemNo}</span></div>
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleToggleScoresAttempt(record.attemptId);
+                                              }}
+                                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e2e4f0] bg-white text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-colors"
+                                            >
+                                              <ChevronUp className="h-3.5 w-3.5" />
+                                              <span>Collapse details</span>
+                                            </button>
                                           </div>
                                         </div>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                )}
-                              </Fragment>
-                            );
-                          })}
+                                      </td>
+                                    </tr>
+                                  )}
+                                </Fragment>
+                              );
+                            })
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -2371,31 +5168,55 @@ export function LingoWorkspace({
                   {currentSpace.units.map((unit, uIdx) => {
                     const isUnitFolder =
                       unit.type === 'folder' && unit.children && unit.children.length > 0;
-                    const isExpanded = expandedUnitId === unit.id || expandedUnitId === null;
+                    const isExpanded = expandedUnitId === unit.id;
+                    const unitProg = currentSpaceProgress?.units[uIdx];
 
                     if (isUnitFolder) {
+                      const folderLocked = Boolean(unitProg && !unitProg.unlocked);
+                      const folderDone = Boolean(unitProg?.done);
                       return (
                         <div
                           key={unit.id}
-                          className="rounded-xl border border-[#e7e9ef] bg-[#fdfdfd] overflow-hidden"
+                          className={`rounded-xl border overflow-hidden ${folderLocked
+                              ? 'border-slate-200 bg-slate-50/70'
+                              : 'border-[#e7e9ef] bg-[#fdfdfd]'
+                            }`}
                         >
                           <button
                             type="button"
                             onClick={() =>
-                              setExpandedUnitId(expandedUnitId === unit.id ? 'none' : unit.id)
+                              setExpandedUnitId((prev) => (prev === unit.id ? null : unit.id))
                             }
                             className="flex w-full items-center justify-between px-4 py-3 bg-[#f8f9fb] hover:bg-slate-100 transition-colors text-left"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#5555d9] text-[11px] font-bold text-white">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <span
+                                className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold text-white ${folderDone
+                                    ? 'bg-[#31835f]'
+                                    : folderLocked
+                                      ? 'bg-slate-400'
+                                      : 'bg-[#5555d9]'
+                                  }`}
+                              >
                                 {uIdx + 1}
                               </span>
                               <span className="text-sm font-bold text-[#202438]">
                                 {unit.displayName || unit.name}
                               </span>
                               <span className="text-xs text-[#73798b]">
-                                ({unit.children?.length ?? 0} lessons & exercises)
+                                ({unitProg ? `${unitProg.doneLessons}/${unitProg.totalLessons}` : `${unit.children?.length ?? 0} lessons & exercises`})
                               </span>
+                              {folderDone ? (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-2 py-0.5 text-[10px] font-bold text-[#31835f]">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  Done
+                                </span>
+                              ) : folderLocked ? (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                                  <Lock className="h-3 w-3" />
+                                  Locked
+                                </span>
+                              ) : null}
                             </div>
                             <ChevronDown
                               className={`h-4 w-4 text-[#73798b] transition-transform ${isExpanded ? 'rotate-180' : ''
@@ -2405,56 +5226,466 @@ export function LingoWorkspace({
 
                           {isExpanded && unit.children && (
                             <div className="p-3 grid grid-cols-1 md:grid-cols-2 gap-2">
-                              {unit.children.map((child) => (
-                                <div
-                                  key={child.id}
-                                  className="flex items-center justify-between rounded-lg border border-[#e7e9ef] bg-white p-3 hover:border-[#5555d9]/60 hover:shadow-2xs transition-all"
-                                >
-                                  <div className="space-y-0.5 pr-2">
-                                    <div className="flex items-center gap-2">
-                                      <span
-                                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${child.type === 'exercise'
+                              {unit.children.map((child, cIdx) => {
+                                const childProg = unitProg?.children?.[cIdx];
+                                const isChildUnlocked = childProg ? childProg.unlocked : true;
+                                const isChildDone =
+                                  isChildUnlocked &&
+                                  (childProg
+                                    ? childProg.done
+                                    : completedStories.includes(child.id) ||
+                                    completedStories.includes(`lesson_${child.id}`) ||
+                                    studentAttempts.some(
+                                      (a) =>
+                                        (a.spaceId === currentSpace.id || a.spaceId === '02_level_a1_foundation') &&
+                                        (a.attemptId.includes(child.id) ||
+                                          a.topicName.toLowerCase().includes(child.name.toLowerCase()) ||
+                                          a.unitName.toLowerCase().includes((child.displayName || child.name).toLowerCase()))
+                                    ));
+
+                                return (
+                                  <div
+                                    key={child.id}
+                                    className={`flex items-center justify-between rounded-lg border p-3 transition-all ${!isChildUnlocked
+                                        ? 'border-slate-200 bg-slate-50/75 opacity-75'
+                                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
+                                      }`}
+                                  >
+                                    <div className="space-y-0.5 pr-2">
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span
+                                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${child.type === 'exercise'
                                             ? 'bg-amber-100 text-amber-800'
                                             : 'bg-[#eeedff] text-[#5555d9]'
-                                          }`}
-                                      >
-                                        {child.type}
-                                      </span>
-                                      <h4 className="text-xs font-bold text-[#202438]">
-                                        {child.displayName || child.name}
-                                      </h4>
+                                            }`}
+                                        >
+                                          {child.type}
+                                        </span>
+                                        <h4 className={`text-xs font-bold ${!isChildUnlocked ? 'text-slate-500' : 'text-[#202438]'}`}>
+                                          {child.displayName || child.name}
+                                        </h4>
+                                        {isChildDone && (
+                                          <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-1.5 py-0.5 text-[10px] font-bold text-[#31835f]">
+                                            <CheckCircle2 className="h-2.5 w-2.5" />
+                                            Done
+                                          </span>
+                                        )}
+                                        {!isChildUnlocked && (
+                                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">
+                                            <Lock className="h-2.5 w-2.5" />
+                                            Locked
+                                          </span>
+                                        )}
+                                      </div>
+                                      {!isChildUnlocked && childProg?.lockedReason ? (
+                                        <p className="text-[11px] text-slate-500 line-clamp-1">
+                                          {childProg.lockedReason}
+                                        </p>
+                                      ) : child.description ? (
+                                        <p className="text-[11px] text-[#73798b] line-clamp-1">
+                                          {child.description}
+                                        </p>
+                                      ) : null}
                                     </div>
-                                    {child.description && (
-                                      <p className="text-[11px] text-[#73798b] line-clamp-1">
-                                        {child.description}
-                                      </p>
-                                    )}
-                                  </div>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveLessonTitle(child.displayName || child.name);
-                                      setActiveUnitTitle(unit.displayName || unit.name);
-                                      if (currentSpace.id === '10_grammar_and_test_bank') {
-                                        setTenseMode('quiz');
-                                      }
-                                      if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
-                                        if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
-                                          setRlLabMode('active_listening');
-                                        } else {
-                                          setRlLabMode('read_up_speed_up');
+                                    <button
+                                      type="button"
+                                      disabled={!isChildUnlocked}
+                                      title={!isChildUnlocked ? childProg?.lockedReason || 'Complete previous lesson first' : undefined}
+                                      onClick={() => {
+                                        if (!isChildUnlocked) return;
+                                        setActiveLessonTitle(child.displayName || child.name);
+                                        setActiveUnitTitle(unit.displayName || unit.name);
+                                        setActiveUnitId(child.id || unit.id);
+                                        if (child.id === 'b2_u01_presentations' || child.name.toLowerCase().includes('presentation') || (child.displayName && child.displayName.toLowerCase().includes('presentation'))) {
+                                          setActiveLessonTitle('Presentations');
+                                          setActiveUnitTitle('Presentations');
+                                          setActiveUnitId('b2_u01_presentations');
                                         }
-                                      }
-                                      setActiveTab('lesson');
-                                    }}
-                                    className="shrink-0 flex items-center gap-1 rounded-lg bg-[#5555d9] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all"
-                                  >
-                                    <span>Open</span>
-                                    <ArrowRight className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              ))}
+                                        if (child.id === 'b2_u02_grammar' || child.name.toLowerCase().includes('grammar') || child.name.toLowerCase().includes('grammer') || (child.displayName && (child.displayName.toLowerCase().includes('grammar') || child.displayName.toLowerCase().includes('grammer')))) {
+                                          setActiveLessonTitle('Grammar');
+                                          setActiveUnitTitle('Grammar');
+                                          setActiveUnitId('b2_u02_grammar');
+                                        }
+                                        if (child.id === 'b2_u03_authentic_listening' || child.name.toLowerCase().includes('authentic') || (child.displayName && child.displayName.toLowerCase().includes('authentic'))) {
+                                          setActiveLessonTitle('Authentic Listening');
+                                          setActiveUnitTitle('Authentic Listening');
+                                          setActiveUnitId('b2_u03_authentic_listening');
+                                        }
+                                        if (child.id === 'b2_u04_critical_reading' || child.name.toLowerCase().includes('critical') || (child.displayName && child.displayName.toLowerCase().includes('critical'))) {
+                                          setActiveLessonTitle('Critical Reading');
+                                          setActiveUnitTitle('Critical Reading');
+                                          setActiveUnitId('b2_u04_critical_reading');
+                                        }
+                                        if (child.id === 'b2_u05_formal_writing' || child.name.toLowerCase().includes('formal') || (child.displayName && child.displayName.toLowerCase().includes('formal'))) {
+                                          setActiveLessonTitle('Formal Writing');
+                                          setActiveUnitTitle('Formal Writing');
+                                          setActiveUnitId('b2_u05_formal_writing');
+                                        }
+                                        if (child.id === 'b2_u06_connected_speech' || child.name.toLowerCase().includes('connected') || (child.displayName && child.displayName.toLowerCase().includes('connected'))) {
+                                          setActiveLessonTitle('Connected Speech');
+                                          setActiveUnitTitle('Connected Speech');
+                                          setActiveUnitId('b2_u06_connected_speech');
+                                        }
+                                        if (child.id === 'c1_u01_prof_comm' || child.name.toLowerCase().includes('prof') || (child.displayName && child.displayName.toLowerCase().includes('prof'))) {
+                                          setActiveLessonTitle('Professional Communication');
+                                          setActiveUnitTitle('Professional Communication');
+                                          setActiveUnitId('c1_u01_prof_comm');
+                                        }
+                                        if (child.id === 'c1_u02_adv_vocab' || child.name.toLowerCase().includes('vocab') || (child.displayName && child.displayName.toLowerCase().includes('vocab'))) {
+                                          setActiveLessonTitle('Advanced Vocabulary');
+                                          setActiveUnitTitle('Advanced Vocabulary');
+                                          setActiveUnitId('c1_u02_adv_vocab');
+                                        }
+                                        if (child.id === 'c1_u03_adv_listening_reading' || (child.name.toLowerCase().includes('listening') && child.name.toLowerCase().includes('reading')) || (child.displayName && child.displayName.toLowerCase().includes('listening') && child.displayName.toLowerCase().includes('reading'))) {
+                                          setActiveLessonTitle('Advanced Listening and Reading');
+                                          setActiveUnitTitle('Advanced Listening and Reading');
+                                          setActiveUnitId('c1_u03_adv_listening_reading');
+                                        }
+                                        if (child.id === 'c1_u04_reports_proposals' || child.name.toLowerCase().includes('report') || child.name.toLowerCase().includes('proposal') || (child.displayName && (child.displayName.toLowerCase().includes('report') || child.displayName.toLowerCase().includes('proposal')))) {
+                                          setActiveLessonTitle('Reports and Proposals');
+                                          setActiveUnitTitle('Reports and Proposals');
+                                          setActiveUnitId('c1_u04_reports_proposals');
+                                        }
+                                        if (child.id === 'c1_u05_negotiation_debate' || child.name.toLowerCase().includes('negotiat') || (child.displayName && child.displayName.toLowerCase().includes('negotiat'))) {
+                                          setActiveLessonTitle('Negotiation Skills');
+                                          setActiveUnitTitle('Negotiation Skills');
+                                          setActiveUnitId('c1_u05_negotiation_debate');
+                                        }
+                                        if (child.id === 'c1_u06_intonation' || child.name.toLowerCase().includes('intonation') || (child.displayName && child.displayName.toLowerCase().includes('intonation'))) {
+                                          setActiveLessonTitle('Intonation');
+                                          setActiveUnitTitle('Intonation');
+                                          setActiveUnitId('c1_u06_intonation');
+                                        }
+                                        if (child.id === 'b2_u07_debates' || child.name.toLowerCase().includes('debate') || (child.displayName && child.displayName.toLowerCase().includes('debate'))) {
+                                          setActiveLessonTitle('Debates and Discussions');
+                                          setActiveUnitTitle('Debates and Discussions');
+                                          setActiveUnitId('b2_u07_debates');
+                                        }
+                                        if (child.id === 'b1_u07_stress_rhythm' || child.name.toLowerCase().includes('stress') || (child.displayName && child.displayName.toLowerCase().includes('stress')) || child.name.toLowerCase().includes('rhythm') || (child.displayName && child.displayName.toLowerCase().includes('rhythm'))) {
+                                          setActiveLessonTitle('Stress and Rhythm');
+                                          setActiveUnitTitle('Stress and Rhythm');
+                                          setActiveUnitId('b1_u07_stress_rhythm');
+                                        }
+                                        if (child.id === 'b1_u06_essay_writing' || child.name.toLowerCase().includes('essay') || (child.displayName && child.displayName.toLowerCase().includes('essay'))) {
+                                          setActiveLessonTitle('Essay Writing');
+                                          setActiveUnitTitle('Essay Writing');
+                                          setActiveUnitId('b1_u06_essay_writing');
+                                        }
+                                        if (child.id === 'b1_u05_reading_comp' || child.name.toLowerCase().includes('reading_comp') || child.name.toLowerCase().includes('reading') || (child.displayName && child.displayName.toLowerCase().includes('reading'))) {
+                                          setActiveLessonTitle('Reading Comprehension');
+                                          setActiveUnitTitle('Reading Comprehension');
+                                          setActiveUnitId('b1_u05_reading_comp');
+                                        }
+                                        if (child.id === 'b1_u04_interviews_listening' || child.name.toLowerCase().includes('interview') || (child.displayName && child.displayName.toLowerCase().includes('interview'))) {
+                                          setActiveLessonTitle('Interviews and Listening');
+                                          setActiveUnitTitle('Interviews and Listening');
+                                          setActiveUnitId('b1_u04_interviews_listening');
+                                        }
+                                        if (child.id === 'b1_u03_group_discussion' || child.name.toLowerCase().includes('group_discussion') || child.name.toLowerCase().includes('discussion') || (child.displayName && child.displayName.toLowerCase().includes('discussion'))) {
+                                          setActiveLessonTitle('Group Discussion');
+                                          setActiveUnitTitle('Group Discussion');
+                                          setActiveUnitId('b1_u03_group_discussion');
+                                        }
+                                        if (child.id === 'b1_u01_narration' || child.name.toLowerCase().includes('narration') || (child.displayName && child.displayName.toLowerCase().includes('narration')) || child.name.toLowerCase().includes('experiences') || (child.displayName && child.displayName.toLowerCase().includes('experiences'))) {
+                                          setActiveLessonTitle('Narration and Experiences');
+                                          setActiveUnitTitle('Narration and Experiences');
+                                          setActiveUnitId('b1_u01_narration');
+                                        }
+                                        if (child.id === 'a2_u07_paragraph_writing' || child.name.toLowerCase().includes('paragraph') || (child.displayName && child.displayName.toLowerCase().includes('paragraph'))) {
+                                          setActiveLessonTitle('Paragraph Writing');
+                                          setActiveUnitTitle('Paragraph Writing');
+                                          setActiveUnitId('a2_u07_paragraph_writing');
+                                        }
+                                        if (child.id === 'a2_u06_listening_reading' || child.name.toLowerCase().includes('listening_and_reading') || (child.displayName && child.displayName.toLowerCase().includes('listening and reading')) || child.name.toLowerCase().includes('listening & reading') || (child.displayName && child.displayName.toLowerCase().includes('listening & reading'))) {
+                                          setActiveLessonTitle('Listening and Reading');
+                                          setActiveUnitTitle('Listening and Reading');
+                                          setActiveUnitId('a2_u06_listening_reading');
+                                        }
+                                        if (child.id === 'a2_u05_conversation_roleplay' || child.name.toLowerCase().includes('conversation') || (child.displayName && child.displayName.toLowerCase().includes('conversation')) || child.name.toLowerCase().includes('roleplay') || (child.displayName && child.displayName.toLowerCase().includes('roleplay'))) {
+                                          setActiveLessonTitle('Conversation and Roleplay');
+                                          setActiveUnitTitle('Conversation and Roleplay');
+                                          setActiveUnitId('a2_u05_conversation_roleplay');
+                                        }
+                                        if (child.id === 'a2_u04_shopping_travel' || child.name.toLowerCase().includes('shopping') || (child.displayName && child.displayName.toLowerCase().includes('shopping')) || child.name.toLowerCase().includes('travel') || (child.displayName && child.displayName.toLowerCase().includes('travel'))) {
+                                          setActiveLessonTitle('Shopping and Travel');
+                                          setActiveUnitTitle('Shopping and Travel');
+                                          setActiveUnitId('a2_u04_shopping_travel');
+                                        }
+                                        if (child.id === 'a2_u03_describing_people' || child.name.toLowerCase().includes('describing') || (child.displayName && child.displayName.toLowerCase().includes('describing'))) {
+                                          setActiveLessonTitle('Describing People and Places');
+                                          setActiveUnitTitle('Describing People and Places');
+                                          setActiveUnitId('a2_u03_describing_people');
+                                        }
+                                        if (child.id === 'a2_u02_tenses_grammar' || child.name.toLowerCase().includes('tense') || (child.displayName && child.displayName.toLowerCase().includes('tense'))) {
+                                          setActiveLessonTitle('Tenses and Grammar');
+                                          setActiveUnitTitle('Tenses and Grammar');
+                                          setActiveUnitId('a2_u02_tenses_grammar');
+                                        }
+                                        if (child.id === 'a2_verb_and_its_forms' || child.name.toLowerCase().includes('verb') || (child.displayName && child.displayName.toLowerCase().includes('verb'))) {
+                                          setActiveLessonTitle('Verb and Its Forms');
+                                          setActiveUnitTitle('Verb and Its Forms');
+                                          setActiveUnitId('a2_verb_and_its_forms');
+                                        }
+                                        if (child.id === 'a2_u01_daily_routines' || child.name.toLowerCase().includes('daily') || (child.displayName && child.displayName.toLowerCase().includes('daily'))) {
+                                          setActiveLessonTitle('Daily Routines');
+                                          setActiveUnitTitle('Daily Routines');
+                                          setActiveUnitId('a2_u01_daily_routines');
+                                        }
+                                        if (currentSpace.id === '02_level_a1_foundation' || currentSpace.sidebarLabel === 'Level_A1_Foundation' || currentSpace.slug === 'level_a1_foundation') {
+                                          if (
+                                            child.id === 'a1_u04_articles' ||
+                                            child.name?.toLowerCase().includes('article') ||
+                                            child.displayName?.toLowerCase().includes('article') ||
+                                            child.name?.toLowerCase().includes('a_an_the') ||
+                                            child.displayName?.toLowerCase().includes('a an the')
+                                          ) {
+                                            setActiveUnitId('a1_u04_articles');
+                                            setActiveLessonTitle('Articles A An The');
+                                            setActiveUnitTitle('Building First Sentences');
+                                          } else if (
+                                            child.id === 'a1_u04_demonstratives' ||
+                                            child.name?.toLowerCase().includes('demonstrative') ||
+                                            child.displayName?.toLowerCase().includes('this that') ||
+                                            child.name?.toLowerCase().includes('this_that') ||
+                                            child.name?.toLowerCase().includes('this that')
+                                          ) {
+                                            setActiveUnitId('a1_u04_demonstratives');
+                                            setActiveLessonTitle('This That These Those');
+                                            setActiveUnitTitle('Building First Sentences');
+                                          } else if (
+                                            child.id === 'a1_u06_self_intro' ||
+                                            child.name?.toLowerCase().includes('self_intro') ||
+                                            child.displayName?.toLowerCase().includes('self introduction')
+                                          ) {
+                                            setActiveUnitId('a1_u06_self_intro');
+                                            setActiveLessonTitle('Self Introduction');
+                                            setActiveUnitTitle('First Conversations');
+                                          } else if (
+                                            child.id === 'a1_u06_greetings_goodbyes' ||
+                                            child.name?.toLowerCase().includes('greetings_goodbyes') ||
+                                            child.displayName?.toLowerCase().includes('greetings and goodbyes') ||
+                                            child.displayName?.toLowerCase().includes('greetings & goodbyes')
+                                          ) {
+                                            setActiveUnitId('a1_u06_greetings_goodbyes');
+                                            setActiveLessonTitle('Greetings And Goodbyes');
+                                            setActiveUnitTitle('First Conversations');
+                                          } else if (
+                                            child.id === 'a1_u06_dialogues' ||
+                                            child.name?.toLowerCase().includes('everyday_dialogues') ||
+                                            child.displayName?.toLowerCase().includes('everyday dialogues')
+                                          ) {
+                                            setActiveUnitId('a1_u06_dialogues');
+                                            setActiveLessonTitle('Everyday Dialogues');
+                                            setActiveUnitTitle('First Conversations');
+                                          } else if (
+                                            child.id === 'a1_u06_listening_spoken' ||
+                                            child.name?.toLowerCase().includes('listening_to_simple_spoken') ||
+                                            child.displayName?.toLowerCase().includes('listening to simple spoken english')
+                                          ) {
+                                            setActiveUnitId('a1_u06_listening_spoken');
+                                            setActiveLessonTitle('Listening To Simple Spoken English');
+                                            setActiveUnitTitle('First Conversations');
+                                          } else if (
+                                            child.id === 'a1_u10_sentence_writing' ||
+                                            child.name?.toLowerCase().includes('sentence_writing') ||
+                                            child.displayName?.toLowerCase().includes('sentence writing')
+                                          ) {
+                                            setActiveUnitId('a1_u10_sentence_writing');
+                                            setActiveLessonTitle('Sentence Writing');
+                                            setActiveUnitTitle('Basic Writing');
+                                          } else if (
+                                            child.id === 'a1_u05_asking_info' ||
+                                            child.name?.toLowerCase().includes('asking_for_information') ||
+                                            child.displayName?.toLowerCase().includes('asking for information')
+                                          ) {
+                                            setActiveUnitId('a1_u05_asking_info');
+                                            setActiveLessonTitle('Asking For Information');
+                                            setActiveUnitTitle('Questions And Answers');
+                                          } else if (
+                                            child.id === 'a1_u05_yes_no_questions' ||
+                                            child.name?.toLowerCase().includes('yes_and_no_questions') ||
+                                            child.displayName?.toLowerCase().includes('yes and no questions')
+                                          ) {
+                                            setActiveUnitId('a1_u05_yes_no_questions');
+                                            setActiveLessonTitle('Yes And No Questions');
+                                            setActiveUnitTitle('Questions And Answers');
+                                          } else if (
+                                            child.id === 'a1_u05_what_who_where' ||
+                                            child.name?.toLowerCase().includes('what_who_where') ||
+                                            child.displayName?.toLowerCase().includes('what who where')
+                                          ) {
+                                            setActiveUnitId('a1_u05_what_who_where');
+                                            setActiveLessonTitle('What Who Where');
+                                            setActiveUnitTitle('Questions And Answers');
+                                          } else if (
+                                            child.id === 'a1_u07_grammar_practice' ||
+                                            child.name?.toLowerCase().includes('grammar_practice') ||
+                                            child.displayName?.toLowerCase().includes('grammar practice')
+                                          ) {
+                                            setActiveUnitId('a1_u07_grammar_practice');
+                                            setActiveLessonTitle('Grammar Practice');
+                                            setActiveUnitTitle('Daily Life And Basic Grammar');
+                                          } else if (
+                                            child.id === 'a1_u07_prep_place' ||
+                                            child.name?.toLowerCase().includes('prepositions_of_place') ||
+                                            child.displayName?.toLowerCase().includes('prepositions of place')
+                                          ) {
+                                            setActiveUnitId('a1_u07_prep_place');
+                                            setActiveLessonTitle('Prepositions Of Place');
+                                            setActiveUnitTitle('Daily Life And Basic Grammar');
+                                          } else if (
+                                            child.id === 'a1_u07_basic_adjectives' ||
+                                            child.name?.toLowerCase().includes('basic_adjectives') ||
+                                            child.displayName?.toLowerCase().includes('basic adjectives')
+                                          ) {
+                                            setActiveUnitId('a1_u07_basic_adjectives');
+                                            setActiveLessonTitle('Basic Adjectives');
+                                            setActiveUnitTitle('Daily Life And Basic Grammar');
+                                          } else if (
+                                            child.id === 'a1_u07_singular_plural' ||
+                                            child.name?.toLowerCase().includes('singular_and_plural') ||
+                                            child.displayName?.toLowerCase().includes('singular and plural')
+                                          ) {
+                                            setActiveUnitId('a1_u07_singular_plural');
+                                            setActiveLessonTitle('Singular And Plural Nouns');
+                                            setActiveUnitTitle('Daily Life And Basic Grammar');
+                                          } else if (
+                                            child.id === 'a1_u07_there_is_are' ||
+                                            child.name?.toLowerCase().includes('there_is_and_there_are') ||
+                                            child.displayName?.toLowerCase().includes('there is and there are')
+                                          ) {
+                                            setActiveUnitId('a1_u07_there_is_are');
+                                            setActiveLessonTitle('There Is And There Are');
+                                            setActiveUnitTitle('Daily Life And Basic Grammar');
+                                          } else if (
+                                            child.id === 'a1_u07_have_has' ||
+                                            child.name?.toLowerCase().includes('have_and_has') ||
+                                            child.displayName?.toLowerCase().includes('have and has')
+                                          ) {
+                                            setActiveUnitId('a1_u07_have_has');
+                                            setActiveLessonTitle('Have And Has');
+                                            setActiveUnitTitle('Daily Life And Basic Grammar');
+                                          } else if (
+                                            child.id === 'a1_u04_am_is_are' ||
+                                            child.name?.toLowerCase().includes('am_is_are') ||
+                                            child.displayName?.toLowerCase().includes('am is are') ||
+                                            child.name?.toLowerCase().includes('am is are')
+                                          ) {
+                                            setActiveUnitId('a1_u04_am_is_are');
+                                            setActiveLessonTitle('Am Is Are');
+                                            setActiveUnitTitle('Building First Sentences');
+                                          } else if (
+                                            child.id === 'a1_u04_subject_pronouns' ||
+                                            child.id === 'a1_u04_sp_singular' ||
+                                            child.id === 'a1_u04_sp_plural' ||
+                                            child.name?.toLowerCase().includes('pronoun') ||
+                                            child.displayName?.toLowerCase().includes('pronoun')
+                                          ) {
+                                            setActiveUnitId('a1_u04_subject_pronouns');
+                                            setActiveLessonTitle('Subject Pronouns');
+                                            setActiveUnitTitle('Building First Sentences');
+                                          } else if (child.id === 'a1_u02_interactive_exercises' || child.name?.toLowerCase().includes('interactive') || child.displayName?.toLowerCase().includes('interactive')) {
+                                            setActiveUnitId('a1_u02_interactive_exercises');
+                                            setActiveLessonTitle('Interactive Exercises');
+                                            setActiveUnitTitle('Phonic And First words');
+                                          } else if (child.id === 'a1_u02_listening_practice' || child.name?.toLowerCase().includes('listening_practice') || child.displayName?.toLowerCase().includes('listening practice')) {
+                                            setActiveUnitId('a1_u02_listening_practice');
+                                            setActiveLessonTitle('Listening Practice');
+                                            setActiveUnitTitle('Phonic And First words');
+                                          } else if (child.id === 'a1_u02_picture_word_matching' || child.name?.toLowerCase().includes('picture') || child.displayName?.toLowerCase().includes('picture')) {
+                                            setActiveUnitId('a1_u02_picture_word_matching');
+                                            setActiveLessonTitle('Picture And Word Matching');
+                                            setActiveUnitTitle('Phonic And First words');
+                                          } else if (child.id === 'a1_u02_word_recognition' || child.name?.toLowerCase().includes('word_recognition') || child.displayName?.toLowerCase().includes('word recognition')) {
+                                            setActiveUnitId('a1_u02_word_recognition');
+                                            setActiveLessonTitle('Word Recognition');
+                                            setActiveUnitTitle('Phonic And First words');
+                                          } else if (child.id === 'a1_u02_simple_word_reading' || child.name?.toLowerCase().includes('simple_word') || child.displayName?.toLowerCase().includes('simple word')) {
+                                            setActiveUnitId('a1_u02_simple_word_reading');
+                                            setActiveLessonTitle('Simple Word Reading');
+                                            setActiveUnitTitle('Phonic And First words');
+                                          } else if (child.id === 'a1_u01_basic_phonics' || child.name?.toLowerCase().includes('phonics') || child.displayName?.toLowerCase().includes('phonics')) {
+                                            setActiveUnitId('a1_u01_basic_phonics');
+                                            setActiveLessonTitle('Basic Phonics');
+                                            setActiveUnitTitle('Alphabet and Basic Sounds');
+                                          } else if (child.id === 'a1_u01_vowels_consonants' || child.name?.toLowerCase().includes('vowels') || child.displayName?.toLowerCase().includes('vowels')) {
+                                            setActiveUnitId('a1_u01_vowels_consonants');
+                                            setActiveLessonTitle('Vowels and Consonants');
+                                            setActiveUnitTitle('Alphabet and Basic Sounds');
+                                          } else if (child.id === 'a1_u01_letter_names_sounds' || child.name?.toLowerCase().includes('letter_names') || child.displayName?.toLowerCase().includes('letter names')) {
+                                            setActiveUnitId('a1_u01_letter_names_sounds');
+                                            setActiveLessonTitle('Letter Names and Letter Sounds');
+                                            setActiveUnitTitle('Alphabet and Basic Sounds');
+                                          } else if (
+                                            child.id === 'a1_u01_uppercase_lowercase' ||
+                                            child.name?.toLowerCase().includes('uppercase') ||
+                                            child.displayName?.toLowerCase().includes('uppercase')
+                                          ) {
+                                            setActiveUnitId('a1_u01_uppercase_lowercase');
+                                            setActiveLessonTitle('Uppercase and Lowercase');
+                                            setActiveUnitTitle('Alphabet and Basic Sounds');
+                                          } else {
+                                            setActiveUnitId(child.id);
+                                            setActiveLessonTitle(child.displayName || child.name);
+                                            setActiveUnitTitle(unit.displayName || unit.name);
+                                          }
+                                        }
+                                        if (currentSpace.id === '10_grammar_and_test_bank') {
+                                          if (child.id === '10_vocab_bank' || child.name?.toLowerCase().includes('vocab') || child.displayName?.toLowerCase().includes('vocab')) {
+                                            setActiveUnitId('10_vocab_bank');
+                                            setActiveLessonTitle('Vocabulary Question Bank');
+                                            setActiveUnitTitle('Vocabulary Question Bank');
+                                          } else if (child.id === '10_lis_bank' || child.name?.toLowerCase().includes('lis') || child.displayName?.toLowerCase().includes('listening')) {
+                                            setActiveUnitId('10_lis_bank');
+                                            setActiveLessonTitle('Listening Question Bank');
+                                            setActiveUnitTitle('Listening Question Bank');
+                                          } else if (child.id === '10_wr_tasks' || child.name?.toLowerCase().includes('wr_task') || child.displayName?.toLowerCase().includes('writing')) {
+                                            setActiveUnitId('10_wr_tasks');
+                                            setActiveLessonTitle('Writing Assessment Tasks');
+                                            setActiveUnitTitle('Writing Assessment Tasks');
+                                          } else if (child.id === '10_attempt_history' || child.name?.toLowerCase().includes('attempt_history') || child.displayName?.toLowerCase().includes('attempt history')) {
+                                            setActiveUnitId('10_attempt_history');
+                                            setActiveLessonTitle('Attempt History');
+                                            setActiveUnitTitle('Grammar & Test Bank — Attempt History');
+                                          } else {
+                                            setActiveUnitId(child.id);
+                                            setActiveLessonTitle(child.displayName || child.name);
+                                            setActiveUnitTitle(child.displayName || child.name);
+                                            setTenseMode('quiz');
+                                          }
+                                        }
+                                        if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
+                                          if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
+                                            setRlLabMode('active_listening');
+                                          } else {
+                                            setRlLabMode('read_up_speed_up');
+                                          }
+                                        }
+                                        setActiveTab('lesson');
+                                      }}
+                                      className={`shrink-0 flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all shadow-2xs ${!isChildUnlocked
+                                          ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                          : isChildDone
+                                            ? 'border border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                            : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                                        }`}
+                                    >
+                                      {!isChildUnlocked ? (
+                                        <>
+                                          <Lock className="h-3 w-3" />
+                                          <span>Locked</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <span>{isChildDone ? 'Re-attempt' : 'Open'}</span>
+                                          <ArrowRight className="h-3 w-3" />
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
@@ -2462,65 +5693,577 @@ export function LingoWorkspace({
                     }
 
                     // Direct lesson or exercise item (e.g. Pre_A1 Stories, Reading, A2, Pronunciation, Grammar bank)
+                    const isPreA1Story =
+                      currentSpace.id === 'pre_a1' &&
+                      (unit.action?.type === 'story_reading' ||
+                        unit.id.startsWith('story_') ||
+                        PRE_A1_STORIES.some((s) => unit.name.toLowerCase().includes(s.id.split('_')[0] ?? '')));
+
+                    const matchedStory = isPreA1Story
+                      ? PRE_A1_STORIES.find(
+                        (s) =>
+                          unit.action?.storyId === s.id ||
+                          unit.id === `story_${s.id}` ||
+                          unit.name.toLowerCase().includes(s.id.split('_')[0] ?? '')
+                      )
+                      : null;
+
+                    const isPreA1Sentences =
+                      currentSpace.id === 'pre_a1' &&
+                      (unit.id === '01_pt_reading' || unit.action?.type === 'sentence_reading');
+
+                    const isSentencesDone = isPreA1Sentences
+                      ? completedStories.includes('01_pt_reading') ||
+                      completedStories.includes('sentence_reading') ||
+                      studentAttempts.some(
+                        (a) =>
+                          a.spaceId === 'pre_a1' &&
+                          (a.attemptId.startsWith('01_pt_reading_') ||
+                            a.topicName.toLowerCase().includes('60 progressive'))
+                      )
+                      : false;
+
+                    const sentencesAttempt = isPreA1Sentences
+                      ? studentAttempts.find(
+                        (a) =>
+                          a.spaceId === 'pre_a1' &&
+                          (a.attemptId.startsWith('01_pt_reading_') ||
+                            a.topicName.toLowerCase().includes('60 progressive'))
+                      )
+                      : null;
+
+                    const isTrackedLevel =
+                      currentSpace.id === '03_level_a2_elementary' ||
+                      currentSpace.sidebarLabel === 'Level_A2_Elementary' ||
+                      currentSpace.id === '04_level_b1_intermediate' ||
+                      currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
+                      currentSpace.id === '05_level_b2_upper_intermediate' ||
+                      currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
+                      currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
+                      currentSpace.id === '06_level_c1_advanced' ||
+                      currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
+                      currentSpace.id === '09_reading_and_listening_lab' ||
+                      currentSpace.sidebarLabel === 'Reading_Listening_Lab';
+
+                    const isTrackedUnitDone =
+                      isTrackedLevel &&
+                      (completedStories.includes(unit.id) ||
+                        completedStories.includes(`lesson_${unit.id}`));
+
+                    const trackedUnitLabel = (unit.displayName || unit.name).toLowerCase();
+                    const trackedUnitAttempt = isTrackedUnitDone
+                      ? studentAttempts.find(
+                        (a) =>
+                          (a.spaceId === currentSpace.id || a.spaceId === currentSpace.slug) &&
+                          (a.unitName.toLowerCase() === trackedUnitLabel ||
+                            a.unitName.toLowerCase().includes(trackedUnitLabel) ||
+                            trackedUnitLabel.includes(a.unitName.toLowerCase()))
+                      )
+                      : null;
+
+                    const isStoryDone =
+                      (isPreA1Story && matchedStory
+                        ? completedStories.includes(matchedStory.id) ||
+                        completedStories.includes(`story_${matchedStory.id}`) ||
+                        completedStories.includes(unit.id) ||
+                        studentAttempts.some(
+                          (a) =>
+                            a.spaceId === 'pre_a1' &&
+                            (a.attemptId.includes(matchedStory.id) ||
+                              a.topicName.toLowerCase().includes(matchedStory.title.toLowerCase()) ||
+                              a.unitName.toLowerCase().includes(matchedStory.title.toLowerCase()))
+                        )
+                        : false) || isSentencesDone || isTrackedUnitDone;
+
+                    const storyAttempt =
+                      (isPreA1Story && matchedStory
+                        ? studentAttempts.find(
+                          (a) =>
+                            a.spaceId === 'pre_a1' &&
+                            (a.attemptId.includes(matchedStory.id) ||
+                              a.topicName.toLowerCase().includes(matchedStory.title.toLowerCase()) ||
+                              a.unitName.toLowerCase().includes(matchedStory.title.toLowerCase()))
+                        )
+                        : null) || sentencesAttempt || trackedUnitAttempt;
+
+                    const isUnitUnlocked = unitProg ? unitProg.unlocked : true;
+                    const isUnitDone = isUnitUnlocked && (isStoryDone || Boolean(unitProg?.done));
+
                     return (
                       <div
                         key={unit.id}
-                        className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-4 hover:border-[#5555d9]/60 hover:shadow-2xs transition-all"
+                        className={`flex items-center justify-between rounded-xl border p-4 transition-all ${!isUnitUnlocked
+                            ? 'border-slate-200 bg-slate-50/75 opacity-75'
+                            : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
+                          }`}
                       >
                         <div className="space-y-1 pr-4">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span
                               className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${unit.type === 'exercise'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : unit.type === 'resource'
-                                    ? 'bg-slate-100 text-slate-700'
-                                    : 'bg-[#eeedff] text-[#5555d9]'
+                                ? 'bg-amber-100 text-amber-800'
+                                : unit.type === 'resource'
+                                  ? 'bg-slate-100 text-slate-700'
+                                  : 'bg-[#eeedff] text-[#5555d9]'
                                 }`}
                             >
                               {unit.type}
                             </span>
-                            <h4 className="text-sm font-bold text-[#202438]">
+                            <h4 className={`text-sm font-bold ${!isUnitUnlocked ? 'text-slate-500' : 'text-[#202438]'}`}>
                               {unit.displayName || unit.name}
                             </h4>
+                            {unit.id === '10_attempt_history' && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-[#eeedff] border border-[#5555d9]/30 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                                {studentAttempts.filter(isWrittenTaskSubmission).length} writing tasks stored
+                              </span>
+                            )}
+                            {!isUnitUnlocked ? (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                                <Lock className="h-3 w-3" />
+                                Locked
+                              </span>
+                            ) : isUnitDone ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-2 py-0.5 text-[11px] font-bold text-[#31835f]">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  Done
+                                </span>
+                                {storyAttempt && (
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-[#eeedff] border border-[#5555d9]/30 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                                    Score: {storyAttempt.score} / {storyAttempt.total} ({storyAttempt.percentage}%)
+                                  </span>
+                                )}
+                              </>
+                            ) : null}
                           </div>
-                          {unit.description && (
+                          {!isUnitUnlocked && unitProg?.lockedReason ? (
+                            <p className="text-xs text-slate-500">
+                              {unitProg.lockedReason}
+                            </p>
+                          ) : unit.description ? (
                             <p className="text-xs text-[#73798b] line-clamp-2">
                               {unit.description}
                             </p>
-                          )}
+                          ) : null}
                         </div>
 
                         <button
                           type="button"
+                          disabled={!isUnitUnlocked}
                           onClick={() => {
+                            if (!isUnitUnlocked) return;
                             setActiveLessonTitle(unit.displayName || unit.name);
+                            setActiveUnitTitle(unit.displayName || unit.name);
+                            setActiveUnitId(unit.id);
+                            if (unit.id === 'b2_u01_presentations' || unit.name.toLowerCase().includes('presentation') || (unit.displayName && unit.displayName.toLowerCase().includes('presentation'))) {
+                              setActiveLessonTitle('Presentations');
+                              setActiveUnitTitle('Presentations');
+                              setActiveUnitId('b2_u01_presentations');
+                            }
+                            if (unit.id === 'b2_u02_grammar' || unit.name.toLowerCase().includes('grammar') || unit.name.toLowerCase().includes('grammer') || (unit.displayName && (unit.displayName.toLowerCase().includes('grammar') || unit.displayName.toLowerCase().includes('grammer')))) {
+                              setActiveLessonTitle('Grammar');
+                              setActiveUnitTitle('Grammar');
+                              setActiveUnitId('b2_u02_grammar');
+                            }
+                            if (unit.id === 'b2_u03_authentic_listening' || unit.name.toLowerCase().includes('authentic') || (unit.displayName && unit.displayName.toLowerCase().includes('authentic'))) {
+                              setActiveLessonTitle('Authentic Listening');
+                              setActiveUnitTitle('Authentic Listening');
+                              setActiveUnitId('b2_u03_authentic_listening');
+                            }
+                            if (unit.id === 'b2_u04_critical_reading' || unit.name.toLowerCase().includes('critical') || (unit.displayName && unit.displayName.toLowerCase().includes('critical'))) {
+                              setActiveLessonTitle('Critical Reading');
+                              setActiveUnitTitle('Critical Reading');
+                              setActiveUnitId('b2_u04_critical_reading');
+                            }
+                            if (unit.id === 'b2_u05_formal_writing' || unit.name.toLowerCase().includes('formal') || (unit.displayName && unit.displayName.toLowerCase().includes('formal'))) {
+                              setActiveLessonTitle('Formal Writing');
+                              setActiveUnitTitle('Formal Writing');
+                              setActiveUnitId('b2_u05_formal_writing');
+                            }
+                            if (unit.id === 'b2_u06_connected_speech' || unit.name.toLowerCase().includes('connected') || (unit.displayName && unit.displayName.toLowerCase().includes('connected'))) {
+                              setActiveLessonTitle('Connected Speech');
+                              setActiveUnitTitle('Connected Speech');
+                              setActiveUnitId('b2_u06_connected_speech');
+                            }
+                            if (unit.id === 'c1_u01_prof_comm' || unit.name.toLowerCase().includes('prof') || (unit.displayName && unit.displayName.toLowerCase().includes('prof'))) {
+                              setActiveLessonTitle('Professional Communication');
+                              setActiveUnitTitle('Professional Communication');
+                              setActiveUnitId('c1_u01_prof_comm');
+                            }
+                            if (unit.id === 'c1_u02_adv_vocab' || unit.name.toLowerCase().includes('vocab') || (unit.displayName && unit.displayName.toLowerCase().includes('vocab'))) {
+                              setActiveLessonTitle('Advanced Vocabulary');
+                              setActiveUnitTitle('Advanced Vocabulary');
+                              setActiveUnitId('c1_u02_adv_vocab');
+                            }
+                            if (unit.id === 'c1_u03_adv_listening_reading' || (unit.name.toLowerCase().includes('listening') && unit.name.toLowerCase().includes('reading')) || (unit.displayName && unit.displayName.toLowerCase().includes('listening') && unit.displayName.toLowerCase().includes('reading'))) {
+                              setActiveLessonTitle('Advanced Listening and Reading');
+                              setActiveUnitTitle('Advanced Listening and Reading');
+                              setActiveUnitId('c1_u03_adv_listening_reading');
+                            }
+                            if (unit.id === 'c1_u04_reports_proposals' || unit.name.toLowerCase().includes('report') || unit.name.toLowerCase().includes('proposal') || (unit.displayName && (unit.displayName.toLowerCase().includes('report') || unit.displayName.toLowerCase().includes('proposal')))) {
+                              setActiveLessonTitle('Reports and Proposals');
+                              setActiveUnitTitle('Reports and Proposals');
+                              setActiveUnitId('c1_u04_reports_proposals');
+                            }
+                            if (unit.id === 'c1_u05_negotiation_debate' || unit.name.toLowerCase().includes('negotiat') || (unit.displayName && unit.displayName.toLowerCase().includes('negotiat'))) {
+                              setActiveLessonTitle('Negotiation Skills');
+                              setActiveUnitTitle('Negotiation Skills');
+                              setActiveUnitId('c1_u05_negotiation_debate');
+                            }
+                            if (unit.id === 'c1_u06_intonation' || unit.name.toLowerCase().includes('intonation') || (unit.displayName && unit.displayName.toLowerCase().includes('intonation'))) {
+                              setActiveLessonTitle('Intonation');
+                              setActiveUnitTitle('Intonation');
+                              setActiveUnitId('c1_u06_intonation');
+                            }
+                            if (unit.id === 'b2_u07_debates' || unit.name.toLowerCase().includes('debate') || (unit.displayName && unit.displayName.toLowerCase().includes('debate'))) {
+                              setActiveLessonTitle('Debates and Discussions');
+                              setActiveUnitTitle('Debates and Discussions');
+                              setActiveUnitId('b2_u07_debates');
+                            }
+                            if (unit.id === 'b1_u07_stress_rhythm' || unit.name.toLowerCase().includes('stress') || (unit.displayName && unit.displayName.toLowerCase().includes('stress')) || unit.name.toLowerCase().includes('rhythm') || (unit.displayName && unit.displayName.toLowerCase().includes('rhythm'))) {
+                              setActiveLessonTitle('Stress and Rhythm');
+                              setActiveUnitTitle('Stress and Rhythm');
+                              setActiveUnitId('b1_u07_stress_rhythm');
+                            }
+                            if (unit.id === 'b1_u06_essay_writing' || unit.name.toLowerCase().includes('essay') || (unit.displayName && unit.displayName.toLowerCase().includes('essay'))) {
+                              setActiveLessonTitle('Essay Writing');
+                              setActiveUnitTitle('Essay Writing');
+                              setActiveUnitId('b1_u06_essay_writing');
+                            }
+                            if (unit.id === 'b1_u05_reading_comp' || unit.name.toLowerCase().includes('reading_comp') || unit.name.toLowerCase().includes('reading') || (unit.displayName && unit.displayName.toLowerCase().includes('reading'))) {
+                              setActiveLessonTitle('Reading Comprehension');
+                              setActiveUnitTitle('Reading Comprehension');
+                              setActiveUnitId('b1_u05_reading_comp');
+                            }
+                            if (unit.id === 'b1_u04_interviews_listening' || unit.name.toLowerCase().includes('interview') || (unit.displayName && unit.displayName.toLowerCase().includes('interview'))) {
+                              setActiveLessonTitle('Interviews and Listening');
+                              setActiveUnitTitle('Interviews and Listening');
+                              setActiveUnitId('b1_u04_interviews_listening');
+                            }
+                            if (unit.id === 'b1_u03_group_discussion' || unit.name.toLowerCase().includes('group_discussion') || unit.name.toLowerCase().includes('discussion') || (unit.displayName && unit.displayName.toLowerCase().includes('discussion'))) {
+                              setActiveLessonTitle('Group Discussion');
+                              setActiveUnitTitle('Group Discussion');
+                              setActiveUnitId('b1_u03_group_discussion');
+                            }
+                            if (unit.id === 'b1_u01_narration' || unit.name.toLowerCase().includes('narration') || (unit.displayName && unit.displayName.toLowerCase().includes('narration')) || unit.name.toLowerCase().includes('experiences') || (unit.displayName && unit.displayName.toLowerCase().includes('experiences'))) {
+                              setActiveLessonTitle('Narration and Experiences');
+                              setActiveUnitTitle('Narration and Experiences');
+                              setActiveUnitId('b1_u01_narration');
+                            }
+                            if (unit.id === 'a2_u08_revision_assessment' || unit.name.toLowerCase().includes('revision') || (unit.displayName && unit.displayName.toLowerCase().includes('revision')) || (currentSpace.id === '03_level_a2_elementary' && unit.action?.type === 'writing_unit')) {
+                              setActiveLessonTitle('Revision And Assessment');
+                              setActiveUnitTitle('Revision And Assessment');
+                              setActiveUnitId('a2_u08_revision_assessment');
+                            }
+                            if (unit.id === 'a2_u07_paragraph_writing' || unit.name.toLowerCase().includes('paragraph') || (unit.displayName && unit.displayName.toLowerCase().includes('paragraph'))) {
+                              setActiveLessonTitle('Paragraph Writing');
+                              setActiveUnitTitle('Paragraph Writing');
+                              setActiveUnitId('a2_u07_paragraph_writing');
+                            }
+                            if (unit.id === 'a2_u06_listening_reading' || unit.name.toLowerCase().includes('listening_and_reading') || (unit.displayName && unit.displayName.toLowerCase().includes('listening and reading')) || unit.name.toLowerCase().includes('listening & reading') || (unit.displayName && unit.displayName.toLowerCase().includes('listening & reading'))) {
+                              setActiveLessonTitle('Listening and Reading');
+                              setActiveUnitTitle('Listening and Reading');
+                              setActiveUnitId('a2_u06_listening_reading');
+                            }
+                            if (unit.id === 'a2_u05_conversation_roleplay' || unit.name.toLowerCase().includes('conversation') || (unit.displayName && unit.displayName.toLowerCase().includes('conversation')) || unit.name.toLowerCase().includes('roleplay') || (unit.displayName && unit.displayName.toLowerCase().includes('roleplay'))) {
+                              setActiveLessonTitle('Conversation and Roleplay');
+                              setActiveUnitTitle('Conversation and Roleplay');
+                              setActiveUnitId('a2_u05_conversation_roleplay');
+                            }
+                            if (unit.id === 'a2_u04_shopping_travel' || unit.name.toLowerCase().includes('shopping') || (unit.displayName && unit.displayName.toLowerCase().includes('shopping')) || unit.name.toLowerCase().includes('travel') || (unit.displayName && unit.displayName.toLowerCase().includes('travel'))) {
+                              setActiveLessonTitle('Shopping and Travel');
+                              setActiveUnitTitle('Shopping and Travel');
+                              setActiveUnitId('a2_u04_shopping_travel');
+                            }
+                            if (unit.id === 'a2_u03_describing_people' || unit.name.toLowerCase().includes('describing') || (unit.displayName && unit.displayName.toLowerCase().includes('describing'))) {
+                              setActiveLessonTitle('Describing People and Places');
+                              setActiveUnitTitle('Describing People and Places');
+                              setActiveUnitId('a2_u03_describing_people');
+                            }
+                            if (unit.id === 'a2_u02_tenses_grammar' || unit.name.toLowerCase().includes('tense') || (unit.displayName && unit.displayName.toLowerCase().includes('tense'))) {
+                              setActiveLessonTitle('Tenses and Grammar');
+                              setActiveUnitTitle('Tenses and Grammar');
+                              setActiveUnitId('a2_u02_tenses_grammar');
+                            }
+                            if (unit.id === 'a2_verb_and_its_forms' || unit.name.toLowerCase().includes('verb') || (unit.displayName && unit.displayName.toLowerCase().includes('verb'))) {
+                              setActiveLessonTitle('Verb and Its Forms');
+                              setActiveUnitTitle('Verb and Its Forms');
+                              setActiveUnitId('a2_verb_and_its_forms');
+                            }
+                            if (unit.id === 'a2_u01_daily_routines' || unit.name.toLowerCase().includes('daily') || (unit.displayName && unit.displayName.toLowerCase().includes('daily'))) {
+                              setActiveLessonTitle('Daily Routines');
+                              setActiveUnitTitle('Daily Routines');
+                              setActiveUnitId('a2_u01_daily_routines');
+                            }
+                            if (unit.id === 'a1_u06' || unit.name?.toLowerCase().includes('first_conversations') || unit.displayName?.toLowerCase().includes('first conversations')) {
+                              setActiveUnitId('a1_u06_self_intro');
+                              setActiveLessonTitle('Self Introduction');
+                              setActiveUnitTitle('First Conversations');
+                            }
                             if (currentSpace.id === 'pre_a1') {
                               if (unit.id === '01_pt_reading') {
                                 setPreA1Mode('sentences');
+                                if (isUnitDone || preA1QuizSubmitted) {
+                                  setPreA1LevelIdx(0);
+                                  setPreA1SentenceIdx(0);
+                                  setPreA1SentenceAnswers({});
+                                  setPreA1SelectedOption(null);
+                                  setPreA1Checked(false);
+                                  setPreA1QuizSubmitted(false);
+                                }
+                                preA1SentencesStartRef.current = Date.now();
                               } else {
                                 setPreA1Mode('story');
                                 const matchStoryIdx = PRE_A1_STORIES.findIndex((s) =>
                                   unit.name.toLowerCase().includes(s.id.split('_')[0] ?? '')
                                 );
-                                if (matchStoryIdx >= 0) setSelectedStoryIdx(matchStoryIdx);
+                                const resolvedIdx = matchStoryIdx >= 0 ? matchStoryIdx : 0;
+                                const isSameInProgressStory =
+                                  resolvedIdx === selectedStoryIdx && !isUnitDone && !storyQuizSubmitted;
+                                if (!isSameInProgressStory) {
+                                  setStoryQuizIdx(0);
+                                  setStoryQuizAnswers({});
+                                  setStoryQuizSubmitted(false);
+                                }
+                                setSelectedStoryIdx(resolvedIdx);
+                              }
+                            }
+                            if (currentSpace.id === '02_level_a1_foundation' || currentSpace.sidebarLabel === 'Level_A1_Foundation' || currentSpace.slug === 'level_a1_foundation') {
+                              if (
+                                unit.id === 'a1_u04_articles' ||
+                                unit.name?.toLowerCase().includes('article') ||
+                                unit.displayName?.toLowerCase().includes('article') ||
+                                unit.name?.toLowerCase().includes('a_an_the') ||
+                                unit.displayName?.toLowerCase().includes('a an the')
+                              ) {
+                                setActiveUnitId('a1_u04_articles');
+                                setActiveLessonTitle('Articles A An The');
+                                setActiveUnitTitle('Building First Sentences');
+                              } else if (
+                                unit.id === 'a1_u04_demonstratives' ||
+                                unit.name?.toLowerCase().includes('demonstrative') ||
+                                unit.displayName?.toLowerCase().includes('this that') ||
+                                unit.name?.toLowerCase().includes('this_that') ||
+                                unit.name?.toLowerCase().includes('this that')
+                              ) {
+                                setActiveUnitId('a1_u04_demonstratives');
+                                setActiveLessonTitle('This That These Those');
+                                setActiveUnitTitle('Building First Sentences');
+                              } else if (
+                                unit.id === 'a1_u10_sentence_writing' ||
+                                unit.name?.toLowerCase().includes('sentence_writing') ||
+                                unit.displayName?.toLowerCase().includes('sentence writing')
+                              ) {
+                                setActiveUnitId('a1_u10_sentence_writing');
+                                setActiveLessonTitle('Sentence Writing');
+                                setActiveUnitTitle('Basic Writing');
+                              } else if (
+                                unit.id === 'a1_u05_asking_info' ||
+                                unit.name?.toLowerCase().includes('asking_for_information') ||
+                                unit.displayName?.toLowerCase().includes('asking for information')
+                              ) {
+                                setActiveUnitId('a1_u05_asking_info');
+                                setActiveLessonTitle('Asking For Information');
+                                setActiveUnitTitle('Questions And Answers');
+                              } else if (
+                                unit.id === 'a1_u05_yes_no_questions' ||
+                                unit.name?.toLowerCase().includes('yes_and_no_questions') ||
+                                unit.displayName?.toLowerCase().includes('yes and no questions')
+                              ) {
+                                setActiveUnitId('a1_u05_yes_no_questions');
+                                setActiveLessonTitle('Yes And No Questions');
+                                setActiveUnitTitle('Questions And Answers');
+                              } else if (
+                                unit.id === 'a1_u05_what_who_where' ||
+                                unit.name?.toLowerCase().includes('what_who_where') ||
+                                unit.displayName?.toLowerCase().includes('what who where')
+                              ) {
+                                setActiveUnitId('a1_u05_what_who_where');
+                                setActiveLessonTitle('What Who Where');
+                                setActiveUnitTitle('Questions And Answers');
+                              } else if (
+                                unit.id === 'a1_u07_grammar_practice' ||
+                                unit.name?.toLowerCase().includes('grammar_practice') ||
+                                unit.displayName?.toLowerCase().includes('grammar practice')
+                              ) {
+                                setActiveUnitId('a1_u07_grammar_practice');
+                                setActiveLessonTitle('Grammar Practice');
+                                setActiveUnitTitle('Daily Life And Basic Grammar');
+                              } else if (
+                                unit.id === 'a1_u07_prep_place' ||
+                                unit.name?.toLowerCase().includes('prepositions_of_place') ||
+                                unit.displayName?.toLowerCase().includes('prepositions of place')
+                              ) {
+                                setActiveUnitId('a1_u07_prep_place');
+                                setActiveLessonTitle('Prepositions Of Place');
+                                setActiveUnitTitle('Daily Life And Basic Grammar');
+                              } else if (
+                                unit.id === 'a1_u07_basic_adjectives' ||
+                                unit.name?.toLowerCase().includes('basic_adjectives') ||
+                                unit.displayName?.toLowerCase().includes('basic adjectives')
+                              ) {
+                                setActiveUnitId('a1_u07_basic_adjectives');
+                                setActiveLessonTitle('Basic Adjectives');
+                                setActiveUnitTitle('Daily Life And Basic Grammar');
+                              } else if (
+                                unit.id === 'a1_u07_singular_plural' ||
+                                unit.name?.toLowerCase().includes('singular_and_plural') ||
+                                unit.displayName?.toLowerCase().includes('singular and plural')
+                              ) {
+                                setActiveUnitId('a1_u07_singular_plural');
+                                setActiveLessonTitle('Singular And Plural Nouns');
+                                setActiveUnitTitle('Daily Life And Basic Grammar');
+                              } else if (
+                                unit.id === 'a1_u07_there_is_are' ||
+                                unit.name?.toLowerCase().includes('there_is_and_there_are') ||
+                                unit.displayName?.toLowerCase().includes('there is and there are')
+                              ) {
+                                setActiveUnitId('a1_u07_there_is_are');
+                                setActiveLessonTitle('There Is And There Are');
+                                setActiveUnitTitle('Daily Life And Basic Grammar');
+                              } else if (
+                                unit.id === 'a1_u07_have_has' ||
+                                unit.name?.toLowerCase().includes('have_and_has') ||
+                                unit.displayName?.toLowerCase().includes('have and has')
+                              ) {
+                                setActiveUnitId('a1_u07_have_has');
+                                setActiveLessonTitle('Have And Has');
+                                setActiveUnitTitle('Daily Life And Basic Grammar');
+                              } else if (
+                                unit.id === 'a1_u04_am_is_are' ||
+                                unit.name?.toLowerCase().includes('am_is_are') ||
+                                unit.displayName?.toLowerCase().includes('am is are') ||
+                                unit.name?.toLowerCase().includes('am is are')
+                              ) {
+                                setActiveUnitId('a1_u04_am_is_are');
+                                setActiveLessonTitle('Am Is Are');
+                                setActiveUnitTitle('Building First Sentences');
+                              } else if (
+                                unit.id === 'a1_u04_subject_pronouns' ||
+                                unit.id === 'a1_u04_sp_singular' ||
+                                unit.id === 'a1_u04_sp_plural' ||
+                                unit.name?.toLowerCase().includes('pronoun') ||
+                                unit.displayName?.toLowerCase().includes('pronoun')
+                              ) {
+                                setActiveUnitId('a1_u04_subject_pronouns');
+                                setActiveLessonTitle('Subject Pronouns');
+                                setActiveUnitTitle('Building First Sentences');
+                              } else if (unit.id === 'a1_u02_interactive_exercises' || unit.name?.toLowerCase().includes('interactive') || unit.displayName?.toLowerCase().includes('interactive')) {
+                                setActiveUnitId('a1_u02_interactive_exercises');
+                                setActiveLessonTitle('Interactive Exercises');
+                                setActiveUnitTitle('Phonic And First words');
+                              } else if (unit.id === 'a1_u02_listening_practice' || unit.name?.toLowerCase().includes('listening_practice') || unit.displayName?.toLowerCase().includes('listening practice')) {
+                                setActiveUnitId('a1_u02_listening_practice');
+                                setActiveLessonTitle('Listening Practice');
+                                setActiveUnitTitle('Phonic And First words');
+                              } else if (unit.id === 'a1_u02_picture_word_matching' || unit.name?.toLowerCase().includes('picture') || unit.displayName?.toLowerCase().includes('picture')) {
+                                setActiveUnitId('a1_u02_picture_word_matching');
+                                setActiveLessonTitle('Picture And Word Matching');
+                                setActiveUnitTitle('Phonic And First words');
+                              } else if (unit.id === 'a1_u02_word_recognition' || unit.name?.toLowerCase().includes('word_recognition') || unit.displayName?.toLowerCase().includes('word recognition')) {
+                                setActiveUnitId('a1_u02_word_recognition');
+                                setActiveLessonTitle('Word Recognition');
+                                setActiveUnitTitle('Phonic And First words');
+                              } else if (unit.id === 'a1_u02_simple_word_reading' || unit.name?.toLowerCase().includes('simple_word') || unit.displayName?.toLowerCase().includes('simple word')) {
+                                setActiveUnitId('a1_u02_simple_word_reading');
+                                setActiveLessonTitle('Simple Word Reading');
+                                setActiveUnitTitle('Phonic And First words');
+                              } else if (unit.id === 'a1_u01_basic_phonics' || unit.name?.toLowerCase().includes('phonics') || unit.displayName?.toLowerCase().includes('phonics')) {
+                                setActiveUnitId('a1_u01_basic_phonics');
+                                setActiveLessonTitle('Basic Phonics');
+                                setActiveUnitTitle('Alphabet and Basic Sounds');
+                              } else if (unit.id === 'a1_u01_vowels_consonants' || unit.name?.toLowerCase().includes('vowels') || unit.displayName?.toLowerCase().includes('vowels')) {
+                                setActiveUnitId('a1_u01_vowels_consonants');
+                                setActiveLessonTitle('Vowels and Consonants');
+                                setActiveUnitTitle('Alphabet and Basic Sounds');
+                              } else if (unit.id === 'a1_u01_letter_names_sounds' || unit.name?.toLowerCase().includes('letter_names') || unit.displayName?.toLowerCase().includes('letter names')) {
+                                setActiveUnitId('a1_u01_letter_names_sounds');
+                                setActiveLessonTitle('Letter Names and Letter Sounds');
+                                setActiveUnitTitle('Alphabet and Basic Sounds');
+                              } else {
+                                setActiveUnitId('a1_u01_uppercase_lowercase');
+                                setActiveLessonTitle('Uppercase and Lowercase');
+                                setActiveUnitTitle('Alphabet and Basic Sounds');
                               }
                             }
                             if (currentSpace.id === '10_grammar_and_test_bank') {
-                              setTenseMode('quiz');
+                              if (unit.id === '10_vocab_bank' || unit.name?.toLowerCase().includes('vocab') || unit.displayName?.toLowerCase().includes('vocab')) {
+                                setActiveUnitId('10_vocab_bank');
+                                setActiveLessonTitle('Vocabulary Question Bank');
+                                setActiveUnitTitle('Vocabulary Question Bank');
+                              } else if (unit.id === '10_lis_bank' || unit.name?.toLowerCase().includes('lis') || unit.displayName?.toLowerCase().includes('listening')) {
+                                setActiveUnitId('10_lis_bank');
+                                setActiveLessonTitle('Listening Question Bank');
+                                setActiveUnitTitle('Listening Question Bank');
+                              } else if (unit.id === '10_wr_tasks' || unit.name?.toLowerCase().includes('wr_task') || unit.displayName?.toLowerCase().includes('writing')) {
+                                setActiveUnitId('10_wr_tasks');
+                                setActiveLessonTitle('Writing Assessment Tasks');
+                                setActiveUnitTitle('Writing Assessment Tasks');
+                              } else if (unit.id === '10_attempt_history' || unit.name?.toLowerCase().includes('attempt_history') || unit.displayName?.toLowerCase().includes('attempt history')) {
+                                setActiveUnitId('10_attempt_history');
+                                setActiveLessonTitle('Attempt History');
+                                setActiveUnitTitle('Grammar & Test Bank — Attempt History');
+                              } else {
+                                setActiveUnitId(unit.id);
+                                setActiveLessonTitle(unit.displayName || unit.name);
+                                setActiveUnitTitle(unit.displayName || unit.name);
+                                setTenseMode('quiz');
+                              }
                             }
                             if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
                               if (unit.id.includes('active_listening') || unit.name.toLowerCase().includes('active')) {
                                 setRlLabMode('active_listening');
+                                setActiveUnitId('09_active_listening');
+                                setActiveLessonTitle('Active Listening');
+                                setActiveUnitTitle('Active Listening');
                               } else {
                                 setRlLabMode('read_up_speed_up');
+                                setActiveUnitId('09_read_up_speed_up');
+                                setActiveLessonTitle('Read Up Speed Up');
+                                setActiveUnitTitle('Read Up Speed Up');
                               }
                             }
                             setActiveTab('lesson');
                           }}
-                          className="shrink-0 flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all"
+                          className={`shrink-0 flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shadow-2xs ${!isUnitUnlocked
+                              ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                              : isUnitDone
+                                ? 'border-2 border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                            }`}
+                          title={
+                            !isUnitUnlocked
+                              ? unitProg?.lockedReason || 'Save & mark previous lesson as Done to unlock'
+                              : isUnitDone
+                                ? isPreA1Sentences
+                                  ? 'Re-attempt 60 progressive sentences'
+                                  : isTrackedUnitDone
+                                    ? `Re-attempt ${unit.displayName || unit.name}`
+                                    : 'Re-attempt this lesson'
+                                : 'Start lesson'
+                          }
                         >
-                          <span>Start lesson</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          {!isUnitUnlocked ? (
+                            <>
+                              <Lock className="h-3.5 w-3.5" />
+                              <span>Locked</span>
+                            </>
+                          ) : isUnitDone ? (
+                            <>
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>Re-attempt</span>
+                            </>
+                          ) : unit.id === '10_attempt_history' ? (
+                            <>
+                              <History className="h-3.5 w-3.5" />
+                              <span>View History</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>Start lesson</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </>
+                          )}
                         </button>
                       </div>
                     );
@@ -2529,6 +6272,2028 @@ export function LingoWorkspace({
               )}
             </div>
           </main>
+        ) : activeTab === 'learning_path' ? (
+          <LearningPathOverviewView
+            selectedSpaceId={selectedSpaceId}
+            activeUnitId={activeUnitId}
+            completedStories={completedStories}
+            studentAttempts={studentAttempts}
+            dailyStudyLog={dailyStudyLog}
+            extraActiveDates={combinedActiveDates}
+            assignedTasks={sortedAssignedTasks}
+            unseenNotificationCount={unseenAssignedCount}
+            onMarkNotificationsSeen={markNotificationsSeen}
+            onSelectCourseScope={(spaceId) => {
+              setSelectedSpaceId(spaceId);
+            }}
+            onLaunchUnit={handleLaunchFromLearningPath}
+            onOpenScorebook={() => {
+              setSelectedSpaceId('13_scores_and_progress');
+              setActiveTab('dashboard');
+            }}
+            onOpenAssignment={onOpenAssignment}
+            onOpenAssignments={onOpenAssignments}
+            onRefreshAssignments={refreshAssignedTasks}
+          />
+        ) : isB2PresentationLesson ? (
+          /* ── VIEW B2: LEVEL B2 UPPER INTERMEDIATE - PRESENTATION LESSON ── */
+          <PresentationLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b2_u01_presentations', 'Presentations')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB2GrammarLesson ? (
+          /* ── VIEW B2G: LEVEL B2 UPPER INTERMEDIATE - GRAMMAR LESSON ── */
+          <B2GrammarLessonView
+            key={`b2_u02_grammar_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b2_u02_grammar', 'Grammer', 'Grammar')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB2AuthenticListeningLesson ? (
+          /* ── VIEW B2AL: LEVEL B2 UPPER INTERMEDIATE - AUTHENTIC LISTENING LESSON ── */
+          <AuthenticListeningB2LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b2_u03_authentic_listening', 'Authentic_Listening')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB2CriticalReadingLesson ? (
+          /* ── VIEW B2CR: LEVEL B2 UPPER INTERMEDIATE - CRITICAL READING LESSON ── */
+          <CriticalReadingB2LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b2_u04_critical_reading', 'Critical_Reading')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB2FormalWritingLesson ? (
+          /* ── VIEW B2FW: LEVEL B2 UPPER INTERMEDIATE - FORMAL WRITING LESSON ── */
+          <FormalWritingB2LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b2_u05_formal_writing', 'Formal_Writing')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB2ConnectedSpeechLesson ? (
+          /* ── VIEW B2CS: LEVEL B2 UPPER INTERMEDIATE - CONNECTED SPEECH LESSON ── */
+          <ConnectedSpeechB2LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b2_u06_connected_speech', 'Connected_Speech')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB2DebatesLesson ? (
+          /* ── VIEW B2DD: LEVEL B2 UPPER INTERMEDIATE - DEBATES AND DISCUSSIONS LESSON ── */
+          <DebatesDiscussionsB2LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b2_u07_debates', 'Debates_And_Discussions')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isC1ProfCommLesson ? (
+          /* ── VIEW C1PC: LEVEL C1 ADVANCED - PROFESSIONAL COMMUNICATION LESSON ── */
+          <ProfessionalCommC1LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('c1_u01_prof_comm', 'Professional_Communication')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isC1AdvListeningReadingLesson ? (
+          /* ── VIEW C1ALR: LEVEL C1 ADVANCED - ADVANCED LISTENING AND READING LESSON ── */
+          <AdvListeningReadingC1LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('c1_u03_adv_listening_reading', 'Advanced_Listening_And_Reading')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isC1ReportsProposalsLesson ? (
+          /* ── VIEW C1RP: LEVEL C1 ADVANCED - REPORTS AND PROPOSALS LESSON ── */
+          <ReportsProposalsC1LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('c1_u04_reports_proposals', 'Reports_And_Proposals')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isC1NegotiationDebateLesson ? (
+          /* ── VIEW C1ND: LEVEL C1 ADVANCED - NEGOTIATION AND DEBATE LESSON ── */
+          <NegotiationDebateC1LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('c1_u05_negotiation_debate', 'Negotiation_And_Debate')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isC1IntonationLesson ? (
+          /* ── VIEW C1IN: LEVEL C1 ADVANCED - INTONATION LESSON ── */
+          <IntonationC1LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('c1_u06_intonation', 'Intonation')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isC1AdvVocabLesson ? (
+          /* ── VIEW C1AV: LEVEL C1 ADVANCED - ADVANCED VOCABULARY LESSON ── */
+          <AdvVocabC1LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('c1_u02_adv_vocab', 'Advanced_Vocabulary')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB1StressRhythmLesson ? (
+          /* ── VIEW 3F: LEVEL B1 INTERMEDIATE - STRESS AND RHYTHM LESSON ── */
+          <StressRhythmLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b1_u07_stress_rhythm', 'Stress_And_Rhythm')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB1EssayWritingLesson ? (
+          /* ── VIEW 3E: LEVEL B1 INTERMEDIATE - ESSAY WRITING LESSON ── */
+          <EssayWritingLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b1_u06_essay_writing', 'Essay_Writing')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB1ReadingCompLesson ? (
+          /* ── VIEW 3D: LEVEL B1 INTERMEDIATE - READING COMPREHENSION LESSON ── */
+          <ReadingComprehensionB1LessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b1_u05_reading_comp', 'Reading_Comprehension')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB1InterviewLesson ? (
+          /* ── VIEW 3C: LEVEL B1 INTERMEDIATE - INTERVIEWS AND LISTENING LESSON ── */
+          <InterviewListeningLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b1_u04_interviews_listening', 'Interviews_And_Listening')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB1GroupDiscussionLesson ? (
+          /* ── VIEW 3B: LEVEL B1 INTERMEDIATE - GROUP DISCUSSION LESSON ── */
+          <GroupDiscussionLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b1_u03_group_discussion', 'Group_Discussion')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isB1NarrationLesson ? (
+          /* ── VIEW 3A: LEVEL B1 INTERMEDIATE - NARRATION AND EXPERIENCES LESSON ── */
+          <NarrationExperiencesLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('b1_u01_narration', 'Narration_And_Experiences')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA2ParagraphWritingLesson ? (
+          /* ── VIEW 2L: LEVEL A2 ELEMENTARY - PARAGRAPH WRITING LESSON ── */
+          <ParagraphWritingLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u07_paragraph_writing', 'Paragraph_Writing')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA2ListeningReadingLesson ? (
+          /* ── VIEW 2K: LEVEL A2 ELEMENTARY - LISTENING AND READING LESSON ── */
+          <ListeningReadingLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u06_listening_reading', 'Listening_And_Reading')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA2ConversationRoleplayLesson ? (
+          /* ── VIEW 2J: LEVEL A2 ELEMENTARY - CONVERSATION AND ROLEPLAY LESSON ── */
+          <ConversationRoleplayLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u05_conversation_roleplay', 'Conversation_And_Roleplay')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA2ShoppingTravelLesson ? (
+          /* ── VIEW 2I: LEVEL A2 ELEMENTARY - SHOPPING AND TRAVEL LESSON ── */
+          <ShoppingTravelLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u04_shopping_travel', 'Shopping_And_Travel')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA2DescribingPeopleLesson ? (
+          /* ── VIEW 2H: LEVEL A2 ELEMENTARY - DESCRIBING PEOPLE AND PLACES LESSON ── */
+          <DescribingPeoplePlacesLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u03_describing_people', 'Describing_People_And_Places')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA2TensesGrammarLesson ? (
+          /* ── VIEW 2G: LEVEL A2 ELEMENTARY - TENSES AND GRAMMAR LESSON ── */
+          <TensesGrammarLessonView
+            key={`a2_u02_tenses_grammar_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u02_tenses_grammar', 'Tenses_And_Grammar')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isVerbFormsLesson ? (
+          /* ── VIEW 2F: LEVEL A2 ELEMENTARY - VERB AND ITS FORMS LESSON ── */
+          <VerbFormsLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_verb_and_its_forms', 'Verb_And_Its_Forms')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA1SelfIntroLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - SELF INTRODUCTION MASTERCLASS ── */
+          <FirstConversationsA1LessonView
+            key={`a1_u06_self_intro_${lessonResetKey}`}
+            lessonType="self_intro"
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={(score, total) =>
+              handleA1FirstConversationCompleted(
+                'a1_u06_self_intro',
+                'Self Introduction',
+                score,
+                total,
+                'Conversation Practice'
+              )
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA1GreetingsGoodbyesLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - GREETINGS AND GOODBYES MASTERCLASS ── */
+          <FirstConversationsA1LessonView
+            key={`a1_u06_greetings_goodbyes_${lessonResetKey}`}
+            lessonType="greetings_goodbyes"
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={(score, total) =>
+              handleA1FirstConversationCompleted(
+                'a1_u06_greetings_goodbyes',
+                'Greetings And Goodbyes',
+                score,
+                total,
+                'Social English'
+              )
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA1DialoguesLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - EVERYDAY DIALOGUES MASTERCLASS ── */
+          <FirstConversationsA1LessonView
+            key={`a1_u06_dialogues_${lessonResetKey}`}
+            lessonType="dialogues"
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={(score, total) =>
+              handleA1FirstConversationCompleted(
+                'a1_u06_dialogues',
+                'Everyday Dialogues',
+                score,
+                total,
+                'Conversational English'
+              )
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA1ListeningSpokenLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - LISTENING TO SIMPLE SPOKEN ENGLISH MASTERCLASS ── */
+          <FirstConversationsA1LessonView
+            key={`a1_u06_listening_spoken_${lessonResetKey}`}
+            lessonType="listening_spoken"
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={(score, total) =>
+              handleA1FirstConversationCompleted(
+                'a1_u06_listening_spoken',
+                'Listening To Simple Spoken English',
+                score,
+                total,
+                'Listening Comprehension'
+              )
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isSentenceWritingA1Lesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - BASIC WRITING - SENTENCE WRITING ── */
+          <SentenceWritingA1LessonView
+            key={`a1_u10_sentence_writing_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u10_sentence_writing';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Sentence_Writing');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u10_sentence_writing_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Sentence Writing',
+                topicName: 'Sentence Writing Practice & Assessment',
+                category: 'Basic Writing',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 300,
+                formattedDuration: '5m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isAskingInfoLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - ASKING FOR INFORMATION ── */
+          <AskingInfoA1LessonView
+            key={`a1_u05_asking_info_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u05_asking_info';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Asking_For_Information');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u05_asking_info_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Asking For Information',
+                topicName: 'Asking for Information Practice & Speaking Activity',
+                category: 'Questions And Answers',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 300,
+                formattedDuration: '5m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isYesNoQuestionsLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - YES AND NO QUESTIONS ── */
+          <YesNoQuestionsA1LessonView
+            key={`a1_u05_yes_no_questions_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u05_yes_no_questions';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Yes_And_No_Questions');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u05_yes_no_questions_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Yes And No Questions',
+                topicName: 'Yes/No Questions Practice Test (20 MCQs)',
+                category: 'Questions And Answers',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 300,
+                formattedDuration: '5m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isWhatWhoWhereLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - WH QUESTIONS (WHAT, WHO, WHERE) ── */
+          <WhatWhoWhereA1LessonView
+            key={`a1_u05_what_who_where_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u05_what_who_where';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('What_Who_Where');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u05_what_who_where_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'What Who Where',
+                topicName: 'WH Questions – What, Who, Where',
+                category: 'Questions And Answers',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 240,
+                formattedDuration: '4m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isGrammarPracticeLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - GRAMMAR PRACTICE (35 QUESTIONS) ── */
+          <GrammarPracticeA1LessonView
+            key={`a1_u07_grammar_practice_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u07_grammar_practice';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Grammar_Practice');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u07_grammar_practice_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Grammar Practice',
+                topicName: 'Grammar Practice 35-Question Assessment',
+                category: 'Daily Life And Basic Grammar',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 360,
+                formattedDuration: '6m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isPrepositionsPlaceLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - PREPOSITIONS OF PLACE MASTERCLASS ── */
+          <PrepositionsPlaceA1LessonView
+            key={`a1_u07_prep_place_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u07_prep_place';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Prepositions_Of_Place');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u07_prep_place_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Prepositions Of Place',
+                topicName: 'Prepositions of Place Masterclass & Exercises',
+                category: 'Daily Life And Basic Grammar',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 300,
+                formattedDuration: '5m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isBasicAdjectivesLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - BASIC ADJECTIVES ── */
+          <BasicAdjectivesA1LessonView
+            key={`a1_u07_basic_adjectives_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u07_basic_adjectives';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Basic_Adjectives');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u07_basic_adjectives_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Basic Adjectives',
+                topicName: 'Basic Adjectives Lesson & Exercises',
+                category: 'Daily Life And Basic Grammar',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 300,
+                formattedDuration: '5m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isSingularPluralLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - SINGULAR AND PLURAL NOUNS ── */
+          <SingularPluralA1LessonView
+            key={`a1_u07_singular_plural_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u07_singular_plural';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Singular_And_Plural_Nouns');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u07_singular_plural_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Singular And Plural Nouns',
+                topicName: 'Singular and Plural Nouns Lesson & Exercises',
+                category: 'Daily Life And Basic Grammar',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 300,
+                formattedDuration: '5m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isThereIsAreLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - THERE IS AND THERE ARE MASTERCLASS ── */
+          <ThereIsAreA1LessonView
+            key={`a1_u07_there_is_are_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u07_there_is_are';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('There_Is_And_There_Are');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u07_there_is_are_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'There Is And There Are',
+                topicName: 'There Is and There Are Masterclass',
+                category: 'Daily Life And Basic Grammar',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 240,
+                formattedDuration: '4m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isHaveAndHasLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - HAVE AND HAS MASTERCLASS ── */
+          <HaveAndHasA1LessonView
+            key={`a1_u07_have_has_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={({ score, total, errors }) => {
+              stopAudio();
+              const unitId = 'a1_u07_have_has';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Have_And_Has');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u07_have_has_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Have And Has',
+                topicName: 'Have and Has Masterclass',
+                category: 'Daily Life And Basic Grammar',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 240,
+                formattedDuration: '4m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+          />
+        ) : isArticlesLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - ARTICLES A AN THE MASTERCLASS ── */
+          <ArticlesA1LessonView
+            key={`a1_u04_articles_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u04_articles';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Articles_A_An_The');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `articles_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Articles – A, An, The (आर्टिकल्स)',
+                topicName: 'Articles Masterclass & Paginated Quiz',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 240,
+                formattedDuration: '4m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isDemonstrativesLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - THIS THAT THESE THOSE MASTERCLASS ── */
+          <DemonstrativesA1LessonView
+            key={`a1_u04_demonstratives_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u04_demonstratives';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('This_That_These_Those');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `demonstratives_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'This, That, These, Those (यह, वह, ये, वे)',
+                topicName: 'Demonstratives Masterclass & Paginated Quiz',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 240,
+                formattedDuration: '4m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isAmIsAreLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - AM IS ARE MASTERCLASS ── */
+          <AmIsAreA1LessonView
+            key={`a1_u04_am_is_are_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u04_am_is_are';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Am_Is_Are');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `am_is_are_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Is, Am, Are (हूँ, है, हैं)',
+                topicName: 'Is, Am, Are Masterclass & Paginated Quiz',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 240,
+                formattedDuration: '4m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isSubjectPronounsLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - SUBJECT PRONOUNS MASTERCLASS ── */
+          <SubjectPronounsA1LessonView
+            key={`a1_u04_subject_pronouns_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u04_subject_pronouns';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Subject_Pronouns');
+                next.add('a1_u04_sp_singular');
+                next.add('a1_u04_sp_plural');
+                next.add('lesson_a1_u04_sp_singular');
+                next.add('lesson_a1_u04_sp_plural');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `subj_pronouns_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Subject Pronouns (कर्ता सर्वनाम)',
+                topicName: 'Subject Pronouns Masterclass & Paginated Quiz',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 240,
+                formattedDuration: '4m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA1InteractiveExercisesLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - INTERACTIVE EXERCISES MASTERCLASS ── */
+          <InteractiveExercisesA1LessonView
+            key={`a1_u02_interactive_exercises_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u02_interactive_exercises';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Interactive_Exercises');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `interactive_ex_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Interactive Exercises (Word Builder & Timed Spelling)',
+                topicName: 'Interactive Exercises Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 180,
+                formattedDuration: '3m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA1ListeningPracticeLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - LISTENING PRACTICE MASTERCLASS ── */
+          <ListeningPracticeA1LessonView
+            key={`a1_u02_listening_practice_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u02_listening_practice';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Listening_Practice');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `listening_prac_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Listening Practice (सुनकर सही शब्द पहचानें)',
+                topicName: 'Listening Practice Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 150,
+                formattedDuration: '2m 30s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isPictureWordMatchingLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - PICTURE AND WORD MATCHING MASTERCLASS ── */
+          <PictureWordMatchingLessonView
+            key={`a1_u02_picture_word_matching_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u02_picture_word_matching';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Picture_And_Word_Matching');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `pic_match_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Picture and Word Matching (चित्र और शब्द मिलान)',
+                topicName: 'Picture and Word Matching Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 120,
+                formattedDuration: '2m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isWordRecognitionLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - WORD RECOGNITION MASTERCLASS ── */
+          <WordRecognitionLessonView
+            key={`a1_u02_word_recognition_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u02_word_recognition';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Word_Recognition');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `word_rec_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Word Recognition (शब्द पहचान)',
+                topicName: 'Word Recognition Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 150,
+                formattedDuration: '2m 30s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isSimpleWordReadingLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - SIMPLE WORD READING MASTERCLASS ── */
+          <SimpleWordReadingLessonView
+            key={`a1_u02_simple_word_reading_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u02_simple_word_reading';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Simple_Word_Reading');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `word_reading_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Simple Word Reading (सरल शब्द पठन)',
+                topicName: 'Simple Word Reading Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 150,
+                formattedDuration: '2m 30s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isBasicPhonicsLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - BASIC PHONICS MASTERCLASS ── */
+          <BasicPhonicsLessonView
+            key={`a1_u01_basic_phonics_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u01_basic_phonics';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Basic_Phonics');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `phonics_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Basic Phonics (अक्षरों की आवाज़ें और ब्लेंडिंग)',
+                topicName: 'Basic Phonics Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 150,
+                formattedDuration: '2m 30s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isVowelsConsonantsLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - VOWELS AND CONSONANTS MASTERCLASS ── */
+          <VowelsConsonantsLessonView
+            key={`a1_u01_vowels_consonants_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u01_vowels_consonants';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Vowels_And_Consonants');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `vowels_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Vowels and Consonants (स्वर और व्यंजन)',
+                topicName: 'Vowels & Consonants Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 120,
+                formattedDuration: '2m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isLetterNamesSoundsLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - LETTER NAMES AND SOUNDS MASTERCLASS ── */
+          <LetterNamesSoundsLessonView
+            key={`a1_u01_letter_names_sounds_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a1_u01_letter_names_sounds', 'Letter_Names_And_Sounds')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isUppercaseLowercaseLesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - UPPERCASE AND LOWERCASE MASTERCLASS ── */
+          <UppercaseLowercaseLessonView
+            key={`a1_u01_uppercase_lowercase_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = 'a1_u01_uppercase_lowercase';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Uppercase_And_Lowercase');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `alphabet_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Uppercase and Lowercase (बड़े और छोटे अक्षर)',
+                topicName: 'Uppercase & Lowercase Assessment',
+                category: 'Diagnostic Exam',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: 120,
+                formattedDuration: '2m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isA2RevisionAssessmentLesson ? (
+          /* ── VIEW 2M: LEVEL A2 ELEMENTARY - REVISION AND ASSESSMENT WRITING STUDIO ── */
+          <WritingAssessmentView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={handleA2RevisionCompleted}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+            spaceId="03_level_a2_elementary"
+            spaceName="A2 Elementary"
+            unitName="Revision And Assessment"
+            cefrLevel="A2"
+          />
+        ) : isDailyRoutinesLesson ? (
+          /* ── VIEW 2E: LEVEL A2 ELEMENTARY - DAILY ROUTINES LESSON ── */
+          <DailyRoutinesLessonView
+            key={`a2_u01_daily_routines_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u01_daily_routines', 'Daily_Routines')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') ? (
+          /* ── VIEW 2F: LEVEL A2 ELEMENTARY GUARANTEED CATCH-ALL (REVISION, PARAGRAPH, LISTENING, READING, CONVERSATION, ROLEPLAY, SHOPPING, TRAVEL, DESCRIBING, TENSES, DAILY ROUTINES, OR VERB FORMS) ── */
+          activeUnitId === 'a2_u08_revision_assessment' || activeUnitId?.toLowerCase().includes('revision') || activeLessonTitle?.toLowerCase().includes('revision') ? (
+            <WritingAssessmentView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onLessonCompleted={handleA2RevisionCompleted}
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+              spaceId="03_level_a2_elementary"
+              spaceName="A2 Elementary"
+              unitName="Revision And Assessment"
+              cefrLevel="A2"
+            />
+          ) : activeUnitId?.toLowerCase().includes('paragraph') || activeLessonTitle?.toLowerCase().includes('paragraph') ? (
+            <ParagraphWritingLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u07_paragraph_writing', 'Paragraph_Writing')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('listening_reading') || activeLessonTitle?.toLowerCase().includes('listening and reading') || activeLessonTitle?.toLowerCase().includes('listening & reading') || activeLessonTitle?.toLowerCase().includes('listening_and_reading') ? (
+            <ListeningReadingLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u06_listening_reading', 'Listening_And_Reading')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('conversation') || activeLessonTitle?.toLowerCase().includes('conversation') || activeUnitId?.toLowerCase().includes('roleplay') || activeLessonTitle?.toLowerCase().includes('roleplay') ? (
+            <ConversationRoleplayLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u05_conversation_roleplay', 'Conversation_And_Roleplay')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('shopping') || activeLessonTitle?.toLowerCase().includes('shopping') || activeUnitId?.toLowerCase().includes('travel') || activeLessonTitle?.toLowerCase().includes('travel') ? (
+            <ShoppingTravelLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u04_shopping_travel', 'Shopping_And_Travel')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('describing') || activeLessonTitle?.toLowerCase().includes('describing') ? (
+            <DescribingPeoplePlacesLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u03_describing_people', 'Describing_People_And_Places')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('tense') || activeLessonTitle?.toLowerCase().includes('tense') ? (
+            <TensesGrammarLessonView
+              key={`a2_u02_tenses_grammar_fallback_${lessonResetKey}`}
+              initialMode={lessonInitialMode}
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u02_tenses_grammar', 'Tenses_And_Grammar')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('daily') || activeLessonTitle?.toLowerCase().includes('daily') ? (
+            <DailyRoutinesLessonView
+              key={`a2_u01_daily_routines_fb_${lessonResetKey}`}
+              initialMode={lessonInitialMode}
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u01_daily_routines', 'Daily_Routines')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : (
+            <VerbFormsLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_verb_and_its_forms', 'Verb_And_Its_Forms')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          )
+        ) : (currentSpace.id === '04_level_b1_intermediate' || currentSpace.sidebarLabel === 'Level_B1_Intermediate' || currentSpace.slug === 'level_b1_intermediate' || currentSpace.id?.toLowerCase().includes('b1')) ? (
+          /* ── VIEW 3: LEVEL B1 INTERMEDIATE GUARANTEED CATCH-ALL ── */
+          activeUnitId?.toLowerCase().includes('stress') || activeLessonTitle?.toLowerCase().includes('stress') || activeUnitId?.toLowerCase().includes('rhythm') || activeLessonTitle?.toLowerCase().includes('rhythm') ? (
+            <StressRhythmLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b1_u07_stress_rhythm', 'Stress_And_Rhythm')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('essay') || activeLessonTitle?.toLowerCase().includes('essay') ? (
+            <EssayWritingLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b1_u06_essay_writing', 'Essay_Writing')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('reading') || activeLessonTitle?.toLowerCase().includes('reading') ? (
+            <ReadingComprehensionB1LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b1_u05_reading_comp', 'Reading_Comprehension')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('interview') || activeLessonTitle?.toLowerCase().includes('interview') ? (
+            <InterviewListeningLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b1_u04_interviews_listening', 'Interviews_And_Listening')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('discussion') || activeLessonTitle?.toLowerCase().includes('discussion') ? (
+            <GroupDiscussionLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b1_u03_group_discussion', 'Group_Discussion')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : (
+            <NarrationExperiencesLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b1_u01_narration', 'Narration_And_Experiences')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          )
+        ) : (currentSpace.id === '05_level_b2_upper_intermediate' || currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' || currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' || currentSpace.slug === 'level_b2_upper_intermediate' || currentSpace.id?.toLowerCase().includes('b2')) ? (
+          /* ── VIEW 4: LEVEL B2 UPPER INTERMEDIATE GUARANTEED CATCH-ALL ── */
+          activeUnitId?.toLowerCase().includes('debate') || activeLessonTitle?.toLowerCase().includes('debate') || activeUnitId === 'b2_u07_debates' || activeUnitId?.toLowerCase().includes('discussion') || activeLessonTitle?.toLowerCase().includes('discussion') ? (
+            <DebatesDiscussionsB2LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b2_u07_debates', 'Debates_And_Discussions')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('connected') || activeLessonTitle?.toLowerCase().includes('connected') ? (
+            <ConnectedSpeechB2LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b2_u06_connected_speech', 'Connected_Speech')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('formal') || activeLessonTitle?.toLowerCase().includes('formal') ? (
+            <FormalWritingB2LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b2_u05_formal_writing', 'Formal_Writing')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('critical') || activeLessonTitle?.toLowerCase().includes('critical') ? (
+            <CriticalReadingB2LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b2_u04_critical_reading', 'Critical_Reading')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('authentic') || activeLessonTitle?.toLowerCase().includes('authentic') ? (
+            <AuthenticListeningB2LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b2_u03_authentic_listening', 'Authentic_Listening')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('grammar') || activeLessonTitle?.toLowerCase().includes('grammar') || activeUnitId?.toLowerCase().includes('grammer') || activeLessonTitle?.toLowerCase().includes('grammer') ? (
+            <B2GrammarLessonView
+              key={`b2_u02_grammar_fb_${lessonResetKey}`}
+              initialMode={lessonInitialMode}
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('b2_u02_grammar', 'Grammer', 'Grammar')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : (
+            <PresentationLessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              lessonTitle={
+                activeUnitId === 'b2_u08_assessment' ? 'B2 Assessment' : 'Presentations'
+              }
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit(
+                  activeUnitId === 'b2_u08_assessment'
+                    ? 'b2_u08_assessment'
+                    : 'b2_u01_presentations',
+                  activeUnitId === 'b2_u08_assessment' ? 'Assessment' : 'Presentations'
+                )
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          )
+        ) : (currentSpace.id === '06_level_c1_advanced' || currentSpace.sidebarLabel === 'Level_C1_Advanced' || currentSpace.sidebarLabel?.toLowerCase().includes('c1') || currentSpace.slug === 'level_c1_advanced' || currentSpace.id?.toLowerCase().includes('c1')) ? (
+          /* ── VIEW 5: LEVEL C1 ADVANCED GUARANTEED CATCH-ALL ── */
+          activeUnitId?.toLowerCase().includes('vocab') || activeLessonTitle?.toLowerCase().includes('vocab') ? (
+            <AdvVocabC1LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('c1_u02_adv_vocab', 'Advanced_Vocabulary')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('intonation') || activeLessonTitle?.toLowerCase().includes('intonation') ? (
+            <IntonationC1LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('c1_u06_intonation', 'Intonation')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('negotiat') || activeLessonTitle?.toLowerCase().includes('negotiat') || activeUnitId?.toLowerCase().includes('negociation') || activeLessonTitle?.toLowerCase().includes('negociation') ? (
+            <NegotiationDebateC1LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('c1_u05_negotiation_debate', 'Negotiation_And_Debate')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('report') || activeLessonTitle?.toLowerCase().includes('report') || activeUnitId?.toLowerCase().includes('proposal') || activeLessonTitle?.toLowerCase().includes('proposal') ? (
+            <ReportsProposalsC1LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('c1_u04_reports_proposals', 'Reports_And_Proposals')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : activeUnitId?.toLowerCase().includes('listening') || activeLessonTitle?.toLowerCase().includes('listening') || activeUnitId?.toLowerCase().includes('reading') || activeLessonTitle?.toLowerCase().includes('reading') ? (
+            <AdvListeningReadingC1LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('c1_u03_adv_listening_reading', 'Advanced_Listening_And_Reading')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          ) : (
+            <ProfessionalCommC1LessonView
+              onBackToDashboard={() => {
+                stopAudio();
+                setActiveTab('dashboard');
+              }}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('c1_u01_prof_comm', 'Professional_Communication')
+              }
+              studentId={student.id || student.serviceNumber}
+              studentName={student.fullName}
+            />
+          )
         ) : currentSpace.id === 'pre_a1' ? (
           /* ── VIEW 2A: PRE-A1 READING BATTERY (THE TORTOISE AND THE HARE + STORIES) ── */
           <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-3 h-full bg-[#f8f9fb]">
@@ -2571,16 +8336,17 @@ export function LingoWorkspace({
                 </h1>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  stopAudio();
-                  setActiveTab('dashboard');
-                }}
-                className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] px-4 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors"
-              >
-                <span>Save & exit</span>
-              </button>
+              {preA1Mode === 'sentences' && preA1QuizSubmitted && (
+                <button
+                  type="button"
+                  onClick={handleSaveAndQuitSentences}
+                  className="flex items-center gap-1.5 rounded-xl bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-colors cursor-pointer shadow-xs"
+                  title="Save quiz score, mark as Done, and return to dashboard"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Save &amp; Quit</span>
+                </button>
+              )}
             </div>
 
             {/* 2-Column Pre-A1 Workspace */}
@@ -2597,27 +8363,47 @@ export function LingoWorkspace({
                         setPreA1Mode('story');
                       }}
                       className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${preA1Mode === 'story'
-                          ? 'bg-[#5555d9] text-white shadow-2xs'
-                          : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                        ? 'bg-[#5555d9] text-white shadow-2xs'
+                        : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
                         }`}
                     >
                       <BookMarked className="h-3.5 w-3.5" />
-                      <span>The Tortoise & the Hare Stories (5)</span>
+                      <span>5 Classical Moral Stories</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setPreA1Mode('sentences');
-                      }}
-                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${preA1Mode === 'sentences'
-                          ? 'bg-[#5555d9] text-white shadow-2xs'
-                          : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
-                        }`}
-                    >
-                      <Route className="h-3.5 w-3.5" />
-                      <span>60 Progressive Sentences</span>
-                    </button>
+                    {(() => {
+                      const sentencesFlat = syllabusProgress.bySpaceId['pre_a1']?.flatLessons.find(
+                        (f) => f.leaf.id === '01_pt_reading'
+                      );
+                      const isSentencesUnlocked = sentencesFlat ? sentencesFlat.unlocked : false;
+                      return (
+                        <button
+                          type="button"
+                          disabled={!isSentencesUnlocked}
+                          title={
+                            isSentencesUnlocked
+                              ? 'Open 60 Progressive Sentences'
+                              : sentencesFlat?.lockedReason || 'Complete all 5 Classical Moral Stories first to unlock'
+                          }
+                          onClick={() => {
+                            if (!isSentencesUnlocked) return;
+                            stopAudio();
+                            if (preA1Mode !== 'sentences' && !preA1QuizSubmitted && preA1AnsweredCount === 0) {
+                              preA1SentencesStartRef.current = Date.now();
+                            }
+                            setPreA1Mode('sentences');
+                          }}
+                          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${!isSentencesUnlocked
+                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-70'
+                              : preA1Mode === 'sentences'
+                                ? 'bg-[#5555d9] text-white shadow-2xs'
+                                : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                            }`}
+                        >
+                          {!isSentencesUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Route className="h-3.5 w-3.5" />}
+                          <span>60 Progressive Sentences</span>
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   {/* Hindi Translation Visibility Toggle */}
@@ -2631,41 +8417,99 @@ export function LingoWorkspace({
                   </button>
                 </div>
 
-                {/* ── SUB-MODE 1: THE TORTOISE AND THE HARE STORY READING ── */}
+                {/* ── SUB-MODE 1: 5 CLASSICAL MORAL STORIES READING WITH DUAL VOICES (ENGLISH & HINDI) ── */}
                 {preA1Mode === 'story' ? (
                   <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto space-y-4 my-2 pr-1">
-                    {/* Story Header */}
-                    <div className="flex items-center justify-between shrink-0 bg-[#eeedff]/40 rounded-xl p-3 border border-[#5555d9]/20">
+                    {/* Story Header with Full Story Audio Listeners */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 bg-[#eeedff]/40 rounded-xl p-3 border border-[#5555d9]/20">
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">{activeStory.icon || '🐢'}</span>
                         <div>
-                          <h2 className="text-base font-bold text-[#202438]">
-                            {activeStory.title}
-                          </h2>
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-base font-bold text-[#202438]">
+                              {activeStory.title}
+                            </h2>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b] bg-white px-2 py-0.5 rounded-md border border-[#e7e9ef]">
+                              3 Paragraphs
+                            </span>
+                          </div>
                           <p className="text-xs font-semibold text-[#5555d9]">
                             {activeStory.hindiTitle}
                           </p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
-                          3 Paragraphs • Full Text
-                        </span>
+
+                      {/* Full Story Voice Listeners */}
+                      <div className="flex items-center gap-2">
+                        {/* English Full Story */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const key = 'story-full-en';
+                            if (isPlayingAudio && playingAudioKey === key) {
+                              stopAudio();
+                            } else {
+                              const fullEn = `${activeStory.title}. ` + activeStory.englishParagraphs.join(' ') + ` Moral: ${activeStory.englishMoral}`;
+                              playAudio(fullEn, undefined, 'en', key);
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs ${isPlayingAudio && playingAudioKey === 'story-full-en'
+                              ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/40'
+                              : 'bg-white text-[#5555d9] border border-[#5555d9]/30 hover:bg-[#5555d9] hover:text-white'
+                            }`}
+                          title="Listen to full story in English voice"
+                        >
+                          {isPlayingAudio && playingAudioKey === 'story-full-en' ? (
+                            <Pause className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5" />
+                          )}
+                          <span>Full Story (EN)</span>
+                        </button>
+
+                        {/* Hindi Full Story */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const key = 'story-full-hi';
+                            if (isPlayingAudio && playingAudioKey === key) {
+                              stopAudio();
+                            } else {
+                              const fullHi = `${activeStory.hindiTitle}। ` + activeStory.hindiParagraphs.join(' ') + ` सीख: ${activeStory.hindiMoral}`;
+                              playAudio(fullHi, undefined, 'hi', key);
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs ${isPlayingAudio && playingAudioKey === 'story-full-hi'
+                              ? 'bg-amber-600 text-white ring-2 ring-amber-600/40'
+                              : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-600 hover:text-white'
+                            }`}
+                          title="Listen to full story in Hindi voice (पूरी कहानी हिन्दी आवाज़ में सुनें)"
+                        >
+                          {isPlayingAudio && playingAudioKey === 'story-full-hi' ? (
+                            <Pause className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5" />
+                          )}
+                          <span>पूरी कहानी (हिन्दी)</span>
+                        </button>
                       </div>
                     </div>
 
-                    {/* Story Paragraphs with Exact Hindi Translations */}
+                    {/* Story Paragraphs with Exact Hindi Translations & Dual Voice Controls */}
                     <div className="space-y-3 shrink-0">
                       {activeStory.englishParagraphs.map((enPara, pIdx) => {
                         const hiPara = activeStory.hindiParagraphs[pIdx] || '';
-                        const isPlayingThis = isPlayingAudio && playingParagraphIdx === pIdx;
+                        const isPlayingEn = isPlayingAudio && playingAudioKey === `para-${pIdx}-en`;
+                        const isPlayingHi = isPlayingAudio && playingAudioKey === `para-${pIdx}-hi`;
 
                         return (
                           <div
                             key={pIdx}
-                            className={`rounded-xl border p-4 transition-all ${isPlayingThis
+                            className={`rounded-xl border p-4 transition-all ${isPlayingEn
                                 ? 'border-[#5555d9] bg-[#eeedff]/30 shadow-xs'
-                                : 'border-[#e7e9ef] bg-white hover:border-slate-300'
+                                : isPlayingHi
+                                  ? 'border-amber-400 bg-amber-50/40 shadow-xs'
+                                  : 'border-[#e7e9ef] bg-white hover:border-slate-300'
                               }`}
                           >
                             <div className="flex items-start justify-between gap-3">
@@ -2687,86 +8531,212 @@ export function LingoWorkspace({
                                 )}
                               </div>
 
-                              {/* Play Audio Button for this paragraph */}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (isPlayingThis) stopAudio();
-                                  else playAudio(enPara, pIdx);
-                                }}
-                                className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-[#5555d9] text-white hover:bg-[#4343c4] shadow-2xs transition-all"
-                                title="Listen to paragraph audio"
-                              >
-                                {isPlayingThis ? (
-                                  <Pause className="h-3.5 w-3.5 fill-white" />
-                                ) : (
-                                  <Play className="h-3.5 w-3.5 fill-white ml-0.5" />
-                                )}
-                              </button>
+                              {/* Dual Audio Buttons: English Voice & Hindi Voice */}
+                              <div className="flex flex-col gap-1.5 shrink-0 items-end">
+                                {/* English Voice */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const key = `para-${pIdx}-en`;
+                                    if (isPlayingEn) stopAudio();
+                                    else playAudio(enPara, pIdx, 'en', key);
+                                  }}
+                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-2xs ${isPlayingEn
+                                      ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/30'
+                                      : 'bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                    }`}
+                                  title="Listen in English voice"
+                                >
+                                  {isPlayingEn ? (
+                                    <Pause className="h-3 w-3 fill-current" />
+                                  ) : (
+                                    <Volume2 className="h-3 w-3" />
+                                  )}
+                                  <span>EN</span>
+                                </button>
+
+                                {/* Hindi Voice */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const key = `para-${pIdx}-hi`;
+                                    if (isPlayingHi) stopAudio();
+                                    else playAudio(hiPara, pIdx, 'hi', key);
+                                  }}
+                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-2xs ${isPlayingHi
+                                      ? 'bg-amber-600 text-white ring-2 ring-amber-600/30'
+                                      : 'bg-amber-100 text-amber-900 border border-amber-200 hover:bg-amber-600 hover:text-white'
+                                    }`}
+                                  title="Listen in Hindi voice (हिन्दी आवाज़ में सुनें)"
+                                >
+                                  {isPlayingHi ? (
+                                    <Pause className="h-3 w-3 fill-current" />
+                                  ) : (
+                                    <Volume2 className="h-3 w-3" />
+                                  )}
+                                  <span>हिन्दी</span>
+                                </button>
+                              </div>
                             </div>
                           </div>
                         );
                       })}
                     </div>
 
-                    {/* Moral Banner */}
-                    <div className="rounded-xl border border-[#cbe8d7] bg-[#eaf5ed] p-3 flex items-center justify-between shrink-0">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-[#31835f]" />
+                    {/* Moral Banner with English & Hindi Voice */}
+                    <div className="rounded-xl border border-[#cbe8d7] bg-[#eaf5ed] p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shrink-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Sparkles className="h-4 w-4 text-[#31835f] shrink-0" />
                         <span className="text-xs font-bold text-[#31835f]">Moral / सीख:</span>
                         <span className="text-xs font-bold text-[#202438]">
                           “{activeStory.englishMoral}”
                         </span>
+                        {showHindi && (
+                          <span className="text-xs font-semibold text-[#31835f]">
+                            ({activeStory.hindiMoral})
+                          </span>
+                        )}
                       </div>
-                      {showHindi && (
-                        <span className="text-xs font-semibold text-[#31835f]">
-                          ({activeStory.hindiMoral})
-                        </span>
-                      )}
+
+                      {/* Moral Audio Controls */}
+                      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const key = 'moral-en';
+                            if (isPlayingAudio && playingAudioKey === key) stopAudio();
+                            else playAudio(activeStory.englishMoral, undefined, 'en', key);
+                          }}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all ${isPlayingAudio && playingAudioKey === 'moral-en'
+                              ? 'bg-[#31835f] text-white'
+                              : 'bg-white text-[#31835f] border border-[#cbe8d7] hover:bg-[#31835f] hover:text-white'
+                            }`}
+                          title="Listen to Moral in English"
+                        >
+                          {isPlayingAudio && playingAudioKey === 'moral-en' ? (
+                            <Pause className="h-2.5 w-2.5 fill-current" />
+                          ) : (
+                            <Volume2 className="h-2.5 w-2.5" />
+                          )}
+                          <span>EN Moral</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const key = 'moral-hi';
+                            if (isPlayingAudio && playingAudioKey === key) stopAudio();
+                            else playAudio(activeStory.hindiMoral, undefined, 'hi', key);
+                          }}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all ${isPlayingAudio && playingAudioKey === 'moral-hi'
+                              ? 'bg-amber-600 text-white'
+                              : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-600 hover:text-white'
+                            }`}
+                          title="Listen to Moral in Hindi (हिन्दी सीख)"
+                        >
+                          {isPlayingAudio && playingAudioKey === 'moral-hi' ? (
+                            <Pause className="h-2.5 w-2.5 fill-current" />
+                          ) : (
+                            <Volume2 className="h-2.5 w-2.5" />
+                          )}
+                          <span>हिन्दी सीख</span>
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Interactive Vocabulary Chips */}
+                    {/* Interactive Vocabulary Chips with Pronunciation Audio */}
                     <div className="space-y-1.5 shrink-0">
-                      <h3 className="text-xs font-bold text-[#202438]">
-                        Story Vocabulary & Key Phrases ({activeStory.vocabulary.length})
-                      </h3>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-bold text-[#202438]">
+                          Story Vocabulary & Key Phrases ({activeStory.vocabulary.length})
+                        </h3>
+                        <span className="text-[10px] text-[#73798b]">Click any word to hear English / हिन्दी pronunciation</span>
+                      </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {activeStory.vocabulary.map((vocab, vIdx) => (
-                          <div
-                            key={vIdx}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs shadow-2xs"
-                          >
-                            <span className="font-bold text-[#5555d9]">{vocab.word}</span>
-                            <span className="text-[11px] text-[#73798b] font-medium">
-                              = {vocab.hindi}
-                            </span>
-                          </div>
-                        ))}
+                        {activeStory.vocabulary.map((vocab, vIdx) => {
+                          const isPlayingVocabEn = isPlayingAudio && playingAudioKey === `vocab-${vIdx}-en`;
+                          const isPlayingVocabHi = isPlayingAudio && playingAudioKey === `vocab-${vIdx}-hi`;
+
+                          return (
+                            <div
+                              key={vIdx}
+                              className={`inline-flex items-center gap-1.5 rounded-lg border bg-white px-2.5 py-1 text-xs shadow-2xs transition-all ${isPlayingVocabEn
+                                  ? 'border-[#5555d9] bg-[#eeedff]/40 ring-1 ring-[#5555d9]'
+                                  : isPlayingVocabHi
+                                    ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400'
+                                    : 'border-[#e7e9ef]'
+                                }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const key = `vocab-${vIdx}-en`;
+                                  if (isPlayingVocabEn) stopAudio();
+                                  else playAudio(vocab.word, undefined, 'en', key);
+                                }}
+                                className="font-bold text-[#5555d9] hover:underline flex items-center gap-1"
+                                title="Listen in English"
+                              >
+                                <Volume2 className="h-3 w-3 inline opacity-70" />
+                                {vocab.word}
+                              </button>
+                              <span className="text-[11px] text-[#73798b] font-medium">=</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const key = `vocab-${vIdx}-hi`;
+                                  if (isPlayingVocabHi) stopAudio();
+                                  else playAudio(vocab.hindi, undefined, 'hi', key);
+                                }}
+                                className="text-[11px] text-amber-900 font-semibold hover:underline flex items-center gap-1 font-sans"
+                                title="Listen in Hindi (हिन्दी आवाज़)"
+                              >
+                                <Volume2 className="h-3 w-3 inline text-amber-700 opacity-70" />
+                                {vocab.hindi}
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
                     {/* Interactive 5-Question Comprehension Quiz */}
-                    <div className="rounded-xl border border-[#e7e9ef] bg-[#fdfdfd] p-4 space-y-3 shrink-0">
-                      <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-2">
+                    <div id="assessment-section" data-assessment-section="true" className="rounded-xl border border-[#e7e9ef] bg-[#fdfdfd] p-4 space-y-3 shrink-0">
+                      <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-2 flex-wrap gap-2">
                         <div className="flex items-center gap-2">
                           <HelpCircle className="h-4 w-4 text-[#5555d9]" />
                           <span className="text-xs font-bold text-[#202438]">
                             Story Comprehension Quiz — Question {storyQuizIdx + 1} of{' '}
-                            {activeStory.quiz.length}
+                            {totalQuizQuestions}
                           </span>
                         </div>
-                        {storyQuizChecked && (
-                          <span
-                            className={`text-xs font-bold ${storyQuizSelected === activeQuizQuestion.correctIndex
-                                ? 'text-[#31835f]'
-                                : 'text-red-500'
-                              }`}
-                          >
-                            {storyQuizSelected === activeQuizQuestion.correctIndex
-                              ? '✓ Correct Answer!'
-                              : '✕ Incorrect, review the story.'}
+
+                        {/* Question progress and direct jump pills (1 to 5) */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-[#73798b] mr-1 hidden sm:inline">
+                            {answeredQuizCount} / {totalQuizQuestions} attempted
                           </span>
-                        )}
+                          {activeStory.quiz.map((_, qIndex) => {
+                            const isCurrent = storyQuizIdx === qIndex;
+                            const isAnswered = storyQuizAnswers[qIndex] !== undefined;
+                            return (
+                              <button
+                                key={qIndex}
+                                type="button"
+                                onClick={() => setStoryQuizIdx(qIndex)}
+                                className={`h-6 w-6 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${isCurrent
+                                    ? 'bg-[#5555d9] text-white shadow-2xs ring-2 ring-[#5555d9]/30'
+                                    : isAnswered
+                                      ? 'bg-[#eeedff] text-[#5555d9] border border-[#5555d9]/40 hover:bg-[#5555d9] hover:text-white'
+                                      : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                                  }`}
+                                title={`Go to Question ${qIndex + 1}${isAnswered ? ' (Attempted)' : ' (Not attempted)'}`}
+                              >
+                                {qIndex + 1}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <h4 className="text-xs font-bold text-[#202438]">
@@ -2775,33 +8745,45 @@ export function LingoWorkspace({
 
                       <div className="grid grid-cols-2 gap-2">
                         {activeQuizQuestion.options.map((opt, oIdx) => {
-                          const isSelected = storyQuizSelected === oIdx;
+                          const isSelected = storyQuizAnswers[storyQuizIdx] === oIdx;
+                          const isCorrect = oIdx === activeQuizQuestion.correctIndex;
+
                           let style = 'border-[#e7e9ef] hover:border-slate-300 bg-white';
-                          if (isSelected) {
-                            if (storyQuizChecked) {
-                              style =
-                                oIdx === activeQuizQuestion.correctIndex
-                                  ? 'border-[#31835f] bg-[#eaf5ed]'
-                                  : 'border-red-500 bg-red-50';
+                          if (storyQuizSubmitted) {
+                            if (isCorrect) {
+                              style = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                            } else if (isSelected && !isCorrect) {
+                              style = 'border-rose-400 bg-rose-50 text-rose-900 font-bold';
                             } else {
-                              style = 'border-[#5555d9] bg-[#eeedff]/40 shadow-xs';
+                              style = 'border-slate-200 bg-slate-50 text-slate-400';
                             }
+                          } else if (isSelected) {
+                            style = 'border-[#5555d9] bg-[#eeedff]/60 shadow-xs ring-1 ring-[#5555d9]';
                           }
 
                           return (
                             <button
                               key={oIdx}
                               type="button"
+                              disabled={storyQuizSubmitted}
                               onClick={() => {
-                                setStoryQuizSelected(oIdx);
-                                setStoryQuizChecked(false);
+                                setStoryQuizAnswers((prev) => ({
+                                  ...prev,
+                                  [storyQuizIdx]: oIdx,
+                                }));
                               }}
-                              className={`flex items-center gap-2 rounded-xl border-2 p-2.5 text-left transition-all ${style}`}
+                              className={`flex items-center gap-2 rounded-xl border-2 p-2.5 text-left transition-all ${storyQuizSubmitted ? 'cursor-default' : 'cursor-pointer'} ${style}`}
                             >
                               <span
-                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${isSelected
-                                    ? 'bg-[#5555d9] text-white'
-                                    : 'bg-slate-100 text-[#73798b]'
+                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${storyQuizSubmitted
+                                    ? isCorrect
+                                      ? 'bg-emerald-600 text-white'
+                                      : isSelected
+                                        ? 'bg-rose-600 text-white'
+                                        : 'bg-slate-200 text-slate-500'
+                                    : isSelected
+                                      ? 'bg-[#5555d9] text-white'
+                                      : 'bg-slate-100 text-[#73798b]'
                                   }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
@@ -2812,12 +8794,11 @@ export function LingoWorkspace({
                         })}
                       </div>
 
-                      {/* Explanation if checked */}
-                      {storyQuizChecked && (
-                        <p className="text-[11px] text-[#73798b] bg-slate-50 p-2 rounded-lg border border-[#e7e9ef]">
-                          <span className="font-bold">Explanation: </span>
+                      {storyQuizSubmitted && activeQuizQuestion.explanation && (
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-[#73798b]">
+                          <span className="font-bold text-[#202438]">Explanation: </span>
                           {activeQuizQuestion.explanation}
-                        </p>
+                        </div>
                       )}
 
                       {/* Quiz Navigation */}
@@ -2825,45 +8806,56 @@ export function LingoWorkspace({
                         <button
                           type="button"
                           disabled={storyQuizIdx === 0}
-                          onClick={() => {
-                            setStoryQuizIdx((prev) => prev - 1);
-                            setStoryQuizChecked(false);
-                            setStoryQuizSelected(null);
-                          }}
-                          className="text-xs font-semibold text-[#73798b] hover:text-[#202438] disabled:opacity-30"
+                          onClick={() => setStoryQuizIdx((prev) => Math.max(0, prev - 1))}
+                          className="text-xs font-semibold text-[#73798b] hover:text-[#202438] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                         >
                           ← Previous Question
                         </button>
 
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={storyQuizSelected === null}
-                            onClick={handleCheckStoryAnswer}
-                            className="rounded-lg border border-[#5555d9] text-[#5555d9] px-3 py-1.5 text-xs font-bold hover:bg-[#eeedff] disabled:opacity-40"
-                          >
-                            Check Answer
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={storyQuizIdx >= activeStory.quiz.length - 1}
-                            onClick={() => {
-                              setStoryQuizIdx((prev) => prev + 1);
-                              setStoryQuizChecked(false);
-                              setStoryQuizSelected(null);
-                            }}
-                            className="rounded-lg bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-30"
-                          >
-                            Next Question →
-                          </button>
+                          {storyQuizIdx < totalQuizQuestions - 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => setStoryQuizIdx((prev) => Math.min(totalQuizQuestions - 1, prev + 1))}
+                              className="rounded-lg bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-2xs transition-all cursor-pointer"
+                            >
+                              Next Question →
+                            </button>
+                          ) : !storyQuizSubmitted ? (
+                            <button
+                              type="button"
+                              disabled={!allQuizAttempted}
+                              onClick={() => setStoryQuizSubmitted(true)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-2xs transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              title={
+                                allQuizAttempted
+                                  ? 'Submit Quiz Answers'
+                                  : `Please attempt all questions before submitting (${answeredQuizCount}/${totalQuizQuestions})`
+                              }
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>
+                                Submit {allQuizAttempted ? '' : `(${answeredQuizCount}/${totalQuizQuestions})`}
+                              </span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleSaveAndQuitStory}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] shadow-2xs transition-all cursor-pointer"
+                              title="Save test score and return to dashboard"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>Save &amp; Exit</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
                   </div>
                 ) : (
                   /* ── SUB-MODE 2: 60 PROGRESSIVE BILINGUAL SENTENCES ── */
-                  <div className="flex-1 min-h-0 flex flex-col justify-between space-y-3 my-2">
+                  <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-between space-y-3 my-2 pr-1">
                     {/* Level Tabs */}
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-[#e7e9ef]">
                       {SENTENCE_READING_DATA.SENTENCE_READING_LEVELS.map((lvl, idx) => (
@@ -2878,8 +8870,8 @@ export function LingoWorkspace({
                             setPreA1SelectedOption(null);
                           }}
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${preA1LevelIdx === idx
-                              ? 'bg-[#5555d9] text-white shadow-2xs'
-                              : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                            ? 'bg-[#5555d9] text-white shadow-2xs'
+                            : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
                             }`}
                         >
                           {lvl.shortName} ({lvl.sentences.length})
@@ -2888,7 +8880,7 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Sentence Stepper Header */}
-                    <div className="flex items-center justify-between text-xs font-bold shrink-0 pt-1">
+                    <div className="flex items-center justify-between text-xs font-bold shrink-0 pt-1 flex-wrap gap-2">
                       <div className="flex items-center gap-2 text-[#5555d9]">
                         <BookOpen className="h-4 w-4" />
                         <span>
@@ -2896,24 +8888,40 @@ export function LingoWorkspace({
                           {preA1SentenceIdx + 1} OF {activeReadingLevel.sentences.length}
                         </span>
                       </div>
-                      <span className="rounded-full bg-[#f8f9fb] px-2.5 py-0.5 text-[11px] font-semibold text-[#73798b] border border-[#e7e9ef]">
-                        Overall: Sentence #{activeSentence.id} of 60
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-[#eeedff] px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                          Answered: {preA1AnsweredCount} / {totalPreA1Sentences}
+                        </span>
+                        <span className="rounded-full bg-[#f8f9fb] px-2.5 py-0.5 text-[11px] font-semibold text-[#73798b] border border-[#e7e9ef]">
+                          Overall: Sentence #{activeSentence.id} of {totalPreA1Sentences}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Segmented Progress Bar */}
                     <div className="grid grid-flow-col auto-cols-fr gap-1 shrink-0">
-                      {activeReadingLevel.sentences.map((_, i) => (
-                        <div
-                          key={i}
-                          className={`h-1.5 rounded-full transition-all ${i < preA1SentenceIdx
-                              ? 'bg-[#31835f]'
-                              : i === preA1SentenceIdx
+                      {activeReadingLevel.sentences.map((sItem, i) => {
+                        const isAnswered = preA1SentenceAnswers[sItem.id] !== undefined;
+                        return (
+                          <button
+                            key={sItem.id}
+                            type="button"
+                            onClick={() => {
+                              stopAudio();
+                              setPreA1SentenceIdx(i);
+                              setPreA1Checked(false);
+                              setPreA1SelectedOption(null);
+                            }}
+                            title={`Sentence #${sItem.id}${isAnswered ? ' (Attempted)' : ''}`}
+                            className={`h-2 rounded-full transition-all cursor-pointer ${i === preA1SentenceIdx
                                 ? 'bg-[#5555d9]'
-                                : 'bg-[#e7e9ef]'
-                            }`}
-                        />
-                      ))}
+                                : isAnswered || i < preA1SentenceIdx
+                                  ? 'bg-[#31835f]'
+                                  : 'bg-[#e7e9ef] hover:bg-slate-300'
+                              }`}
+                          />
+                        );
+                      })}
                     </div>
 
                     {/* Active Sentence Display Box */}
@@ -2972,8 +8980,8 @@ export function LingoWorkspace({
                               <div
                                 key={i}
                                 className={`flex-1 rounded-full transition-all ${isPlayingAudio && i % 2 === 0
-                                    ? 'bg-[#5555d9]'
-                                    : 'bg-[#e7e9ef]'
+                                  ? 'bg-[#5555d9]'
+                                  : 'bg-[#e7e9ef]'
                                   }`}
                                 style={{ height: `${height}%` }}
                               />
@@ -3012,25 +9020,35 @@ export function LingoWorkspace({
                     <div className="space-y-1.5 shrink-0">
                       <div className="flex items-center justify-between text-xs font-bold text-[#202438]">
                         <span>Comprehension Check: Select the matching Hindi translation</span>
-                        {preA1Checked && (
+                        {(preA1Checked || preA1QuizSubmitted) && (
                           <span
-                            className={`text-xs font-bold ${preA1SelectedOption === activeSentence.id
+                            className={`text-xs font-bold ${currentPreA1Selection === activeSentence.id
                                 ? 'text-[#31835f]'
                                 : 'text-red-500'
                               }`}
                           >
-                            {preA1SelectedOption === activeSentence.id
+                            {currentPreA1Selection === activeSentence.id
                               ? '✓ Correct Translation!'
-                              : '✕ Try again'}
+                              : currentPreA1Selection !== null
+                                ? '✕ Incorrect (Correct translation highlighted)'
+                                : 'Not attempted'}
                           </span>
                         )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         {preA1Options.map((opt, oIdx) => {
-                          const isSelected = preA1SelectedOption === opt.id;
+                          const isSelected = currentPreA1Selection === opt.id;
                           let style = 'border-[#e7e9ef] hover:border-slate-300 bg-white';
-                          if (isSelected) {
+                          if (preA1QuizSubmitted) {
+                            if (opt.correct) {
+                              style = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                            } else if (isSelected && !opt.correct) {
+                              style = 'border-rose-400 bg-rose-50 text-rose-900 font-bold';
+                            } else {
+                              style = 'border-slate-200 bg-slate-50 text-slate-400';
+                            }
+                          } else if (isSelected) {
                             if (preA1Checked) {
                               style = opt.correct
                                 ? 'border-[#31835f] bg-[#eaf5ed]'
@@ -3044,16 +9062,29 @@ export function LingoWorkspace({
                             <button
                               key={opt.id}
                               type="button"
+                              disabled={preA1QuizSubmitted}
                               onClick={() => {
+                                if (preA1QuizSubmitted) return;
                                 setPreA1SelectedOption(opt.id);
+                                setPreA1SentenceAnswers((prev) => ({
+                                  ...prev,
+                                  [activeSentence.id]: opt.id,
+                                }));
                                 setPreA1Checked(false);
                               }}
-                              className={`flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition-all ${style}`}
+                              className={`flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition-all ${preA1QuizSubmitted ? 'cursor-default' : 'cursor-pointer'
+                                } ${style}`}
                             >
                               <span
-                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${isSelected
-                                    ? 'bg-[#5555d9] text-white'
-                                    : 'bg-slate-100 text-[#73798b]'
+                                className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${preA1QuizSubmitted
+                                    ? opt.correct
+                                      ? 'bg-emerald-600 text-white'
+                                      : isSelected
+                                        ? 'bg-rose-600 text-white'
+                                        : 'bg-slate-200 text-slate-500'
+                                    : isSelected
+                                      ? 'bg-[#5555d9] text-white'
+                                      : 'bg-slate-100 text-[#73798b]'
                                   }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
@@ -3068,7 +9099,7 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Sentence Stepper Controls */}
-                    <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-2 shrink-0">
+                    <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-2 shrink-0 flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={preA1LevelIdx === 0 && preA1SentenceIdx === 0}
@@ -3080,83 +9111,108 @@ export function LingoWorkspace({
                       </button>
 
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={preA1SelectedOption === null}
-                          onClick={() => setPreA1Checked(true)}
-                          className="rounded-xl border border-[#5555d9] text-[#5555d9] px-4 py-2 text-xs font-bold hover:bg-[#eeedff] disabled:opacity-40 transition-all"
-                        >
-                          Check translation
-                        </button>
+                        {!preA1QuizSubmitted && (
+                          <button
+                            type="button"
+                            disabled={currentPreA1Selection === null}
+                            onClick={() => setPreA1Checked(true)}
+                            className="rounded-xl border border-[#5555d9] text-[#5555d9] px-4 py-2 text-xs font-bold hover:bg-[#eeedff] disabled:opacity-40 transition-all"
+                          >
+                            Check translation
+                          </button>
+                        )}
 
-                        <button
-                          type="button"
-                          onClick={handleNextSentence}
-                          className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#4343c4] transition-all"
-                        >
-                          <span>
-                            {preA1SentenceIdx < activeReadingLevel.sentences.length - 1
-                              ? 'Next sentence'
-                              : 'Next level'}
-                          </span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
+                        {!isFinal60thSentence ? (
+                          <button
+                            type="button"
+                            onClick={handleNextSentence}
+                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#4343c4] transition-all"
+                          >
+                            <span>
+                              {preA1SentenceIdx < activeReadingLevel.sentences.length - 1
+                                ? 'Next sentence'
+                                : 'Next level'}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        ) : !preA1QuizSubmitted ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopAudio();
+                              setPreA1QuizSubmitted(true);
+                            }}
+                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                            title="Submit all 60 progressive sentences quiz answers"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Submit Quiz</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleSaveAndQuitSentences}
+                            className="flex items-center gap-1.5 rounded-xl bg-[#31835f] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#276e4f] transition-all cursor-pointer"
+                            title="Save score, mark as Done, and return to dashboard"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Save &amp; Quit</span>
+                          </button>
+                        )}
                       </div>
                     </div>
+
+                    {/* End of 60th Question Action Bar: Submit first, then Save & Quit */}
+                    {(isFinal60thSentence || preA1QuizSubmitted) && (
+                      <div className="rounded-2xl border-2 border-[#31835f]/30 bg-gradient-to-r from-[#eaf5ed] via-white to-[#eaf5ed] p-4 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs animate-in fade-in duration-300">
+                        <div className="space-y-1 text-center sm:text-left">
+                          <div className="flex items-center justify-center sm:justify-start gap-2">
+                            <CheckCircle2 className="h-5 w-5 text-[#31835f]" />
+                            <h4 className="text-sm font-bold text-[#202438]">
+                              {!preA1QuizSubmitted
+                                ? `Sentence #60 of ${totalPreA1Sentences} Reached — Ready to Submit`
+                                : `Quiz Submitted! Score: ${preA1CorrectCount} / ${totalPreA1Sentences} (${Math.round((preA1CorrectCount / totalPreA1Sentences) * 100)}%)`}
+                            </h4>
+                          </div>
+                          <p className="text-xs text-[#73798b]">
+                            {!preA1QuizSubmitted
+                              ? `${preA1AnsweredCount} of ${totalPreA1Sentences} questions answered. Click Submit to evaluate your quiz and unlock Save & Quit.`
+                              : `${preA1AnsweredCount} of ${totalPreA1Sentences} questions attempted. Click Save & Quit to mark this exercise as Done.`}
+                          </p>
+                        </div>
+
+                        {!preA1QuizSubmitted ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopAudio();
+                              setPreA1QuizSubmitted(true);
+                            }}
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] active:scale-98 transition-all shrink-0 cursor-pointer"
+                            title="Submit Quiz Answers"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                            <span>Submit Quiz</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleSaveAndQuitSentences}
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#276e4f] active:scale-98 transition-all shrink-0 cursor-pointer"
+                            title="Save score, mark Done, and return to dashboard"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                            <span>Save &amp; Quit</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
 
               {/* Right 1 Col: Pre-A1 Companion Panel */}
               <div className="flex flex-col justify-between gap-3 min-h-0">
-                {/* 5 Classical Stories Selection Card */}
-                <div className="rounded-2xl border border-[#e7e9ef] bg-white p-4 space-y-2 shrink-0 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-[#202438]">
-                      5 Classical Moral Stories
-                    </h3>
-                    <span className="text-[10px] font-bold text-[#5555d9]">Pre-A1 Reading</span>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    {PRE_A1_STORIES.map((story, sIdx) => (
-                      <button
-                        key={story.id}
-                        type="button"
-                        onClick={() => {
-                          stopAudio();
-                          setSelectedStoryIdx(sIdx);
-                          setPreA1Mode('story');
-                          setStoryQuizIdx(0);
-                          setStoryQuizChecked(false);
-                          setStoryQuizSelected(null);
-                        }}
-                        className={`flex w-full items-center justify-between text-left p-2.5 rounded-xl border text-xs transition-all ${preA1Mode === 'story' && selectedStoryIdx === sIdx
-                            ? 'border-[#5555d9] bg-[#eeedff]/60 font-bold text-[#5555d9]'
-                            : 'border-[#e7e9ef] hover:bg-slate-50 text-[#202438]'
-                          }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-base">{story.icon}</span>
-                          <div>
-                            <div className="font-bold leading-tight">{story.title}</div>
-                            <div className="text-[10px] text-[#73798b] font-normal">
-                              {story.hindiTitle}
-                            </div>
-                          </div>
-                        </div>
-                        {selectedStoryIdx === sIdx && preA1Mode === 'story' ? (
-                          <Play className="h-3 w-3 fill-[#5555d9] shrink-0" />
-                        ) : (
-                          <span className="text-[10px] text-[#73798b] shrink-0">
-                            3 paras
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Verified Placement Score Card from Database */}
                 <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
                   <div className="flex items-center justify-between">
@@ -3238,7 +9294,171 @@ export function LingoWorkspace({
               </div>
             </div>
           </main>
-        ) : currentSpace.id === '10_grammar_and_test_bank' ? (
+        ) : isWritingAssessmentLesson ? (
+          /* ── VIEW: WRITING ASSESSMENT TASKS (10 STRUCTURED WRITING TASKS) ── */
+          <WritingAssessmentView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = '10_wr_tasks';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Writing_Assessment_Tasks');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `wr_task_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '10_grammar_and_test_bank',
+                spaceName: 'Grammar & Test Bank',
+                unitName: 'Writing Assessment Tasks: 10 Structured Writing Tasks',
+                topicName: 'Writing Assessment Tasks (Sentence, Paragraph, Letter, Story, Resume & Job App)',
+                category: 'Writing Assessment',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'All Levels Assessment',
+                cefrLevel: 'B1-B2',
+                timeSpentSeconds: 600,
+                formattedDuration: '10m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isListeningBankLesson ? (
+          /* ── VIEW: LISTENING QUESTION BANK (10 AUDIOS · 30 QUESTIONS) ── */
+          <ListeningQuestionBankView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = '10_lis_bank';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Listening_Question_Bank');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `lis_bank_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '10_grammar_and_test_bank',
+                spaceName: 'Grammar & Test Bank',
+                unitName: 'Listening Question Bank: 10 Passages & 30 Questions',
+                topicName: 'Listening Question Bank (30 Diagnostic MCQs)',
+                category: 'Listening Comprehension',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'All Levels Diagnostic',
+                cefrLevel: 'B1-B2',
+                timeSpentSeconds: 420,
+                formattedDuration: '7m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+              setActiveTab('dashboard');
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isAttemptHistoryLesson ? (
+          /* ── VIEW: GRAMMAR & TEST BANK -> ATTEMPT HISTORY ── */
+          <AttemptHistoryBankView
+            attempts={studentAttempts}
+            studentId={displayStudentId}
+            studentName={studentName}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('10_attempt_history', 'Attempt_History')
+            }
+            onOpenTopic={(record) => openAttemptRecordInWorkspace(record, false)}
+            onSwitchGrammarModule={(target) => {
+              const gFlats = syllabusProgress.bySpaceId['10_grammar_and_test_bank']?.flatLessons ?? [];
+              const targetIdMap: Record<string, string> = {
+                wr_tasks: '10_wr_tasks',
+                lis_bank: '10_lis_bank',
+                vocab_bank: '10_vocab_bank',
+                quiz: '10_tense_quizzes',
+                guide: '10_tense_quizzes',
+              };
+              const targetUnitId = targetIdMap[target];
+              const targetFlat = gFlats.find((f) => f.leaf.id === targetUnitId);
+              if (targetFlat && !targetFlat.unlocked) return;
+
+              stopAudio();
+              if (target === 'wr_tasks') {
+                setActiveUnitId('10_wr_tasks');
+                setActiveLessonTitle('Writing Assessment Tasks');
+              } else if (target === 'lis_bank') {
+                setActiveUnitId('10_lis_bank');
+                setActiveLessonTitle('Listening Question Bank');
+              } else if (target === 'vocab_bank') {
+                setActiveUnitId('10_vocab_bank');
+                setActiveLessonTitle('Vocabulary Question Bank');
+              } else {
+                setActiveUnitId('10_tense_quizzes');
+                setActiveLessonTitle('Tense-Wise Quizzes & Diagnostics');
+                setTenseMode(target);
+              }
+              setActiveTab('lesson');
+            }}
+          />
+        ) : isVocabBankLesson ? (
+          /* ── VIEW: VOCABULARY QUESTION BANK & DICTIONARY EXPLORER (DATABASE SEARCH) ── */
+          <VocabularyBankDictionaryView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('10_vocab_bank', 'Vocabulary_Question_Bank')
+            }
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+            stationToken={stationToken}
+          />
+        ) : currentSpace.id === '10_grammar_and_test_bank' &&
+          activeUnitId !== '10_rd_bank' &&
+          activeUnitId !== '10_spk_tasks' &&
+          activeUnitId !== '10_error_practice' ? (
           /* ── VIEW 2C: TENSE-WISE QUIZZES & 12 TENSES MASTERCLASS (DATABASE + PROCEDURAL ENGINE) ── */
           <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-3 h-full bg-[#f8f9fb] relative">
             {/* Top Subheader */}
@@ -3257,6 +9477,73 @@ export function LingoWorkspace({
 
               {/* Mode Switcher Tabs */}
               <div className="flex items-center rounded-xl bg-white p-1 border border-[#e7e9ef] shadow-2xs">
+                {(() => {
+                  const gFlats = syllabusProgress.bySpaceId['10_grammar_and_test_bank']?.flatLessons ?? [];
+                  const isGUnlocked = (id: string) => Boolean(gFlats.find((f) => f.leaf.id === id)?.unlocked);
+                  const wrUnlocked = isGUnlocked('10_wr_tasks');
+                  const lisUnlocked = isGUnlocked('10_lis_bank');
+                  const vocabUnlocked = isGUnlocked('10_vocab_bank');
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        disabled={!wrUnlocked}
+                        title={wrUnlocked ? 'Writing Tasks' : 'Complete earlier Grammar Bank units first'}
+                        onClick={() => {
+                          if (!wrUnlocked) return;
+                          stopAudio();
+                          setActiveUnitId('10_wr_tasks');
+                          setActiveLessonTitle('Writing Assessment Tasks');
+                          setActiveTab('lesson');
+                        }}
+                        className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all mr-1 ${wrUnlocked
+                            ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
+                            : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
+                          }`}
+                      >
+                        {!wrUnlocked ? <Lock className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
+                        <span>Writing Tasks (10 Tasks)</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!lisUnlocked}
+                        title={lisUnlocked ? 'Listening Bank' : 'Complete earlier Grammar Bank units first'}
+                        onClick={() => {
+                          if (!lisUnlocked) return;
+                          stopAudio();
+                          setActiveUnitId('10_lis_bank');
+                          setActiveLessonTitle('Listening Question Bank');
+                          setActiveTab('lesson');
+                        }}
+                        className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all mr-1 ${lisUnlocked
+                            ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
+                            : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
+                          }`}
+                      >
+                        {!lisUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Headphones className="h-3.5 w-3.5" />}
+                        <span>Listening Bank (30 Qs)</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!vocabUnlocked}
+                        title={vocabUnlocked ? 'Vocabulary Dictionary' : 'Finish Tense-Wise Quizzes first to unlock'}
+                        onClick={() => {
+                          if (!vocabUnlocked) return;
+                          stopAudio();
+                          setActiveUnitId('10_vocab_bank');
+                          setActiveLessonTitle('Vocabulary Question Bank');
+                        }}
+                        className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all mr-1 ${vocabUnlocked
+                            ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
+                            : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
+                          }`}
+                      >
+                        {!vocabUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
+                        <span>Vocabulary Dictionary</span>
+                      </button>
+                    </>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => {
@@ -3264,8 +9551,8 @@ export function LingoWorkspace({
                     setTenseMode('quiz');
                   }}
                   className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'quiz'
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-[#5555d9] text-white shadow-xs'
+                    : 'text-[#73798b] hover:text-[#202438]'
                     }`}
                 >
                   <BookCheck className="h-3.5 w-3.5" />
@@ -3282,8 +9569,8 @@ export function LingoWorkspace({
                     setTenseMode('guide');
                   }}
                   className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'guide'
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-[#5555d9] text-white shadow-xs'
+                    : 'text-[#73798b] hover:text-[#202438]'
                     }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
@@ -3296,8 +9583,8 @@ export function LingoWorkspace({
                     setTenseMode('summary');
                   }}
                   className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'summary'
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-[#5555d9] text-white shadow-xs'
+                    : 'text-[#73798b] hover:text-[#202438]'
                     }`}
                 >
                   <Award className="h-3.5 w-3.5" />
@@ -3307,6 +9594,36 @@ export function LingoWorkspace({
                       : `Progress (${examEvaluation.answeredCount}/50)`}
                   </span>
                 </button>
+                {(() => {
+                  const histFlat = syllabusProgress.bySpaceId[
+                    '10_grammar_and_test_bank'
+                  ]?.flatLessons.find((f) => f.leaf.id === '10_attempt_history');
+                  const histUnlocked = histFlat ? histFlat.unlocked : false;
+                  return (
+                    <button
+                      type="button"
+                      disabled={!histUnlocked}
+                      title={histUnlocked ? 'Attempt History' : histFlat?.lockedReason || 'Complete earlier units first'}
+                      onClick={() => {
+                        if (!histUnlocked) return;
+                        stopAudio();
+                        setActiveUnitId('10_attempt_history');
+                        setActiveLessonTitle('Attempt History');
+                        setActiveUnitTitle('Grammar & Test Bank — Attempt History');
+                        setActiveTab('lesson');
+                      }}
+                      className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ml-1 ${histUnlocked
+                          ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
+                          : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
+                        }`}
+                    >
+                      {!histUnlocked ? <Lock className="h-3.5 w-3.5" /> : <History className="h-3.5 w-3.5" />}
+                      <span>
+                        Attempt History ({studentAttempts.filter(isWrittenTaskSubmission).length})
+                      </span>
+                    </button>
+                  );
+                })()}
               </div>
 
               {/* Timer & Header Action Controls */}
@@ -3343,10 +9660,10 @@ export function LingoWorkspace({
                 {/* Wall-Clock Continuous Timer */}
                 <div
                   className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${isTestSubmitted
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-2xs'
-                      : tenseTimerSeconds < 300
-                        ? 'bg-red-50 text-red-600 border-red-200 animate-pulse'
-                        : 'bg-white text-[#202438] border-[#e7e9ef] shadow-2xs'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-2xs'
+                    : tenseTimerSeconds < 300
+                      ? 'bg-red-50 text-red-600 border-red-200 animate-pulse'
+                      : 'bg-white text-[#202438] border-[#e7e9ef] shadow-2xs'
                     }`}
                 >
                   <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
@@ -3570,9 +9887,9 @@ export function LingoWorkspace({
                       {isTestSubmitted && (
                         <div
                           className={`rounded-xl p-4 border transition-all ${tenseSelectedAnswers[tenseCurrentQIdx] ===
-                              currentTenseQuestion.options[currentTenseQuestion.correctIndex]
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                              : 'bg-amber-50 border-amber-200 text-amber-950'
+                            currentTenseQuestion.options[currentTenseQuestion.correctIndex]
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                            : 'bg-amber-50 border-amber-200 text-amber-950'
                             }`}
                         >
                           <div className="flex items-center gap-2 mb-1.5 font-bold text-sm">
@@ -3713,8 +10030,8 @@ export function LingoWorkspace({
                             type="button"
                             onClick={() => setTenseSectionFilter(sec.id as any)}
                             className={`rounded-lg py-1 text-[11px] font-bold transition-all text-center ${tenseSectionFilter === sec.id
-                                ? 'bg-[#5555d9] text-white shadow-2xs'
-                                : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                              ? 'bg-[#5555d9] text-white shadow-2xs'
+                              : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
                               }`}
                           >
                             {sec.label}
@@ -3870,8 +10187,8 @@ export function LingoWorkspace({
                             setTenseGuideSubTab('rules');
                           }}
                           className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-left transition-all ${isSel
-                              ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs'
-                              : 'text-[#202438] hover:bg-slate-50 font-medium'
+                            ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs'
+                            : 'text-[#202438] hover:bg-slate-50 font-medium'
                             }`}
                         >
                           <div className="truncate pr-2">
@@ -3922,8 +10239,8 @@ export function LingoWorkspace({
                         type="button"
                         onClick={() => setTenseGuideSubTab('rules')}
                         className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${tenseGuideSubTab === 'rules'
-                            ? 'bg-white text-[#202438] shadow-2xs'
-                            : 'text-[#73798b] hover:text-[#202438]'
+                          ? 'bg-white text-[#202438] shadow-2xs'
+                          : 'text-[#73798b] hover:text-[#202438]'
                           }`}
                       >
                         Grammar Rules & Structure
@@ -3932,8 +10249,8 @@ export function LingoWorkspace({
                         type="button"
                         onClick={() => setTenseGuideSubTab('quiz')}
                         className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${tenseGuideSubTab === 'quiz'
-                            ? 'bg-white text-[#202438] shadow-2xs'
-                            : 'text-[#73798b] hover:text-[#202438]'
+                          ? 'bg-white text-[#202438] shadow-2xs'
+                          : 'text-[#73798b] hover:text-[#202438]'
                           }`}
                       >
                         Practice Drills ({activeTenseGuide.quiz.length})
@@ -4115,6 +10432,7 @@ export function LingoWorkspace({
               </div>
             ) : (
               /* ── SUB-VIEW C: SCORE & PERFORMANCE SUMMARY VIEW ──────────────────────── */
+                            /* ── SUB-VIEW C: SCORE & PERFORMANCE SUMMARY VIEW ──────────────────────── */
               <div className="flex-1 min-h-0 overflow-y-auto bg-white rounded-2xl border border-[#e7e9ef] p-8 shadow-2xs space-y-6">
                 {/* Result Hero Banner */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-2xl bg-gradient-to-r from-[#eeedff] to-white border border-[#5555d9]/30">
@@ -5938,6 +12256,13 @@ export function LingoWorkspace({
           </main>
         )}
       </div>
+
+      {/* Help & Learning Support Modal */}
+      <HelpAndSupportModal
+        isOpen={isHelpModalOpen}
+        onClose={() => setIsHelpModalOpen(false)}
+      />
     </div>
   );
 }
+

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NO_WRITTEN_FEEDBACK, type AttemptResultView } from '@lab/shared';
+import { gradeFromPercentage, NO_WRITTEN_FEEDBACK, type AttemptResultView } from '@lab/shared';
 import type { StationControlClient } from '../../lib/station-control-client';
 import { stationApi, type StartedAttempt } from '../../lib/station-api';
 import { ApiError } from '../../lib/api-client';
@@ -234,9 +234,15 @@ export function AssignmentsPanel({
         {assignments?.length === 0 && <p className="text-sm text-muted-foreground">No assignments yet.</p>}
         {assignments?.map((row) => {
           const latest = row.latestAttempt;
-          const pct = latest?.rawScore !== undefined && latest?.rawScore !== null && latest?.maxScore
-            ? Math.round((latest.rawScore / latest.maxScore) * 100)
-            : null;
+          const effScore = latest?.scoreOverride?.newScore ?? latest?.rawScore ?? null;
+          const effMax = latest?.scoreOverride?.maxScore ?? latest?.maxScore ?? null;
+          const pct = effScore !== null && effMax ? Math.round((effScore / effMax) * 100) : null;
+          const grade = latest?.scoreOverride?.grade ?? (pct !== null ? gradeFromPercentage(pct) : null);
+          const remarks =
+            latest?.scoreOverride?.reason && latest.scoreOverride.reason !== NO_WRITTEN_FEEDBACK
+              ? latest.scoreOverride.reason
+              : null;
+          const teacherAnswer = latest?.scoreOverride?.teacherAnswer ?? null;
           // A test is a one-shot assessment (the server rejects a second
           // start — AttemptsService.assertTestStartable/startSelfPaced), so
           // once submitted the row shows its state instead of a Start/Retry
@@ -249,37 +255,53 @@ export function AssignmentsPanel({
             ? 'Waiting for results'
             : locked && latest?.status === 'SUBMITTED'
               ? 'Awaiting review'
-              : pct !== null
-                ? `${pct}%`
-                : latest?.status;
+              : effScore !== null && effMax && !row.resultsPending
+                ? `${effScore}/${effMax} (${pct}%)${grade ? ` · Grade ${grade}` : ''}`
+                : pct !== null
+                  ? `${pct}%`
+                  : latest?.status;
           return (
-            <div key={row.assignment.id} className="flex items-center justify-between gap-3 rounded-md border border-border p-2.5">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{row.exercise.title}</p>
-                {/* A student can be in several classes now, so every row says
-                    where it came from — the class name when the server could
-                    pin it down, otherwise just the assigning teacher. */}
-                <p className="text-xs text-muted-foreground">
-                  {TYPE_LABEL[row.exercise.type] ?? row.exercise.type} · {row.source.className ?? `From ${row.source.teacherName}`}
-                  {row.assignment.dueAt && ` · Due ${new Date(row.assignment.dueAt).toLocaleDateString()}`}
-                </p>
-                {locked && latest?.scoreOverride?.reason && latest.scoreOverride.reason !== NO_WRITTEN_FEEDBACK && (
-                  <p className="mt-1 text-xs text-muted-foreground">Teacher: {latest.scoreOverride.reason}</p>
-                )}
+            <div key={row.assignment.id} className="space-y-2 rounded-md border border-border p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{row.exercise.title}</p>
+                  {/* A student can be in several classes now, so every row says
+                      where it came from — the class name when the server could
+                      pin it down, otherwise just the assigning teacher. */}
+                  <p className="text-xs text-muted-foreground">
+                    {TYPE_LABEL[row.exercise.type] ?? row.exercise.type} · {row.source.className ?? `From ${row.source.teacherName}`}
+                    {row.assignment.dueAt && ` · Due ${new Date(row.assignment.dueAt).toLocaleDateString()}`}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {latest && <Badge variant={row.resultsPending ? 'secondary' : latest.status === 'SCORED' ? 'success' : 'secondary'}>{badgeText}</Badge>}
+                  {isVocabWithResult && (
+                    <Button size="sm" variant="outline" onClick={() => void viewResult(latest!.id, row.exercise.title)}>
+                      View result
+                    </Button>
+                  )}
+                  {!locked && (
+                    <Button size="sm" onClick={() => void startAssignment(row)}>
+                      {latest?.status === 'IN_PROGRESS' ? 'Resume' : row.oneShot ? 'Start test' : latest ? 'Retry' : 'Start'}
+                    </Button>
+                  )}
+                </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {latest && <Badge variant={row.resultsPending ? 'secondary' : latest.status === 'SCORED' ? 'success' : 'secondary'}>{badgeText}</Badge>}
-                {isVocabWithResult && (
-                  <Button size="sm" variant="outline" onClick={() => void viewResult(latest!.id, row.exercise.title)}>
-                    View result
-                  </Button>
-                )}
-                {!locked && (
-                  <Button size="sm" onClick={() => void startAssignment(row)}>
-                    {latest?.status === 'IN_PROGRESS' ? 'Resume' : row.oneShot ? 'Start test' : latest ? 'Retry' : 'Start'}
-                  </Button>
-                )}
-              </div>
+              {!row.resultsPending && (remarks || teacherAnswer) && (
+                <div className="space-y-1.5 rounded-md border border-emerald-200/70 bg-emerald-50/60 px-3 py-2 text-xs">
+                  {remarks && (
+                    <p className="text-foreground">
+                      <span className="font-semibold text-emerald-800">Teacher remarks:</span> {remarks}
+                    </p>
+                  )}
+                  {teacherAnswer && (
+                    <div className="pt-0.5">
+                      <p className="font-semibold text-emerald-800">Teacher&apos;s correct / model answer:</p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-foreground/90">{teacherAnswer}</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}

@@ -90,16 +90,11 @@ export function StudentHome({
         {/* Featured Language Lab Card */}
         <Card className="border-[#5555d9]/40 bg-gradient-to-br from-white via-white to-[#eeedff]/50 sm:col-span-2 shadow-xs">
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5555d9] text-white shadow-xs">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <CardTitle className="text-base font-bold text-[#202438]">Digital Language Lab</CardTitle>
-                <p className="text-xs text-[#73798b]">
-                  Interactive English workspace, audio listening lab, daily goals & lesson roadmap.
-                </p>
-              </div>
+            <div>
+              <CardTitle className="text-base font-bold text-[#202438]">Digital Language Lab</CardTitle>
+              <p className="text-xs text-[#73798b]">
+                Interactive English workspace, audio listening lab, daily goals & lesson roadmap.
+              </p>
             </div>
             <span className="rounded-md bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9]">
               A2 · Elementary

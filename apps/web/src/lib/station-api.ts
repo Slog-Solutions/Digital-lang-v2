@@ -1,7 +1,7 @@
 import type { AttemptResultView, DictionaryLookupResult, DictionaryMeta } from '@lab/shared';
 import { ApiError } from './api-client';
 import { getRuntimeConfig } from './runtime-config';
-import type { PronunciationVoice, SpeakResult } from './pronunciation-api';
+import type { SpeakResult, SpeakVoice } from './pronunciation-api';
 
 /**
  * Fetch wrapper for the STATION's own authenticated calls (attempts,
@@ -98,6 +98,26 @@ export const stationApi = {
   postActivityEvents: (token: string | null, events: StudentActivityEventInput[]) =>
     stationFetch<{ accepted: number }>('/student-activity/events', token, { method: 'POST', body: JSON.stringify({ events }) }),
 
+  /** Fetches recorded student activity events from the server for this seat / student. */
+  myActivityEvents: (token: string | null) =>
+    stationFetch<
+      Array<{
+        id: string;
+        studentId: string;
+        stationId: string | null;
+        clientId: string | null;
+        kind: string;
+        title: string | null;
+        category: string | null;
+        score: number | null;
+        total: number | null;
+        percentage: number | null;
+        durationSec: number | null;
+        payload: any;
+        occurredAt: string;
+      }>
+    >('/student-activity/mine', token),
+
   /** Attaches an already-signed-in seat to the teacher's live class that
    * owns `classCode` (the short code shown on the teacher's dashboard). The
    * server pushes a fresh station snapshot, which is what updates the
@@ -111,8 +131,8 @@ export const stationApi = {
   myAssignments: (token: string | null) =>
     stationFetch<
       Array<{
-        assignment: { id: string; targetScore: number | null; allocatedHours: number | null; dueAt: string | null };
-        exercise: { id: string; title: string; type: string; catalogKey: string | null };
+        assignment: { id: string; createdAt?: string; targetScore: number | null; allocatedHours: number | null; dueAt: string | null };
+        exercise: { id: string; title: string; type: string; catalogKey: string | null; instructions?: string | null };
         /** Where the assignment came from — `className` is set only when the
          * assigning teacher teaches exactly one of the student's classes. */
         source: { teacherName: string; className: string | null };
@@ -132,8 +152,16 @@ export const stationApi = {
           status: string;
           rawScore: number | null;
           maxScore: number | null;
-          /** Set once a teacher has scored it (gradebook override) — `reason` is their feedback. */
-          scoreOverride?: { newScore: number; reason: string } | null;
+          startedAt?: string;
+          submittedAt?: string | null;
+          /** Set once a teacher has scored it (gradebook override) — `reason` is their feedback/remarks. */
+          scoreOverride?: {
+            newScore: number;
+            maxScore?: number | null;
+            grade?: string | null;
+            reason: string;
+            teacherAnswer?: string | null;
+          } | null;
         } | null;
       }>
     >('/attempts/assignments/mine', token),
@@ -201,7 +229,7 @@ export const stationApi = {
   /** On-demand model voice + IPA for one word (student practice, and a
    * test's "hear the word" button when the teacher allows it). Either half
    * can come back null on a server without eSpeak-NG/Piper — see SpeakResult. */
-  speakPronunciation: (token: string | null, text: string, voice: PronunciationVoice) =>
+  speakPronunciation: (token: string | null, text: string, voice: SpeakVoice) =>
     stationFetch<SpeakResult>('/pronunciation/speak', token, { method: 'POST', body: JSON.stringify({ text, voice }) }),
 
   /** Teacher-authored pronunciation exercises a student may practise

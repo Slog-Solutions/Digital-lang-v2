@@ -92,14 +92,57 @@ export const STATUS_META: Record<StudentStatus, { label: string; hint: string; t
   },
 };
 
-export function StatusBadge({ status, className }: { status: StudentStatus; className?: string }) {
+export const STATUS_META_DARK: Record<StudentStatus, { tone: string; dot: string }> = {
+  AT_RISK: {
+    tone: 'bg-rose-100 text-rose-800 border-rose-300 shadow-xs font-semibold',
+    dot: '#dc2626',
+  },
+  NEEDS_ATTENTION: {
+    tone: 'bg-amber-100 text-amber-900 border-amber-300 shadow-xs font-semibold',
+    dot: '#d97706',
+  },
+  INACTIVE: {
+    tone: 'bg-slate-100 text-slate-700 border-slate-300 shadow-xs font-semibold',
+    dot: '#64748b',
+  },
+  NOT_STARTED: {
+    tone: 'bg-slate-100 text-slate-700 border-slate-300 shadow-xs font-semibold',
+    dot: '#94a3b8',
+  },
+  ON_TRACK: {
+    tone: 'bg-sky-100 text-sky-900 border-sky-300 shadow-xs font-semibold',
+    dot: '#0284c7',
+  },
+  EXCELLING: {
+    tone: 'bg-emerald-100 text-emerald-900 border-emerald-300 shadow-xs font-semibold',
+    dot: '#16a34a',
+  },
+};
+
+export function StatusBadge({
+  status,
+  className,
+  onDark = false,
+}: {
+  status: StudentStatus;
+  className?: string;
+  onDark?: boolean;
+}) {
   const m = STATUS_META[status];
+  const darkMeta = STATUS_META_DARK[status];
+  const tone = onDark ? darkMeta.tone : m.tone;
+  const dotColor = onDark ? darkMeta.dot : m.dot;
+
   return (
     <span
       title={m.hint}
-      className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-0.5 text-xs font-medium', m.tone, className)}
+      className={cn(
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 py-0.5 text-xs font-medium',
+        tone,
+        className
+      )}
     >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: m.dot }} aria-hidden />
+      <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: dotColor }} aria-hidden />
       {m.label}
     </span>
   );
@@ -180,12 +223,14 @@ export function StatTile({
 
 export function Section({
   title,
+  icon,
   description,
   action,
   children,
   className,
 }: {
   title: string;
+  icon?: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
@@ -194,9 +239,12 @@ export function Section({
   return (
     <section className={cn('rounded-[20px] border border-border bg-card shadow-[0_1px_2px_rgba(11,46,34,0.04)] print:break-inside-avoid', className)}>
       <header className="flex flex-wrap items-start justify-between gap-3 px-6 pt-6">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">{title}</h2>
-          {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
+        <div className="flex items-start gap-2.5">
+          {icon && <span className="mt-0.5 text-foreground/80 shrink-0">{icon}</span>}
+          <div>
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
+            {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
+          </div>
         </div>
         {action}
       </header>

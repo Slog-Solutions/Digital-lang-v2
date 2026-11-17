@@ -778,15 +778,18 @@ model SkillProgress {
 // Ser 4: "Report tool... allow teachers to view, edit and save" — an edit
 // is never a silent overwrite, it's an audited override.
 model ScoreOverride {
-  id        String   @id @default(cuid())
-  attemptId String   @unique
-  attempt   Attempt  @relation(fields: [attemptId], references: [id])
-  teacherId String
-  teacher   User     @relation(fields: [teacherId], references: [id])
-  oldScore  Float?
-  newScore  Float
-  reason    String
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  attemptId     String   @unique
+  attempt       Attempt  @relation(fields: [attemptId], references: [id])
+  teacherId     String
+  teacher       User     @relation(fields: [teacherId], references: [id])
+  oldScore      Float?
+  newScore      Float
+  maxScore      Float?
+  grade         String?
+  reason        String
+  teacherAnswer String?
+  createdAt     DateTime @default(now())
 }
 
 // Offline dictionary lookup telemetry (SPEC-offline-dictionary.md §8,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { countWords, NO_WRITTEN_FEEDBACK, UserRole } from '@lab/shared';
+import { ASSIGNMENT_GRADE_OPTIONS, countWords, gradeFromPercentage, NO_WRITTEN_FEEDBACK, UserRole } from '@lab/shared';
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Eye, Loader2, Mic, PenLine, Rocket, Send, Volume2, X } from 'lucide-react';
 import { assessmentsApi, type AssessmentDetail, type VocabQuestionInput } from '../../lib/assessments-api';
 import { gradebookApi } from '../../lib/gradebook-api';
@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 
 type AssignmentRow = AssessmentDetail['assignments'][number];
@@ -45,24 +46,58 @@ function percentOf(row: AssignmentRow): number | null {
   return Math.round((a.rawScore / a.maxScore) * 100);
 }
 
-/** A writing test: read the essay, give a mark out of 100 and optional
- * feedback (the student sees both). Saving again re-marks. */
-function WritingGrade({ test, row, onClose }: { test: AssessmentDetail; row: AssignmentRow; onClose: () => void }) {
+/** Shared marks / grade / remarks / teacher-answer form used by WritingGrade & ReadingGrade. */
+function AssessmentManualReviewForm({
+  attempt,
+  remarksPlaceholder,
+  onClose,
+}: {
+  attempt: NonNullable<AssignmentRow['attempt']>;
+  remarksPlaceholder: string;
+  onClose: () => void;
+}) {
   const queryClient = useQueryClient();
-  const attempt = row.attempt!;
-  const essay = attempt.responses[0]?.given ?? '';
-  const prompt = test.questions[0]?.prompt ?? '';
-
   const [score, setScore] = useState(attempt.override ? String(attempt.override.newScore) : '');
-  const [feedback, setFeedback] = useState(attempt.override && attempt.override.reason !== NO_WRITTEN_FEEDBACK ? attempt.override.reason : '');
+  const [maxScore, setMaxScore] = useState(
+    attempt.override?.maxScore ? String(attempt.override.maxScore) : attempt.maxScore ? String(attempt.maxScore) : '100',
+  );
+  const [gradeChoice, setGradeChoice] = useState(
+    attempt.override?.grade && (ASSIGNMENT_GRADE_OPTIONS as readonly string[]).includes(attempt.override.grade)
+      ? attempt.override.grade
+      : '__auto__',
+  );
+  const [feedback, setFeedback] = useState(
+    attempt.override && attempt.override.reason !== NO_WRITTEN_FEEDBACK ? attempt.override.reason : '',
+  );
+  const [teacherAnswer, setTeacherAnswer] = useState(attempt.override?.teacherAnswer ?? '');
+
   const value = Number(score);
-  const validScore = score.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100;
+  const maxVal = Number(maxScore);
+  const validScore =
+    score.trim() !== '' &&
+    maxScore.trim() !== '' &&
+    Number.isFinite(value) &&
+    Number.isFinite(maxVal) &&
+    maxVal > 0 &&
+    value >= 0 &&
+    value <= maxVal;
+  const livePct = validScore ? Math.round((value / maxVal) * 100) : null;
+  const autoGrade = livePct !== null ? gradeFromPercentage(livePct) : '—';
+  const effectiveGrade = gradeChoice === '__auto__' ? (livePct !== null ? autoGrade : undefined) : gradeChoice;
 
   const save = useMutation({
-    mutationFn: () => assessmentsApi.grade(attempt.id, { score: value, feedback: feedback.trim() || undefined }),
+    mutationFn: () =>
+      assessmentsApi.grade(attempt.id, {
+        score: value,
+        maxScore: maxVal,
+        ...(effectiveGrade ? { grade: effectiveGrade } : {}),
+        feedback: feedback.trim() || undefined,
+        ...(teacherAnswer.trim() ? { teacherAnswer: teacherAnswer.trim() } : {}),
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['assessments'] });
       void queryClient.invalidateQueries({ queryKey: ['gradebook'] });
+      void queryClient.invalidateQueries({ queryKey: ['student-reports'] });
       onClose();
     },
   });
@@ -70,54 +105,113 @@ function WritingGrade({ test, row, onClose }: { test: AssessmentDetail; row: Ass
   return (
     <>
       <div className="space-y-3">
-        <div className="rounded-md bg-muted/50 p-3 text-sm">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Prompt</p>
-          <p className="whitespace-pre-wrap">{prompt}</p>
-        </div>
-        <div className="rounded-md border border-border p-3">
-          <p className="mb-1 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            <span>Essay</span>
-            <span className="normal-case tracking-normal">{countWords(essay)} words</span>
-          </p>
-          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap text-sm">{essay || <em className="text-muted-foreground">Nothing was stored for this attempt.</em>}</p>
-        </div>
-        <div className="flex items-end gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="wg-score">Mark (0–100)</Label>
-            <Input id="wg-score" type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} className="w-28" />
+            <Label htmlFor="ar-score">Marks</Label>
+            <Input
+              id="ar-score"
+              type="number"
+              step="any"
+              min={0}
+              max={maxVal > 0 ? maxVal : 10_000}
+              value={score}
+              onChange={(e) => setScore(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ar-max">Out of</Label>
+            <Input
+              id="ar-max"
+              type="number"
+              step="any"
+              min={1}
+              max={10_000}
+              value={maxScore}
+              onChange={(e) => setMaxScore(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ar-grade">Grade</Label>
+            <NativeSelect id="ar-grade" value={gradeChoice} onChange={(e) => setGradeChoice(e.target.value)}>
+              <option value="__auto__">Auto ({autoGrade})</option>
+              {ASSIGNMENT_GRADE_OPTIONS.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="wg-feedback">Feedback for the student (optional)</Label>
+          <Label htmlFor="ar-feedback">Teacher remarks (optional)</Label>
           <Textarea
-            id="wg-feedback"
+            id="ar-feedback"
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
-            rows={3}
-            maxLength={500}
-            placeholder="e.g. Clear structure — watch your verb tenses."
+            rows={2}
+            maxLength={2000}
+            placeholder={remarksPlaceholder}
             className="resize-none"
           />
         </div>
-        {save.isError && <p className="text-sm text-destructive">{save.error instanceof Error ? save.error.message : 'Could not save the mark'}</p>}
+        <div className="space-y-1.5">
+          <Label htmlFor="ar-answer">Correct / model answer (optional)</Label>
+          <Textarea
+            id="ar-answer"
+            value={teacherAnswer}
+            onChange={(e) => setTeacherAnswer(e.target.value)}
+            rows={2}
+            maxLength={5000}
+            placeholder="Write the corrected version or model answer for the student…"
+            className="resize-none"
+          />
+        </div>
+        {save.isError && (
+          <p className="text-sm text-destructive">{save.error instanceof Error ? save.error.message : 'Could not save the mark'}</p>
+        )}
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
         <Button onClick={() => save.mutate()} disabled={!validScore || save.isPending}>
-          {save.isPending ? 'Saving…' : attempt.status === 'SCORED' ? 'Save new mark' : 'Save mark'}
+          {save.isPending ? 'Saving…' : attempt.status === 'SCORED' ? 'Save new review' : 'Save marks & review'}
         </Button>
       </DialogFooter>
     </>
   );
 }
 
-/** A reading test: play the student's take, give a mark out of 100 and
- * optional feedback (the student sees both). Saving again re-marks. Same
- * mutation as WritingGrade — both land on GradebookService.override(). */
+/** A writing test: read the essay, give marks, grade, remarks, and optional answer. */
+function WritingGrade({ test, row, onClose }: { test: AssessmentDetail; row: AssignmentRow; onClose: () => void }) {
+  const attempt = row.attempt!;
+  const essay = attempt.responses[0]?.given ?? '';
+  const prompt = test.questions[0]?.prompt ?? '';
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-md bg-muted/50 p-3 text-sm">
+        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Prompt</p>
+        <p className="whitespace-pre-wrap">{prompt}</p>
+      </div>
+      <div className="rounded-md border border-border p-3">
+        <p className="mb-1 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <span>Essay</span>
+          <span className="normal-case tracking-normal">{countWords(essay)} words</span>
+        </p>
+        <p className="max-h-72 overflow-y-auto whitespace-pre-wrap text-sm">{essay || <em className="text-muted-foreground">Nothing was stored for this attempt.</em>}</p>
+      </div>
+      <AssessmentManualReviewForm
+        attempt={attempt}
+        remarksPlaceholder="e.g. Clear structure — watch your verb tenses."
+        onClose={onClose}
+      />
+    </div>
+  );
+}
+
+/** A reading test: play the student's take, give marks, grade, remarks, and optional answer. */
 function ReadingGrade({ test, row, onClose }: { test: AssessmentDetail; row: AssignmentRow; onClose: () => void }) {
-  const queryClient = useQueryClient();
   const attempt = row.attempt!;
   const recordingId = attempt.responses[0]?.given ?? null; // submitReadingTest stores exactly one
   const passage = test.questions[0]?.prompt ?? '';
@@ -128,10 +222,6 @@ function ReadingGrade({ test, row, onClose }: { test: AssessmentDetail; row: Ass
   const [modelUrl, setModelUrl] = useState<string | null>(null);
   const [modelBusy, setModelBusy] = useState(false);
   const [modelNote, setModelNote] = useState<string | null>(null);
-  const [score, setScore] = useState(attempt.override ? String(attempt.override.newScore) : '');
-  const [feedback, setFeedback] = useState(attempt.override && attempt.override.reason !== NO_WRITTEN_FEEDBACK ? attempt.override.reason : '');
-  const value = Number(score);
-  const validScore = score.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100;
 
   // Load the student's recording as a blob URL — <audio src> can't carry
   // the teacher's Authorization header, same issue every audio review page
@@ -189,80 +279,47 @@ function ReadingGrade({ test, row, onClose }: { test: AssessmentDetail; row: Ass
     }
   }
 
-  const save = useMutation({
-    mutationFn: () => assessmentsApi.grade(attempt.id, { score: value, feedback: feedback.trim() || undefined }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['assessments'] });
-      void queryClient.invalidateQueries({ queryKey: ['gradebook'] });
-      onClose();
-    },
-  });
-
   return (
-    <>
-      <div className="space-y-3">
-        {passage && (
-          <div className="rounded-md bg-muted/50 p-3 text-sm">
-            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Passage</p>
-            <p className="whitespace-pre-wrap">{passage}</p>
-          </div>
-        )}
-        {documentAssetId && (
-          <div className="rounded-md border border-border p-3">
-            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Document</p>
-            <DocumentPreview assetId={documentAssetId} />
-          </div>
-        )}
-        {passage && (
-          <div className="space-y-1.5">
-            <Button type="button" variant="outline" size="sm" disabled={modelBusy} onClick={() => void playModel()} className="gap-1.5">
-              <Volume2 className="h-3.5 w-3.5" />
-              {modelBusy ? 'Loading…' : 'Listen to the model'}
-            </Button>
-            {modelNote && <p className="text-xs text-muted-foreground">{modelNote}</p>}
-          </div>
-        )}
+    <div className="space-y-3">
+      {passage && (
+        <div className="rounded-md bg-muted/50 p-3 text-sm">
+          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Passage</p>
+          <p className="whitespace-pre-wrap">{passage}</p>
+        </div>
+      )}
+      {documentAssetId && (
         <div className="rounded-md border border-border p-3">
-          <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Student&apos;s recording</p>
-          {audio.url ? (
-            <audio controls src={audio.url} className="h-9 w-full" />
-          ) : audio.failed ? (
-            <p className="flex items-center gap-1.5 text-sm text-destructive">
-              <AlertTriangle className="h-4 w-4" /> Could not load this recording.
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">Loading recording…</p>
-          )}
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Document</p>
+          <DocumentPreview assetId={documentAssetId} />
         </div>
-        <div className="flex items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="rg-score">Mark (0–100)</Label>
-            <Input id="rg-score" type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} className="w-28" />
-          </div>
-        </div>
+      )}
+      {passage && (
         <div className="space-y-1.5">
-          <Label htmlFor="rg-feedback">Feedback for the student (optional)</Label>
-          <Textarea
-            id="rg-feedback"
-            value={feedback}
-            onChange={(e) => setFeedback(e.target.value)}
-            rows={3}
-            maxLength={500}
-            placeholder="e.g. Clear and well-paced — watch the stress on 'photograph'."
-            className="resize-none"
-          />
+          <Button type="button" variant="outline" size="sm" disabled={modelBusy} onClick={() => void playModel()} className="gap-1.5">
+            <Volume2 className="h-3.5 w-3.5" />
+            {modelBusy ? 'Loading…' : 'Listen to the model'}
+          </Button>
+          {modelNote && <p className="text-xs text-muted-foreground">{modelNote}</p>}
         </div>
-        {save.isError && <p className="text-sm text-destructive">{save.error instanceof Error ? save.error.message : 'Could not save the mark'}</p>}
+      )}
+      <div className="rounded-md border border-border p-3">
+        <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Student&apos;s recording</p>
+        {audio.url ? (
+          <audio controls src={audio.url} className="h-9 w-full" />
+        ) : audio.failed ? (
+          <p className="flex items-center gap-1.5 text-sm text-destructive">
+            <AlertTriangle className="h-4 w-4" /> Could not load this recording.
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">Loading recording…</p>
+        )}
       </div>
-      <DialogFooter>
-        <Button variant="outline" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button onClick={() => save.mutate()} disabled={!validScore || save.isPending}>
-          {save.isPending ? 'Saving…' : attempt.status === 'SCORED' ? 'Save new mark' : 'Save mark'}
-        </Button>
-      </DialogFooter>
-    </>
+      <AssessmentManualReviewForm
+        attempt={attempt}
+        remarksPlaceholder="e.g. Clear and well-paced — watch the stress on 'photograph'."
+        onClose={onClose}
+      />
+    </div>
   );
 }
 

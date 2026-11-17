@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { UserRole, type ClassActivityEntry } from '@lab/shared';
+import { gradeFromPercentage, NO_WRITTEN_FEEDBACK, UserRole, type ClassActivityEntry } from '@lab/shared';
 import { getActivity, hasActivity } from '@lab/shared/activities';
 import type { ActivityType } from '@lab/shared';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -28,18 +28,93 @@ export interface AttemptSection {
   percentage: number;
 }
 
+export interface AttemptWrittenIssue {
+  ruleName: string;
+  category: string;
+  original: string;
+  suggestion: string;
+  explanation: string;
+}
+
+export interface AttemptWrittenRubricItem {
+  label: string;
+  score: number;
+  maxScore: number;
+}
+
+export interface AttemptRoutineValidation {
+  isRoutine: boolean;
+  verdict: 'Verified Morning Routine' | 'Not a Routine';
+  confidenceScore: number;
+  detectedActivities: string[];
+  detectedTimeExpressions: string[];
+  reason: string;
+}
+
+export interface AttemptVoiceResponse {
+  questionIndex: number;
+  questionPrompt: string;
+  writtenAnswer?: string;
+  audioDataUrl?: string;
+  durationSeconds?: number;
+  isSimulated?: boolean;
+  score?: number;
+  grade?: string;
+}
+
+export interface AttemptWrittenSubmission {
+  taskType: string;
+  prompt?: string;
+  submittedText: string;
+  correctedText?: string;
+  wordCount: number;
+  sentenceCount?: number;
+  connectorsUsed?: string[];
+  rubricBreakdown?: AttemptWrittenRubricItem[];
+  grammarAccuracy?: number;
+  grammarScore?: number;
+  cefrEstimate?: string;
+  issueCount?: number;
+  issues?: AttemptWrittenIssue[];
+  strengths?: string[];
+  improvements?: string[];
+  routineCheck?: AttemptRoutineValidation;
+  voiceResponses?: AttemptVoiceResponse[];
+}
+
+export interface AttemptItemResponseView {
+  order: number;
+  prompt: string;
+  given: string | null;
+  correctAnswer: string | null;
+  correct: boolean | null;
+  score: number | null;
+  section?: string | null;
+  explanation?: string | null;
+  recordingId?: string | null;
+}
+
+export interface AttemptRecordingView {
+  id: string;
+  kind: string;
+  durationMs: number | null;
+  createdAt: string;
+}
+
 /** One test attempt from any of the three places a student's results live. */
 export interface AttemptView {
   id: string;
   source: AttemptSource;
   title: string;
   category: string;
-  /** SCORED/SUBMITTED attempts have a score; IN_PROGRESS never finished. */
+  /** SCORED/SUBMITTED attempts are completed; IN_PROGRESS never finished. */
   status: 'COMPLETED' | 'IN_PROGRESS';
+  attemptStatus?: string | null;
+  exerciseType?: string | null;
   percentage: number | null;
   score: number | null;
   total: number | null;
-  /** null while in progress. */
+  /** null while in progress or awaiting teacher grading. */
   passed: boolean | null;
   grade: string | null;
   difficulty: string | null;
@@ -51,9 +126,24 @@ export interface AttemptView {
   weakAreas: string[];
   recommendations: string | null;
   teacherNotes: string | null;
-  override: { oldScore: number | null; newScore: number; reason: string } | null;
+  override: {
+    oldScore: number | null;
+    newScore: number;
+    maxScore?: number | null;
+    grade?: string | null;
+    reason: string;
+    teacherAnswer?: string | null;
+  } | null;
   errorCount: number;
   errors: AttemptError[];
+  spaceId?: string | null;
+  spaceName?: string | null;
+  unitName?: string | null;
+  paperType?: string | null;
+  cefrLevel?: string | null;
+  writtenSubmission?: AttemptWrittenSubmission | null;
+  responses?: AttemptItemResponseView[];
+  recordings?: AttemptRecordingView[];
 }
 
 export interface StudentSummary {
@@ -166,6 +256,15 @@ export interface StudentReport {
     attempts: number;
     bestPercentage: number | null;
     lastSubmittedAt: string | null;
+    prompt?: string | null;
+    instructions?: string | null;
+    latestAttemptId?: string | null;
+    attemptStatus?: string | null;
+    marks?: number | null;
+    maxMarks?: number | null;
+    grade?: string | null;
+    remarks?: string | null;
+    teacherAnswer?: string | null;
   }>;
   liveActivities: ClassActivityEntry[];
   dictionary: {
@@ -230,6 +329,98 @@ function parseErrors(v: unknown): AttemptError[] {
 
 function strings(v: unknown): string[] {
   return asArray(v).flatMap((x) => (typeof x === 'string' && x.trim() ? [x] : []));
+}
+
+function parseWrittenSubmission(v: unknown): AttemptWrittenSubmission | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const taskType = str(o.taskType) ?? 'Written Task';
+  const submittedText = typeof o.submittedText === 'string' ? o.submittedText : '';
+  const voiceResponses: AttemptVoiceResponse[] = asArray(o.voiceResponses).flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const vr = item as Record<string, unknown>;
+    const questionIndex = num(vr.questionIndex);
+    const questionPrompt = str(vr.questionPrompt);
+    if (questionIndex === null || !questionPrompt) return [];
+    return [
+      {
+        questionIndex,
+        questionPrompt,
+        ...(typeof vr.writtenAnswer === 'string' ? { writtenAnswer: vr.writtenAnswer } : {}),
+        ...(typeof vr.audioDataUrl === 'string' && vr.audioDataUrl ? { audioDataUrl: vr.audioDataUrl } : {}),
+        ...(num(vr.durationSeconds) !== null ? { durationSeconds: num(vr.durationSeconds)! } : {}),
+        ...(vr.isSimulated === true ? { isSimulated: true } : {}),
+        ...(num(vr.score) !== null ? { score: num(vr.score)! } : {}),
+        ...(str(vr.grade) ? { grade: str(vr.grade)! } : {}),
+      },
+    ];
+  });
+
+  if (!submittedText.trim() && voiceResponses.length === 0) return null;
+
+  const rubricBreakdown: AttemptWrittenRubricItem[] = asArray(o.rubricBreakdown).flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const r = item as Record<string, unknown>;
+    const label = str(r.label);
+    const score = num(r.score);
+    const maxScore = num(r.maxScore);
+    if (!label || score === null || maxScore === null) return [];
+    return [{ label, score, maxScore }];
+  });
+
+  const issues: AttemptWrittenIssue[] = asArray(o.issues)
+    .flatMap((item) => {
+      if (!item || typeof item !== 'object') return [];
+      const iss = item as Record<string, unknown>;
+      const ruleName = str(iss.ruleName);
+      if (!ruleName) return [];
+      return [
+        {
+          ruleName,
+          category: str(iss.category) ?? 'Grammar',
+          original: typeof iss.original === 'string' ? iss.original : '',
+          suggestion: typeof iss.suggestion === 'string' ? iss.suggestion : '',
+          explanation: typeof iss.explanation === 'string' ? iss.explanation : '',
+        },
+      ];
+    })
+    .slice(0, 50);
+
+  let routineCheck: AttemptRoutineValidation | undefined;
+  if (o.routineCheck && typeof o.routineCheck === 'object') {
+    const rc = o.routineCheck as Record<string, unknown>;
+    if (typeof rc.isRoutine === 'boolean' && str(rc.reason)) {
+      routineCheck = {
+        isRoutine: rc.isRoutine,
+        verdict:
+          rc.verdict === 'Verified Morning Routine' || rc.isRoutine ? 'Verified Morning Routine' : 'Not a Routine',
+        confidenceScore: num(rc.confidenceScore) ?? 0,
+        detectedActivities: strings(rc.detectedActivities),
+        detectedTimeExpressions: strings(rc.detectedTimeExpressions),
+        reason: str(rc.reason)!,
+      };
+    }
+  }
+
+  return {
+    taskType,
+    ...(str(o.prompt) ? { prompt: str(o.prompt)! } : {}),
+    submittedText,
+    ...(typeof o.correctedText === 'string' && o.correctedText.trim() ? { correctedText: o.correctedText } : {}),
+    wordCount: num(o.wordCount) ?? 0,
+    ...(num(o.sentenceCount) !== null ? { sentenceCount: num(o.sentenceCount)! } : {}),
+    ...(strings(o.connectorsUsed).length > 0 ? { connectorsUsed: strings(o.connectorsUsed) } : {}),
+    ...(rubricBreakdown.length > 0 ? { rubricBreakdown } : {}),
+    ...(num(o.grammarAccuracy) !== null ? { grammarAccuracy: num(o.grammarAccuracy)! } : {}),
+    ...(num(o.grammarScore) !== null ? { grammarScore: num(o.grammarScore)! } : {}),
+    ...(str(o.cefrEstimate) ? { cefrEstimate: str(o.cefrEstimate)! } : {}),
+    ...(num(o.issueCount) !== null ? { issueCount: num(o.issueCount)! } : {}),
+    ...(issues.length > 0 ? { issues } : {}),
+    ...(strings(o.strengths).length > 0 ? { strengths: strings(o.strengths) } : {}),
+    ...(strings(o.improvements).length > 0 ? { improvements: strings(o.improvements) } : {}),
+    ...(routineCheck ? { routineCheck } : {}),
+    ...(voiceResponses.length > 0 ? { voiceResponses } : {}),
+  };
 }
 
 interface RawLegacyRow {
@@ -538,8 +729,27 @@ export class StudentReportsService {
           id: true,
           createdAt: true,
           dueAt: true,
-          exercise: { select: { title: true, type: true } },
-          attempts: { select: { status: true, rawScore: true, maxScore: true, submittedAt: true } },
+          exercise: {
+            select: {
+              title: true,
+              type: true,
+              config: true,
+              itemBank: { select: { items: { orderBy: { order: 'asc' }, take: 1, select: { prompt: true } } } },
+            },
+          },
+          attempts: {
+            orderBy: { startedAt: 'desc' },
+            select: {
+              id: true,
+              status: true,
+              rawScore: true,
+              maxScore: true,
+              submittedAt: true,
+              scoreOverride: {
+                select: { newScore: true, maxScore: true, grade: true, reason: true, teacherAnswer: true },
+              },
+            },
+          },
         },
       }),
       this.prisma.dictionaryLookup.findMany({ where: { studentId }, orderBy: { at: 'desc' }, take: 2000 }),
@@ -605,12 +815,48 @@ export class StudentReportsService {
 
     // ---- assignments
     const assignmentRows: StudentReport['assignments'] = assignments.map((a) => {
-      const finished = a.attempts.filter((t) => t.status !== 'IN_PROGRESS');
+      type AssignmentAttemptRow = {
+        id?: string;
+        status: string;
+        rawScore: number | null;
+        maxScore: number | null;
+        submittedAt: Date | null;
+        scoreOverride?: {
+          newScore: number;
+          maxScore?: number | null;
+          grade?: string | null;
+          reason: string;
+          teacherAnswer?: string | null;
+        } | null;
+      };
+      const attemptList = a.attempts as unknown as AssignmentAttemptRow[];
+      const finished = attemptList.filter((t) => t.status !== 'IN_PROGRESS');
       const best = finished
-        .map((t) => (t.rawScore !== null && t.maxScore ? Math.round((t.rawScore / t.maxScore) * 100) : null))
+        .map((t) => {
+          const eff = t.scoreOverride?.newScore ?? t.rawScore;
+          const max = t.scoreOverride?.maxScore ?? t.maxScore;
+          return eff !== null && max ? Math.round((eff / max) * 100) : null;
+        })
         .filter((x): x is number => x !== null);
-      const last = finished.map((t) => t.submittedAt).filter((x): x is Date => !!x).sort((x, y) => y.getTime() - x.getTime())[0];
+      const last = finished
+        .map((t) => t.submittedAt)
+        .filter((x): x is Date => !!x)
+        .sort((x, y) => y.getTime() - x.getTime())[0];
       const overdue = a.dueAt && a.dueAt.getTime() < now && finished.length === 0;
+      const exExt = a.exercise as unknown as {
+        title: string;
+        type: string;
+        config?: unknown;
+        itemBank?: { items?: Array<{ prompt: string }> } | null;
+      };
+      const cfg = exExt.config && typeof exExt.config === 'object' ? (exExt.config as Record<string, unknown>) : null;
+      const reviewedAttempt = finished.find((t) => t.status === 'SCORED' || Boolean(t.scoreOverride)) ?? null;
+      const latestAttempt = finished[0] ?? attemptList[0] ?? null;
+      const ov = (reviewedAttempt ?? latestAttempt)?.scoreOverride ?? null;
+      const marks = ov?.newScore ?? reviewedAttempt?.rawScore ?? null;
+      const maxMarks = ov?.maxScore ?? reviewedAttempt?.maxScore ?? null;
+      const bestPct = best.length ? Math.max(...best) : null;
+      const derivedPct = marks !== null && maxMarks ? clampPct((marks / maxMarks) * 100) : bestPct;
       return {
         id: a.id,
         title: a.exercise.title,
@@ -619,8 +865,17 @@ export class StudentReportsService {
         dueAt: a.dueAt?.toISOString() ?? null,
         status: finished.length ? 'COMPLETED' : overdue ? 'OVERDUE' : a.attempts.length ? 'IN_PROGRESS' : 'PENDING',
         attempts: a.attempts.length,
-        bestPercentage: best.length ? Math.max(...best) : null,
+        bestPercentage: bestPct,
         lastSubmittedAt: last?.toISOString() ?? null,
+        prompt: exExt.itemBank?.items?.[0]?.prompt ?? null,
+        instructions: str(cfg?.instructions),
+        latestAttemptId: latestAttempt?.id ?? null,
+        attemptStatus: latestAttempt?.status ?? null,
+        marks,
+        maxMarks,
+        grade: ov?.grade ?? (derivedPct !== null ? gradeFromPercentage(derivedPct) : null),
+        remarks: ov?.reason && ov.reason !== NO_WRITTEN_FEEDBACK ? ov.reason : null,
+        teacherAnswer: ov?.teacherAnswer ?? null,
       };
     });
     const assignmentStats = {
@@ -887,21 +1142,36 @@ export class StudentReportsService {
           maxScore: true,
           startedAt: true,
           submittedAt: true,
-          exercise: { select: { title: true, type: true } },
-          scoreOverride: { select: { oldScore: true, newScore: true, reason: true } },
+          exercise: { select: { title: true, type: true, ...(detail ? { config: true } : {}) } },
+          scoreOverride: {
+            select: { oldScore: true, newScore: true, maxScore: true, grade: true, reason: true, teacherAnswer: true },
+          },
           ...(detail
             ? {
+                itemOrder: true,
+                served: true,
+                answers: true,
                 itemResponses: {
-                  where: { correct: false },
                   orderBy: { order: 'asc' },
-                  select: { given: true, item: { select: { prompt: true, answer: true, explanation: true, cefrTag: true } } },
+                  select: {
+                    order: true,
+                    given: true,
+                    correct: true,
+                    score: true,
+                    item: { select: { type: true, prompt: true, answer: true, explanation: true, cefrTag: true } },
+                  },
+                },
+                recordings: {
+                  where: { status: 'ready' },
+                  orderBy: { createdAt: 'asc' },
+                  select: { id: true, kind: true, durationMs: true, createdAt: true },
                 },
               }
             : {}),
         },
       }),
       this.prisma.studentActivityEvent.findMany({
-        where: { studentId: { in: ids }, kind: { in: ['TEST_ATTEMPT', 'TEST_START', 'TEST_ABANDON'] } },
+        where: { studentId: { in: ids }, kind: { in: ['TEST_ATTEMPT', 'TEST_START', 'TEST_ABANDON', 'PRACTICE'] } },
         orderBy: { occurredAt: 'asc' },
       }),
       this.loadLegacy([...byService.keys()]),
@@ -915,29 +1185,152 @@ export class StudentReportsService {
       const n = (ordinal.get(key) ?? 0) + 1;
       ordinal.set(key, n);
       const finalScore = a.scoreOverride?.newScore ?? a.rawScore;
-      const pct = done && finalScore !== null && a.maxScore ? clampPct((finalScore / a.maxScore) * 100) : null;
-      const rows = detail
-        ? ((a as unknown as { itemResponses?: Array<{ given: string; item: { prompt: string; answer: string; explanation: string | null; cefrTag: string | null } }> }).itemResponses ?? [])
-        : [];
-      const errors: AttemptError[] = rows.slice(0, 100).map((r) => ({
+      const effectiveMaxScore =
+        (a.scoreOverride as { maxScore?: number | null } | null)?.maxScore ?? a.maxScore;
+      const pct = done && finalScore !== null && effectiveMaxScore ? clampPct((finalScore / effectiveMaxScore) * 100) : null;
+
+      type RawItemRow = {
+        order: number;
+        given: string;
+        correct: boolean | null;
+        score: number | null;
+        item: { type: string; prompt: string; answer: string; explanation: string | null; cefrTag: string | null };
+      };
+      type RawRecordingRow = { id: string; kind: string; durationMs: number | null; createdAt: Date };
+
+      const ext = a as unknown as {
+        itemOrder?: string[];
+        served?: unknown;
+        answers?: unknown;
+        itemResponses?: RawItemRow[];
+        recordings?: RawRecordingRow[];
+        exercise: { title: string; type: string; config?: unknown };
+      };
+      const rows = detail ? (ext.itemResponses ?? []) : [];
+      const isOralRecordingType = a.exercise.type === 'READING_TEST' || a.exercise.type === 'PRONUNCIATION_TEST';
+      const isFreeResponseType = isOralRecordingType || a.exercise.type === 'WRITING_TEST';
+
+      let responses: AttemptItemResponseView[] = rows.slice(0, 200).map((r, idx) => ({
+        order: (typeof r.order === 'number' ? r.order : idx) + 1,
         prompt: r.item.prompt,
-        given: r.given || null,
-        correct: r.item.answer,
+        given: isOralRecordingType ? null : (r.given || null),
+        correctAnswer: isFreeResponseType ? null : (r.item.answer || null),
+        correct: r.correct,
+        score: r.score,
         section: r.item.cefrTag,
         explanation: r.item.explanation,
+        recordingId: isOralRecordingType && r.given ? r.given : null,
       }));
-      const wrongCount = done && a.maxScore && finalScore !== null ? Math.max(0, Math.round(a.maxScore - finalScore)) : 0;
+
+      let errors: AttemptError[] = rows
+        .filter((r) => r.correct === false)
+        .slice(0, 100)
+        .map((r) => ({
+          prompt: r.item.prompt,
+          given: r.given || null,
+          correct: r.item.answer,
+          section: r.item.cefrTag,
+          explanation: r.item.explanation,
+        }));
+
+      // Reconstruct inline VOCABULARY_TEST item responses & errors from served + answers snapshot
+      if (detail && responses.length === 0 && a.exercise.type === 'VOCABULARY_TEST' && (ext.itemOrder?.length ?? 0) > 0) {
+        const servedArr = asArray(ext.served);
+        const servedById = new Map<string, Record<string, unknown>>();
+        for (const s of servedArr) {
+          if (s && typeof s === 'object' && typeof (s as Record<string, unknown>).id === 'string') {
+            servedById.set((s as Record<string, unknown>).id as string, s as Record<string, unknown>);
+          }
+        }
+        const answersMap = (ext.answers && typeof ext.answers === 'object' ? ext.answers : {}) as Record<string, unknown>;
+        const cfgItems = asArray((ext.exercise.config as Record<string, unknown> | undefined)?.items);
+
+        ext.itemOrder!.forEach((itemId, idx) => {
+          const servedItem = servedById.get(itemId);
+          const cfgIdx = itemId.startsWith('inline:') ? Number(itemId.split(':')[1]) : -1;
+          const cfgItem = cfgIdx >= 0 && cfgItems[cfgIdx] && typeof cfgItems[cfgIdx] === 'object'
+            ? (cfgItems[cfgIdx] as Record<string, unknown>)
+            : undefined;
+          const prompt = str(servedItem?.prompt) ?? str(cfgItem?.prompt);
+          if (!prompt) return;
+          const correctAnswer = str(cfgItem?.answer);
+          const explanation = str(cfgItem?.explanation);
+          const given = typeof answersMap[itemId] === 'string' && answersMap[itemId] ? (answersMap[itemId] as string) : null;
+          const isCorrect =
+            done && correctAnswer !== null
+              ? (given ?? '').trim().toLowerCase() === correctAnswer.trim().toLowerCase()
+              : null;
+          responses.push({
+            order: idx + 1,
+            prompt,
+            given,
+            correctAnswer,
+            correct: isCorrect,
+            score: isCorrect === null ? null : isCorrect ? 1 : 0,
+            section: str(cfgItem?.cefrTag),
+            explanation,
+          });
+          if (isCorrect === false) {
+            errors.push({
+              prompt,
+              given,
+              correct: correctAnswer,
+              section: str(cfgItem?.cefrTag),
+              explanation,
+            });
+          }
+        });
+        responses = responses.slice(0, 200);
+        errors = errors.slice(0, 100);
+      } else if (detail && responses.length === 0 && a.exercise.type === 'CONTENT_EXERCISE' && ext.answers && typeof ext.answers === 'object') {
+        const ansSummary = JSON.stringify(ext.answers);
+        if (ansSummary && ansSummary !== '{}') {
+          responses = [
+            {
+              order: 1,
+              prompt: `${a.exercise.title} — Submitted Content Payload`,
+              given: ansSummary,
+              correctAnswer: null,
+              correct: null,
+              score: done ? finalScore : null,
+            },
+          ];
+        }
+      }
+
+      const recordings: AttemptRecordingView[] = detail
+        ? (ext.recordings ?? []).map((rec) => ({
+            id: rec.id,
+            kind: rec.kind,
+            durationMs: rec.durationMs,
+            createdAt: rec.createdAt.toISOString(),
+          }))
+        : [];
+
+      const wrongCount =
+        done && effectiveMaxScore && finalScore !== null ? Math.max(0, Math.round(effectiveMaxScore - finalScore)) : 0;
+      const ovExt = a.scoreOverride as {
+        oldScore: number | null;
+        newScore: number;
+        maxScore?: number | null;
+        grade?: string | null;
+        reason: string;
+        teacherAnswer?: string | null;
+      } | null;
+      const resolvedGrade = ovExt?.grade?.trim() || (pct !== null ? gradeFromPercentage(pct) : null);
       out.get(a.studentId)?.push({
         id: a.id,
         source: 'EXERCISE',
         title: a.exercise.title,
         category: labelFor(a.exercise.type),
-        status: done && pct !== null ? 'COMPLETED' : 'IN_PROGRESS',
+        status: done ? 'COMPLETED' : 'IN_PROGRESS',
+        attemptStatus: a.status,
+        exerciseType: a.exercise.type,
         percentage: pct,
         score: done ? finalScore : null,
-        total: done ? a.maxScore : null,
+        total: done ? effectiveMaxScore : null,
         passed: pct === null ? null : pct >= passMark,
-        grade: null,
+        grade: resolvedGrade,
         difficulty: null,
         startedAt: a.startedAt.toISOString(),
         submittedAt: a.submittedAt?.toISOString() ?? null,
@@ -946,24 +1339,60 @@ export class StudentReportsService {
         sections: [],
         weakAreas: [...new Set(errors.map((e) => e.section).filter((s): s is string => !!s))],
         recommendations: null,
-        teacherNotes: null,
-        override: a.scoreOverride ? { oldScore: a.scoreOverride.oldScore, newScore: a.scoreOverride.newScore, reason: a.scoreOverride.reason } : null,
+        teacherNotes: ovExt?.reason && ovExt.reason !== NO_WRITTEN_FEEDBACK ? ovExt.reason : null,
+        override: ovExt
+          ? {
+              oldScore: ovExt.oldScore,
+              newScore: ovExt.newScore,
+              maxScore: ovExt.maxScore ?? a.maxScore,
+              grade: ovExt.grade ?? null,
+              reason: ovExt.reason,
+              teacherAnswer: ovExt.teacherAnswer ?? null,
+            }
+          : null,
         errorCount: errors.length || wrongCount,
         errors,
+        ...(detail ? { responses, recordings } : {}),
       });
     }
 
-    // 2. Lingo workspace tests (+ starts/abandons)
+    // 2. Lingo workspace tests (+ starts/abandons & standalone PRACTICE with writtenSubmission)
+    const testAttemptKeys = events
+      .filter((e) => e.kind === 'TEST_ATTEMPT')
+      .map((e) => {
+        const ep = (e.payload && typeof e.payload === 'object' ? e.payload : {}) as Record<string, unknown>;
+        const ws = (ep.writtenSubmission && typeof ep.writtenSubmission === 'object'
+          ? (ep.writtenSubmission as Record<string, unknown>)
+          : null);
+        return {
+          studentId: e.studentId,
+          atMs: e.occurredAt.getTime(),
+          text: typeof ws?.submittedText === 'string' ? ws.submittedText.trim() : '',
+        };
+      });
+
     const seenClientIds = new Set<string>();
     for (const e of events) {
       if (e.clientId) seenClientIds.add(e.clientId);
       const p = (e.payload && typeof e.payload === 'object' ? e.payload : {}) as Record<string, unknown>;
       const list = out.get(e.studentId);
       if (!list) continue;
-      if (e.kind === 'TEST_ATTEMPT') {
+      if (e.kind === 'TEST_ATTEMPT' || e.kind === 'PRACTICE') {
+        const parsedWritten = parseWrittenSubmission(p.writtenSubmission);
+        if (e.kind === 'PRACTICE') {
+          if (!parsedWritten) continue;
+          const dup = testAttemptKeys.some(
+            (t) =>
+              t.studentId === e.studentId &&
+              Math.abs(t.atMs - e.occurredAt.getTime()) <= 5000 &&
+              t.text === parsedWritten.submittedText.trim(),
+          );
+          if (dup) continue;
+        }
         const pct = clampPct(e.percentage ?? (e.score !== null && e.total ? (e.score / e.total) * 100 : null));
         const errors = parseErrors(p.errors);
         const sections = parseSections(p.sections);
+        const writtenSubmission = detail ? parsedWritten : undefined;
         const startedAt = new Date(e.occurredAt.getTime() - (e.durationSec ?? 0) * 1000);
         list.push({
           id: e.clientId ?? e.id,
@@ -988,6 +1417,12 @@ export class StudentReportsService {
           override: null,
           errorCount: num(p.errorCount) ?? errors.length,
           errors: detail ? errors : [],
+          spaceId: str(p.spaceId),
+          spaceName: str(p.spaceName),
+          unitName: str(p.unitName),
+          paperType: str(p.paperType),
+          cefrLevel: str(p.cefrLevel),
+          ...(detail && writtenSubmission ? { writtenSubmission } : {}),
         });
       } else if (e.kind === 'TEST_ABANDON') {
         list.push({
