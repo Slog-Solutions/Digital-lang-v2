@@ -1211,6 +1211,15 @@ export function VerbFormsLessonView({
 
       <LessonSaveExitFooter
         lessonTitle="Verb and Its Forms"
+        onCheckPendingTasks={() => {
+          if (!isTestSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please answer the questions and click "Submit Test".',
+            };
+          }
+          return null;
+        }}
         onSaveAndExit={() => {
           stopAudio();
           (onSaveAndExit || onBackToDashboard)();

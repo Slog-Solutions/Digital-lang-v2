@@ -1514,6 +1514,15 @@ export function NegotiationDebateC1LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Negotiation and Debate"
+          onCheckPendingTasks={() => {
+            if (!quizSubmitted) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please complete the test and click "Submit Test".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

@@ -17,12 +17,23 @@ import {
   Zap,
   CheckCircle2,
   BookOpen,
+  Bookmark,
+  Star,
+  Trash2,
 } from 'lucide-react';
 import {
   DATABASE_SYLLABUS_SPACES,
   type SyllabusNodeItem,
   type SyllabusSpace,
 } from './syllabus-data';
+import {
+  getFavouriteVideos,
+  removeFavouriteVideo,
+  subscribeToFavouriteVideos,
+  resolveSyllabusTargetForFavourite,
+  type FavouriteVideoItem,
+} from './favouriteVideosStore';
+import { VideoPlayerModal } from './VideoPlayerModal';
 import {
   computeSyllabusProgressMap,
   matchesSyllabusSpace,
@@ -190,6 +201,40 @@ export function LearningPathOverviewView({
   const [isCourseDropdownOpen, setIsCourseDropdownOpen] = useState(false);
   const [isBellOpen, setIsBellOpen] = useState(false);
 
+  // Favourite marked videos
+  const [favouriteVideos, setFavouriteVideos] = useState<FavouriteVideoItem[]>(() =>
+    getFavouriteVideos()
+  );
+  const [activePlayingVideo, setActivePlayingVideo] = useState<FavouriteVideoItem | null>(null);
+
+  useEffect(() => {
+    setFavouriteVideos(getFavouriteVideos());
+    const unsubscribe = subscribeToFavouriteVideos((list) => {
+      setFavouriteVideos(list);
+    });
+    return unsubscribe;
+  }, []);
+
+  const handleOpenFavouriteVideo = (fav: FavouriteVideoItem) => {
+    setActivePlayingVideo(fav);
+  };
+
+  const handleRemoveFavourite = (idOrUrl: string) => {
+    removeFavouriteVideo(idOrUrl);
+  };
+
+  const handleLaunchLessonFromVideo = (fav: FavouriteVideoItem) => {
+    const target = resolveSyllabusTargetForFavourite(fav);
+    if (target) {
+      onLaunchUnit(target.space, target.unit, target.child);
+    } else {
+      const sp = DATABASE_SYLLABUS_SPACES.find((s) => s.id === fav.spaceId);
+      if (sp && sp.units.length > 0) {
+        onLaunchUnit(sp, sp.units[0]);
+      }
+    }
+  };
+
   useEffect(() => {
     if (isBellOpen) onMarkNotificationsSeen?.();
   }, [isBellOpen, onMarkNotificationsSeen]);
@@ -235,6 +280,8 @@ export function LearningPathOverviewView({
         let status: EvaluatedModuleRow['status'] = 'Locked';
         if (spState.allCompleted) {
           status = 'Completed';
+        } else if (spState.doneLessons > 0) {
+          status = 'In progress';
         } else if (spState.unlocked) {
           status = firstActiveUnlocked?.space.id === spState.space.id ? 'In progress' : 'Not started';
         }
@@ -308,6 +355,8 @@ export function LearningPathOverviewView({
       let status: EvaluatedModuleRow['status'] = 'Locked';
       if (uState.done) {
         status = 'Completed';
+      } else if (uState.doneLessons > 0) {
+        status = 'In progress';
       } else if (uState.unlocked) {
         status = firstActiveUnitId === uState.unit.id ? 'In progress' : 'Not started';
       }
@@ -1282,6 +1331,88 @@ export function LearningPathOverviewView({
                   </span>
                 </div>
               </div>
+
+              {/* Favourite Marked Videos (Scrollable Div) */}
+              <div className="mt-5 pt-4 border-t border-[#eef2ef]">
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#78857e] flex items-center gap-1.5">
+                    <Bookmark className="h-3 w-3 text-[#5555d9] fill-[#5555d9]" />
+                    <span>FAVOURITE VIDEOS</span>
+                  </span>
+                  {favouriteVideos.length > 0 && (
+                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                      {favouriteVideos.length} marked
+                    </span>
+                  )}
+                </div>
+
+                {favouriteVideos.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#dce4e0] bg-[#f8faf9] p-3 text-center">
+                    <p className="text-xs font-semibold text-[#78857e]">
+                      No favourite videos marked yet.
+                    </p>
+                    <p className="text-[10px] text-[#9aa7a0] mt-0.5">
+                      Click "Favourite" below any lesson video to save it here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="max-h-56 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                    {favouriteVideos.map((fav) => (
+                      <div
+                        key={fav.id || fav.videoUrl}
+                        className="group flex items-center justify-between gap-2.5 rounded-xl border border-[#e2e8e4] bg-white p-2.5 hover:border-[#5555d9] hover:bg-indigo-50/25 transition-all shadow-2xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFavouriteVideo(fav)}
+                          className="flex flex-1 items-center gap-2.5 text-left min-w-0 cursor-pointer"
+                          title={`Click to open and play ${fav.title || fav.lessonTitle}`}
+                        >
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#5555d9] group-hover:bg-[#5555d9] group-hover:text-white transition-colors">
+                            <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-bold text-[#16211c] group-hover:text-[#5555d9] transition-colors">
+                              {fav.title || fav.lessonTitle || 'Lesson Video'}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#78857e]">
+                              {fav.levelBadge && (
+                                <span className="rounded bg-slate-100 px-1.5 py-0.2 font-semibold text-slate-700">
+                                  {fav.levelBadge}
+                                </span>
+                              )}
+                              <span className="truncate">{fav.lessonTitle}</span>
+                            </div>
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenFavouriteVideo(fav)}
+                            className="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#5555d9] px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                            title="Play Video"
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                            <span>Play</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveFavourite(fav.id || fav.videoUrl);
+                            }}
+                            className="rounded-lg p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer"
+                            title="Remove from favourites"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Next Milestone */}
@@ -1315,6 +1446,14 @@ export function LearningPathOverviewView({
           </div>
         </div>
       </div>
+
+      {/* Active Favourite Video Player Modal */}
+      <VideoPlayerModal
+        video={activePlayingVideo}
+        isOpen={Boolean(activePlayingVideo)}
+        onClose={() => setActivePlayingVideo(null)}
+        onLaunchLesson={handleLaunchLessonFromVideo}
+      />
     </main>
   );
 }

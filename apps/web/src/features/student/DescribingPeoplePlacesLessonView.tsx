@@ -45,6 +45,7 @@ import {
   recordExerciseAttempt,
 } from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { VideoFavouriteButton } from './VideoFavouriteButton';
 
 interface DescribingPeoplePlacesLessonViewProps {
   onBackToDashboard: () => void;
@@ -581,6 +582,23 @@ export function DescribingPeoplePlacesLessonView({
               </div>
             )}
           </div>
+
+          {/* Video Action Bar with Favourite Button */}
+          <div className="mt-3 flex items-center justify-between px-1">
+            <span className="text-xs text-slate-500 font-medium">Masterclass Video</span>
+            <VideoFavouriteButton
+              video={{
+                id: 'a2_u02_describing_people_places_video',
+                title: DESCRIBING_PEOPLE_PLACES_DATA.video.title,
+                lessonTitle: 'Describing People and Places',
+                spaceId: '03_level_a2_elementary',
+                unitId: 'a2_u02_describing_people_places',
+                videoUrl: DESCRIBING_PEOPLE_PLACES_DATA.video.primarySrc,
+                fallbackSrc: DESCRIBING_PEOPLE_PLACES_DATA.video.secondarySrc,
+                levelBadge: 'A2 Elementary',
+              }}
+            />
+          </div>
         </section>
       )}
 
@@ -1048,7 +1066,11 @@ export function DescribingPeoplePlacesLessonView({
 
       {/* ── 5. PRACTICE – DESCRIBE YOURSELF ── */}
       {(activeTab === 'all' || activeTab === 'writing') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section
+          id="section-describe-yourself"
+          data-task-submitted={isSelfDescriptionSubmitted ? 'true' : undefined}
+          className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6"
+        >
           <div className="flex items-center gap-2 mb-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
               <PenTool className="h-4 w-4" />
@@ -1108,10 +1130,11 @@ export function DescribingPeoplePlacesLessonView({
                   type="button"
                   onClick={handleSaveSelfDescription}
                   disabled={!selfDescriptionText.trim()}
+                  data-task-submitted={isSelfDescriptionSubmitted ? 'true' : undefined}
                   className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  <span>Submit Description</span>
+                  <span>{isSelfDescriptionSubmitted ? 'Update Description' : 'Submit Description'}</span>
                 </button>
               </div>
             </div>
@@ -1138,7 +1161,11 @@ export function DescribingPeoplePlacesLessonView({
 
       {/* ── 6. MCQ PRACTICE TEST (10 QUESTIONS) ── */}
       {(activeTab === 'all' || activeTab === 'quiz') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section
+          id="section-describing-test"
+          data-task-submitted={isQuizSubmitted ? 'true' : undefined}
+          className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6"
+        >
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
@@ -1342,6 +1369,23 @@ export function DescribingPeoplePlacesLessonView({
 
       <LessonSaveExitFooter
         lessonTitle="Describing People and Places"
+        onCheckPendingTasks={() => {
+          if (!isQuizSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please complete the Practice Test and click "Submit Test".',
+              targetElement: document.getElementById('section-describing-test'),
+            };
+          }
+          if (selfDescriptionText.trim().length > 0 && !isSelfDescriptionSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please click "Submit Description" to save your practice writing.',
+              targetElement: document.getElementById('section-describe-yourself'),
+            };
+          }
+          return null;
+        }}
         onSaveAndExit={() => {
           stopTTSAudio();
           (onSaveAndExit || onBackToDashboard)();

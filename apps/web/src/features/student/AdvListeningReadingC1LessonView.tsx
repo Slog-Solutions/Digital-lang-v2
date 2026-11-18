@@ -1358,6 +1358,15 @@ export function AdvListeningReadingC1LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Advanced Listening and Reading"
+          onCheckPendingTasks={() => {
+            if (!tasksSubmitted) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please complete practice tasks and click "Submit Practice Portfolio".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

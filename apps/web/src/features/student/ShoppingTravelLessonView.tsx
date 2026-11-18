@@ -1725,6 +1725,15 @@ export function ShoppingTravelLessonView({
 
       <LessonSaveExitFooter
         lessonTitle="Shopping and Travel"
+        onCheckPendingTasks={() => {
+          if (!isQuizSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please answer the questions and click "Submit Answers".',
+            };
+          }
+          return null;
+        }}
         onSaveAndExit={() => {
           stopTTSAudio();
           (onSaveAndExit || onBackToDashboard)();

@@ -1297,6 +1297,15 @@ export function ProfessionalCommC1LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Professional Communication"
+          onCheckPendingTasks={() => {
+            if (!mcqSubmitted) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please answer the quiz and click "Submit Quiz".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

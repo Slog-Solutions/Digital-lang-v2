@@ -1333,6 +1333,15 @@ export function FirstConversationsA1LessonView({
       <LessonSaveExitFooter
         lessonTitle={config.title}
         buttonLabel="Save & Exit (मार्क डन)"
+        onCheckPendingTasks={() => {
+          if (!isQuizSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please answer the quiz questions and click "Submit Quiz & Check Answers".',
+            };
+          }
+          return null;
+        }}
         onSaveAndExit={handleTriggerSaveAndExit}
       />
     </main>

@@ -126,6 +126,8 @@ import { ArticlesA1LessonView } from './ArticlesA1LessonView';
 import { FirstConversationsA1LessonView } from './FirstConversationsA1LessonView';
 import { VocabularyBankDictionaryView } from './VocabularyBankDictionaryView';
 import { ListeningQuestionBankView } from './ListeningQuestionBankView';
+import { ReadingQuestionBankView } from './ReadingQuestionBankView';
+import { SpeakingAssessmentView } from './SpeakingAssessmentView';
 import { WritingAssessmentView } from './WritingAssessmentView';
 import { DailyRoutinesLessonView } from './DailyRoutinesLessonView';
 import { VerbFormsLessonView } from './VerbFormsLessonView';
@@ -154,13 +156,15 @@ import { ReportsProposalsC1LessonView } from './ReportsProposalsC1LessonView';
 import { NegotiationDebateC1LessonView } from './NegotiationDebateC1LessonView';
 import { IntonationC1LessonView } from './IntonationC1LessonView';
 import { AdvVocabC1LessonView } from './AdvVocabC1LessonView';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { LessonSaveExitFooter, NextLessonButton } from './LessonSaveExitFooter';
 import {
   AttemptHistoryBankView,
   WrittenSubmissionDetailsCard,
   isWrittenTaskSubmission,
 } from './AttemptHistoryBankView';
 import { LearningPathOverviewView, type DailyStudyBucket } from './LearningPathOverviewView';
+import { VideoFavouriteAutoDecorator } from './VideoFavouriteAutoDecorator';
+import { VideoFavouriteButton } from './VideoFavouriteButton';
 import { computeSyllabusProgressMap, matchesSyllabusSpace } from './syllabusProgress';
 import { buildStudyDayMap, computeConsecutiveDayStreak, toLocalDateKey } from './studyStreak';
 import { speakOffline, stopOfflineSpeech } from './offlineSpeech';
@@ -2043,6 +2047,24 @@ export function LingoWorkspace({
         activeUnitTitle?.toLowerCase().includes('listening question bank')))
   );
 
+  const isReadingBankLesson = Boolean(
+    activeUnitId === '10_rd_bank' ||
+    (currentSpace.id === '10_grammar_and_test_bank' &&
+      (activeUnitId === '10_rd_bank' ||
+        activeUnitId?.toLowerCase().includes('rd_bank') ||
+        activeLessonTitle?.toLowerCase().includes('reading question bank') ||
+        activeUnitTitle?.toLowerCase().includes('reading question bank')))
+  );
+
+  const isSpeakingTasksLesson = Boolean(
+    activeUnitId === '10_spk_tasks' ||
+    (currentSpace.id === '10_grammar_and_test_bank' &&
+      (activeUnitId === '10_spk_tasks' ||
+        activeUnitId?.toLowerCase().includes('spk_task') ||
+        activeLessonTitle?.toLowerCase().includes('speaking assessment') ||
+        activeUnitTitle?.toLowerCase().includes('speaking assessment')))
+  );
+
   const isVocabBankLesson = Boolean(
     activeUnitId === '10_vocab_bank' ||
     (currentSpace.id === '10_grammar_and_test_bank' &&
@@ -2709,10 +2731,10 @@ export function LingoWorkspace({
           unitName: unit,
           topicName: topic,
           category: 'Lesson Study & Completion',
-          score: 10,
-          total: 10,
-          percentage: 100,
-          grade: 'A (Completed)',
+          score: 0,
+          total: 0,
+          percentage: 0,
+          grade: 'Completed',
           difficulty: currentSpace.cefr || 'Standard',
           cefrLevel: currentSpace.cefr || 'A2',
           lessonTimeSpentSeconds: elapsedLessonSeconds,
@@ -2741,7 +2763,7 @@ export function LingoWorkspace({
     // 4. Record study streak
     recordDailyStudySeconds(elapsedLessonSeconds);
 
-    setActiveTab('dashboard');
+    finishLessonAndNavigate();
   };
 
   // Handler for Level A1 First Conversations (4 lessons) to mark done & save to dashboard
@@ -2825,7 +2847,7 @@ export function LingoWorkspace({
 
     recordStudentAttempt(newRec);
     recordDailyStudySeconds(elapsedLessonSeconds);
-    setActiveTab('dashboard');
+    finishLessonAndNavigate();
   };
 
   const handleLaunchFromLearningPath = (
@@ -2906,6 +2928,14 @@ export function LingoWorkspace({
         setActiveUnitId('10_lis_bank');
         setActiveLessonTitle('Listening Question Bank');
         setActiveUnitTitle('Listening Question Bank');
+      } else if (target.id === '10_rd_bank' || lowId.includes('rd_bank') || lowDisp.includes('reading')) {
+        setActiveUnitId('10_rd_bank');
+        setActiveLessonTitle('Reading Question Bank');
+        setActiveUnitTitle('Reading Question Bank');
+      } else if (target.id === '10_spk_tasks' || lowId.includes('spk') || lowDisp.includes('speaking')) {
+        setActiveUnitId('10_spk_tasks');
+        setActiveLessonTitle('Speaking Assessment Tasks');
+        setActiveUnitTitle('Speaking Assessment Tasks');
       } else if (target.id === '10_wr_tasks' || lowName.includes('wr_task') || lowDisp.includes('writing')) {
         setActiveUnitId('10_wr_tasks');
         setActiveLessonTitle('Writing Assessment Tasks');
@@ -3078,7 +3108,7 @@ export function LingoWorkspace({
     setStoryQuizIdx(0);
     setStoryQuizAnswers({});
     setStoryQuizSubmitted(false);
-    setActiveTab('dashboard');
+    finishLessonAndNavigate();
   };
 
   // ── Pre-A1 Sentence Reading State (for sentences mode) ────────────────────
@@ -3247,7 +3277,7 @@ export function LingoWorkspace({
     setPreA1Checked(false);
     setPreA1LevelIdx(0);
     setPreA1SentenceIdx(0);
-    setActiveTab('dashboard');
+    finishLessonAndNavigate();
   };
 
   // Pre-A1 Comprehension Drill Options (for sentences mode)
@@ -3261,6 +3291,142 @@ export function LingoWorkspace({
     ];
     return items.sort((a, b) => ((a.id * 17) % 7) - ((b.id * 17) % 7));
   }, [activeSentence, activeReadingLevel]);
+
+  // ── Unified Next Lesson Navigation System ──────────────────────────────────
+  const pendingNextLessonRef = useRef<boolean>(false);
+
+  const allCurriculumLessons = useMemo(() => {
+    const list: {
+      space: SyllabusSpace;
+      unit: SyllabusNodeItem;
+      child?: SyllabusNodeItem;
+      leaf: SyllabusNodeItem;
+      id: string;
+      title: string;
+    }[] = [];
+
+    for (const spState of syllabusProgress.orderedLearningSpaces) {
+      if (spState.space.id === '13_scores_and_progress') continue;
+      for (const fl of spState.flatLessons) {
+        list.push({
+          space: spState.space,
+          unit: fl.unit,
+          child: fl.child,
+          leaf: fl.leaf,
+          id: fl.leaf.id || fl.unit.id,
+          title: fl.leaf.displayName || fl.leaf.name,
+        });
+      }
+    }
+    return list;
+  }, [syllabusProgress.orderedLearningSpaces]);
+
+  const getCurrentLessonIndex = useCallback(() => {
+    const targetId = (activeUnitId || '').toLowerCase();
+    const targetTitle = (activeLessonTitle || '').toLowerCase();
+
+    // 1. If in Pre-A1:
+    if (currentSpace.id === 'pre_a1') {
+      if (preA1Mode === 'story') {
+        const storyId = PRE_A1_STORIES[selectedStoryIdx]?.id;
+        if (storyId) {
+          const sIdx = allCurriculumLessons.findIndex(
+            (item) => item.id.includes(storyId) || item.unit.action?.storyId === storyId
+          );
+          if (sIdx >= 0) return sIdx;
+        }
+      } else {
+        const pIdx = allCurriculumLessons.findIndex(
+          (item) => item.id === '01_pt_reading' || item.unit.action?.type === 'sentence_reading'
+        );
+        if (pIdx >= 0) return pIdx;
+      }
+    }
+
+    // 2. Direct exact ID match
+    let idx = allCurriculumLessons.findIndex(
+      (item) => item.id.toLowerCase() === targetId || item.unit.id.toLowerCase() === targetId
+    );
+    if (idx >= 0) return idx;
+
+    // 3. Normalized ID match
+    idx = allCurriculumLessons.findIndex((item) => {
+      const itemId = item.id.toLowerCase();
+      const uId = item.unit.id.toLowerCase();
+      return (
+        itemId.includes(targetId) ||
+        targetId.includes(itemId) ||
+        uId.includes(targetId) ||
+        targetId.includes(uId)
+      );
+    });
+    if (idx >= 0) return idx;
+
+    // 4. Title match
+    if (targetTitle) {
+      idx = allCurriculumLessons.findIndex((item) => {
+        const itemTitle = item.title.toLowerCase();
+        const uName = item.unit.name.toLowerCase();
+        const uDisp = (item.unit.displayName || '').toLowerCase();
+        return (
+          itemTitle === targetTitle ||
+          uName === targetTitle ||
+          uDisp === targetTitle ||
+          itemTitle.includes(targetTitle) ||
+          targetTitle.includes(itemTitle)
+        );
+      });
+      if (idx >= 0) return idx;
+    }
+
+    return -1;
+  }, [allCurriculumLessons, activeUnitId, activeLessonTitle, currentSpace.id, selectedStoryIdx, preA1Mode]);
+
+  const getNextUpcomingLesson = useCallback(() => {
+    const curIdx = getCurrentLessonIndex();
+    if (curIdx >= 0 && curIdx < allCurriculumLessons.length - 1) {
+      return allCurriculumLessons[curIdx + 1];
+    }
+    return null;
+  }, [allCurriculumLessons, getCurrentLessonIndex]);
+
+  const handleLaunchNextLesson = useCallback(() => {
+    const nextLesson = getNextUpcomingLesson();
+    if (nextLesson) {
+      handleLaunchFromLearningPath(nextLesson.space, nextLesson.unit, nextLesson.child);
+    } else {
+      setActiveTab('dashboard');
+    }
+  }, [getNextUpcomingLesson, handleLaunchFromLearningPath]);
+
+  const finishLessonAndNavigate = useCallback(() => {
+    if (pendingNextLessonRef.current) {
+      pendingNextLessonRef.current = false;
+      handleLaunchNextLesson();
+    } else {
+      setActiveTab('dashboard');
+    }
+  }, [handleLaunchNextLesson]);
+
+  useEffect(() => {
+    (window as any).labLessonNavigation = {
+      getNextLesson: () => {
+        const next = getNextUpcomingLesson();
+        return next ? { title: next.title, id: next.id } : null;
+      },
+      triggerNextLesson: () => {
+        pendingNextLessonRef.current = true;
+      },
+      goToNextLesson: (customSave?: () => void) => {
+        pendingNextLessonRef.current = true;
+        if (customSave) {
+          customSave();
+        } else {
+          finishLessonAndNavigate();
+        }
+      },
+    };
+  }, [getNextUpcomingLesson, finishLessonAndNavigate]);
 
   // ── Tense-Wise Quizzes: Stateful Test Lifecycle & Procedural Engine ────────
   const [tenseMode, setTenseMode] = useState<'quiz' | 'guide' | 'summary'>('quiz');
@@ -3564,7 +3730,7 @@ export function LingoWorkspace({
                 setTenseTimerActive(false);
                 setTenseTimerSeconds(1500);
               }
-            } else if (activeTab === 'lesson' && currentSpace.id === '10_grammar_and_test_bank') {
+            } else if (activeTab === 'lesson' && currentSpace.id === '10_grammar_and_test_bank' && parsed.timerActive) {
               setTenseTimerActive(true);
             }
           }
@@ -3595,6 +3761,7 @@ export function LingoWorkspace({
         currentQIdx: tenseCurrentQIdx,
         targetEndTime,
         isSubmitted: isTestSubmitted,
+        timerActive: tenseTimerActive,
         timeSpentSeconds: Math.max(0, 1500 - tenseTimerSeconds),
       };
       localStorage.setItem(`tq_active_exam_session_${displayStudentId}`, JSON.stringify(sessionPayload));
@@ -3759,7 +3926,7 @@ export function LingoWorkspace({
     setTenseCurrentQIdx(0);
     setTargetEndTime(newEndTime);
     setTenseTimerSeconds(1500);
-    setTenseTimerActive(true);
+    setTenseTimerActive(false);
     setTenseMode('quiz');
     setShowFinishConfirmModal(false);
     studentTelemetry.log({
@@ -3936,6 +4103,13 @@ export function LingoWorkspace({
 
   return (
     <div className="flex h-screen w-screen max-h-screen overflow-hidden bg-[#fdf6e7] text-[#202438] font-sans antialiased select-none">
+      {/* ── GLOBAL VIDEO FAVOURITE AUTO-DECORATOR ── */}
+      <VideoFavouriteAutoDecorator
+        selectedSpaceId={selectedSpaceId}
+        activeUnitId={activeUnitId || undefined}
+        activeLessonTitle={activeLessonTitle}
+      />
+
       {/* ── LEFT NAVIGATION SIDEBAR (Slidable & Collapsible) ─────────────── */}
       <aside
         style={{
@@ -4038,9 +4212,8 @@ export function LingoWorkspace({
                   );
                   const latestTense = tenseAttempts[0];
                   if (isTestSubmitted || tenseAttempts.length > 0) {
-                    const dispScore = isTestSubmitted ? examEvaluation.score : latestTense?.score ?? 0;
                     const dispCount = tenseAttempts.length || tenseAttemptCount || 1;
-                    progressText = `Attempt #${dispCount} · ${dispScore}/50`;
+                    progressText = `Attempt #${dispCount} · Completed`;
                   } else if (spaceProg) {
                     progressText = `${spaceProg.doneLessons} of ${spaceProg.totalLessons} completed`;
                   }
@@ -4061,19 +4234,19 @@ export function LingoWorkspace({
                         setActiveTab('dashboard');
                       }}
                       className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[13px] transition-all text-left ${!isSpaceOpen
-                          ? 'text-slate-400 bg-slate-50/70 opacity-75 cursor-not-allowed font-medium'
-                          : isActive
-                            ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs'
-                            : 'text-[#202438] hover:bg-slate-100/70 font-medium'
+                        ? 'text-slate-400 bg-slate-50/70 opacity-75 cursor-not-allowed font-medium'
+                        : isActive
+                          ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs'
+                          : 'text-[#202438] hover:bg-slate-100/70 font-medium'
                         }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Icon
                           className={`h-4 w-4 shrink-0 ${!isSpaceOpen
-                              ? 'text-slate-400'
-                              : isActive
-                                ? 'text-[#5555d9]'
-                                : 'text-[#73798b]'
+                            ? 'text-slate-400'
+                            : isActive
+                              ? 'text-[#5555d9]'
+                              : 'text-[#73798b]'
                             }`}
                         />
                         <span className="truncate">{cleanLabel}</span>
@@ -4264,7 +4437,11 @@ export function LingoWorkspace({
                                                 ? 'Connected Speech'
                                                 : isWritingAssessmentLesson
                                                   ? 'Writing Assessment Tasks (10 Tasks)'
-                                                  : isListeningBankLesson
+                                                  : isSpeakingTasksLesson
+                                                    ? 'Speaking Assessment Tasks (10 Image Prompts)'
+                                                    : isReadingBankLesson
+                                                      ? 'Reading Question Bank (9 Passages)'
+                                                      : isListeningBankLesson
                                                     ? 'Listening Question Bank (10 Audios · 30 Qs)'
                                                     : isVocabBankLesson
                                                       ? 'Vocabulary Question Bank (Dictionary)'
@@ -4533,9 +4710,7 @@ export function LingoWorkspace({
                   (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
                 );
                 if (isTestSubmitted || tenseAtts.length > 0) {
-                  const dispScore = isTestSubmitted ? examEvaluation.score : tenseAtts[0]?.score ?? 0;
-                  const dispPct = isTestSubmitted ? examEvaluation.percentage : tenseAtts[0]?.percentage ?? 0;
-                  resumeProgressText = `Attempt #${tenseAtts.length || tenseAttemptCount || 1} · ${dispScore}/50 (${dispPct}%)`;
+                  resumeProgressText = `Attempt #${tenseAtts.length || tenseAttemptCount || 1} · Completed`;
                 } else {
                   resumeProgressText = `Question ${tenseCurrentQIdx + 1} of 50 (${examEvaluation.answeredCount} answered)`;
                 }
@@ -4686,8 +4861,8 @@ export function LingoWorkspace({
                               type="button"
                               onClick={() => setScoresFilterModule(f.id)}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${scoresFilterModule === f.id
-                                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                                  : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+                                ? 'bg-[#5555d9] text-white shadow-2xs'
+                                : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
                                 }`}
                             >
                               {f.label}
@@ -5178,8 +5353,8 @@ export function LingoWorkspace({
                         <div
                           key={unit.id}
                           className={`rounded-xl border overflow-hidden ${folderLocked
-                              ? 'border-slate-200 bg-slate-50/70'
-                              : 'border-[#e7e9ef] bg-[#fdfdfd]'
+                            ? 'border-slate-200 bg-slate-50/70'
+                            : 'border-[#e7e9ef] bg-[#fdfdfd]'
                             }`}
                         >
                           <button
@@ -5192,10 +5367,10 @@ export function LingoWorkspace({
                             <div className="flex items-center gap-2.5 flex-wrap">
                               <span
                                 className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold text-white ${folderDone
-                                    ? 'bg-[#31835f]'
-                                    : folderLocked
-                                      ? 'bg-slate-400'
-                                      : 'bg-[#5555d9]'
+                                  ? 'bg-[#31835f]'
+                                  : folderLocked
+                                    ? 'bg-slate-400'
+                                    : 'bg-[#5555d9]'
                                   }`}
                               >
                                 {uIdx + 1}
@@ -5247,8 +5422,8 @@ export function LingoWorkspace({
                                   <div
                                     key={child.id}
                                     className={`flex items-center justify-between rounded-lg border p-3 transition-all ${!isChildUnlocked
-                                        ? 'border-slate-200 bg-slate-50/75 opacity-75'
-                                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
+                                      ? 'border-slate-200 bg-slate-50/75 opacity-75'
+                                      : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
                                       }`}
                                   >
                                     <div className="space-y-0.5 pr-2">
@@ -5640,6 +5815,14 @@ export function LingoWorkspace({
                                             setActiveUnitId('10_lis_bank');
                                             setActiveLessonTitle('Listening Question Bank');
                                             setActiveUnitTitle('Listening Question Bank');
+                                          } else if (child.id === '10_rd_bank' || child.name?.toLowerCase().includes('rd_bank') || child.displayName?.toLowerCase().includes('reading')) {
+                                            setActiveUnitId('10_rd_bank');
+                                            setActiveLessonTitle('Reading Question Bank');
+                                            setActiveUnitTitle('Reading Question Bank');
+                                          } else if (child.id === '10_spk_tasks' || child.name?.toLowerCase().includes('spk_task') || child.displayName?.toLowerCase().includes('speaking')) {
+                                            setActiveUnitId('10_spk_tasks');
+                                            setActiveLessonTitle('Speaking Assessment Tasks');
+                                            setActiveUnitTitle('Speaking Assessment Tasks');
                                           } else if (child.id === '10_wr_tasks' || child.name?.toLowerCase().includes('wr_task') || child.displayName?.toLowerCase().includes('writing')) {
                                             setActiveUnitId('10_wr_tasks');
                                             setActiveLessonTitle('Writing Assessment Tasks');
@@ -5665,10 +5848,10 @@ export function LingoWorkspace({
                                         setActiveTab('lesson');
                                       }}
                                       className={`shrink-0 flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all shadow-2xs ${!isChildUnlocked
-                                          ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                                          : isChildDone
-                                            ? 'border border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
-                                            : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                                        ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                        : isChildDone
+                                          ? 'border border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                          : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
                                         }`}
                                     >
                                       {!isChildUnlocked ? (
@@ -5793,8 +5976,8 @@ export function LingoWorkspace({
                       <div
                         key={unit.id}
                         className={`flex items-center justify-between rounded-xl border p-4 transition-all ${!isUnitUnlocked
-                            ? 'border-slate-200 bg-slate-50/75 opacity-75'
-                            : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
+                          ? 'border-slate-200 bg-slate-50/75 opacity-75'
+                          : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
                           }`}
                       >
                         <div className="space-y-1 pr-4">
@@ -5823,17 +6006,10 @@ export function LingoWorkspace({
                                 Locked
                               </span>
                             ) : isUnitDone ? (
-                              <>
-                                <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-2 py-0.5 text-[11px] font-bold text-[#31835f]">
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  Done
-                                </span>
-                                {storyAttempt && (
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-[#eeedff] border border-[#5555d9]/30 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
-                                    Score: {storyAttempt.score} / {storyAttempt.total} ({storyAttempt.percentage}%)
-                                  </span>
-                                )}
-                              </>
+                              <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-2 py-0.5 text-[11px] font-bold text-[#31835f]">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Done
+                              </span>
                             ) : null}
                           </div>
                           {!isUnitUnlocked && unitProg?.lockedReason ? (
@@ -6195,6 +6371,14 @@ export function LingoWorkspace({
                                 setActiveUnitId('10_lis_bank');
                                 setActiveLessonTitle('Listening Question Bank');
                                 setActiveUnitTitle('Listening Question Bank');
+                              } else if (unit.id === '10_rd_bank' || unit.name?.toLowerCase().includes('rd_bank') || unit.displayName?.toLowerCase().includes('reading')) {
+                                setActiveUnitId('10_rd_bank');
+                                setActiveLessonTitle('Reading Question Bank');
+                                setActiveUnitTitle('Reading Question Bank');
+                              } else if (unit.id === '10_spk_tasks' || unit.name?.toLowerCase().includes('spk_task') || unit.displayName?.toLowerCase().includes('speaking')) {
+                                setActiveUnitId('10_spk_tasks');
+                                setActiveLessonTitle('Speaking Assessment Tasks');
+                                setActiveUnitTitle('Speaking Assessment Tasks');
                               } else if (unit.id === '10_wr_tasks' || unit.name?.toLowerCase().includes('wr_task') || unit.displayName?.toLowerCase().includes('writing')) {
                                 setActiveUnitId('10_wr_tasks');
                                 setActiveLessonTitle('Writing Assessment Tasks');
@@ -6226,10 +6410,10 @@ export function LingoWorkspace({
                             setActiveTab('lesson');
                           }}
                           className={`shrink-0 flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shadow-2xs ${!isUnitUnlocked
-                              ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                              : isUnitDone
-                                ? 'border-2 border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
-                                : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                            : isUnitDone
+                              ? 'border-2 border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                              : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
                             }`}
                           title={
                             !isUnitUnlocked
@@ -6774,7 +6958,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isAskingInfoLesson ? (
@@ -6826,7 +7010,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isYesNoQuestionsLesson ? (
@@ -6878,7 +7062,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isWhatWhoWhereLesson ? (
@@ -6930,7 +7114,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isGrammarPracticeLesson ? (
@@ -6982,7 +7166,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isPrepositionsPlaceLesson ? (
@@ -7034,7 +7218,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isBasicAdjectivesLesson ? (
@@ -7086,7 +7270,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isSingularPluralLesson ? (
@@ -7138,7 +7322,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isThereIsAreLesson ? (
@@ -7190,7 +7374,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isHaveAndHasLesson ? (
@@ -7242,7 +7426,7 @@ export function LingoWorkspace({
                 errors,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
           />
         ) : isArticlesLesson ? (
@@ -7293,7 +7477,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7346,7 +7530,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7399,7 +7583,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7456,7 +7640,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7509,7 +7693,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7562,7 +7746,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7615,7 +7799,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7668,7 +7852,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7721,7 +7905,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7774,7 +7958,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7827,7 +8011,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7895,7 +8079,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -7922,7 +8106,7 @@ export function LingoWorkspace({
             initialMode={lessonInitialMode}
             onBackToDashboard={() => {
               stopAudio();
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u01_daily_routines', 'Daily_Routines')
@@ -7950,7 +8134,7 @@ export function LingoWorkspace({
             <ParagraphWritingLessonView
               onBackToDashboard={() => {
                 stopAudio();
-                setActiveTab('dashboard');
+                finishLessonAndNavigate();
               }}
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u07_paragraph_writing', 'Paragraph_Writing')
@@ -8337,15 +8521,18 @@ export function LingoWorkspace({
               </div>
 
               {preA1Mode === 'sentences' && preA1QuizSubmitted && (
-                <button
-                  type="button"
-                  onClick={handleSaveAndQuitSentences}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-colors cursor-pointer shadow-xs"
-                  title="Save quiz score, mark as Done, and return to dashboard"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Save &amp; Quit</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveAndQuitSentences}
+                    className="flex items-center gap-1.5 rounded-xl bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-colors cursor-pointer shadow-xs"
+                    title="Save quiz score, mark as Done, and return to dashboard"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Save &amp; Quit</span>
+                  </button>
+                  <NextLessonButton onBeforeNavigate={handleSaveAndQuitSentences} />
+                </div>
               )}
             </div>
 
@@ -8393,10 +8580,10 @@ export function LingoWorkspace({
                             setPreA1Mode('sentences');
                           }}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${!isSentencesUnlocked
-                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-70'
-                              : preA1Mode === 'sentences'
-                                ? 'bg-[#5555d9] text-white shadow-2xs'
-                                : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                            ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-70'
+                            : preA1Mode === 'sentences'
+                              ? 'bg-[#5555d9] text-white shadow-2xs'
+                              : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
                             }`}
                         >
                           {!isSentencesUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Route className="h-3.5 w-3.5" />}
@@ -8454,8 +8641,8 @@ export function LingoWorkspace({
                             }
                           }}
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs ${isPlayingAudio && playingAudioKey === 'story-full-en'
-                              ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/40'
-                              : 'bg-white text-[#5555d9] border border-[#5555d9]/30 hover:bg-[#5555d9] hover:text-white'
+                            ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/40'
+                            : 'bg-white text-[#5555d9] border border-[#5555d9]/30 hover:bg-[#5555d9] hover:text-white'
                             }`}
                           title="Listen to full story in English voice"
                         >
@@ -8480,8 +8667,8 @@ export function LingoWorkspace({
                             }
                           }}
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs ${isPlayingAudio && playingAudioKey === 'story-full-hi'
-                              ? 'bg-amber-600 text-white ring-2 ring-amber-600/40'
-                              : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-600 hover:text-white'
+                            ? 'bg-amber-600 text-white ring-2 ring-amber-600/40'
+                            : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-600 hover:text-white'
                             }`}
                           title="Listen to full story in Hindi voice (पूरी कहानी हिन्दी आवाज़ में सुनें)"
                         >
@@ -8506,10 +8693,10 @@ export function LingoWorkspace({
                           <div
                             key={pIdx}
                             className={`rounded-xl border p-4 transition-all ${isPlayingEn
-                                ? 'border-[#5555d9] bg-[#eeedff]/30 shadow-xs'
-                                : isPlayingHi
-                                  ? 'border-amber-400 bg-amber-50/40 shadow-xs'
-                                  : 'border-[#e7e9ef] bg-white hover:border-slate-300'
+                              ? 'border-[#5555d9] bg-[#eeedff]/30 shadow-xs'
+                              : isPlayingHi
+                                ? 'border-amber-400 bg-amber-50/40 shadow-xs'
+                                : 'border-[#e7e9ef] bg-white hover:border-slate-300'
                               }`}
                           >
                             <div className="flex items-start justify-between gap-3">
@@ -8542,8 +8729,8 @@ export function LingoWorkspace({
                                     else playAudio(enPara, pIdx, 'en', key);
                                   }}
                                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-2xs ${isPlayingEn
-                                      ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/30'
-                                      : 'bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                    ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/30'
+                                    : 'bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
                                     }`}
                                   title="Listen in English voice"
                                 >
@@ -8564,8 +8751,8 @@ export function LingoWorkspace({
                                     else playAudio(hiPara, pIdx, 'hi', key);
                                   }}
                                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-2xs ${isPlayingHi
-                                      ? 'bg-amber-600 text-white ring-2 ring-amber-600/30'
-                                      : 'bg-amber-100 text-amber-900 border border-amber-200 hover:bg-amber-600 hover:text-white'
+                                    ? 'bg-amber-600 text-white ring-2 ring-amber-600/30'
+                                    : 'bg-amber-100 text-amber-900 border border-amber-200 hover:bg-amber-600 hover:text-white'
                                     }`}
                                   title="Listen in Hindi voice (हिन्दी आवाज़ में सुनें)"
                                 >
@@ -8608,8 +8795,8 @@ export function LingoWorkspace({
                             else playAudio(activeStory.englishMoral, undefined, 'en', key);
                           }}
                           className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all ${isPlayingAudio && playingAudioKey === 'moral-en'
-                              ? 'bg-[#31835f] text-white'
-                              : 'bg-white text-[#31835f] border border-[#cbe8d7] hover:bg-[#31835f] hover:text-white'
+                            ? 'bg-[#31835f] text-white'
+                            : 'bg-white text-[#31835f] border border-[#cbe8d7] hover:bg-[#31835f] hover:text-white'
                             }`}
                           title="Listen to Moral in English"
                         >
@@ -8629,8 +8816,8 @@ export function LingoWorkspace({
                             else playAudio(activeStory.hindiMoral, undefined, 'hi', key);
                           }}
                           className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all ${isPlayingAudio && playingAudioKey === 'moral-hi'
-                              ? 'bg-amber-600 text-white'
-                              : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-600 hover:text-white'
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-600 hover:text-white'
                             }`}
                           title="Listen to Moral in Hindi (हिन्दी सीख)"
                         >
@@ -8661,10 +8848,10 @@ export function LingoWorkspace({
                             <div
                               key={vIdx}
                               className={`inline-flex items-center gap-1.5 rounded-lg border bg-white px-2.5 py-1 text-xs shadow-2xs transition-all ${isPlayingVocabEn
-                                  ? 'border-[#5555d9] bg-[#eeedff]/40 ring-1 ring-[#5555d9]'
-                                  : isPlayingVocabHi
-                                    ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400'
-                                    : 'border-[#e7e9ef]'
+                                ? 'border-[#5555d9] bg-[#eeedff]/40 ring-1 ring-[#5555d9]'
+                                : isPlayingVocabHi
+                                  ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400'
+                                  : 'border-[#e7e9ef]'
                                 }`}
                             >
                               <button
@@ -8725,10 +8912,10 @@ export function LingoWorkspace({
                                 type="button"
                                 onClick={() => setStoryQuizIdx(qIndex)}
                                 className={`h-6 w-6 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${isCurrent
-                                    ? 'bg-[#5555d9] text-white shadow-2xs ring-2 ring-[#5555d9]/30'
-                                    : isAnswered
-                                      ? 'bg-[#eeedff] text-[#5555d9] border border-[#5555d9]/40 hover:bg-[#5555d9] hover:text-white'
-                                      : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                                  ? 'bg-[#5555d9] text-white shadow-2xs ring-2 ring-[#5555d9]/30'
+                                  : isAnswered
+                                    ? 'bg-[#eeedff] text-[#5555d9] border border-[#5555d9]/40 hover:bg-[#5555d9] hover:text-white'
+                                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
                                   }`}
                                 title={`Go to Question ${qIndex + 1}${isAnswered ? ' (Attempted)' : ' (Not attempted)'}`}
                               >
@@ -8776,14 +8963,14 @@ export function LingoWorkspace({
                             >
                               <span
                                 className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${storyQuizSubmitted
-                                    ? isCorrect
-                                      ? 'bg-emerald-600 text-white'
-                                      : isSelected
-                                        ? 'bg-rose-600 text-white'
-                                        : 'bg-slate-200 text-slate-500'
+                                  ? isCorrect
+                                    ? 'bg-emerald-600 text-white'
                                     : isSelected
-                                      ? 'bg-[#5555d9] text-white'
-                                      : 'bg-slate-100 text-[#73798b]'
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-slate-200 text-slate-500'
+                                  : isSelected
+                                    ? 'bg-[#5555d9] text-white'
+                                    : 'bg-slate-100 text-[#73798b]'
                                   }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
@@ -8839,15 +9026,18 @@ export function LingoWorkspace({
                               </span>
                             </button>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={handleSaveAndQuitStory}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] shadow-2xs transition-all cursor-pointer"
-                              title="Save test score and return to dashboard"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>Save &amp; Exit</span>
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={handleSaveAndQuitStory}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] shadow-2xs transition-all cursor-pointer"
+                                title="Save test score and return to dashboard"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>Save &amp; Exit</span>
+                              </button>
+                              <NextLessonButton onBeforeNavigate={handleSaveAndQuitStory} />
+                            </div>
                           )}
                         </div>
                       </div>
@@ -8914,10 +9104,10 @@ export function LingoWorkspace({
                             }}
                             title={`Sentence #${sItem.id}${isAnswered ? ' (Attempted)' : ''}`}
                             className={`h-2 rounded-full transition-all cursor-pointer ${i === preA1SentenceIdx
-                                ? 'bg-[#5555d9]'
-                                : isAnswered || i < preA1SentenceIdx
-                                  ? 'bg-[#31835f]'
-                                  : 'bg-[#e7e9ef] hover:bg-slate-300'
+                              ? 'bg-[#5555d9]'
+                              : isAnswered || i < preA1SentenceIdx
+                                ? 'bg-[#31835f]'
+                                : 'bg-[#e7e9ef] hover:bg-slate-300'
                               }`}
                           />
                         );
@@ -9023,8 +9213,8 @@ export function LingoWorkspace({
                         {(preA1Checked || preA1QuizSubmitted) && (
                           <span
                             className={`text-xs font-bold ${currentPreA1Selection === activeSentence.id
-                                ? 'text-[#31835f]'
-                                : 'text-red-500'
+                              ? 'text-[#31835f]'
+                              : 'text-red-500'
                               }`}
                           >
                             {currentPreA1Selection === activeSentence.id
@@ -9077,14 +9267,14 @@ export function LingoWorkspace({
                             >
                               <span
                                 className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${preA1QuizSubmitted
-                                    ? opt.correct
-                                      ? 'bg-emerald-600 text-white'
-                                      : isSelected
-                                        ? 'bg-rose-600 text-white'
-                                        : 'bg-slate-200 text-slate-500'
+                                  ? opt.correct
+                                    ? 'bg-emerald-600 text-white'
                                     : isSelected
-                                      ? 'bg-[#5555d9] text-white'
-                                      : 'bg-slate-100 text-[#73798b]'
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-slate-200 text-slate-500'
+                                  : isSelected
+                                    ? 'bg-[#5555d9] text-white'
+                                    : 'bg-slate-100 text-[#73798b]'
                                   }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
@@ -9195,15 +9385,18 @@ export function LingoWorkspace({
                             <span>Submit Quiz</span>
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={handleSaveAndQuitSentences}
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#276e4f] active:scale-98 transition-all shrink-0 cursor-pointer"
-                            title="Save score, mark Done, and return to dashboard"
-                          >
-                            <CheckCircle2 className="h-4 w-4" />
-                            <span>Save &amp; Quit</span>
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={handleSaveAndQuitSentences}
+                              className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#276e4f] active:scale-98 transition-all shrink-0 cursor-pointer"
+                              title="Save score, mark Done, and return to dashboard"
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              <span>Save &amp; Quit</span>
+                            </button>
+                            <NextLessonButton onBeforeNavigate={handleSaveAndQuitSentences} />
+                          </div>
                         )}
                       </div>
                     )}
@@ -9340,7 +9533,7 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
-              setActiveTab('dashboard');
+              finishLessonAndNavigate();
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -9391,7 +9584,120 @@ export function LingoWorkspace({
                 attemptNumber: 1,
               };
               recordStudentAttempt(newRec);
+              finishLessonAndNavigate();
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isReadingBankLesson ? (
+          /* ── VIEW: READING QUESTION BANK (9 PASSAGES · 45 QUESTIONS) ── */
+          <ReadingQuestionBankView
+            onBackToDashboard={() => {
+              stopAudio();
               setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('10_rd_bank', 'Reading_Question_Bank')
+            }
+            onSaveAndNext={() => {
+              stopAudio();
+              markA2LessonDoneAndExit('10_rd_bank', 'Reading_Question_Bank');
+              if (typeof window !== 'undefined' && (window as any).labLessonNavigation?.triggerNextLesson) {
+                (window as any).labLessonNavigation.triggerNextLesson();
+              }
+            }}
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = '10_rd_bank';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Reading_Question_Bank');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 85 ? 'A (Mastery)' : pct >= 70 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `rd_bank_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '10_grammar_and_test_bank',
+                spaceName: 'Grammar & Test Bank',
+                unitName: 'Reading Question Bank: 9 Passages & 45 Questions',
+                topicName: 'Reading Question Bank (45 Standardized MCQs)',
+                category: 'Reading Comprehension',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'All Levels Diagnostic',
+                cefrLevel: 'B1-B2',
+                timeSpentSeconds: 600,
+                formattedDuration: '10m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isSpeakingTasksLesson ? (
+          /* ── VIEW: SPEAKING ASSESSMENT TASKS (10 IMAGE DESCRIPTIONS · 3-MIN VOICE RECORDINGS) ── */
+          <SpeakingAssessmentView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('10_spk_tasks', 'Speaking_Assessment_Tasks')
+            }
+            onLessonCompleted={(score, total) => {
+              stopAudio();
+              const unitId = '10_spk_tasks';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Speaking_Assessment_Tasks');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 85 ? 'Band 8.5 (Mastery)' : pct >= 70 ? 'Band 8.0 (Proficient)' : 'Band 7.0 (Developing)';
+              const now = new Date();
+              const newRec: StudentAttemptRecord = {
+                attemptId: `spk_tasks_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '10_grammar_and_test_bank',
+                spaceName: 'Grammar & Test Bank',
+                unitName: 'Speaking Assessment Tasks: 10 Image Prompts',
+                topicName: 'Speaking Assessment Tasks (3-Minute Oral Voice Responses)',
+                category: 'Oral Communication & Pronunciation',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'All Levels Diagnostic',
+                cefrLevel: 'B2-C1',
+                timeSpentSeconds: 1800,
+                formattedDuration: '30m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
             }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
@@ -9414,8 +9720,10 @@ export function LingoWorkspace({
               const gFlats = syllabusProgress.bySpaceId['10_grammar_and_test_bank']?.flatLessons ?? [];
               const targetIdMap: Record<string, string> = {
                 wr_tasks: '10_wr_tasks',
+                spk_tasks: '10_spk_tasks',
                 lis_bank: '10_lis_bank',
                 vocab_bank: '10_vocab_bank',
+                rd_bank: '10_rd_bank',
                 quiz: '10_tense_quizzes',
                 guide: '10_tense_quizzes',
               };
@@ -9427,12 +9735,18 @@ export function LingoWorkspace({
               if (target === 'wr_tasks') {
                 setActiveUnitId('10_wr_tasks');
                 setActiveLessonTitle('Writing Assessment Tasks');
+              } else if (target === 'spk_tasks') {
+                setActiveUnitId('10_spk_tasks');
+                setActiveLessonTitle('Speaking Assessment Tasks');
               } else if (target === 'lis_bank') {
                 setActiveUnitId('10_lis_bank');
                 setActiveLessonTitle('Listening Question Bank');
               } else if (target === 'vocab_bank') {
                 setActiveUnitId('10_vocab_bank');
                 setActiveLessonTitle('Vocabulary Question Bank');
+              } else if (target === 'rd_bank') {
+                setActiveUnitId('10_rd_bank');
+                setActiveLessonTitle('Reading Question Bank');
               } else {
                 setActiveUnitId('10_tense_quizzes');
                 setActiveLessonTitle('Tense-Wise Quizzes & Diagnostics');
@@ -9474,157 +9788,6 @@ export function LingoWorkspace({
                 <ArrowLeft className="h-4 w-4" />
                 <span>Return to Grammar Hub</span>
               </button>
-
-              {/* Mode Switcher Tabs */}
-              <div className="flex items-center rounded-xl bg-white p-1 border border-[#e7e9ef] shadow-2xs">
-                {(() => {
-                  const gFlats = syllabusProgress.bySpaceId['10_grammar_and_test_bank']?.flatLessons ?? [];
-                  const isGUnlocked = (id: string) => Boolean(gFlats.find((f) => f.leaf.id === id)?.unlocked);
-                  const wrUnlocked = isGUnlocked('10_wr_tasks');
-                  const lisUnlocked = isGUnlocked('10_lis_bank');
-                  const vocabUnlocked = isGUnlocked('10_vocab_bank');
-                  return (
-                    <>
-                      <button
-                        type="button"
-                        disabled={!wrUnlocked}
-                        title={wrUnlocked ? 'Writing Tasks' : 'Complete earlier Grammar Bank units first'}
-                        onClick={() => {
-                          if (!wrUnlocked) return;
-                          stopAudio();
-                          setActiveUnitId('10_wr_tasks');
-                          setActiveLessonTitle('Writing Assessment Tasks');
-                          setActiveTab('lesson');
-                        }}
-                        className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all mr-1 ${wrUnlocked
-                            ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
-                            : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
-                          }`}
-                      >
-                        {!wrUnlocked ? <Lock className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
-                        <span>Writing Tasks (10 Tasks)</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!lisUnlocked}
-                        title={lisUnlocked ? 'Listening Bank' : 'Complete earlier Grammar Bank units first'}
-                        onClick={() => {
-                          if (!lisUnlocked) return;
-                          stopAudio();
-                          setActiveUnitId('10_lis_bank');
-                          setActiveLessonTitle('Listening Question Bank');
-                          setActiveTab('lesson');
-                        }}
-                        className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all mr-1 ${lisUnlocked
-                            ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
-                            : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
-                          }`}
-                      >
-                        {!lisUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Headphones className="h-3.5 w-3.5" />}
-                        <span>Listening Bank (30 Qs)</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!vocabUnlocked}
-                        title={vocabUnlocked ? 'Vocabulary Dictionary' : 'Finish Tense-Wise Quizzes first to unlock'}
-                        onClick={() => {
-                          if (!vocabUnlocked) return;
-                          stopAudio();
-                          setActiveUnitId('10_vocab_bank');
-                          setActiveLessonTitle('Vocabulary Question Bank');
-                        }}
-                        className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all mr-1 ${vocabUnlocked
-                            ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
-                            : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
-                          }`}
-                      >
-                        {!vocabUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
-                        <span>Vocabulary Dictionary</span>
-                      </button>
-                    </>
-                  );
-                })()}
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopAudio();
-                    setTenseMode('quiz');
-                  }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'quiz'
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
-                    }`}
-                >
-                  <BookCheck className="h-3.5 w-3.5" />
-                  <span>
-                    {isTestSubmitted
-                      ? `Review Exam (${examEvaluation.score}/50)`
-                      : `Diagnostic Exam (50 Qs)`}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopAudio();
-                    setTenseMode('guide');
-                  }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'guide'
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
-                    }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>12 Tenses Masterclass</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopAudio();
-                    setTenseMode('summary');
-                  }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${tenseMode === 'summary'
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
-                    }`}
-                >
-                  <Award className="h-3.5 w-3.5" />
-                  <span>
-                    {isTestSubmitted
-                      ? `Score: ${examEvaluation.score}/50 (${examEvaluation.percentage}%)`
-                      : `Progress (${examEvaluation.answeredCount}/50)`}
-                  </span>
-                </button>
-                {(() => {
-                  const histFlat = syllabusProgress.bySpaceId[
-                    '10_grammar_and_test_bank'
-                  ]?.flatLessons.find((f) => f.leaf.id === '10_attempt_history');
-                  const histUnlocked = histFlat ? histFlat.unlocked : false;
-                  return (
-                    <button
-                      type="button"
-                      disabled={!histUnlocked}
-                      title={histUnlocked ? 'Attempt History' : histFlat?.lockedReason || 'Complete earlier units first'}
-                      onClick={() => {
-                        if (!histUnlocked) return;
-                        stopAudio();
-                        setActiveUnitId('10_attempt_history');
-                        setActiveLessonTitle('Attempt History');
-                        setActiveUnitTitle('Grammar & Test Bank — Attempt History');
-                        setActiveTab('lesson');
-                      }}
-                      className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ml-1 ${histUnlocked
-                          ? 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
-                          : 'text-slate-400 bg-slate-100 cursor-not-allowed opacity-70'
-                        }`}
-                    >
-                      {!histUnlocked ? <Lock className="h-3.5 w-3.5" /> : <History className="h-3.5 w-3.5" />}
-                      <span>
-                        Attempt History ({studentAttempts.filter(isWrittenTaskSubmission).length})
-                      </span>
-                    </button>
-                  );
-                })()}
-              </div>
 
               {/* Timer & Header Action Controls */}
               <div className="flex items-center gap-3">
@@ -9673,18 +9836,26 @@ export function LingoWorkspace({
                   {!isTestSubmitted && (
                     <button
                       type="button"
+                      disabled={tenseTimerActive}
                       onClick={() => {
-                        if (tenseTimerActive) {
-                          setTenseTimerActive(false);
-                        } else {
+                        if (!tenseTimerActive) {
                           setTargetEndTime(Date.now() + tenseTimerSeconds * 1000);
                           setTenseTimerActive(true);
                         }
                       }}
-                      className="ml-1 text-[#73798b] hover:text-[#202438]"
-                      title={tenseTimerActive ? 'Pause timer' : 'Resume timer'}
+                      className={`ml-1 flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-all ${
+                        tenseTimerActive
+                          ? 'bg-slate-100 text-slate-400 border border-slate-200 opacity-60 cursor-not-allowed select-none'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer active:scale-95'
+                      }`}
+                      title={
+                        tenseTimerActive
+                          ? 'Timer is running (cannot be paused)'
+                          : 'Click to start the timer'
+                      }
                     >
-                      {tenseTimerActive ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                      <Play className="h-3 w-3 fill-current" />
+                      <span>{tenseTimerActive ? 'Running' : 'Start'}</span>
                     </button>
                   )}
                 </div>
@@ -11865,6 +12036,23 @@ export function LingoWorkspace({
                             <source src={video.fallbackSrc} type="video/mp4" />
                             Your browser does not support the video tag.
                           </video>
+                        </div>
+
+                        {/* Video Favourite Action */}
+                        <div className="flex items-center justify-between -mt-3 mb-2 px-1">
+                          <span className="text-xs text-slate-500 font-medium">Masterclass Video</span>
+                          <VideoFavouriteButton
+                            video={{
+                              id: '09_active_listening_video',
+                              title: video.title || 'Active Listening Masterclass',
+                              lessonTitle: 'Active Listening',
+                              spaceId: '09_reading_and_listening_lab',
+                              unitId: '09_active_listening',
+                              videoUrl: video.primarySrc,
+                              fallbackSrc: video.secondarySrc,
+                              levelBadge: 'Reading & Listening Lab',
+                            }}
+                          />
                         </div>
 
                         {/* Strategy Takeaway Cards */}

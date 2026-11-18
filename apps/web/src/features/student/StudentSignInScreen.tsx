@@ -122,24 +122,6 @@ export function StudentSignInScreen({
           <Button className="w-full bg-[#5555d9] hover:bg-[#4343c4] text-white font-bold py-2.5" onClick={() => void signIn()} disabled={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </Button>
-
-          <div className="pt-2 text-center border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => {
-                sessionStorage.setItem('lab-system-number', '1');
-                sessionStorage.setItem('lab-target-section', 'language-lab');
-                setSession('offline-token', {
-                  id: 'student_offline',
-                  serviceNumber: 'STU-001',
-                  fullName: 'Cadet Student',
-                });
-              }}
-              className="w-full rounded-xl border-2 border-dashed border-[#5555d9] bg-[#eeedff] px-4 py-3 text-sm font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all cursor-pointer shadow-xs"
-            >
-              🚀 Enter Student Portal / Language Lab (सीधे डिजिटल लैब खोलें)
-            </button>
-          </div>
         </CardContent>
       </Card>
     </div>

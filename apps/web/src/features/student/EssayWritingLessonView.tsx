@@ -1479,6 +1479,15 @@ export function EssayWritingLessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Essay Writing"
+          onCheckPendingTasks={() => {
+            if (essayText.trim().length > 0 && !hasSubmittedTest) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please click "Submit Essay for AI Evaluation".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

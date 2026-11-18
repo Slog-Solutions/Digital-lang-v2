@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
 import {
   ArrowLeft,
   Play,
@@ -936,6 +937,7 @@ export function UppercaseLowercaseLessonView({
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Save &amp; Exit</span>
                     </button>
+                    <NextLessonButton onBeforeNavigate={handleSaveAndExit} />
                   </div>
                 </div>
               )}

@@ -1079,10 +1079,11 @@ export function DailyRoutinesLessonView({
                   type="button"
                   onClick={handleSubmitWriting}
                   disabled={wordCount === 0}
+                  data-task-submitted={isSubmitted ? 'true' : undefined}
                   className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-40 shadow-xs transition-all"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  <span>Submit Routine</span>
+                  <span>{isSubmitted ? 'Update Routine' : 'Submit Routine'}</span>
                 </button>
               </div>
             </div>
@@ -1318,6 +1319,15 @@ export function DailyRoutinesLessonView({
 
       <LessonSaveExitFooter
         lessonTitle="Daily Routines"
+        onCheckPendingTasks={() => {
+          if (!isSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please write your daily routine and click "Submit Routine".',
+            };
+          }
+          return null;
+        }}
         onSaveAndExit={() => {
           stopAudio();
           (onSaveAndExit || onBackToDashboard)();

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
 import {
   ArrowLeft,
   Award,
@@ -848,6 +849,7 @@ export function PrepositionsPlaceA1LessonView({
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     <span>Save &amp; Exit (Mark Lesson Done)</span>
                   </button>
+                  <NextLessonButton onBeforeNavigate={handleSaveAndExit} />
                 </div>
               </div>
             </div>

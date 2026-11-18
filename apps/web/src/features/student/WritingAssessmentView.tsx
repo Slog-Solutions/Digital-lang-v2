@@ -1946,7 +1946,11 @@ export function WritingAssessmentView({
                     className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#d8dce6] bg-white text-xs font-bold text-[#3d4255] hover:bg-[#fafbff] hover:border-[#5555d9] transition-all cursor-pointer"
                   >
                     <FileCheck2 className="h-4 w-4 text-[#5555d9]" />
-                    <span>Save &amp; Submit Task {activeTask.taskNumber}</span>
+                    <span>
+                      {submittedTasks[activeTask.id]
+                        ? `Update Task ${activeTask.taskNumber}`
+                        : `Save & Submit Task ${activeTask.taskNumber}`}
+                    </span>
                   </button>
                 </div>
 
@@ -1982,6 +1986,16 @@ export function WritingAssessmentView({
         {spaceId === '03_level_a2_elementary' && (
           <LessonSaveExitFooter
             lessonTitle="Revision & Assessment"
+            onCheckPendingTasks={() => {
+              const activeText = getTaskContent(activeTask.id).trim();
+              if (activeText.length > 0 && !submittedTasks[activeTask.id]) {
+                return {
+                  hasPending: true,
+                  message: `Task pending of this lesson: Please click "Save & Submit Task ${activeTask.taskNumber}".`,
+                };
+              }
+              return null;
+            }}
             onSaveAndExit={handleSaveAndQuit}
           />
         )}

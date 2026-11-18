@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
 import {
   ArrowLeft,
   Search,
@@ -15,8 +16,6 @@ import {
   ChevronRight,
   Database,
   Layers,
-  Award,
-  BookCheck,
   Info,
 } from 'lucide-react';
 import type { DictionaryLookupResult, DictionaryEntry } from '@lab/shared';
@@ -134,18 +133,10 @@ export function VocabularyBankDictionaryView({
   ]);
   const [savedWords, setSavedWords] = useState<string[]>(['resilience', 'eloquent']);
 
-  // TTS audio speed
-  const [audioSpeed, setAudioSpeed] = useState<number>(1.0);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
-  // Tab view: Dictionary Explorer vs Mini Quiz
-  const [viewTab, setViewTab] = useState<'explorer' | 'quiz' | 'browse'>('explorer');
-
-  // Mini quiz state
-  const [quizScore, setQuizScore] = useState(0);
-  const [quizIdx, setQuizIdx] = useState(0);
-  const [quizSelectedOption, setQuizSelectedOption] = useState<string | null>(null);
-  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  // Tab view: Dictionary Explorer vs Browse
+  const [viewTab, setViewTab] = useState<'explorer' | 'browse'>('explorer');
 
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -225,7 +216,7 @@ export function VocabularyBankDictionaryView({
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
-    utterance.rate = audioSpeed;
+    utterance.rate = 1.0;
     utterance.onend = () => setIsPlayingAudio(false);
     utterance.onerror = () => setIsPlayingAudio(false);
 
@@ -237,75 +228,6 @@ export function VocabularyBankDictionaryView({
       prev.includes(word) ? prev.filter((w) => w !== word) : [...prev, word]
     );
   };
-
-  // Curated 5-question mini quiz data
-  const QUIZ_ITEMS = [
-    {
-      word: 'Resilience',
-      question: 'What is the most accurate definition of "Resilience"?',
-      options: [
-        'The capacity to recover quickly from difficulties and adapt to hardship',
-        'The ability to run fast in a sports competition',
-        'A formal agreement between two nations',
-        'A device used to measure atmospheric pressure',
-      ],
-      correct: 'The capacity to recover quickly from difficulties and adapt to hardship',
-      explanation:
-        'Resilience is the psychological and physical strength to rebound from adversity.',
-    },
-    {
-      word: 'Eloquent',
-      question: 'A speaker who is "eloquent" is known for being:',
-      options: [
-        'Hesitant and slow in conversation',
-        'Fluent, articulate, and persuasive in speech or writing',
-        'Extremely quiet and shy in public gatherings',
-        'Unable to organize clear arguments',
-      ],
-      correct: 'Fluent, articulate, and persuasive in speech or writing',
-      explanation:
-        'Eloquent describes language that is powerfully expressive and graceful.',
-    },
-    {
-      word: 'Diligent',
-      question: 'A "diligent" student is one who:',
-      options: [
-        'Rarely attends lectures and skips study time',
-        'Works with steady, conscientious care and persistent effort',
-        'Acts impulsively without considering the outcome',
-        'Frequently changes their major subject',
-      ],
-      correct: 'Works with steady, conscientious care and persistent effort',
-      explanation:
-        'Diligent signifies persevering application and meticulous attention to detail.',
-    },
-    {
-      word: 'Collaborate',
-      question: 'When multiple individuals "collaborate", they:',
-      options: [
-        'Work together jointly towards a common goal',
-        'Argue intensely over petty differences',
-        'Perform identical tasks in complete isolation',
-        'Cancel their collective membership',
-      ],
-      correct: 'Work together jointly towards a common goal',
-      explanation:
-        'Collaborate originates from Latin "collaborare", meaning to work together.',
-    },
-    {
-      word: 'Persevere',
-      question: 'To "persevere" in an endeavor means to:',
-      options: [
-        'Surrender immediately when obstacles appear',
-        'Continue steadfastly despite obstacles, fatigue, or delays',
-        'Delay starting work until conditions are ideal',
-        'Avoid taking any calculated initiative',
-      ],
-      correct: 'Continue steadfastly despite obstacles, fatigue, or delays',
-      explanation:
-        'Persevere implies enduring determination in the pursuit of a worthy goal.',
-    },
-  ];
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#f8f9fb] text-[#202438] overflow-hidden">
@@ -329,10 +251,6 @@ export function VocabularyBankDictionaryView({
               <h1 className="text-base font-extrabold text-[#111322] tracking-tight">
                 Vocabulary Question Bank & Dictionary
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live Database (135,275 Words)
-              </span>
             </div>
             <p className="text-xs text-[#73798b] mt-0.5">
               Open English WordNet lexical repository · Senses, synonyms, definitions, and audio pronunciation
@@ -340,30 +258,8 @@ export function VocabularyBankDictionaryView({
           </div>
         </div>
 
-        {/* View Switcher Tabs & Audio Speed */}
+        {/* View Switcher Tabs */}
         <div className="flex items-center gap-3">
-          {/* Audio rate toggle */}
-          <div className="flex items-center gap-1 bg-[#f1f3f7] p-1 rounded-xl border border-[#e2e5ec]">
-            <button
-              type="button"
-              onClick={() => setAudioSpeed(0.75)}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                audioSpeed === 0.75 ? 'bg-white text-[#5555d9] shadow-2xs' : 'text-[#73798b]'
-              }`}
-            >
-              Slow 0.75x
-            </button>
-            <button
-              type="button"
-              onClick={() => setAudioSpeed(1.0)}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                audioSpeed === 1.0 ? 'bg-white text-[#5555d9] shadow-2xs' : 'text-[#73798b]'
-              }`}
-            >
-              Normal 1.0x
-            </button>
-          </div>
-
           {/* Tab buttons */}
           <div className="flex items-center bg-[#f1f3f7] p-1 rounded-xl border border-[#e2e5ec]">
             <button
@@ -390,29 +286,20 @@ export function VocabularyBankDictionaryView({
               <Layers className="h-3.5 w-3.5" />
               <span>Browse A-Z</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setViewTab('quiz')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                viewTab === 'quiz'
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'text-[#62687f] hover:text-[#202438]'
-              }`}
-            >
-              <BookCheck className="h-3.5 w-3.5" />
-              <span>Diagnostic Quiz ({quizScore}/5)</span>
-            </button>
           </div>
 
           {onSaveAndExit && (
-            <button
-              type="button"
-              onClick={onSaveAndExit}
-              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-2xs shrink-0 cursor-pointer"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>Save &amp; Exit</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onSaveAndExit}
+                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-2xs shrink-0 cursor-pointer"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>Save &amp; Exit</span>
+              </button>
+              <NextLessonButton onBeforeNavigate={onSaveAndExit} />
+            </div>
           )}
         </div>
       </header>
@@ -594,7 +481,7 @@ export function VocabularyBankDictionaryView({
                           title="Listen to native audio pronunciation"
                         >
                           <Volume2 className="h-4 w-4" />
-                          <span>Pronounce ({audioSpeed}x)</span>
+                          <span>Pronounce</span>
                         </button>
 
                         {/* Favorite / Bookmark toggle */}
@@ -721,14 +608,6 @@ export function VocabularyBankDictionaryView({
                   {/* Attribution tag */}
                   <div className="pt-4 border-t border-[#f1f3f7] flex items-center justify-between text-[11px] text-[#8c93a8]">
                     <span>{activeWord.attribution}</span>
-                    <button
-                      type="button"
-                      onClick={() => setViewTab('quiz')}
-                      className="font-bold text-[#5555d9] hover:underline flex items-center gap-1"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Take Diagnostic Quiz on this Word</span>
-                    </button>
                   </div>
                 </div>
               )}
@@ -965,147 +844,6 @@ export function VocabularyBankDictionaryView({
                     </button>
                   </div>
                 ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── TAB 3: DIAGNOSTIC QUIZ VIEW ── */}
-        {viewTab === 'quiz' && (
-          <div className="bg-white rounded-2xl border border-[#e7e9ef] p-6 shadow-xs flex flex-col gap-6 max-w-3xl mx-auto w-full">
-            <div className="flex items-center justify-between pb-4 border-b border-[#f1f3f7]">
-              <div>
-                <span className="text-[11px] font-bold text-[#5555d9] uppercase tracking-wider">
-                  Question {quizIdx + 1} of {QUIZ_ITEMS.length}
-                </span>
-                <h2 className="text-lg font-black text-[#111322] mt-0.5">
-                  Vocabulary Mastery Diagnostic
-                </h2>
-              </div>
-              <span className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-black">
-                Score: {quizScore} / {QUIZ_ITEMS.length}
-              </span>
-            </div>
-
-            {/* Quiz Question */}
-            <div className="flex flex-col gap-4">
-              <div className="p-4 rounded-xl bg-[#fafbfc] border border-[#e7e9ef]">
-                <span className="text-xs font-bold text-[#8c93a8] uppercase">Target Lexicon:</span>
-                <h3 className="text-xl font-black text-[#5555d9] mt-0.5">
-                  {QUIZ_ITEMS[quizIdx].word}
-                </h3>
-                <p className="text-sm font-semibold text-[#202438] mt-2">
-                  {QUIZ_ITEMS[quizIdx].question}
-                </p>
-              </div>
-
-              {/* Options */}
-              <div className="flex flex-col gap-2.5">
-                {QUIZ_ITEMS[quizIdx].options.map((opt, optIdx) => {
-                  const isSelected = quizSelectedOption === opt;
-                  const isCorrect = opt === QUIZ_ITEMS[quizIdx].correct;
-
-                  let optClass =
-                    'border-[#e7e9ef] bg-white text-[#202438] hover:border-[#5555d9] hover:bg-[#fafbff]';
-
-                  if (quizSubmitted) {
-                    if (isCorrect) {
-                      optClass = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
-                    } else if (isSelected && !isCorrect) {
-                      optClass = 'border-red-500 bg-red-50 text-red-900';
-                    }
-                  } else if (isSelected) {
-                    optClass = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold';
-                  }
-
-                  return (
-                    <button
-                      key={optIdx}
-                      type="button"
-                      disabled={quizSubmitted}
-                      onClick={() => setQuizSelectedOption(opt)}
-                      className={`text-left p-3.5 rounded-xl border text-xs font-medium transition-all flex items-start gap-3 ${optClass}`}
-                    >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-bold mt-0.5">
-                        {String.fromCharCode(65 + optIdx)}
-                      </span>
-                      <span className="leading-relaxed">{opt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Explanation on submit */}
-              {quizSubmitted && (
-                <div
-                  className={`p-4 rounded-xl text-xs font-medium border ${
-                    quizSelectedOption === QUIZ_ITEMS[quizIdx].correct
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-amber-50 border-amber-200 text-amber-800'
-                  }`}
-                >
-                  <p className="font-bold flex items-center gap-1.5 mb-1">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>
-                      {quizSelectedOption === QUIZ_ITEMS[quizIdx].correct
-                        ? 'Correct Answer!'
-                        : 'Review Explanation:'}
-                    </span>
-                  </p>
-                  <p>{QUIZ_ITEMS[quizIdx].explanation}</p>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#f1f3f7]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery(QUIZ_ITEMS[quizIdx].word);
-                    void performLookup(QUIZ_ITEMS[quizIdx].word);
-                    setViewTab('explorer');
-                  }}
-                  className="text-xs font-bold text-[#5555d9] hover:underline flex items-center gap-1"
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>Inspect &ldquo;{QUIZ_ITEMS[quizIdx].word}&rdquo; in Dictionary</span>
-                </button>
-
-                {!quizSubmitted ? (
-                  <button
-                    type="button"
-                    disabled={!quizSelectedOption}
-                    onClick={() => {
-                      if (!quizSelectedOption) return;
-                      setQuizSubmitted(true);
-                      if (quizSelectedOption === QUIZ_ITEMS[quizIdx].correct) {
-                        setQuizScore((prev) => prev + 1);
-                      }
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] disabled:opacity-50 transition-all shadow-xs"
-                  >
-                    Submit Answer
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (quizIdx + 1 < QUIZ_ITEMS.length) {
-                        setQuizIdx((prev) => prev + 1);
-                        setQuizSelectedOption(null);
-                        setQuizSubmitted(false);
-                      } else {
-                        // Reset quiz
-                        setQuizIdx(0);
-                        setQuizSelectedOption(null);
-                        setQuizSubmitted(false);
-                      }
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs"
-                  >
-                    {quizIdx + 1 < QUIZ_ITEMS.length ? 'Next Question →' : 'Retake Quiz ↺'}
-                  </button>
-                )}
               </div>
             </div>
           </div>

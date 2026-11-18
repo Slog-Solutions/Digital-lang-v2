@@ -1355,7 +1355,7 @@ export function InterviewListeningLessonView({
                       ) : (
                         <>
                           <Check className="h-3.5 w-3.5" />
-                          <span>Submit Answer to Instructor</span>
+                          <span>{questionFeedbacks[currentQuestionIdx] ? 'Update Answer' : 'Submit Answer to Instructor'}</span>
                         </>
                       )}
                     </button>
@@ -1421,6 +1421,15 @@ export function InterviewListeningLessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Interviews and Listening"
+          onCheckPendingTasks={() => {
+            if (currentTextResponse.trim().length > 0 && !questionFeedbacks[currentQuestionIdx]) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please click "Submit Answer to Instructor".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopTTSAudio();
             (onSaveAndExit || onBackToDashboard)();

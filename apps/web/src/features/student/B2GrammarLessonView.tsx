@@ -1115,6 +1115,15 @@ export function B2GrammarLessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Grammar"
+          onCheckPendingTasks={() => {
+            if (!isActiveTopicSubmitted) {
+              return {
+                hasPending: true,
+                message: `Task pending of this lesson: Please complete the Topic ${activeTopic.number} quiz and click "Submit Topic ${activeTopic.number} Quiz".`,
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

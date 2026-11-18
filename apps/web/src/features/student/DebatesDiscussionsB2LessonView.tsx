@@ -1719,6 +1719,15 @@ export function DebatesDiscussionsB2LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Debates and Discussions"
+          onCheckPendingTasks={() => {
+            if (!checklistSubmitted) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please complete the checklist and click "Submit Practice Checklist".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

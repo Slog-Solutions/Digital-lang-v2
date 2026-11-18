@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
 import {
   ArrowLeft,
   Volume2,
@@ -829,6 +830,7 @@ export function InteractiveExercisesA1LessonView({
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Save &amp; Quit (मार्क डन)</span>
                     </button>
+                    <NextLessonButton onBeforeNavigate={handleSaveAndExit} />
                   </div>
                 </div>
               )}
@@ -863,6 +865,7 @@ export function InteractiveExercisesA1LessonView({
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                       <span>Save &amp; Quit (पूरा करें और बाहर निकलें)</span>
                     </button>
+                    <NextLessonButton onBeforeNavigate={handleSaveAndExit} />
                   </div>
                 </div>
               )}
@@ -894,14 +897,17 @@ export function InteractiveExercisesA1LessonView({
                       <span>Submit</span>
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={handleSaveAndExit}
-                      className="flex items-center gap-2 rounded-xl bg-[#31835f] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-all shadow-md cursor-pointer"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>Save &amp; Quit</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSaveAndExit}
+                        className="flex items-center gap-2 rounded-xl bg-[#31835f] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-all shadow-md cursor-pointer"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Save &amp; Quit</span>
+                      </button>
+                      <NextLessonButton onBeforeNavigate={handleSaveAndExit} />
+                    </div>
                   )}
                 </div>
               </div>

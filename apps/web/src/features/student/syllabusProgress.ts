@@ -21,7 +21,11 @@ export interface ProgressAttemptLike {
   timeSpentSeconds: number;
 }
 
-export const ALWAYS_UNLOCKED_SPACE_IDS = new Set(['pre_a1', '13_scores_and_progress']);
+export const UNLOCK_ALL_SYLLABUS = true;
+
+export const ALWAYS_UNLOCKED_SPACE_IDS = new Set(
+  DATABASE_SYLLABUS_SPACES.map((s) => s.id)
+);
 
 export function matchesSyllabusSpace(
   attempt: ProgressAttemptLike,
@@ -222,7 +226,9 @@ export function computeSyllabusProgressMap<T extends ProgressAttemptLike>(
     }
 
     const spaceUnlocked =
-      space.id === 'pre_a1' || (prevLearningSpace !== null && prevLearningSpace.allCompleted);
+      UNLOCK_ALL_SYLLABUS ||
+      space.id === 'pre_a1' ||
+      (prevLearningSpace !== null && prevLearningSpace.allCompleted);
 
     const spaceLockedReason = spaceUnlocked
       ? undefined
@@ -244,14 +250,14 @@ export function computeSyllabusProgressMap<T extends ProgressAttemptLike>(
 
         for (const ch of unit.children) {
           const leaf = isLeafUnitDone(space, ch, completedStories, attempts);
-          const unlocked = spaceUnlocked && priorLessonsDone;
-          const done = unlocked && leaf.done;
-          const attempt = unlocked ? leaf.attempt : undefined;
-          const lockedReason = !spaceUnlocked
-            ? spaceLockedReason
-            : unlocked
-              ? undefined
-              : `Save & mark "${prevLessonTitle || 'previous lesson'}" as Done to unlock`;
+          const unlocked = UNLOCK_ALL_SYLLABUS ? true : (spaceUnlocked && priorLessonsDone);
+          const done = Boolean(leaf.done);
+          const attempt = leaf.attempt;
+          const lockedReason = unlocked
+            ? undefined
+            : (!spaceUnlocked
+              ? spaceLockedReason
+              : `Save & mark "${prevLessonTitle || 'previous lesson'}" as Done to unlock`);
 
           const flatItem: FlattenedLessonState<T> = {
             unit,
@@ -282,13 +288,14 @@ export function computeSyllabusProgressMap<T extends ProgressAttemptLike>(
         const doneCount = childStates.filter((c) => c.done).length;
         const totalCount = childStates.length;
         const unitDone = totalCount > 0 && doneCount >= totalCount;
-        const unitUnlocked =
-          spaceUnlocked && childStates.some((c) => c.unlocked);
-        const unitLockedReason = !spaceUnlocked
-          ? spaceLockedReason
-          : unitUnlocked
-            ? undefined
-            : childStates[0]?.lockedReason || 'Complete the previous unit first';
+        const unitUnlocked = UNLOCK_ALL_SYLLABUS
+          ? true
+          : (spaceUnlocked && childStates.some((c) => c.unlocked));
+        const unitLockedReason = unitUnlocked
+          ? undefined
+          : (!spaceUnlocked
+            ? spaceLockedReason
+            : childStates[0]?.lockedReason || 'Complete the previous unit first');
 
         unitStates.push({
           unit,
@@ -302,14 +309,14 @@ export function computeSyllabusProgressMap<T extends ProgressAttemptLike>(
         });
       } else {
         const leaf = isLeafUnitDone(space, unit, completedStories, attempts);
-        const unlocked = spaceUnlocked && priorLessonsDone;
-        const done = unlocked && leaf.done;
-        const attempt = unlocked ? leaf.attempt : undefined;
-        const lockedReason = !spaceUnlocked
-          ? spaceLockedReason
-          : unlocked
-            ? undefined
-            : `Save & mark "${prevLessonTitle || 'previous lesson'}" as Done to unlock`;
+        const unlocked = UNLOCK_ALL_SYLLABUS ? true : (spaceUnlocked && priorLessonsDone);
+        const done = Boolean(leaf.done);
+        const attempt = leaf.attempt;
+        const lockedReason = unlocked
+          ? undefined
+          : (!spaceUnlocked
+            ? spaceLockedReason
+            : `Save & mark "${prevLessonTitle || 'previous lesson'}" as Done to unlock`);
 
         const flatItem: FlattenedLessonState<T> = {
           unit,

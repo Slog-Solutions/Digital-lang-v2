@@ -45,6 +45,7 @@ import {
   type VoiceAnswerRecord,
 } from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { VideoFavouriteButton } from './VideoFavouriteButton';
 
 interface NarrationExperiencesLessonViewProps {
   onBackToDashboard: () => void;
@@ -650,6 +651,23 @@ export function NarrationExperiencesLessonView({
                   </button>
                 </div>
               )}
+            </div>
+
+            {/* Video Action Bar with Favourite Button */}
+            <div className="mt-3 flex items-center justify-between px-1">
+              <span className="text-xs text-slate-500 font-medium">Masterclass Video</span>
+              <VideoFavouriteButton
+                video={{
+                  id: 'b1_u01_narration_and_experiences_video',
+                  title: NARRATION_EXPERIENCES_DATA.video.title,
+                  lessonTitle: 'Narration and Experiences',
+                  spaceId: '04_level_b1_intermediate',
+                  unitId: 'b1_u01_narration_and_experiences',
+                  videoUrl: NARRATION_EXPERIENCES_DATA.video.primarySrc,
+                  fallbackSrc: NARRATION_EXPERIENCES_DATA.video.secondarySrc,
+                  levelBadge: 'B1 Intermediate',
+                }}
+              />
             </div>
           </section>
         )}

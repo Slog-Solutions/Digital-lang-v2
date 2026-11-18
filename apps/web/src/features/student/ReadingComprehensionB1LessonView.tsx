@@ -1190,6 +1190,15 @@ export function ReadingComprehensionB1LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Reading Comprehension"
+          onCheckPendingTasks={() => {
+            if (!submittedExercises[currentExercise.id]) {
+              return {
+                hasPending: true,
+                message: `Task pending of this lesson: Please answer all questions and click "Submit Answers for Exercise ${currentExercise.id}".`,
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

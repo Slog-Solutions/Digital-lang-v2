@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
+import { NextLessonButton, LessonSaveQuitButton } from './LessonSaveExitFooter';
+import { VideoFavouriteButton } from './VideoFavouriteButton';
 import {
   ArrowLeft,
   Volume2,
@@ -212,14 +214,16 @@ export function AmIsAreA1LessonView({
             </div>
 
             {/* Save & Quit Button */}
-            <button
-              type="button"
-              onClick={handleSaveAndExit}
-              className="flex items-center gap-1.5 rounded-xl bg-[#31835f] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-all shadow-sm cursor-pointer shrink-0"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              <span>Save &amp; Quit</span>
-            </button>
+            <LessonSaveQuitButton
+              onSaveAndExit={handleSaveAndExit}
+              hasPendingTasks={!quizSubmitted}
+              pendingWarningMessage='Task pending of this lesson: Please answer questions and click "Submit Quiz" before leaving.'
+            />
+            <NextLessonButton
+              onBeforeNavigate={handleSaveAndExit}
+              hasPendingTasks={!quizSubmitted}
+              pendingWarningMessage='Task pending of this lesson: Please answer questions and click "Submit Quiz" before leaving.'
+            />
           </div>
         </div>
 
@@ -333,6 +337,22 @@ export function AmIsAreA1LessonView({
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* Video Action Bar with Favourite Button */}
+            <div className="mt-3 flex items-center justify-between px-1">
+              <span className="text-xs text-slate-500 font-medium">Masterclass Video</span>
+              <VideoFavouriteButton
+                video={{
+                  id: 'a1_u01_am_is_are_video',
+                  title: AM_IS_ARE_VIDEO.title,
+                  lessonTitle: 'Am, Is, Are Helping Verbs',
+                  spaceId: '02_level_a1_beginner',
+                  unitId: 'a1_u01_am_is_are',
+                  videoUrl: AM_IS_ARE_VIDEO.videoUrl,
+                  levelBadge: 'A1 Beginner',
+                }}
+              />
             </div>
 
             <p className="mt-3 text-xs text-[#73798b] italic">
@@ -870,6 +890,7 @@ export function AmIsAreA1LessonView({
                         <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                         <span>Save &amp; Quit (मार्क डन)</span>
                       </button>
+                      <NextLessonButton onBeforeNavigate={handleSaveAndExit} />
                     </div>
                   </div>
                 </div>

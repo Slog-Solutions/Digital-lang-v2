@@ -867,6 +867,15 @@ export function TensesGrammarLessonView({
       <LessonSaveExitFooter
         lessonTitle="Tenses and Grammar"
         buttonLabel="Save & Quit"
+        onCheckPendingTasks={() => {
+          if (!isTestSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please complete the test and click "Submit & View Results".',
+            };
+          }
+          return null;
+        }}
         onSaveAndExit={() => {
           stopAudio();
           (onSaveAndExit || onBackToDashboard)();

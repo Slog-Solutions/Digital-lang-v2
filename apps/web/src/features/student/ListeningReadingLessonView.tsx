@@ -35,6 +35,7 @@ import {
 import { studentTelemetry } from '../../lib/student-telemetry';
 import { recordExerciseAttempt } from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { VideoFavouriteButton } from './VideoFavouriteButton';
 
 interface ListeningReadingLessonViewProps {
   onBackToDashboard: () => void;
@@ -51,7 +52,7 @@ export function ListeningReadingLessonView({
 }: ListeningReadingLessonViewProps) {
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
-    'all' | 'video' | 'foundation' | 'listening' | 'reading' | 'key_summary'
+    'all' | 'video' | 'foundation' | 'listening' | 'reading'
   >('all');
 
   // Filter for Questions view
@@ -69,9 +70,6 @@ export function ListeningReadingLessonView({
 
   // Hidden Transcript toggles (for Listening passages)
   const [revealedTranscripts, setRevealedTranscripts] = useState<Record<string, boolean>>({});
-
-  // Teacher Answer Key visibility toggle
-  const [showTeacherKey, setShowTeacherKey] = useState(false);
 
   // Test / Quiz State
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>({});
@@ -312,7 +310,6 @@ export function ListeningReadingLessonView({
             { id: 'foundation', label: '1. Listening Skills Foundation', icon: Sparkles },
             { id: 'listening', label: 'Part 1: Listening (Audio Only)', icon: Headphones },
             { id: 'reading', label: 'Part 2: Reading (Visible Text)', icon: BookOpen },
-            { id: 'key_summary', label: '3 & 4. Answer Key & Summary', icon: Award },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -397,6 +394,23 @@ export function ListeningReadingLessonView({
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Video Action Bar with Favourite Button */}
+          <div className="mt-3 flex items-center justify-between px-1">
+            <span className="text-xs text-slate-500 font-medium">Masterclass Video</span>
+            <VideoFavouriteButton
+              video={{
+                id: 'a2_u03_listening_and_reading_video',
+                title: LISTENING_READING_DATA.video.title,
+                lessonTitle: 'Listening and Reading',
+                spaceId: '03_level_a2_elementary',
+                unitId: 'a2_u03_listening_and_reading',
+                videoUrl: LISTENING_READING_DATA.video.primarySrc,
+                fallbackSrc: LISTENING_READING_DATA.video.secondarySrc,
+                levelBadge: 'A2 Elementary',
+              }}
+            />
           </div>
         </section>
       )}
@@ -910,105 +924,17 @@ export function ListeningReadingLessonView({
         </section>
       )}
 
-      {/* ── 3 & 4. ANSWER KEY (TEACHER'S COPY) & SUGGESTED TIME TABLE ── */}
-      {(activeTab === 'all' || activeTab === 'key_summary') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-5">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-                <Award className="h-4 w-4" />
-              </div>
-              <div>
-                <h2 className="text-lg font-black text-[#202438]">
-                  3. Answer Key (Teacher's Copy) & Time Summary
-                </h2>
-                <p className="text-xs text-[#73798b]">
-                  Full 50-question scoring key, time benchmarks, and distribution of marks.
-                </p>
-              </div>
-            </div>
-
-            {/* Answer Key Reveal Button */}
-            <button
-              type="button"
-              onClick={() => setShowTeacherKey(!showTeacherKey)}
-              className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-all shadow-2xs"
-            >
-              {showTeacherKey ? (
-                <>
-                  <EyeOff className="h-4 w-4" />
-                  <span>Hide Answers</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="h-4 w-4" />
-                  <span>Show Answers</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Teacher's Answer Key Grid (Revealed when clicked) */}
-          {showTeacherKey && (
-            <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/40 p-5">
-              <h3 className="text-sm font-black text-amber-950 mb-3 flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                Teacher's Answer Key (All 50 Questions):
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-10 gap-2">
-                {allQuestions.map(({ question }) => (
-                  <div
-                    key={question.id}
-                    className="rounded-lg bg-white p-2 text-center border border-amber-200 shadow-2xs"
-                  >
-                    <span className="text-[10px] font-bold text-slate-500 block">Q{question.id}</span>
-                    <span className="text-sm font-black text-[#5555d9]">{question.correctAnswer}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 4. Suggested Time and Marks Table */}
-          <div className="overflow-hidden rounded-2xl border border-[#e7e9ef] bg-white shadow-2xs">
-            <div className="bg-slate-100 p-3.5 border-b border-[#e7e9ef] flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-[#202438]">
-                4. Suggested Time and Marks Breakdown
-              </span>
-              <span className="text-[11px] text-slate-500 font-bold">10 Sections • 50 Marks</span>
-            </div>
-
-            <div className="grid grid-cols-4 bg-slate-50 p-2.5 text-xs font-bold text-slate-600 border-b border-[#e7e9ef]">
-              <div>Section</div>
-              <div className="text-center">Suggested Time</div>
-              <div className="text-center">Questions</div>
-              <div className="text-center">Marks</div>
-            </div>
-
-            <div className="divide-y divide-[#e7e9ef]">
-              {LISTENING_READING_DATA.timeAndMarksTable.map((row, idx) => (
-                <div key={idx} className="grid grid-cols-4 p-3 text-xs hover:bg-slate-50 transition-colors">
-                  <div className="font-bold text-[#202438]">{row.section}</div>
-                  <div className="text-center text-slate-600 font-medium">{row.time}</div>
-                  <div className="text-center text-slate-600 font-medium">{row.questions}</div>
-                  <div className="text-center font-bold text-[#5555d9]">{row.marks}</div>
-                </div>
-              ))}
-
-              {/* Total Row */}
-              <div className="grid grid-cols-4 p-3.5 text-xs font-black bg-indigo-50/50 text-[#202438]">
-                <div>Total Battery</div>
-                <div className="text-center">{LISTENING_READING_DATA.totalSummary.totalTime}</div>
-                <div className="text-center">{LISTENING_READING_DATA.totalSummary.totalQuestions}</div>
-                <div className="text-center text-[#5555d9]">{LISTENING_READING_DATA.totalSummary.totalMarks} Marks</div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
       <LessonSaveExitFooter
         lessonTitle="Listening and Reading"
+        onCheckPendingTasks={() => {
+          if (!isTestSubmitted) {
+            return {
+              hasPending: true,
+              message: 'Task pending of this lesson: Please complete the test and click "Submit Test".',
+            };
+          }
+          return null;
+        }}
         onSaveAndExit={() => {
           stopTTSAudio();
           (onSaveAndExit || onBackToDashboard)();

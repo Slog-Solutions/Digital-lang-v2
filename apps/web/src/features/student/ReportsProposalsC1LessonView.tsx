@@ -2342,6 +2342,15 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
 
         <LessonSaveExitFooter
           lessonTitle="Reports and Proposals"
+          onCheckPendingTasks={() => {
+            if (!isSubmitted) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please draft your report/proposal and click "Submit to Portfolio".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

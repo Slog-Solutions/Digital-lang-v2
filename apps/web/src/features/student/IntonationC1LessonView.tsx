@@ -1729,6 +1729,15 @@ export function IntonationC1LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Intonation"
+          onCheckPendingTasks={() => {
+            if (!quizSubmitted) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please complete the test and click "Submit Test".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

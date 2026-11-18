@@ -1439,7 +1439,7 @@ export function GroupDiscussionLessonView({
                 ) : (
                   <>
                     <Send className="h-3.5 w-3.5" />
-                    <span>Submit & Evaluate GD Contribution</span>
+                    <span>{evaluationResult ? 'Re-evaluate GD Contribution' : 'Submit & Evaluate GD Contribution'}</span>
                   </>
                 )}
               </button>
@@ -1512,6 +1512,15 @@ export function GroupDiscussionLessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Group Discussion"
+          onCheckPendingTasks={() => {
+            if (studentArgumentText.trim().length > 0 && !evaluationResult) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please click "Submit & Evaluate GD Contribution".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopTTSAudio();
             (onSaveAndExit || onBackToDashboard)();

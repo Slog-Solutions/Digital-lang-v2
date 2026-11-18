@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
 import {
   AlertCircle,
   ArrowLeft,
@@ -406,7 +407,7 @@ interface AttemptHistoryBankViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
   onOpenTopic?: (record: StoredAttemptRecord) => void;
-  onSwitchGrammarModule?: (target: 'wr_tasks' | 'lis_bank' | 'vocab_bank' | 'quiz' | 'guide') => void;
+  onSwitchGrammarModule?: (target: 'wr_tasks' | 'spk_tasks' | 'lis_bank' | 'rd_bank' | 'vocab_bank' | 'quiz' | 'guide') => void;
 }
 
 type WritingUnitFilter = 'all' | 'a2_all' | 'daily_routines' | 'describing' | 'paragraph' | 'revision_studio' | 'other_levels';
@@ -551,11 +552,27 @@ export function AttemptHistoryBankView({
             </button>
             <button
               type="button"
+              onClick={() => onSwitchGrammarModule('spk_tasks')}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all cursor-pointer shrink-0"
+            >
+              <Mic className="h-3.5 w-3.5" />
+              <span>Speaking Tasks</span>
+            </button>
+            <button
+              type="button"
               onClick={() => onSwitchGrammarModule('lis_bank')}
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all cursor-pointer shrink-0"
             >
               <Headphones className="h-3.5 w-3.5" />
               <span>Listening Bank</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchGrammarModule('rd_bank')}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all cursor-pointer shrink-0"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Reading Bank</span>
             </button>
             <button
               type="button"
@@ -581,14 +598,17 @@ export function AttemptHistoryBankView({
         )}
 
         {onSaveAndExit && (
-          <button
-            type="button"
-            onClick={onSaveAndExit}
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-2xs shrink-0 cursor-pointer"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>Save &amp; Mark Done</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onSaveAndExit}
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-2xs shrink-0 cursor-pointer"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>Save &amp; Mark Done</span>
+            </button>
+            <NextLessonButton onBeforeNavigate={onSaveAndExit} />
+          </div>
         )}
       </div>
 

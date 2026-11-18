@@ -1392,7 +1392,7 @@ export function ParagraphWritingLessonView({
                   ) : (
                     <>
                       <Send className="h-3.5 w-3.5" />
-                      <span>Submit & Evaluate Paragraph</span>
+                      <span>{evaluationResult ? 'Re-evaluate Paragraph' : 'Submit & Evaluate Paragraph'}</span>
                     </>
                   )}
                 </button>
@@ -1673,6 +1673,15 @@ export function ParagraphWritingLessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Paragraph Writing"
+          onCheckPendingTasks={() => {
+            if (studentParagraph.trim().length > 0 && !evaluationResult) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please click "Submit & Evaluate Paragraph".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

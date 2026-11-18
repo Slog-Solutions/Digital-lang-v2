@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
 import {
   ArrowLeft,
   Play,
@@ -314,14 +315,17 @@ export function ListeningQuestionBankView({
               <span>Submit Exam</span>
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={handleSaveAndQuit}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 active:scale-95 transition-all shadow-xs"
-            >
-              <Check className="h-4 w-4" />
-              <span>Save & Quit</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSaveAndQuit}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 active:scale-95 transition-all shadow-xs"
+              >
+                <Check className="h-4 w-4" />
+                <span>Save & Quit</span>
+              </button>
+              <NextLessonButton onBeforeNavigate={handleSaveAndQuit} />
+            </div>
           )}
         </div>
       </header>
@@ -416,6 +420,7 @@ export function ListeningQuestionBankView({
                 <Check className="h-4 w-4" />
                 <span>Save & Quit (मार्क डन)</span>
               </button>
+              <NextLessonButton onBeforeNavigate={handleSaveAndQuit} />
             </div>
           </div>
         )}

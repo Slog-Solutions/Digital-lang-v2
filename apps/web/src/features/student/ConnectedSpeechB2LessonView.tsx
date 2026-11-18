@@ -101,6 +101,7 @@ export function ConnectedSpeechB2LessonView({
 
   // ── Exercise 2: Read Aloud Practice State ──
   const [ex2CompletedSentences, setEx2CompletedSentences] = useState<Record<number, boolean>>({});
+  const [ex2Submitted, setEx2Submitted] = useState<boolean>(false);
   const [activeSlowPracticeId, setActiveSlowPracticeId] = useState<number | null>(null);
 
   // ── Exercise 3: Listening Studio State ──
@@ -1307,7 +1308,7 @@ export function ConnectedSpeechB2LessonView({
                   <th className="py-3 px-4 font-bold">Written English</th>
                   <th className="py-3 px-4 font-bold">Natural Speech Guide</th>
                   <th className="py-3 px-4 font-bold">हिंदी अर्थ</th>
-                  <th className="py-3 px-4 font-bold text-right">Slow / Natural Audio</th>
+                  <th className="py-3 px-4 font-bold text-right">Natural Audio</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f1f3f7]">
@@ -1326,22 +1327,15 @@ export function ConnectedSpeechB2LessonView({
                       {item.hindiMeaning}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => speakText(item.written, 0.75)}
-                          className="rounded-md border border-[#e2e4ea] bg-white px-2 py-1 text-[11px] font-semibold text-[#50576b] hover:border-[#5555d9] hover:text-[#5555d9] transition-colors cursor-pointer"
-                          title="Slow speed"
-                        >
-                          Slow
-                        </button>
+                      <div className="flex items-center justify-end">
                         <button
                           type="button"
                           onClick={() => speakText(item.written, 1.15)}
-                          className="rounded-md bg-[#5555d9] px-2 py-1 text-[11px] font-bold text-white hover:bg-[#4343b2] transition-colors cursor-pointer"
-                          title="Natural speed"
+                          className="flex items-center gap-1.5 rounded-md bg-[#5555d9] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#4343b2] transition-colors cursor-pointer"
+                          title="Natural connected speech"
                         >
-                          Fast
+                          <Volume2 className="h-3 w-3" />
+                          <span>Natural</span>
                         </button>
                       </div>
                     </td>
@@ -1363,7 +1357,7 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 10: CLASSROOM PRACTICE EXERCISES ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
+        <div id="section-10-classroom-practice" className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
           <div className="border-b border-[#f1f3f7] pb-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-2">
@@ -1643,6 +1637,39 @@ export function ConnectedSpeechB2LessonView({
                   );
                 })}
               </div>
+
+              {/* Exercise 2 Footer: Progress & Mark Complete */}
+              <div className="flex items-center justify-between pt-4 border-t border-[#f1f3f7] flex-wrap gap-3">
+                <span className="text-xs font-semibold text-[#50576b]">
+                  {Object.values(ex2CompletedSentences).filter(Boolean).length} of{' '}
+                  {CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.length} sentences practiced
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allDone: Record<number, boolean> = {};
+                      CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.forEach((s) => {
+                        allDone[s.id] = true;
+                      });
+                      setEx2CompletedSentences(allDone);
+                      setEx2Submitted(true);
+                    }}
+                    className="rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-indigo-50/50 transition-all cursor-pointer"
+                  >
+                    Mark All Practiced
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEx2Submitted(true)}
+                    disabled={Object.values(ex2CompletedSentences).filter(Boolean).length === 0}
+                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    <CheckCheck className="h-3.5 w-3.5" />
+                    <span>{ex2Submitted ? 'Practice Completed ✓' : 'Submit Practice'}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1830,7 +1857,7 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 11: CONNECTED SPEECH FINAL TEST (8 MCQs) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
+        <div id="section-11-final-test" className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
           <div className="border-b border-[#f1f3f7] pb-4 flex items-center justify-between flex-wrap gap-2">
             <div>
               <div className="flex items-center gap-2">
@@ -1994,6 +2021,66 @@ export function ConnectedSpeechB2LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Connected Speech"
+          onCheckPendingTasks={() => {
+            // Check Section 10: Exercise 1 (Identify Type)
+            if (!ex1Submitted) {
+              setActiveExerciseTab('ex1');
+              setTimeout(() => {
+                const el = document.getElementById('section-10-classroom-practice');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 50);
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please complete Section 10 Exercise 1 (Identify Type) and click "Submit Answers".',
+                targetElement: document.getElementById('section-10-classroom-practice'),
+              };
+            }
+
+            // Check Section 10: Exercise 2 (Read Aloud)
+            const ex2CompletedCount = Object.values(ex2CompletedSentences).filter(Boolean).length;
+            const ex2Total = CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.length;
+            if (!ex2Submitted && ex2CompletedCount < ex2Total) {
+              setActiveExerciseTab('ex2');
+              setTimeout(() => {
+                const el = document.getElementById('section-10-classroom-practice');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 50);
+              return {
+                hasPending: true,
+                message: `Task pending of this lesson: Please practice Section 10 Exercise 2 sentences (${ex2CompletedCount}/${ex2Total} practiced).`,
+                targetElement: document.getElementById('section-10-classroom-practice'),
+              };
+            }
+
+            // Check Section 10: Exercise 3 (Listening Studio)
+            if (!ex3Submitted) {
+              setActiveExerciseTab('ex3');
+              setTimeout(() => {
+                const el = document.getElementById('section-10-classroom-practice');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 50);
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please complete Section 10 Exercise 3 (Listening Studio) and click "Submit Answers".',
+                targetElement: document.getElementById('section-10-classroom-practice'),
+              };
+            }
+
+            // Check Section 11: Final Test
+            if (!testSubmitted) {
+              setTimeout(() => {
+                const el = document.getElementById('section-11-final-test');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 50);
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please complete the Final Test (Section 11) and click "Submit Test".',
+                targetElement: document.getElementById('section-11-final-test'),
+              };
+            }
+
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

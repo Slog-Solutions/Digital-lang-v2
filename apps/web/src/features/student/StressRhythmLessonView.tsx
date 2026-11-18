@@ -1199,6 +1199,15 @@ export function StressRhythmLessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Stress and Rhythm"
+          onCheckPendingTasks={() => {
+            if (!hasSubmittedQuiz) {
+              return {
+                hasPending: true,
+                message: 'Task pending of this lesson: Please answer the quiz and click "Submit Quiz Answers".',
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();

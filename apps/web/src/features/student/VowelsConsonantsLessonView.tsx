@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
 import {
   ArrowLeft,
   Volume2,
@@ -1064,15 +1065,18 @@ export function VowelsConsonantsLessonView({
                     <span>Submit</span>
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleSaveAndExit}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] hover:bg-[#276e4f] px-6 py-3 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
-                    title="Save test score and return to dashboard"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Save &amp; Exit</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSaveAndExit}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] hover:bg-[#276e4f] px-6 py-3 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
+                      title="Save test score and return to dashboard"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>Save &amp; Exit</span>
+                    </button>
+                    <NextLessonButton onBeforeNavigate={handleSaveAndExit} />
+                  </div>
                 )}
               </div>
             </div>

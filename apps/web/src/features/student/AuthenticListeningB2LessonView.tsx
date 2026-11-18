@@ -910,6 +910,15 @@ export function AuthenticListeningB2LessonView({
 
         <LessonSaveExitFooter
           lessonTitle="Authentic Listening"
+          onCheckPendingTasks={() => {
+            if (!isCurrentScenarioSubmitted) {
+              return {
+                hasPending: true,
+                message: `Task pending of this lesson: Please answer the questions and click "Submit Scenario 0${activeScenario.id} Answers".`,
+              };
+            }
+            return null;
+          }}
           onSaveAndExit={() => {
             stopAudio();
             (onSaveAndExit || onBackToDashboard)();
