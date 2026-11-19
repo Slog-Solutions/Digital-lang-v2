@@ -89,17 +89,27 @@ export function SpeakingAssessmentView({
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
+          const cleanRecord: Record<number, TaskSubmissionData> = {};
           Object.keys(parsed).forEach((k) => {
+            const numKey = Number(k);
             const s = parsed[k];
-            if (s) {
-              if (!Array.isArray(s.matchedVocabulary)) s.matchedVocabulary = [];
-              if (!Array.isArray(s.strengths)) s.strengths = [];
-              if (!Array.isArray(s.tips)) s.tips = [];
-              if (typeof s.transcribedText !== 'string') s.transcribedText = '';
-              if (typeof s.overallScore !== 'number') s.overallScore = 8.5;
+            if (s && typeof s === 'object') {
+              cleanRecord[numKey] = {
+                ...s,
+                matchedVocabulary: Array.isArray(s.matchedVocabulary) ? s.matchedVocabulary : [],
+                strengths: Array.isArray(s.strengths) ? s.strengths : [],
+                tips: Array.isArray(s.tips) ? s.tips : [],
+                transcribedText: typeof s.transcribedText === 'string' ? s.transcribedText : '',
+                durationSeconds: typeof s.durationSeconds === 'number' ? s.durationSeconds : 180,
+                overallScore: typeof s.overallScore === 'number' ? s.overallScore : 8.5,
+                overallBand:
+                  typeof s.overallBand === 'string'
+                    ? s.overallBand
+                    : 'Band 8.0 · High Proficiency (B2-C1)',
+              };
             }
           });
-          return parsed;
+          return cleanRecord;
         }
       }
     } catch {
@@ -144,6 +154,9 @@ export function SpeakingAssessmentView({
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recognitionRef = useRef<any>(null);
+  const isRecordingRef = useRef<boolean>(false);
+  const accumulatedTranscriptRef = useRef<string>('');
+  const isRestartingRecognitionRef = useRef<boolean>(false);
 
   const currentSubmission = taskSubmissions[selectedTaskIdx];
   const isCurrentTaskSubmitted = Boolean(currentSubmission);
@@ -155,8 +168,86 @@ export function SpeakingAssessmentView({
     return `${mins.toString().padStart(2, '0')}:${remaining.toString().padStart(2, '0')}`;
   };
 
+  // Dedicated speech recognition session starter with continuous auto-resume on pause
+  const startSpeechRecognition = () => {
+    try {
+      const SpeechRecognition =
+        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (!SpeechRecognition) return;
+
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // ignore
+        }
+        recognitionRef.current = null;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        isRestartingRecognitionRef.current = false;
+      };
+
+      recognition.onresult = (event: any) => {
+        let interimText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const chunk = res[0].transcript;
+          if (res.isFinal) {
+            accumulatedTranscriptRef.current = (
+              accumulatedTranscriptRef.current +
+              ' ' +
+              chunk
+            ).trim();
+          } else {
+            interimText += chunk;
+          }
+        }
+
+        const fullCombined = (
+          accumulatedTranscriptRef.current +
+          ' ' +
+          interimText
+        ).trim().replace(/\s+/g, ' ');
+
+        setLiveTranscript(fullCombined);
+        setTranscribedText(fullCombined);
+      };
+
+      recognition.onerror = (e: any) => {
+        // 'no-speech' is triggered naturally when user pauses speaking
+        console.warn('SpeechRecognition pause/event:', e.error);
+      };
+
+      recognition.onend = () => {
+        // When speech recognition ends because the user paused or was silent,
+        // if the 3-minute recording is still active, restart it immediately!
+        if (isRecordingRef.current && !isRestartingRecognitionRef.current) {
+          isRestartingRecognitionRef.current = true;
+          setTimeout(() => {
+            if (isRecordingRef.current) {
+              startSpeechRecognition();
+            }
+          }, 100);
+        }
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      console.warn('SpeechRecognition initialization warning:', err);
+    }
+  };
+
   // Stop recording and cleanup on unmount or task switch
   const cleanupRecording = () => {
+    isRecordingRef.current = false;
+    isRestartingRecognitionRef.current = false;
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
@@ -207,6 +298,7 @@ export function SpeakingAssessmentView({
     setRecordedAudioUrl(null);
     setRecordingSeconds(0);
     setLiveTranscript('');
+    accumulatedTranscriptRef.current = taskSubmissions[idx]?.transcribedText || '';
     setTranscribedText(taskSubmissions[idx]?.transcribedText || '');
     setIsEditingTranscript(false);
   };
@@ -215,14 +307,19 @@ export function SpeakingAssessmentView({
   useEffect(() => {
     if (taskSubmissions[selectedTaskIdx]) {
       setTranscribedText(taskSubmissions[selectedTaskIdx].transcribedText);
+      accumulatedTranscriptRef.current = taskSubmissions[selectedTaskIdx].transcribedText;
     } else {
       setTranscribedText('');
+      accumulatedTranscriptRef.current = '';
     }
   }, [selectedTaskIdx, taskSubmissions]);
 
   // Start Voice Recording & Speech Recognition
   const startRecording = async () => {
     cleanupRecording();
+    isRecordingRef.current = true;
+    isRestartingRecognitionRef.current = false;
+    accumulatedTranscriptRef.current = '';
     setRecordedAudioUrl(null);
     setRecordingSeconds(0);
     setLiveTranscript('');
@@ -231,47 +328,8 @@ export function SpeakingAssessmentView({
     setIsEditingTranscript(false);
     audioChunksRef.current = [];
 
-    // 1. Initialize Speech-to-Text Recognition
-    try {
-      const SpeechRecognition =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'en-US';
-
-        recognition.onresult = (event: any) => {
-          let accumulated = '';
-          for (let i = 0; i < event.results.length; i++) {
-            accumulated += event.results[i][0].transcript + ' ';
-          }
-          const cleaned = accumulated.trim();
-          setLiveTranscript(cleaned);
-          setTranscribedText(cleaned);
-        };
-
-        recognition.onerror = (e: any) => {
-          console.warn('SpeechRecognition warning:', e.error);
-        };
-
-        recognition.onend = () => {
-          // If still recording, restart recognition to ensure full 3-minute continuous stream
-          if (isRecording && recognitionRef.current) {
-            try {
-              recognition.start();
-            } catch {
-              // ignore
-            }
-          }
-        };
-
-        recognitionRef.current = recognition;
-        recognition.start();
-      }
-    } catch (err) {
-      console.warn('Web Speech Recognition not supported in this browser:', err);
-    }
+    // 1. Initialize Continuous Speech-to-Text Recognition with pause-recovery
+    startSpeechRecognition();
 
     // 2. Initialize Microphone & MediaRecorder
     try {
@@ -347,6 +405,8 @@ export function SpeakingAssessmentView({
 
   // Stop Voice Recording
   const stopRecording = (finalSeconds?: number) => {
+    isRecordingRef.current = false;
+    isRestartingRecognitionRef.current = false;
     const elapsed = finalSeconds !== undefined ? finalSeconds : recordingSeconds;
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
@@ -378,7 +438,8 @@ export function SpeakingAssessmentView({
     // If speech-to-text was empty (e.g. offline Chrome or simulated studio),
     // synthesize an accurate initial spoken response from the active task prompt:
     setTranscribedText((prev) => {
-      if (prev && prev.trim().length > 10) return prev.trim();
+      const existing = (prev || accumulatedTranscriptRef.current || '').trim();
+      if (existing.length > 10) return existing;
       return (
         activeTask.sampleDescription +
         ' Furthermore, observing the image closely reveals key details regarding ' +
@@ -399,6 +460,8 @@ export function SpeakingAssessmentView({
   // Re-record
   const handleReRecord = () => {
     cleanupRecording();
+    isRecordingRef.current = false;
+    accumulatedTranscriptRef.current = '';
     setRecordedAudioUrl(null);
     setRecordingSeconds(0);
     setLiveTranscript('');
@@ -821,7 +884,7 @@ export function SpeakingAssessmentView({
                   <span>Key Points to Cover in Your 3 Minutes:</span>
                 </h4>
                 <ul className="mt-2.5 space-y-1.5 text-xs text-[#2d3142]">
-                  {activeTask.guidingQuestions.map((q, qIdx) => (
+                  {(activeTask?.guidingQuestions || []).map((q, qIdx) => (
                     <li key={qIdx} className="flex items-start gap-2">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#5555d9] mt-1.5 shrink-0" />
                       <span>{q}</span>
@@ -836,8 +899,11 @@ export function SpeakingAssessmentView({
                   Recommended Lexicon &amp; Collocations:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {activeTask.suggestedVocabulary.map((vocab, vIdx) => {
-                    const isUsed = Boolean(currentSubmission?.matchedVocabulary?.includes(vocab));
+                  {(activeTask?.suggestedVocabulary || []).map((vocab, vIdx) => {
+                    const isUsed = Boolean(
+                      Array.isArray(currentSubmission?.matchedVocabulary) &&
+                        currentSubmission.matchedVocabulary.includes(vocab)
+                    );
                     return (
                       <span
                         key={vIdx}
