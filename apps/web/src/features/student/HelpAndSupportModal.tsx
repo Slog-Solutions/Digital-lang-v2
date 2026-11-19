@@ -184,15 +184,15 @@ const ALL_11_SYLLABUS_DATA_EN: SyllabusSummary[] = [
     id: '10_grammar_and_test_bank',
     title: 'Grammar & Test Bank',
     cefr: 'Diagnostic',
-    tagline: 'Tense quizzes, question banks & targeted error practice',
+    tagline: 'Tense quizzes, question banks & assessment tasks',
     description:
-      'Comprehensive testing repository containing diagnostic assessments, writing evaluations, and error-based remedial exercises.',
+      'Comprehensive testing repository containing diagnostic assessments, speaking evaluations, and writing tasks.',
     modules: [
       'Tense-Wise Quizzes: 50 diagnostic MCQs spanning all 12 English tenses with instant explanations.',
       'Vocabulary Question Bank: Word-definition, synonym, and antonym assessment modules.',
       'Listening & Reading Question Banks: Standardized objective testing papers.',
       'Speaking & Writing Tasks: Structured prompts with rubric evaluation and model answers.',
-      'Error-Based Follow-Up Practice: Exercises generated specifically from past incorrect answers.',
+      'Attempt History: Chronological archive of submitted tasks with rubric breakdowns.',
     ],
   },
   {
@@ -360,15 +360,15 @@ const ALL_11_SYLLABUS_DATA_HI: SyllabusSummary[] = [
     id: '10_grammar_and_test_bank',
     title: 'ग्रामर एंड टेस्ट बैंक (Grammar & Test Bank - व्याकरण और प्रश्न बैंक)',
     cefr: 'डायग्नोस्टिक',
-    tagline: 'काल-वार क्विज़, प्रश्न बैंक और गलतियों पर आधारित सुधारात्मक अभ्यास',
+    tagline: 'काल-वार क्विज़, प्रश्न बैंक और मूल्यांकन कार्य',
     description:
-      'व्यापक परीक्षण संग्रह जिसमें काल-आधारित प्रश्नोत्तरी, शब्दावली बैंक और व्यक्तिगत गलतियों को सुधारने के विशेष अभ्यास हैं।',
+      'व्यापक परीक्षण संग्रह जिसमें काल-आधारित प्रश्नोत्तरी, शब्दावली बैंक और वाक व लेखन मूल्यांकन कार्य हैं।',
     modules: [
       'काल-वार क्विज़: सभी 12 अंग्रेजी कालों (Tenses) पर 50 डायग्नोस्टिक बहुविकल्पीय प्रश्न और तुरंत व्याख्या।',
       'शब्दावली प्रश्न बैंक: शब्द-अर्थ, पर्यायवाची (Synonyms) और विलोम (Antonyms) आधारित परीक्षण।',
       'श्रवण एवं पठन प्रश्न बैंक: मानकीकृत वस्तुनिष्ठ प्रश्न पत्र।',
       'वाक एवं लेखन कार्य: संरचित विषय, मूल्यांकन रूब्रिक और आदर्श मॉडल उत्तर।',
-      'पिछली गलतियों पर आधारित अभ्यास: पिछली परीक्षाओं में छूटे या गलत हुए प्रश्नों पर केंद्रित विशेष रिवीजन।',
+      'प्रयास इतिहास: जमा किए गए सभी कार्यों, रूब्रिक अंकों और ऑडियो का विस्तृत संग्रह।',
     ],
   },
   {

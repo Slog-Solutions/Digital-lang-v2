@@ -5606,9 +5606,9 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "cefr": "All Levels",
     "description": "Comprehensive grammatical reference library and adaptive test bank.",
     "iconType": "notebook",
-    "totalItems": 8,
+    "totalItems": 7,
     "totalLessons": 0,
-    "totalExercises": 7,
+    "totalExercises": 6,
     "completedCount": 0,
     "progressPercent": 0,
     "averageScore": 87,
@@ -5688,15 +5688,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
           "type": "writing_unit"
         },
         "description": "Timed writing tasks with CEFR criteria scorecards for task achievement, coherence, and grammar.",
-        "objectives": []
-      },
-      {
-        "id": "10_error_practice",
-        "name": "Error_Based_Follow_Up_Practice",
-        "displayName": "Error Based Follow Up Practice",
-        "type": "exercise",
-        "action": null,
-        "description": "Adaptive review quizzes generated from student mistake logs and high-frequency error patterns.",
         "objectives": []
       },
       {

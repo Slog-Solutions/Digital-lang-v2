@@ -9821,8 +9821,7 @@ export function LingoWorkspace({
           />
         ) : currentSpace.id === '10_grammar_and_test_bank' &&
           activeUnitId !== '10_rd_bank' &&
-          activeUnitId !== '10_spk_tasks' &&
-          activeUnitId !== '10_error_practice' ? (
+          activeUnitId !== '10_spk_tasks' ? (
           /* ── VIEW 2C: TENSE-WISE QUIZZES & 12 TENSES MASTERCLASS (DATABASE + PROCEDURAL ENGINE) ── */
           <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-3 h-full bg-[#f8f9fb] relative">
             {/* Top Subheader */}
