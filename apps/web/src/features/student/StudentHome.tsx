@@ -9,6 +9,7 @@ import type { StudentSessionUser } from '../../stores/student-session-store';
 import type { StudentSection } from './StudentDrawer';
 import { useStudyLibrary } from './use-study-library';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 function greeting(now = new Date()): string {
@@ -88,26 +89,29 @@ export function StudentHome({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Featured Language Lab Card */}
-        <Card className="border-[#5555d9]/40 bg-gradient-to-br from-white via-white to-[#eeedff]/50 sm:col-span-2 shadow-xs">
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+        <Card className="sm:col-span-2">
+          <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 pb-2">
             <div>
-              <CardTitle className="text-base font-bold text-[#202438]">Digital Language Lab</CardTitle>
-              <p className="text-xs text-[#73798b]">
-                Interactive English workspace, audio listening lab, daily goals & lesson roadmap.
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-base">Digital Language Lab</CardTitle>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Interactive English workspace, audio listening lab, daily goals &amp; lesson roadmap.
               </p>
             </div>
-            <span className="rounded-md bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9]">
+            <Badge variant="secondary" className="shrink-0">
               A2 · Elementary
-            </span>
+            </Badge>
           </CardHeader>
-          <CardContent className="pt-2 flex items-center justify-between">
+          <CardContent className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
               Continue where you left off in Unit 07: “Making weekend plans”.
             </p>
             <Button
-              className="bg-[#5555d9] hover:bg-[#4343c4] text-white font-semibold gap-2 shadow-xs shrink-0"
               size="sm"
               onClick={() => onNavigate('language-lab')}
+              className="gap-2 shrink-0"
             >
               <span>Open Language Lab</span>
               <ArrowRight className="h-3.5 w-3.5" />
