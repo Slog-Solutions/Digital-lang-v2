@@ -9659,6 +9659,56 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('10_spk_tasks', 'Speaking_Assessment_Tasks')
             }
+            onTaskSubmitted={(taskNumber, taskTopic, score, total, submission) => {
+              const now = new Date();
+              const pct = Math.round((score / total) * 100);
+              const newRec: StudentAttemptRecord = {
+                attemptId: `spk_task_${taskNumber}_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '10_grammar_and_test_bank',
+                spaceName: 'Grammar & Test Bank',
+                unitName: 'Speaking Assessment Tasks',
+                topicName: `Task ${taskNumber}: ${taskTopic}`,
+                category: 'Speaking Assessment',
+                score: Math.round(score),
+                total: total,
+                percentage: pct,
+                grade: submission.overallBand.split(' · ')[0] || 'Band 8.0',
+                difficulty: 'B2-C1 Assessment',
+                cefrLevel: 'B2-C1',
+                timeSpentSeconds: submission.durationSeconds,
+                formattedDuration: '3m 00s',
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                writtenSubmission: {
+                  taskType: 'Oral Speaking Assessment (3-Minute Description)',
+                  prompt: `Task ${taskNumber}: Describe the image and speak for 3 minutes in English (${taskTopic})`,
+                  submittedText: submission.transcribedText,
+                  wordCount: submission.wordCount,
+                  grammarAccuracy: submission.grammarScore * 10,
+                  cefrEstimate: submission.overallBand,
+                  strengths: submission.strengths,
+                  improvements: submission.tips,
+                  voiceResponses: [
+                    {
+                      questionIndex: taskNumber,
+                      questionPrompt: `Describe the image and speak for 3 minutes: ${taskTopic}`,
+                      writtenAnswer: submission.transcribedText,
+                      audioDataUrl: submission.audioUrl,
+                      durationSeconds: submission.durationSeconds,
+                      score: Math.round(score),
+                      grade: submission.overallBand,
+                    },
+                  ],
+                },
+              };
+              recordStudentAttempt(newRec);
+            }}
             onLessonCompleted={(score, total) => {
               stopAudio();
               const unitId = '10_spk_tasks';
