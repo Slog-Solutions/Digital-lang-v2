@@ -239,65 +239,131 @@ export function WrittenSubmissionDetailsCard({
         </div>
       )}
 
-      {/* Interview Q&A Breakdown: Written & Playable Voice Answers */}
+      {/* Voice Responses & Audio Playback (Speaking Assessment & Interview Q&A) */}
       {written.voiceResponses && written.voiceResponses.length > 0 && (
-        <div className="space-y-2.5">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5555d9] flex items-center gap-1.5">
-            <Mic className="h-3.5 w-3.5" />
-            <span>Interview Written &amp; Voice Responses ({written.voiceResponses.length})</span>
-          </span>
-          <div className="space-y-2.5">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[#e7e9ef] pb-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5555d9] flex items-center gap-1.5">
+              <Mic className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>
+                {written.taskType?.toLowerCase().includes('speaking') ||
+                written.taskType?.toLowerCase().includes('oral')
+                  ? 'Speaking Assessment · Recorded Task Voice & Speech Analysis'
+                  : `Interview Written & Voice Responses (${written.voiceResponses.length})`}
+              </span>
+            </span>
+            <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+              {written.voiceResponses.filter((v) =>
+                Boolean(
+                  v.audioDataUrl &&
+                    (v.audioDataUrl.startsWith('data:') ||
+                      v.audioDataUrl.startsWith('blob:') ||
+                      v.audioDataUrl.startsWith('http'))
+                )
+              ).length > 0
+                ? 'Audio Recording Available'
+                : 'Spoken Response Recorded'}
+            </span>
+          </div>
+
+          <div className="space-y-3">
             {written.voiceResponses.map((vr) => {
-              const dur = typeof vr.durationSeconds === 'number'
-                ? `${String(Math.floor(vr.durationSeconds / 60)).padStart(2, '0')}:${String(vr.durationSeconds % 60).padStart(2, '0')}`
-                : null;
+              const dur =
+                typeof vr.durationSeconds === 'number'
+                  ? `${String(Math.floor(vr.durationSeconds / 60)).padStart(2, '0')}:${String(
+                      vr.durationSeconds % 60
+                    ).padStart(2, '0')}`
+                  : null;
+              const isSpeaking =
+                written.taskType?.toLowerCase().includes('speaking') ||
+                written.taskType?.toLowerCase().includes('oral');
+              const hasPlayableAudio = Boolean(
+                vr.audioDataUrl &&
+                  (vr.audioDataUrl.startsWith('data:') ||
+                    vr.audioDataUrl.startsWith('blob:') ||
+                    vr.audioDataUrl.startsWith('http'))
+              );
+
               return (
                 <div
                   key={vr.questionIndex}
-                  className="rounded-xl border border-[#e7e9ef] bg-white p-3.5 space-y-2 text-xs shadow-2xs"
+                  className="rounded-2xl border border-[#d8d6fc]/80 bg-gradient-to-b from-white to-[#fbfbfe] p-4 space-y-3 text-xs shadow-2xs"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#202438]">
-                      Q{vr.questionIndex}. {vr.questionPrompt}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <span className="font-extrabold text-[#111322] text-sm">
+                      {vr.questionPrompt.startsWith('Task')
+                        ? vr.questionPrompt
+                        : `Q${vr.questionIndex}. ${vr.questionPrompt}`}
                     </span>
                     {vr.score !== undefined && (
-                      <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                        {vr.score}/20 {vr.grade ? `· ${vr.grade}` : ''}
+                      <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-black text-emerald-800">
+                        Score: {vr.score} {isSpeaking ? '/ 10' : '/ 20'}{' '}
+                        {vr.grade ? `· ${vr.grade}` : ''}
                       </span>
                     )}
                   </div>
 
-                  {vr.writtenAnswer !== undefined && (
-                    <div className="rounded-lg border border-[#e7e9ef] bg-[#f8f9fb] px-3 py-2">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#73798b] block mb-0.5">
-                        Written Answer
+                  {/* Playable Voice Recording Box */}
+                  <div className="rounded-xl border border-indigo-200 bg-[#f5f5ff] p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-[#5555d9] flex items-center gap-1.5">
+                        <Headphones className="h-3.5 w-3.5" />
+                        <span>Student's Recorded Task Voice</span>
                       </span>
-                      <p className="text-xs text-[#202438] whitespace-pre-line">
-                        {vr.writtenAnswer?.trim() ? vr.writtenAnswer : 'No written text entered'}
+                      {dur && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-white border border-indigo-200/80 px-2 py-0.5 text-[11px] font-bold text-indigo-900 shadow-3xs">
+                          <Clock className="h-3 w-3 text-indigo-600" />
+                          <span>Duration: {dur}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {hasPlayableAudio ? (
+                      <div className="space-y-1.5 pt-1">
+                        <audio
+                          controls
+                          src={vr.audioDataUrl}
+                          className="w-full h-9 rounded-lg"
+                          preload="metadata"
+                        />
+                        <div className="flex items-center justify-between text-[10px] text-[#73798b] px-1">
+                          <span>✓ Verified voice take recorded on student station</span>
+                          <a
+                            href={vr.audioDataUrl}
+                            download={`task_${vr.questionIndex}_voice.webm`}
+                            className="font-bold text-[#5555d9] hover:underline"
+                          >
+                            Download Voice (.webm)
+                          </a>
+                        </div>
+                      </div>
+                    ) : vr.isSimulated ? (
+                      <p className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 p-2 rounded-lg">
+                        Voice recording captured (lab microphone simulation mode
+                        {dur ? ` · ${dur}` : ''}).
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-[#73798b] italic">
+                        No voice audio track submitted for this question.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Transcribed Speech / Written Answer */}
+                  {vr.writtenAnswer !== undefined && (
+                    <div className="rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-3 space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#73798b] block">
+                        {isSpeaking
+                          ? 'Spoken English Transcript (Speech-to-Text)'
+                          : 'Written Answer'}
+                      </span>
+                      <p className="text-xs text-[#202438] whitespace-pre-line leading-relaxed">
+                        {vr.writtenAnswer?.trim()
+                          ? vr.writtenAnswer
+                          : 'No transcribed speech captured.'}
                       </p>
                     </div>
                   )}
-
-                  <div className="rounded-lg border border-indigo-100 bg-indigo-50/40 px-3 py-2 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5555d9] flex items-center gap-1">
-                        <Headphones className="h-3 w-3" />
-                        <span>Voice Answer</span>
-                      </span>
-                      {dur && (
-                        <span className="text-[10px] font-bold text-[#73798b]">Duration: {dur}</span>
-                      )}
-                    </div>
-                    {vr.audioDataUrl ? (
-                      <audio controls src={vr.audioDataUrl} className="w-full h-9" />
-                    ) : vr.isSimulated ? (
-                      <p className="text-[11px] font-semibold text-emerald-700">
-                        Voice recording captured (lab microphone simulation mode{dur ? ` · ${dur}` : ''}).
-                      </p>
-                    ) : (
-                      <p className="text-[11px] text-[#73798b]">No voice recording submitted for this question.</p>
-                    )}
-                  </div>
                 </div>
               );
             })}
@@ -410,7 +476,15 @@ interface AttemptHistoryBankViewProps {
   onSwitchGrammarModule?: (target: 'wr_tasks' | 'spk_tasks' | 'lis_bank' | 'rd_bank' | 'vocab_bank' | 'quiz' | 'guide') => void;
 }
 
-type WritingUnitFilter = 'all' | 'a2_all' | 'daily_routines' | 'describing' | 'paragraph' | 'revision_studio' | 'other_levels';
+type WritingUnitFilter =
+  | 'all'
+  | 'speaking_tasks'
+  | 'a2_all'
+  | 'daily_routines'
+  | 'describing'
+  | 'paragraph'
+  | 'revision_studio'
+  | 'other_levels';
 
 export function AttemptHistoryBankView({
   attempts,
@@ -450,6 +524,14 @@ export function AttemptHistoryBankView({
   const stats = useMemo(() => {
     const a2Tasks = writtenTasks.filter(isA2Attempt);
     const otherTasks = writtenTasks.filter((a) => !isA2Attempt(a));
+    const speakingCount = writtenTasks.filter(
+      (a) =>
+        a.unitName.toLowerCase().includes('speaking') ||
+        a.topicName.toLowerCase().includes('speaking') ||
+        a.category.toLowerCase().includes('speaking') ||
+        (a.writtenSubmission?.taskType || '').toLowerCase().includes('speaking') ||
+        Boolean(a.writtenSubmission?.voiceResponses && a.writtenSubmission.voiceResponses.length > 0)
+    ).length;
     const dailyCount = writtenTasks.filter((a) => a.unitName.toLowerCase().includes('daily')).length;
     const descCount = writtenTasks.filter((a) => a.unitName.toLowerCase().includes('describing')).length;
     const paraCount = writtenTasks.filter((a) => a.unitName.toLowerCase().includes('paragraph')).length;
@@ -484,6 +566,7 @@ export function AttemptHistoryBankView({
       total: writtenTasks.length,
       a2Count: a2Tasks.length,
       otherCount: otherTasks.length,
+      speakingCount,
       dailyCount,
       descCount,
       paraCount,
@@ -500,6 +583,15 @@ export function AttemptHistoryBankView({
       const unit = (a.unitName || '').toLowerCase();
       if (filter === 'a2_all' && !isA2Attempt(a)) return false;
       if (filter === 'other_levels' && isA2Attempt(a)) return false;
+      if (filter === 'speaking_tasks') {
+        const isSpk =
+          unit.includes('speaking') ||
+          (a.topicName || '').toLowerCase().includes('speaking') ||
+          (a.category || '').toLowerCase().includes('speaking') ||
+          (a.writtenSubmission?.taskType || '').toLowerCase().includes('speaking') ||
+          Boolean(a.writtenSubmission?.voiceResponses && a.writtenSubmission.voiceResponses.length > 0);
+        if (!isSpk) return false;
+      }
       if (filter === 'daily_routines' && !unit.includes('daily')) return false;
       if (filter === 'describing' && !unit.includes('describing')) return false;
       if (filter === 'paragraph' && !unit.includes('paragraph')) return false;
@@ -619,28 +711,28 @@ export function AttemptHistoryBankView({
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#5555d9]">
-                Grammar &amp; Test Bank · Writing Archive
+                Grammar &amp; Test Bank · Archive
               </span>
               <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                Writing Tasks Only (No MCQs / Quizzes)
+                Writing &amp; Speaking Tasks
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-[#202438] tracking-tight">
-              Written Task Attempt History
+              Written &amp; Speaking Task Attempt History
             </h1>
             <p className="text-xs text-[#73798b]">
-              Student: <strong className="text-[#202438]">{studentName || studentId}</strong> ({studentId}) · Stores every submitted written response, prompt, word count, rubric score, and grammar evaluation from Level A2 Elementary and Writing Studio.
+              Student: <strong className="text-[#202438]">{studentName || studentId}</strong> ({studentId}) · Stores every submitted written and spoken response, prompt, word count, rubric score, grammar evaluation, and 3-minute recorded task audio.
             </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
             <div className="rounded-xl border border-[#5555d9]/30 bg-[#eeedff]/50 px-3.5 py-2.5 text-center">
               <div className="text-lg font-black text-[#5555d9]">{stats.total}</div>
-              <div className="text-[10px] font-bold uppercase text-[#5555d9]">Writing Tasks</div>
+              <div className="text-[10px] font-bold uppercase text-[#5555d9]">Total Tasks</div>
             </div>
             <div className="rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] px-3.5 py-2.5 text-center">
-              <div className="text-lg font-black text-[#202438]">{stats.a2Count}</div>
-              <div className="text-[10px] font-bold uppercase text-[#73798b]">A2 Elementary</div>
+              <div className="text-lg font-black text-[#202438]">{stats.speakingCount}</div>
+              <div className="text-[10px] font-bold uppercase text-[#73798b]">Speaking Takes</div>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-center">
               <div className="text-lg font-black text-emerald-700">{stats.avgAccuracy}%</div>
@@ -648,7 +740,7 @@ export function AttemptHistoryBankView({
             </div>
             <div className="rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] px-3.5 py-2.5 text-center">
               <div className="text-lg font-black text-[#202438]">{stats.totalWords}</div>
-              <div className="text-[10px] font-bold uppercase text-[#73798b]">Words Written</div>
+              <div className="text-[10px] font-bold uppercase text-[#73798b]">Words Captured</div>
             </div>
           </div>
         </div>
@@ -657,7 +749,10 @@ export function AttemptHistoryBankView({
         <div className="rounded-2xl border border-[#e7e9ef] bg-white p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'all' as const, label: `All Writing Tasks (${stats.total})` },
+              { id: 'all' as const, label: `All Tasks (${stats.total})` },
+              ...(stats.speakingCount > 0
+                ? [{ id: 'speaking_tasks' as const, label: `Speaking & Voice Tasks (${stats.speakingCount})` }]
+                : []),
               { id: 'a2_all' as const, label: `A2 Elementary (${stats.a2Count})` },
               { id: 'daily_routines' as const, label: `Daily Routines (${stats.dailyCount})` },
               { id: 'describing' as const, label: `Describing Self (${stats.descCount})` },

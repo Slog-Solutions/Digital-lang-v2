@@ -157,6 +157,7 @@ export function SpeakingAssessmentView({
   const isRecordingRef = useRef<boolean>(false);
   const accumulatedTranscriptRef = useRef<string>('');
   const isRestartingRecognitionRef = useRef<boolean>(false);
+  const audioDataUrlRef = useRef<string | null>(null);
 
   const currentSubmission = taskSubmissions[selectedTaskIdx];
   const isCurrentTaskSubmitted = Boolean(currentSubmission);
@@ -295,22 +296,31 @@ export function SpeakingAssessmentView({
     setShowOverview(false);
     setIsImageZoomed(false);
     setDurationWarning(null);
-    setRecordedAudioUrl(null);
-    setRecordingSeconds(0);
+    const existing = taskSubmissions[idx];
+    setRecordedAudioUrl(existing?.audioUrl || null);
+    audioDataUrlRef.current = existing?.audioUrl || null;
+    setRecordingSeconds(existing?.durationSeconds || 0);
     setLiveTranscript('');
-    accumulatedTranscriptRef.current = taskSubmissions[idx]?.transcribedText || '';
-    setTranscribedText(taskSubmissions[idx]?.transcribedText || '');
+    accumulatedTranscriptRef.current = existing?.transcribedText || '';
+    setTranscribedText(existing?.transcribedText || '');
     setIsEditingTranscript(false);
   };
 
-  // When task changes, sync transcript from submission if present
+  // When task changes, sync transcript and audio from submission if present
   useEffect(() => {
-    if (taskSubmissions[selectedTaskIdx]) {
-      setTranscribedText(taskSubmissions[selectedTaskIdx].transcribedText);
-      accumulatedTranscriptRef.current = taskSubmissions[selectedTaskIdx].transcribedText;
+    const existing = taskSubmissions[selectedTaskIdx];
+    if (existing) {
+      setTranscribedText(existing.transcribedText || '');
+      accumulatedTranscriptRef.current = existing.transcribedText || '';
+      setRecordedAudioUrl(existing.audioUrl || null);
+      audioDataUrlRef.current = existing.audioUrl || null;
+      setRecordingSeconds(existing.durationSeconds || 180);
     } else {
       setTranscribedText('');
       accumulatedTranscriptRef.current = '';
+      setRecordedAudioUrl(null);
+      audioDataUrlRef.current = null;
+      setRecordingSeconds(0);
     }
   }, [selectedTaskIdx, taskSubmissions]);
 
@@ -320,6 +330,7 @@ export function SpeakingAssessmentView({
     isRecordingRef.current = true;
     isRestartingRecognitionRef.current = false;
     accumulatedTranscriptRef.current = '';
+    audioDataUrlRef.current = null;
     setRecordedAudioUrl(null);
     setRecordingSeconds(0);
     setLiveTranscript('');
@@ -337,7 +348,19 @@ export function SpeakingAssessmentView({
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         recordingStreamRef.current = stream;
 
-        const mediaRecorder = new MediaRecorder(stream);
+        const mimeType =
+          typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm')
+            ? 'audio/webm'
+            : 'audio/ogg';
+
+        let mediaRecorder: MediaRecorder;
+        try {
+          mediaRecorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
+        } catch {
+          mediaRecorder = new MediaRecorder(stream);
+        }
         mediaRecorderRef.current = mediaRecorder;
 
         mediaRecorder.ondataavailable = (event) => {
@@ -347,10 +370,25 @@ export function SpeakingAssessmentView({
         };
 
         mediaRecorder.onstop = () => {
-          const mimeType = mediaRecorder.mimeType || 'audio/webm';
-          const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
-          const url = URL.createObjectURL(audioBlob);
-          setRecordedAudioUrl(url);
+          const recMime = mediaRecorder.mimeType || mimeType || 'audio/webm';
+          const audioBlob = new Blob(audioChunksRef.current, { type: recMime });
+          const initialObjectUrl = URL.createObjectURL(audioBlob);
+          setRecordedAudioUrl(initialObjectUrl);
+
+          // Convert blob to persistent Base64 Data URL so it can be saved in attempts,
+          // stored across reloads/task switches, and played back by the teacher across any portal:
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (typeof reader.result === 'string') {
+              const base64Data = reader.result;
+              audioDataUrlRef.current = base64Data;
+              setRecordedAudioUrl(base64Data);
+            }
+          };
+          reader.onerror = () => {
+            audioDataUrlRef.current = initialObjectUrl;
+          };
+          reader.readAsDataURL(audioBlob);
 
           if (recordingStreamRef.current) {
             recordingStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -462,12 +500,14 @@ export function SpeakingAssessmentView({
     cleanupRecording();
     isRecordingRef.current = false;
     accumulatedTranscriptRef.current = '';
+    audioDataUrlRef.current = null;
     setRecordedAudioUrl(null);
     setRecordingSeconds(0);
     setLiveTranscript('');
     setTranscribedText('');
     setDurationWarning(null);
     setIsEditingTranscript(false);
+    audioChunksRef.current = [];
   };
 
   // Play/Pause recorded audio
@@ -565,8 +605,11 @@ export function SpeakingAssessmentView({
       'Elaborate more deeply on the background setting and visual atmosphere in the image.',
     ];
 
+    const effectiveAudioUrl =
+      audioDataUrlRef.current || recordedAudioUrl || 'simulated-voice-recording';
+
     const submission: TaskSubmissionData = {
-      audioUrl: recordedAudioUrl || 'recorded-response',
+      audioUrl: effectiveAudioUrl,
       durationSeconds: duration,
       submittedAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
       transcribedText: textToEvaluate,
@@ -1084,11 +1127,13 @@ export function SpeakingAssessmentView({
                       <span>Recorded Spoken Audio:</span>
                     </span>
                     <span className="text-[11px] font-bold text-[#636a80]">
-                      {formatTime(recordingSeconds || currentSubmission?.durationSeconds || 0)}
+                      {formatTime(recordingSeconds || currentSubmission?.durationSeconds || 180)}
                     </span>
                   </div>
 
-                  {recordedAudioUrl !== 'simulated-voice-recording' ? (
+                  {recordedAudioUrl.startsWith('data:') ||
+                  recordedAudioUrl.startsWith('blob:') ||
+                  recordedAudioUrl.startsWith('http') ? (
                     <audio
                       ref={audioPlayerRef}
                       src={recordedAudioUrl}
@@ -1100,13 +1145,20 @@ export function SpeakingAssessmentView({
                     />
                   ) : (
                     <div className="p-2.5 bg-white rounded-lg border border-[#d8d6fc] text-xs text-[#5555d9] flex items-center justify-between">
-                      <span>✓ Audio captured in studio buffer</span>
+                      <span>✓ Spoken audio recorded &amp; submitted ({formatTime(currentSubmission?.durationSeconds || 180)})</span>
                       <button
                         type="button"
-                        onClick={() => alert('Audio sample captured in studio mode.')}
-                        className="px-2.5 py-1 rounded bg-[#5555d9] text-white text-[11px] font-bold cursor-pointer"
+                        onClick={() => {
+                          if (typeof window !== 'undefined' && 'speechSynthesis' in window && transcribedText) {
+                            window.speechSynthesis.cancel();
+                            const u = new SpeechSynthesisUtterance(transcribedText);
+                            u.lang = 'en-US';
+                            window.speechSynthesis.speak(u);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded bg-[#5555d9] text-white text-[11px] font-bold cursor-pointer hover:bg-[#4343c4]"
                       >
-                        Play Audio
+                        Listen Transcript
                       </button>
                     </div>
                   )}

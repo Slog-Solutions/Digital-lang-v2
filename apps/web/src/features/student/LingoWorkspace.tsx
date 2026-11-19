@@ -9697,7 +9697,7 @@ export function LingoWorkspace({
                   voiceResponses: [
                     {
                       questionIndex: taskNumber,
-                      questionPrompt: `Describe the image and speak for 3 minutes: ${taskTopic}`,
+                      questionPrompt: `Task ${taskNumber}: Describe the image and speak for 3 minutes (${taskTopic})`,
                       writtenAnswer: submission.transcribedText,
                       audioDataUrl: submission.audioUrl,
                       durationSeconds: submission.durationSeconds,
