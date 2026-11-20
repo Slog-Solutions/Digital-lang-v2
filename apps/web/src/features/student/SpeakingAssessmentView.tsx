@@ -679,9 +679,6 @@ export function SpeakingAssessmentView({
               <h1 className="text-base font-extrabold text-[#111322] tracking-tight">
                 Speaking Assessment Tasks
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9] border border-indigo-200">
-                10 Image Prompts · 3-Minute Voice Recordings
-              </span>
             </div>
           </div>
         </div>
@@ -1330,7 +1327,7 @@ export function SpeakingAssessmentView({
             <div className="flex items-center justify-between pb-3 border-b border-[#f1f3f7]">
               <div>
                 <h3 className="text-lg font-black text-[#111322]">
-                  Speaking Assessment Tasks — All 10 Image Prompts
+                  Speaking Assessment Tasks — All 10 Tasks
                 </h3>
                 <p className="text-xs text-[#73798b] mt-0.5">
                   Tasks unlock sequentially one by one upon completing and submitting the previous 3-minute recording.

@@ -4438,7 +4438,7 @@ export function LingoWorkspace({
                                                 : isWritingAssessmentLesson
                                                   ? 'Writing Assessment Tasks (10 Tasks)'
                                                   : isSpeakingTasksLesson
-                                                    ? 'Speaking Assessment Tasks (10 Image Prompts)'
+                                                    ? 'Speaking Assessment Tasks'
                                                     : isReadingBankLesson
                                                       ? 'Reading Question Bank (9 Passages)'
                                                       : isListeningBankLesson
@@ -9733,8 +9733,8 @@ export function LingoWorkspace({
                   now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
                 spaceId: '10_grammar_and_test_bank',
                 spaceName: 'Grammar & Test Bank',
-                unitName: 'Speaking Assessment Tasks: 10 Image Prompts',
-                topicName: 'Speaking Assessment Tasks (3-Minute Oral Voice Responses)',
+                unitName: 'Speaking Assessment Tasks',
+                topicName: 'Speaking Assessment Tasks',
                 category: 'Oral Communication & Pronunciation',
                 score,
                 total,
