@@ -10,6 +10,7 @@ import {
 } from './AssignmentNotificationsList';
 import {
   Languages,
+  Home,
   LayoutDashboard,
   Route,
   Check,
@@ -70,6 +71,7 @@ import {
 } from 'lucide-react';
 import { useStudentSession, type StudentSessionUser } from '../../stores/student-session-store';
 import weekendPlansImg from '../../assets/weekend_plans.png';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import {
   generateProceduralTenseExam,
   evaluateTenseExam,
@@ -4102,8 +4104,147 @@ export function LingoWorkspace({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeTab, selectedAnswer, currentSpace.id, activeSentence, isPlayingAudio, audioSpeed, isMuted, preA1SentenceIdx, preA1LevelIdx, preA1Mode]);
 
+  
+  const activeLessonDisplayName = useMemo(() => {
+    if (currentSpace.id === 'pre_a1') {
+      return preA1Mode === 'story' ? activeStory.title : activeReadingLevel.title;
+    }
+    if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
+      if (rlLabMode === 'read_up_speed_up') {
+        return speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length
+          ? 'Custom Speedometer'
+          : READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx]?.title || 'Read Up & Speed Up';
+      }
+      if (activeListeningSubTab === 'ex1_choose') return 'Listen & Choose (Rohan)';
+      if (activeListeningSubTab === 'ex2_fill') return 'Listen & Fill Blanks (Priya)';
+      if (activeListeningSubTab === 'ex3_retell') return 'Listen, Remember & Retell';
+      return 'Video Masterclass';
+    }
+    if (isC1ProfCommLesson) return 'Professional Communication';
+    if (isC1AdvListeningReadingLesson) return 'Advanced Listening and Reading';
+    if (isC1ReportsProposalsLesson) return 'Reports and Proposals';
+    if (isC1NegotiationDebateLesson) return 'Negotiation Skills';
+    if (isC1IntonationLesson) return 'Intonation';
+    if (isC1AdvVocabLesson) return 'Advanced Vocabulary';
+    if (isB2PresentationLesson) return 'Presentations';
+    if (isB2GrammarLesson) return 'Grammar';
+    if (isB2AuthenticListeningLesson) return 'Authentic Listening';
+    if (isB2CriticalReadingLesson) return 'Critical Reading';
+    if (isB2FormalWritingLesson) return 'Formal Writing';
+    if (isB2ConnectedSpeechLesson) return 'Connected Speech';
+    if (isWritingAssessmentLesson) return 'Writing Assessment Tasks (10 Tasks)';
+    if (isSpeakingTasksLesson) return 'Speaking Assessment Tasks';
+    if (isReadingBankLesson) return 'Reading Question Bank (9 Passages)';
+    if (isListeningBankLesson) return 'Listening Question Bank (10 Audios · 30 Qs)';
+    if (isVocabBankLesson) return 'Vocabulary Question Bank (Dictionary)';
+    if (isB2DebatesLesson) return 'Debates and Discussions';
+    if (isB1StressRhythmLesson) return 'Stress and Rhythm';
+    if (isB1EssayWritingLesson) return 'Essay Writing';
+    if (isB1ReadingCompLesson) return 'Reading Comprehension';
+    if (isB1InterviewLesson) return 'Interviews and Listening';
+    if (isB1GroupDiscussionLesson) return 'Group Discussion';
+    if (isB1NarrationLesson) return 'Narration and Experiences';
+    if (isA2ParagraphWritingLesson) return 'Paragraph Writing';
+    if (isA2ListeningReadingLesson) return 'Listening and Reading';
+    if (isA2ConversationRoleplayLesson) return 'Conversation and Roleplay';
+    if (isA2ShoppingTravelLesson) return 'Shopping and Travel';
+    if (isA2DescribingPeopleLesson) return 'Describing People and Places';
+    if (isA2TensesGrammarLesson) return 'Tenses and Grammar';
+    if (isVerbFormsLesson) return 'Verb and Its Forms';
+    if (isDailyRoutinesLesson) return 'Daily Routines';
+    if (isArticlesLesson) return 'Articles (A, An, The)';
+    if (isDemonstrativesLesson) return 'This That These Those';
+    if (isSentenceWritingA1Lesson) return 'Sentence Writing';
+    if (isAskingInfoLesson) return 'Asking for Information';
+    if (isYesNoQuestionsLesson) return 'Yes/No Questions';
+    if (isWhatWhoWhereLesson) return 'WH Questions – What, Who, Where';
+    if (isGrammarPracticeLesson) return 'Grammar Practice';
+    if (isPrepositionsPlaceLesson) return 'Prepositions of Place';
+    if (isBasicAdjectivesLesson) return 'Basic Adjectives';
+    if (isSingularPluralLesson) return 'Singular and Plural Nouns';
+    if (isThereIsAreLesson) return 'There Is and There Are';
+    if (isHaveAndHasLesson) return 'Have and Has';
+    if (isAmIsAreLesson) return 'Am Is Are';
+    if (isSubjectPronounsLesson) return 'Subject Pronouns';
+    if (isA1InteractiveExercisesLesson) return 'Interactive Exercises';
+    if (isA1ListeningPracticeLesson) return 'Listening Practice';
+    if (isPictureWordMatchingLesson) return 'Picture and Word Matching';
+    if (isWordRecognitionLesson) return 'Word Recognition';
+    if (isSimpleWordReadingLesson) return 'Simple Word Reading';
+    if (isBasicPhonicsLesson) return 'Basic Phonics';
+    if (isVowelsConsonantsLesson) return 'Vowels and Consonants';
+    if (isLetterNamesSoundsLesson) return 'Letter Names and Sounds';
+    if (isUppercaseLowercaseLesson) return 'Uppercase and Lowercase';
+    return activeLessonTitle || activeUnitTitle || currentSpace.pickup?.unit?.split(' · ')[0] || '';
+  }, [
+    currentSpace,
+    preA1Mode,
+    activeStory,
+    activeReadingLevel,
+    rlLabMode,
+    speedLevelIdx,
+    activeListeningSubTab,
+    isC1ProfCommLesson,
+    isC1AdvListeningReadingLesson,
+    isC1ReportsProposalsLesson,
+    isC1NegotiationDebateLesson,
+    isC1IntonationLesson,
+    isC1AdvVocabLesson,
+    isB2PresentationLesson,
+    isB2GrammarLesson,
+    isB2AuthenticListeningLesson,
+    isB2CriticalReadingLesson,
+    isB2FormalWritingLesson,
+    isB2ConnectedSpeechLesson,
+    isWritingAssessmentLesson,
+    isSpeakingTasksLesson,
+    isReadingBankLesson,
+    isListeningBankLesson,
+    isVocabBankLesson,
+    isB2DebatesLesson,
+    isB1StressRhythmLesson,
+    isB1EssayWritingLesson,
+    isB1ReadingCompLesson,
+    isB1InterviewLesson,
+    isB1GroupDiscussionLesson,
+    isB1NarrationLesson,
+    isA2ParagraphWritingLesson,
+    isA2ListeningReadingLesson,
+    isA2ConversationRoleplayLesson,
+    isA2ShoppingTravelLesson,
+    isA2DescribingPeopleLesson,
+    isA2TensesGrammarLesson,
+    isVerbFormsLesson,
+    isDailyRoutinesLesson,
+    isArticlesLesson,
+    isDemonstrativesLesson,
+    isSentenceWritingA1Lesson,
+    isAskingInfoLesson,
+    isYesNoQuestionsLesson,
+    isWhatWhoWhereLesson,
+    isGrammarPracticeLesson,
+    isPrepositionsPlaceLesson,
+    isBasicAdjectivesLesson,
+    isSingularPluralLesson,
+    isThereIsAreLesson,
+    isHaveAndHasLesson,
+    isAmIsAreLesson,
+    isSubjectPronounsLesson,
+    isA1InteractiveExercisesLesson,
+    isA1ListeningPracticeLesson,
+    isPictureWordMatchingLesson,
+    isWordRecognitionLesson,
+    isSimpleWordReadingLesson,
+    isBasicPhonicsLesson,
+    isVowelsConsonantsLesson,
+    isLetterNamesSoundsLesson,
+    isUppercaseLowercaseLesson,
+    activeLessonTitle,
+    activeUnitTitle,
+  ]);
+
   return (
-    <div className="flex h-screen w-screen max-h-screen overflow-hidden bg-[#fdf6e7] text-[#202438] font-sans antialiased select-none">
+    <div className="flex flex-col h-screen w-screen max-h-screen overflow-hidden bg-[#fdf6e7] text-[#202438] font-sans antialiased select-none">
       {/* ── GLOBAL VIDEO FAVOURITE AUTO-DECORATOR ── */}
       <VideoFavouriteAutoDecorator
         selectedSpaceId={selectedSpaceId}
@@ -4112,7 +4253,177 @@ export function LingoWorkspace({
       />
 
       {/* ── LEFT NAVIGATION SIDEBAR (Slidable & Collapsible) ─────────────── */}
-      <aside
+      {/* ── TOP HEADER (FULL PAGE LENGTH / WIDTH) ─────────────────────────── */}
+      <header className="flex h-16 w-full items-center justify-between border-b border-[#e7e9ef] bg-white px-6 shrink-0 z-30 shadow-2xs">
+        {/* Project Name at Most Left of Header as "Language Lab" + Sidebar Toggle & Mobile Menu */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 select-none">
+            <BrandLogo variant="mark" className="h-7 w-7 object-contain shrink-0" decorative />
+            <span className="text-xl font-bold tracking-tight text-[#202438]">Language Lab</span>
+          </div>
+
+          <div className="h-5 w-px bg-[#e7e9ef] mx-1" />
+
+          {/* Slidable Sidebar Toggle Button */}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-2.5 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs hover:bg-[#eeedff] hover:border-[#5555d9]/40 transition-all cursor-pointer"
+            title={isSidebarOpen ? 'Slide sidebar closed (Ctrl+B)' : 'Slide sidebar open (Ctrl+B)'}
+            aria-label="Toggle sidebar"
+          >
+            {isSidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+            <span className="hidden sm:inline font-semibold">{isSidebarOpen ? 'Collapse' : 'Sidebar'}</span>
+          </button>
+
+          {onOpenDrawer && (
+            <button
+              type="button"
+              onClick={onOpenDrawer}
+              aria-label="Open menu"
+              className="rounded-lg p-1.5 text-[#73798b] hover:bg-slate-100 hover:text-[#202438] transition-colors cursor-pointer"
+              title="Open navigation menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Account Controls */}
+          <div className="flex items-center gap-4">
+            {/* Streak */}
+            <div className="flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#202438] shadow-2xs">
+              <Flame className="h-4 w-4 text-[#aa6c25]" />
+              <span>{overallStats.streakDays}-day streak</span>
+            </div>
+
+            {/* Notification Bell */}
+            <div ref={headerBellRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !isHeaderBellOpen;
+                  setIsHeaderBellOpen(next);
+                  if (next) {
+                    markNotificationsSeen();
+                    refreshAssignedTasks();
+                  }
+                }}
+                aria-label="Notifications"
+                className="relative rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#202438] transition-colors"
+                title="Teacher assignments & notifications"
+              >
+                <Bell className="h-4 w-4" />
+                {unseenAssignedCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5555d9] px-1 text-[10px] font-bold text-white">
+                    {unseenAssignedCount}
+                  </span>
+                )}
+              </button>
+
+              {isHeaderBellOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#dfe4f0] bg-white p-3 shadow-xl z-50 space-y-2.5 max-h-96 overflow-y-auto">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-bold text-[#1f2437]">
+                      Notifications
+                      {unseenAssignedCount > 0 ? ` (${unseenAssignedCount} new)` : ''}
+                    </span>
+                    {onOpenAssignments && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsHeaderBellOpen(false);
+                          onOpenAssignments();
+                        }}
+                        className="text-[11px] font-semibold text-[#5555d9] hover:underline"
+                      >
+                        Open Assignments
+                      </button>
+                    )}
+                  </div>
+                  {sortedAssignedTasks.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#e5e8f2] bg-[#fafbfe] px-3 py-4 text-center text-xs text-[#73798b]">
+                      No assignments from your teacher yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {sortedAssignedTasks.map((row) => (
+                        <AssignmentNotificationRow
+                          key={row.assignment.id}
+                          row={row}
+                          variant="indigo"
+                          onSelect={() => {
+                            markNotificationsSeen();
+                            setIsHeaderBellOpen(false);
+                            if (onOpenAssignment) onOpenAssignment(row.assignment.id);
+                            else onOpenAssignments?.();
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Help & Learning Support Modal Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsHelpModalOpen(true)}
+              aria-label="Help & learning support"
+              className="rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#5555d9] transition-colors"
+              title="Help & learning support (Syllabus, Rules & Features)"
+            >
+              <CircleHelp className="h-4 w-4" />
+            </button>
+
+            <div className="h-5 w-[1px] bg-[#e7e9ef]" />
+
+            {/* Student ID & System No Button */}
+            <div className="flex items-center gap-2.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 shadow-2xs hover:border-slate-300 transition-colors">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+                <User className="h-4 w-4" />
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-bold text-[#202438] tracking-tight">{displayStudentId}</span>
+                <span className="h-3 w-[1px] bg-[#e7e9ef]" />
+                <span className="font-semibold text-[#5555d9] bg-[#eeedff]/70 px-2 py-0.5 rounded-md text-[11px]">
+                  {displaySystemNo}
+                </span>
+              </div>
+            </div>
+
+            {/* Exit Lab Button */}
+            {onExit && (
+              <button
+                type="button"
+                onClick={onExit}
+                className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs"
+                title="Return to Home overview"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />
+                <span>Exit Lab</span>
+              </button>
+            )}
+
+            {/* Sign Out Button */}
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 transition-colors shadow-2xs"
+                title="Sign out of student account"
+              >
+                <LogOut className="h-3.5 w-3.5 text-red-500" />
+                <span className="hidden md:inline">Sign out</span>
+              </button>
+            )}
+          </div>
+      </header>
+
+      {/* ── BODY ROW: SIDEBAR + MAIN CONTENT AREA ─────────────────────────── */}
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
+        <aside
         style={{
           width: isSidebarOpen ? `${sidebarWidth}px` : '0px',
           minWidth: isSidebarOpen ? `${sidebarWidth}px` : '0px',
@@ -4125,18 +4436,7 @@ export function LingoWorkspace({
       >
         <div className={`space-y-4 flex flex-col min-h-0 flex-1 ${!isSidebarOpen ? 'hidden' : ''}`}>
           {/* Brand + Slide Collapse Button */}
-          <div className="flex items-center justify-between shrink-0">
-            <span className="text-xl font-bold tracking-tight text-[#202438]">Language Lab</span>
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="rounded-lg p-1.5 text-[#73798b] hover:bg-slate-100 hover:text-[#202438] transition-colors"
-              title="Slide sidebar closed (Ctrl+B)"
-              aria-label="Slide sidebar closed"
-            >
-              <PanelLeftClose className="h-4.5 w-4.5" />
-            </button>
-          </div>
+          
 
           {/* Primary Navigation */}
           <nav className="space-y-1 shrink-0">
@@ -4324,335 +4624,93 @@ export function LingoWorkspace({
       {/* ── MAIN CONTENT AREA ──────────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col overflow-hidden h-full bg-[#fdf6e7]">
         {/* Workspace Top Header (Seamless #fdf6e7 warm canvas) */}
-        <header className="flex h-16 items-center justify-between px-8 shrink-0">
-          {/* Breadcrumb + Drawer Menu + Slidable Sidebar Toggle */}
-          <div className="flex items-center gap-3">
-            {/* Slidable Sidebar Toggle Button (only visible when sidebar is collapsed/not visible) */}
-            {!isSidebarOpen && (
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                className="flex items-center gap-1.5 rounded-xl border border-[#5555d9]/30 bg-white px-2.5 py-1.5 text-xs font-bold text-[#5555d9] shadow-xs hover:bg-[#eeedff] transition-all"
-                title="Slide sidebar open (Ctrl+B)"
-                aria-label="Open sidebar"
-              >
-                <PanelLeftOpen className="h-4 w-4" />
-                <span className="font-semibold">Sidebar</span>
-              </button>
-            )}
-
-            {onOpenDrawer && (
-              <button
-                type="button"
-                onClick={onOpenDrawer}
-                aria-label="Open menu"
-                className="rounded-lg p-1.5 text-[#73798b] hover:bg-white/80 hover:text-[#202438] transition-colors"
-                title="Open navigation menu"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-            )}
-            <nav aria-label="Breadcrumb" className="min-w-0">
-              <ol className="flex items-center gap-2 text-sm font-medium text-[#73798b]">
-                {activeTab === 'dashboard' ? (
-                  <li className="flex items-center gap-2">
-                    <span className="font-semibold text-[#202438]" aria-current="page">
-                      Dashboard
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" aria-hidden="true" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setActiveTab('learning_path');
-                      }}
-                      className="font-medium text-[#5555d9] hover:underline cursor-pointer transition-colors"
-                      title={`Open ${currentSpace.displayName} learning path`}
-                    >
-                      {currentSpace.displayName}
-                    </button>
-                  </li>
-                ) : activeTab === 'learning_path' ? (
-                  <>
-                    <li className="flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          stopAudio();
-                          setActiveTab('dashboard');
-                        }}
-                        className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors"
-                        title="Back to Dashboard"
-                      >
-                        Dashboard
-                      </button>
-                    </li>
-                    <li aria-hidden="true">
-                      <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" />
-                    </li>
-                    <li className="flex items-center">
-                      <span className="font-bold text-[#202438]" aria-current="page">
-                        {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
-                      </span>
-                    </li>
-                  </>
-                ) : (
-                  <>
-                    <li className="flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          stopAudio();
-                          setActiveTab('dashboard');
-                        }}
-                        className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors"
-                        title="Back to Dashboard"
-                      >
-                        Dashboard
-                      </button>
-                    </li>
-                    <li aria-hidden="true">
-                      <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" />
-                    </li>
-                    <li className="flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          stopAudio();
-                          setActiveTab('learning_path');
-                        }}
-                        className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors truncate max-w-[180px] sm:max-w-xs"
-                        title={`Return to ${currentSpace.displayName}`}
-                      >
-                        {currentSpace.displayName}
-                      </button>
-                    </li>
-                    <li aria-hidden="true">
-                      <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" />
-                    </li>
-                    <li className="flex items-center min-w-0">
-                      {(() => {
-                        const title = (() => {
-                          if (currentSpace.id === 'pre_a1') {
-                            return preA1Mode === 'story' ? activeStory.title : activeReadingLevel.title;
-                          }
-                          if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
-                            if (rlLabMode === 'read_up_speed_up') {
-                              return speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length
-                                ? 'Custom Speedometer'
-                                : READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx]?.title;
-                            }
-                            if (activeListeningSubTab === 'ex1_choose') return 'Listen & Choose (Rohan)';
-                            if (activeListeningSubTab === 'ex2_fill') return 'Listen & Fill Blanks (Priya)';
-                            if (activeListeningSubTab === 'ex3_retell') return 'Listen, Remember & Retell';
-                            return 'Video Masterclass';
-                          }
-                          if (isC1ProfCommLesson) return 'Professional Communication';
-                          if (isC1AdvListeningReadingLesson) return 'Advanced Listening and Reading';
-                          if (isC1ReportsProposalsLesson) return 'Reports and Proposals';
-                          if (isC1NegotiationDebateLesson) return 'Negotiation Skills';
-                          if (isC1IntonationLesson) return 'Intonation';
-                          if (isC1AdvVocabLesson) return 'Advanced Vocabulary';
-                          if (isB2PresentationLesson) return 'Presentations';
-                          if (isB2GrammarLesson) return 'Grammar';
-                          if (isB2AuthenticListeningLesson) return 'Authentic Listening';
-                          if (isB2CriticalReadingLesson) return 'Critical Reading';
-                          if (isB2FormalWritingLesson) return 'Formal Writing';
-                          if (isB2ConnectedSpeechLesson) return 'Connected Speech';
-                          if (isWritingAssessmentLesson) return 'Writing Assessment Tasks (10 Tasks)';
-                          if (isSpeakingTasksLesson) return 'Speaking Assessment Tasks';
-                          if (isReadingBankLesson) return 'Reading Question Bank (9 Passages)';
-                          if (isListeningBankLesson) return 'Listening Question Bank (10 Audios · 30 Qs)';
-                          if (isVocabBankLesson) return 'Vocabulary Question Bank (Dictionary)';
-                          if (isB2DebatesLesson) return 'Debates and Discussions';
-                          if (isB1StressRhythmLesson) return 'Stress and Rhythm';
-                          if (isB1EssayWritingLesson) return 'Essay Writing';
-                          if (isB1ReadingCompLesson) return 'Reading Comprehension';
-                          if (isB1InterviewLesson) return 'Interviews and Listening';
-                          if (isB1GroupDiscussionLesson) return 'Group Discussion';
-                          if (isB1NarrationLesson) return 'Narration and Experiences';
-                          if (isA2ParagraphWritingLesson) return 'Paragraph Writing';
-                          if (isA2ListeningReadingLesson) return 'Listening and Reading';
-                          if (isA2ConversationRoleplayLesson) return 'Conversation and Roleplay';
-                          if (isA2ShoppingTravelLesson) return 'Shopping and Travel';
-                          if (isA2DescribingPeopleLesson) return 'Describing People and Places';
-                          if (isA2TensesGrammarLesson) return 'Tenses and Grammar';
-                          if (isVerbFormsLesson) return 'Verb and Its Forms';
-                          if (isDailyRoutinesLesson) return 'Daily Routines';
-                          if (isArticlesLesson) return 'Articles (A, An, The)';
-                          if (isDemonstrativesLesson) return 'This That These Those';
-                          if (isSentenceWritingA1Lesson) return 'Sentence Writing';
-                          if (isAskingInfoLesson) return 'Asking for Information';
-                          if (isYesNoQuestionsLesson) return 'Yes/No Questions';
-                          if (isWhatWhoWhereLesson) return 'WH Questions – What, Who, Where';
-                          if (isGrammarPracticeLesson) return 'Grammar Practice';
-                          if (isPrepositionsPlaceLesson) return 'Prepositions of Place';
-                          if (isBasicAdjectivesLesson) return 'Basic Adjectives';
-                          if (isSingularPluralLesson) return 'Singular and Plural Nouns';
-                          if (isThereIsAreLesson) return 'There Is and There Are';
-                          if (isHaveAndHasLesson) return 'Have and Has';
-                          if (isAmIsAreLesson) return 'Am Is Are';
-                          if (isSubjectPronounsLesson) return 'Subject Pronouns';
-                          if (isA1InteractiveExercisesLesson) return 'Interactive Exercises';
-                          if (isA1ListeningPracticeLesson) return 'Listening Practice';
-                          if (isPictureWordMatchingLesson) return 'Picture and Word Matching';
-                          if (isWordRecognitionLesson) return 'Word Recognition';
-                          if (isSimpleWordReadingLesson) return 'Simple Word Reading';
-                          if (isBasicPhonicsLesson) return 'Basic Phonics';
-                          if (isVowelsConsonantsLesson) return 'Vowels and Consonants';
-                          if (isLetterNamesSoundsLesson) return 'Letter Names and Sounds';
-                          if (isUppercaseLowercaseLesson) return 'Uppercase and Lowercase';
-                          return activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0];
-                        })();
-
-                        return (
-                          <span
-                            className="font-bold text-[#202438] truncate max-w-[240px] sm:max-w-md xl:max-w-lg"
-                            aria-current="page"
-                            title={title}
-                          >
-                            {title}
-                          </span>
-                        );
-                      })()}
-                    </li>
-                  </>
-                )}
-              </ol>
-            </nav>
-          </div>
-
-          {/* Account Controls */}
-          <div className="flex items-center gap-4">
-            {/* Streak */}
-            <div className="flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#202438] shadow-2xs">
-              <Flame className="h-4 w-4 text-[#aa6c25]" />
-              <span>{overallStats.streakDays}-day streak</span>
-            </div>
-
-            {/* Notification Bell */}
-            <div ref={headerBellRef} className="relative">
+        {/* ── BREADCRUMBS BAR (Below Header with css breadcrumbs property '... > ... > ...') ── */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center justify-between px-8 py-2.5 bg-white/70 backdrop-blur-xs border-b border-[#e7e9ef] shrink-0 min-h-10 text-xs shadow-2xs select-none"
+        >
+          <ol className="flex items-center gap-1.5 font-medium text-[#73798b] flex-wrap">
+            <li className="flex items-center gap-1.5">
+              <Home className="h-3.5 w-3.5 text-[#73798b]" />
               <button
                 type="button"
                 onClick={() => {
-                  const next = !isHeaderBellOpen;
-                  setIsHeaderBellOpen(next);
-                  if (next) {
-                    markNotificationsSeen();
-                    refreshAssignedTasks();
-                  }
+                  stopAudio();
+                  setActiveTab('dashboard');
                 }}
-                aria-label="Notifications"
-                className="relative rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#202438] transition-colors"
-                title="Teacher assignments & notifications"
+                className={`hover:text-[#5555d9] transition-colors cursor-pointer ${
+                  activeTab === 'dashboard' && !activeLessonTitle ? 'font-bold text-[#202438]' : 'text-[#73798b]'
+                }`}
+                title="Go to Dashboard"
               >
-                <Bell className="h-4 w-4" />
-                {unseenAssignedCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5555d9] px-1 text-[10px] font-bold text-white">
-                    {unseenAssignedCount}
+                My Dashboard
+              </button>
+            </li>
+
+            <li aria-hidden="true" className="text-[#8c93a8] font-bold mx-1 select-none">
+              &gt;
+            </li>
+
+            {activeTab === 'learning_path' ? (
+              <>
+                <li className="flex items-center">
+                  <span className="text-[#73798b]">
+                    My Learning Path
                   </span>
-                )}
-              </button>
-
-              {isHeaderBellOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#dfe4f0] bg-white p-3 shadow-xl z-50 space-y-2.5 max-h-96 overflow-y-auto">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-bold text-[#1f2437]">
-                      Notifications
-                      {unseenAssignedCount > 0 ? ` (${unseenAssignedCount} new)` : ''}
-                    </span>
-                    {onOpenAssignments && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsHeaderBellOpen(false);
-                          onOpenAssignments();
-                        }}
-                        className="text-[11px] font-semibold text-[#5555d9] hover:underline"
-                      >
-                        Open Assignments
-                      </button>
-                    )}
-                  </div>
-                  {sortedAssignedTasks.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#e5e8f2] bg-[#fafbfe] px-3 py-4 text-center text-xs text-[#73798b]">
-                      No assignments from your teacher yet.
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {sortedAssignedTasks.map((row) => (
-                        <AssignmentNotificationRow
-                          key={row.assignment.id}
-                          row={row}
-                          variant="indigo"
-                          onSelect={() => {
-                            markNotificationsSeen();
-                            setIsHeaderBellOpen(false);
-                            if (onOpenAssignment) onOpenAssignment(row.assignment.id);
-                            else onOpenAssignments?.();
-                          }}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Help & Learning Support Modal Trigger */}
-            <button
-              type="button"
-              onClick={() => setIsHelpModalOpen(true)}
-              aria-label="Help & learning support"
-              className="rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#5555d9] transition-colors"
-              title="Help & learning support (Syllabus, Rules & Features)"
-            >
-              <CircleHelp className="h-4 w-4" />
-            </button>
-
-            <div className="h-5 w-[1px] bg-[#e7e9ef]" />
-
-            {/* Student ID & System No Button */}
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 shadow-2xs hover:border-slate-300 transition-colors">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
-                <User className="h-4 w-4" />
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-[#202438] tracking-tight">{displayStudentId}</span>
-                <span className="h-3 w-[1px] bg-[#e7e9ef]" />
-                <span className="font-semibold text-[#5555d9] bg-[#eeedff]/70 px-2 py-0.5 rounded-md text-[11px]">
-                  {displaySystemNo}
+                </li>
+                <li aria-hidden="true" className="text-[#8c93a8] font-bold mx-1 select-none">
+                  &gt;
+                </li>
+                <li className="flex items-center">
+                  <span className="font-bold text-[#202438]" aria-current="page">
+                    {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
+                  </span>
+                </li>
+              </>
+            ) : activeTab === 'dashboard' && !activeLessonTitle ? (
+              <li className="flex items-center">
+                <span className="font-bold text-[#202438]" aria-current="page">
+                  {currentSpace.displayName}
                 </span>
-              </div>
-            </div>
-
-            {/* Exit Lab Button */}
-            {onExit && (
-              <button
-                type="button"
-                onClick={onExit}
-                className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs"
-                title="Return to Home overview"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />
-                <span>Exit Lab</span>
-              </button>
+              </li>
+            ) : (
+              <>
+                <li className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAudio();
+                      setActiveTab('learning_path');
+                    }}
+                    className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors truncate max-w-[200px]"
+                    title={`View syllabus: ${currentSpace.displayName}`}
+                  >
+                    {currentSpace.displayName}
+                  </button>
+                </li>
+                <li aria-hidden="true" className="text-[#8c93a8] font-bold mx-1 select-none">
+                  &gt;
+                </li>
+                <li className="flex items-center min-w-0">
+                  <span
+                    className="font-bold text-[#202438] truncate max-w-[320px] sm:max-w-md xl:max-w-xl"
+                    aria-current="page"
+                    title={activeLessonDisplayName}
+                  >
+                    {activeLessonDisplayName}
+                  </span>
+                </li>
+              </>
             )}
+          </ol>
 
-            {/* Sign Out Button */}
-            {onSignOut && (
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 transition-colors shadow-2xs"
-                title="Sign out of student account"
-              >
-                <LogOut className="h-3.5 w-3.5 text-red-500" />
-                <span className="hidden md:inline">Sign out</span>
-              </button>
-            )}
+          {/* Current Space indicator pill on right of breadcrumbs */}
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-white border border-[#e7e9ef] px-2.5 py-0.5 font-semibold text-[#5555d9] shadow-2xs">
+              {currentSpace.displayName}
+            </span>
           </div>
-        </header>
+        </nav>
 
         {/* ── VIEW 1: LEARNER DASHBOARD ──────────────────────────────────────── */}
         {activeTab === 'dashboard' ? (
@@ -12747,6 +12805,7 @@ export function LingoWorkspace({
             </div>
           </main>
         )}
+      </div>
       </div>
 
       {/* Help & Learning Support Modal */}
