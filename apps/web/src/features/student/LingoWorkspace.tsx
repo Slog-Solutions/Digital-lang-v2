@@ -4352,181 +4352,174 @@ export function LingoWorkspace({
                 <Menu className="h-5 w-5" />
               </button>
             )}
-            <div className="flex items-center gap-2 text-sm font-medium text-[#73798b]">
-              {activeTab === 'dashboard' ? (
-                <>
-                  <span
-                    className="font-semibold text-[#202438] hover:text-[#5555d9] cursor-pointer"
-                    onClick={() => setActiveTab('dashboard')}
-                  >
-                    Dashboard
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
-                  <span className="font-semibold text-[#5555d9]">{currentSpace.displayName}</span>
-                </>
-              ) : activeTab === 'learning_path' ? (
-                <>
-                  <span
-                    className="hover:text-[#202438] cursor-pointer"
-                    onClick={() => setActiveTab('dashboard')}
-                  >
-                    Dashboard
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
-                  <span className="font-semibold text-[#202438]">Learning Path</span>
-                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
-                  <span className="font-semibold text-[#5555d9]">
-                    {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span
-                    className="hover:text-[#202438] cursor-pointer"
-                    onClick={() => setActiveTab('dashboard')}
-                  >
-                    Dashboard
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
-                  <span
-                    className="hover:text-[#202438] cursor-pointer"
-                    onClick={() => setActiveTab('dashboard')}
-                  >
-                    {currentSpace.displayName}
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#73798b]" />
-                  <span className="font-semibold text-[#202438]">
-                    {currentSpace.id === 'pre_a1'
-                      ? preA1Mode === 'story'
-                        ? activeStory.title
-                        : activeReadingLevel.title
-                      : currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab'
-                        ? rlLabMode === 'read_up_speed_up'
-                          ? speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length
-                            ? 'Custom Speedometer'
-                            : READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx]?.title
-                          : activeListeningSubTab === 'ex1_choose'
-                            ? 'Listen & Choose (Rohan)'
-                            : activeListeningSubTab === 'ex2_fill'
-                              ? 'Listen & Fill Blanks (Priya)'
-                              : activeListeningSubTab === 'ex3_retell'
-                                ? 'Listen, Remember & Retell'
-                                : 'Video Masterclass'
-                        : isC1ProfCommLesson
-                          ? 'Professional Communication'
-                          : isC1AdvListeningReadingLesson
-                            ? 'Advanced Listening and Reading'
-                            : isC1ReportsProposalsLesson
-                              ? 'Reports and Proposals'
-                              : isC1NegotiationDebateLesson
-                                ? 'Negotiation Skills'
-                                : isC1IntonationLesson
-                                  ? 'Intonation'
-                                  : isC1AdvVocabLesson
-                                    ? 'Advanced Vocabulary'
-                                    : isB2PresentationLesson
-                                      ? 'Presentations'
-                                      : isB2GrammarLesson
-                                        ? 'Grammar'
-                                        : isB2AuthenticListeningLesson
-                                          ? 'Authentic Listening'
-                                          : isB2CriticalReadingLesson
-                                            ? 'Critical Reading'
-                                            : isB2FormalWritingLesson
-                                              ? 'Formal Writing'
-                                              : isB2ConnectedSpeechLesson
-                                                ? 'Connected Speech'
-                                                : isWritingAssessmentLesson
-                                                  ? 'Writing Assessment Tasks (10 Tasks)'
-                                                  : isSpeakingTasksLesson
-                                                    ? 'Speaking Assessment Tasks'
-                                                    : isReadingBankLesson
-                                                      ? 'Reading Question Bank (9 Passages)'
-                                                      : isListeningBankLesson
-                                                    ? 'Listening Question Bank (10 Audios · 30 Qs)'
-                                                    : isVocabBankLesson
-                                                      ? 'Vocabulary Question Bank (Dictionary)'
-                                                      : isB2DebatesLesson
-                                                        ? 'Debates and Discussions'
-                                                        : isB1StressRhythmLesson
-                                                          ? 'Stress and Rhythm'
-                                                          : isB1EssayWritingLesson
-                                                            ? 'Essay Writing'
-                                                            : isB1ReadingCompLesson
-                                                              ? 'Reading Comprehension'
-                                                              : isB1InterviewLesson
-                                                                ? 'Interviews and Listening'
-                                                                : isB1GroupDiscussionLesson
-                                                                  ? 'Group Discussion'
-                                                                  : isB1NarrationLesson
-                                                                    ? 'Narration and Experiences'
-                                                                    : isA2ParagraphWritingLesson
-                                                                      ? 'Paragraph Writing'
-                                                                      : isA2ListeningReadingLesson
-                                                                        ? 'Listening and Reading'
-                                                                        : isA2ConversationRoleplayLesson
-                                                                          ? 'Conversation and Roleplay'
-                                                                          : isA2ShoppingTravelLesson
-                                                                            ? 'Shopping and Travel'
-                                                                            : isA2DescribingPeopleLesson
-                                                                              ? 'Describing People and Places'
-                                                                              : isA2TensesGrammarLesson
-                                                                                ? 'Tenses and Grammar'
-                                                                                : isVerbFormsLesson
-                                                                                  ? 'Verb and Its Forms'
-                                                                                  : isDailyRoutinesLesson
-                                                                                    ? 'Daily Routines'
-                                                                                    : isArticlesLesson
-                                                                                      ? 'Articles (A, An, The)'
-                                                                                      : isDemonstrativesLesson
-                                                                                        ? 'This That These Those'
-                                                                                        : isSentenceWritingA1Lesson
-                                                                                          ? 'Sentence Writing'
-                                                                                          : isAskingInfoLesson
-                                                                                            ? 'Asking for Information'
-                                                                                            : isYesNoQuestionsLesson
-                                                                                              ? 'Yes/No Questions'
-                                                                                              : isWhatWhoWhereLesson
-                                                                                                ? 'WH Questions – What, Who, Where'
-                                                                                                : isGrammarPracticeLesson
-                                                                                                  ? 'Grammar Practice'
-                                                                                                  : isPrepositionsPlaceLesson
-                                                                                                    ? 'Prepositions of Place'
-                                                                                                    : isBasicAdjectivesLesson
-                                                                                                      ? 'Basic Adjectives'
-                                                                                                      : isSingularPluralLesson
-                                                                                                        ? 'Singular and Plural Nouns'
-                                                                                                        : isThereIsAreLesson
-                                                                                                          ? 'There Is and There Are'
-                                                                                                          : isHaveAndHasLesson
-                                                                                                            ? 'Have and Has'
-                                                                                                            : isAmIsAreLesson
-                                                                                                              ? 'Am Is Are'
-                                                                                                              : isSubjectPronounsLesson
-                                                                                                                ? 'Subject Pronouns'
-                                                                                                                : isA1InteractiveExercisesLesson
-                                                                                                                  ? 'Interactive Exercises'
-                                                                                                                  : isA1ListeningPracticeLesson
-                                                                                                                    ? 'Listening Practice'
-                                                                                                                    : isPictureWordMatchingLesson
-                                                                                                                      ? 'Picture and Word Matching'
-                                                                                                                      : isWordRecognitionLesson
-                                                                                                                        ? 'Word Recognition'
-                                                                                                                        : isSimpleWordReadingLesson
-                                                                                                                          ? 'Simple Word Reading'
-                                                                                                                          : isBasicPhonicsLesson
-                                                                                                                            ? 'Basic Phonics'
-                                                                                                                            : isVowelsConsonantsLesson
-                                                                                                                              ? 'Vowels and Consonants'
-                                                                                                                              : isLetterNamesSoundsLesson
-                                                                                                                                ? 'Letter Names and Sounds'
-                                                                                                                                : isUppercaseLowercaseLesson
-                                                                                                                                  ? 'Uppercase and Lowercase'
-                                                                                                                                  : activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0]}
-                  </span>
-                </>
-              )}
-            </div>
+            <nav aria-label="Breadcrumb" className="min-w-0">
+              <ol className="flex items-center gap-2 text-sm font-medium text-[#73798b]">
+                {activeTab === 'dashboard' ? (
+                  <li className="flex items-center gap-2">
+                    <span className="font-semibold text-[#202438]" aria-current="page">
+                      Dashboard
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAudio();
+                        setActiveTab('learning_path');
+                      }}
+                      className="font-medium text-[#5555d9] hover:underline cursor-pointer transition-colors"
+                      title={`Open ${currentSpace.displayName} learning path`}
+                    >
+                      {currentSpace.displayName}
+                    </button>
+                  </li>
+                ) : activeTab === 'learning_path' ? (
+                  <>
+                    <li className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopAudio();
+                          setActiveTab('dashboard');
+                        }}
+                        className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors"
+                        title="Back to Dashboard"
+                      >
+                        Dashboard
+                      </button>
+                    </li>
+                    <li aria-hidden="true">
+                      <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" />
+                    </li>
+                    <li className="flex items-center">
+                      <span className="font-bold text-[#202438]" aria-current="page">
+                        {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
+                      </span>
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopAudio();
+                          setActiveTab('dashboard');
+                        }}
+                        className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors"
+                        title="Back to Dashboard"
+                      >
+                        Dashboard
+                      </button>
+                    </li>
+                    <li aria-hidden="true">
+                      <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" />
+                    </li>
+                    <li className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopAudio();
+                          setActiveTab('learning_path');
+                        }}
+                        className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors truncate max-w-[180px] sm:max-w-xs"
+                        title={`Return to ${currentSpace.displayName}`}
+                      >
+                        {currentSpace.displayName}
+                      </button>
+                    </li>
+                    <li aria-hidden="true">
+                      <ChevronRight className="h-4 w-4 text-[#8c93a8] shrink-0" />
+                    </li>
+                    <li className="flex items-center min-w-0">
+                      {(() => {
+                        const title = (() => {
+                          if (currentSpace.id === 'pre_a1') {
+                            return preA1Mode === 'story' ? activeStory.title : activeReadingLevel.title;
+                          }
+                          if (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') {
+                            if (rlLabMode === 'read_up_speed_up') {
+                              return speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length
+                                ? 'Custom Speedometer'
+                                : READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx]?.title;
+                            }
+                            if (activeListeningSubTab === 'ex1_choose') return 'Listen & Choose (Rohan)';
+                            if (activeListeningSubTab === 'ex2_fill') return 'Listen & Fill Blanks (Priya)';
+                            if (activeListeningSubTab === 'ex3_retell') return 'Listen, Remember & Retell';
+                            return 'Video Masterclass';
+                          }
+                          if (isC1ProfCommLesson) return 'Professional Communication';
+                          if (isC1AdvListeningReadingLesson) return 'Advanced Listening and Reading';
+                          if (isC1ReportsProposalsLesson) return 'Reports and Proposals';
+                          if (isC1NegotiationDebateLesson) return 'Negotiation Skills';
+                          if (isC1IntonationLesson) return 'Intonation';
+                          if (isC1AdvVocabLesson) return 'Advanced Vocabulary';
+                          if (isB2PresentationLesson) return 'Presentations';
+                          if (isB2GrammarLesson) return 'Grammar';
+                          if (isB2AuthenticListeningLesson) return 'Authentic Listening';
+                          if (isB2CriticalReadingLesson) return 'Critical Reading';
+                          if (isB2FormalWritingLesson) return 'Formal Writing';
+                          if (isB2ConnectedSpeechLesson) return 'Connected Speech';
+                          if (isWritingAssessmentLesson) return 'Writing Assessment Tasks (10 Tasks)';
+                          if (isSpeakingTasksLesson) return 'Speaking Assessment Tasks';
+                          if (isReadingBankLesson) return 'Reading Question Bank (9 Passages)';
+                          if (isListeningBankLesson) return 'Listening Question Bank (10 Audios · 30 Qs)';
+                          if (isVocabBankLesson) return 'Vocabulary Question Bank (Dictionary)';
+                          if (isB2DebatesLesson) return 'Debates and Discussions';
+                          if (isB1StressRhythmLesson) return 'Stress and Rhythm';
+                          if (isB1EssayWritingLesson) return 'Essay Writing';
+                          if (isB1ReadingCompLesson) return 'Reading Comprehension';
+                          if (isB1InterviewLesson) return 'Interviews and Listening';
+                          if (isB1GroupDiscussionLesson) return 'Group Discussion';
+                          if (isB1NarrationLesson) return 'Narration and Experiences';
+                          if (isA2ParagraphWritingLesson) return 'Paragraph Writing';
+                          if (isA2ListeningReadingLesson) return 'Listening and Reading';
+                          if (isA2ConversationRoleplayLesson) return 'Conversation and Roleplay';
+                          if (isA2ShoppingTravelLesson) return 'Shopping and Travel';
+                          if (isA2DescribingPeopleLesson) return 'Describing People and Places';
+                          if (isA2TensesGrammarLesson) return 'Tenses and Grammar';
+                          if (isVerbFormsLesson) return 'Verb and Its Forms';
+                          if (isDailyRoutinesLesson) return 'Daily Routines';
+                          if (isArticlesLesson) return 'Articles (A, An, The)';
+                          if (isDemonstrativesLesson) return 'This That These Those';
+                          if (isSentenceWritingA1Lesson) return 'Sentence Writing';
+                          if (isAskingInfoLesson) return 'Asking for Information';
+                          if (isYesNoQuestionsLesson) return 'Yes/No Questions';
+                          if (isWhatWhoWhereLesson) return 'WH Questions – What, Who, Where';
+                          if (isGrammarPracticeLesson) return 'Grammar Practice';
+                          if (isPrepositionsPlaceLesson) return 'Prepositions of Place';
+                          if (isBasicAdjectivesLesson) return 'Basic Adjectives';
+                          if (isSingularPluralLesson) return 'Singular and Plural Nouns';
+                          if (isThereIsAreLesson) return 'There Is and There Are';
+                          if (isHaveAndHasLesson) return 'Have and Has';
+                          if (isAmIsAreLesson) return 'Am Is Are';
+                          if (isSubjectPronounsLesson) return 'Subject Pronouns';
+                          if (isA1InteractiveExercisesLesson) return 'Interactive Exercises';
+                          if (isA1ListeningPracticeLesson) return 'Listening Practice';
+                          if (isPictureWordMatchingLesson) return 'Picture and Word Matching';
+                          if (isWordRecognitionLesson) return 'Word Recognition';
+                          if (isSimpleWordReadingLesson) return 'Simple Word Reading';
+                          if (isBasicPhonicsLesson) return 'Basic Phonics';
+                          if (isVowelsConsonantsLesson) return 'Vowels and Consonants';
+                          if (isLetterNamesSoundsLesson) return 'Letter Names and Sounds';
+                          if (isUppercaseLowercaseLesson) return 'Uppercase and Lowercase';
+                          return activeUnitTitle || currentSpace.pickup.unit.split(' · ')[0];
+                        })();
+
+                        return (
+                          <span
+                            className="font-bold text-[#202438] truncate max-w-[240px] sm:max-w-md xl:max-w-lg"
+                            aria-current="page"
+                            title={title}
+                          >
+                            {title}
+                          </span>
+                        );
+                      })()}
+                    </li>
+                  </>
+                )}
+              </ol>
+            </nav>
           </div>
 
           {/* Account Controls */}
@@ -9735,6 +9728,7 @@ export function LingoWorkspace({
                 spaceId: '10_grammar_and_test_bank',
                 spaceName: 'Grammar & Test Bank',
                 unitName: 'Speaking Assessment Tasks',
+                topicName: 'Speaking Assessment Tasks',
                 category: 'Speaking Assessment',
                 score,
                 total,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Menu } from 'lucide-react';
+import { ArrowLeft, Menu, ChevronRight } from 'lucide-react';
 import { Track } from 'livekit-client';
 import type { CommandEnvelope, DesiredStationState, RoundTableFloor, TimedTestState, TranslationCaption } from '@lab/shared';
 import { ActivityType, CommandType, seatLabel, shouldHandleDictionaryShortcut } from '@lab/shared';
@@ -799,7 +799,37 @@ export function StudentConsole() {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="text-base font-semibold">{SECTION_TITLES[section]}</span>
+              <nav aria-label="Breadcrumb">
+                <ol className="flex items-center gap-1.5 text-sm">
+                  {section === 'home' ? (
+                    <li>
+                      <span className="text-base font-semibold text-foreground" aria-current="page">
+                        {SECTION_TITLES[section]}
+                      </span>
+                    </li>
+                  ) : (
+                    <>
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => setSection('home')}
+                          className="font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline cursor-pointer"
+                        >
+                          Home
+                        </button>
+                      </li>
+                      <li aria-hidden="true">
+                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                      </li>
+                      <li>
+                        <span className="text-base font-semibold text-foreground" aria-current="page">
+                          {SECTION_TITLES[section]}
+                        </span>
+                      </li>
+                    </>
+                  )}
+                </ol>
+              </nav>
               <span className="h-5 w-px bg-border" />
             </>
           )}
