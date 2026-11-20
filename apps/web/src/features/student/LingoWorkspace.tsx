@@ -11115,48 +11115,58 @@ export function LingoWorkspace({
                                   <div className="space-y-2.5">
                                     {currQ.options.map((opt, oIdx) => {
                                       const isChosen = userSelected === oIdx;
-                                      const isCorrect = oIdx === currQ.correctIndex;
-                                      let optStyle = 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 text-[#202438]';
-                                      if (isAnswered) {
-                                        if (isCorrect) optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
-                                        else if (isChosen) optStyle = 'border-rose-500 bg-rose-50 text-rose-950';
-                                        else optStyle = 'border-[#e7e9ef] bg-slate-50/50 text-[#73798b] opacity-60';
-                                      }
 
                                       return (
                                         <button
                                           key={opt}
                                           type="button"
                                           onClick={() => setSpeedQuizAnswers((prev) => ({ ...prev, [currQ.id]: oIdx }))}
-                                          className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-sm text-left transition-all ${optStyle}`}
+                                          className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-sm text-left transition-all cursor-pointer ${
+                                            isChosen
+                                              ? 'border-[#5555d9] bg-[#eeedff]/60 text-[#111322] font-semibold ring-2 ring-[#5555d9]/25 shadow-xs'
+                                              : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:bg-slate-50/70 text-[#202438]'
+                                          }`}
                                         >
                                           <div className="flex items-center gap-3">
-                                            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-[#202438]">
+                                            <span
+                                              className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                                                isChosen
+                                                  ? 'bg-[#5555d9] text-white shadow-2xs'
+                                                  : 'bg-slate-100 text-[#4c5166]'
+                                              }`}
+                                            >
                                               {String.fromCharCode(65 + oIdx)}
                                             </span>
-                                            <span>{opt}</span>
+                                            <span className="leading-relaxed">{opt}</span>
                                           </div>
-                                          {isAnswered && (
-                                            <div>
-                                              {isCorrect && <CheckCircle2 className="h-5 w-5 text-emerald-600" />}
-                                              {isChosen && !isCorrect && <XCircle className="h-5 w-5 text-rose-600" />}
-                                            </div>
-                                          )}
+                                          <div
+                                            className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                              isChosen ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300 bg-white'
+                                            }`}
+                                          >
+                                            {isChosen && <div className="h-2 w-2 rounded-full bg-white" />}
+                                          </div>
                                         </button>
                                       );
                                     })}
                                   </div>
 
-                                  {/* Explanation Banner */}
-                                  {isAnswered && (
-                                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-900 space-y-1">
-                                      <div className="flex items-center gap-1.5 font-bold text-blue-950">
-                                        <Lightbulb className="h-4 w-4 text-blue-600" />
-                                        <span>Explanation</span>
-                                      </div>
-                                      <p className="leading-relaxed">{currQ.explanation}</p>
-                                    </div>
-                                  )}
+                                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-[#636a80] flex items-center justify-between">
+                                    <span>
+                                      {isAnswered ? (
+                                        <span className="text-[#5555d9] font-bold">
+                                          ✓ Option {String.fromCharCode(65 + userSelected)} selected
+                                        </span>
+                                      ) : (
+                                        <span className="italic text-slate-400">
+                                          Select an option above to answer
+                                        </span>
+                                      )}
+                                    </span>
+                                    <span className="text-[11px] text-[#8c93a8]">
+                                      Correct answers &amp; explanations will be revealed after submitting the quiz
+                                    </span>
+                                  </div>
                                 </div>
                               );
                             })()}
@@ -11186,10 +11196,10 @@ export function LingoWorkspace({
                                     className={`h-2.5 rounded-full transition-all ${isCurrent
                                         ? 'w-6 bg-[#5555d9]'
                                         : isAns
-                                          ? 'w-2.5 bg-emerald-500'
+                                          ? 'w-2.5 bg-[#5555d9]/60'
                                           : 'w-2.5 bg-slate-200'
                                       }`}
-                                    title={`Question ${idx + 1}`}
+                                    title={`Question ${idx + 1}${isAns ? ' (Answered)' : ' (Unanswered)'}`}
                                   />
                                 );
                               })}
@@ -11267,36 +11277,109 @@ export function LingoWorkspace({
                               </div>
 
                               {/* Question Breakdown */}
-                              <div className="space-y-3">
-                                <span className="text-xs font-bold uppercase tracking-wider text-[#73798b] block">Question Review</span>
+                              <div className="space-y-4">
+                                <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-2">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                                    Question Review &amp; Explanations
+                                  </span>
+                                  <span className="text-[11px] font-semibold text-[#5555d9]">
+                                    Answers &amp; reasoning revealed after submission
+                                  </span>
+                                </div>
                                 {currentEx.questions.map((q, idx) => {
-                                  const isCorrect = speedQuizAnswers[q.id] === q.correctIndex;
+                                  const userAns = speedQuizAnswers[q.id];
+                                  const isCorrect = userAns === q.correctIndex;
                                   return (
                                     <div
                                       key={q.id}
-                                      className={`rounded-xl border p-3.5 text-xs transition-all ${isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'
-                                        }`}
+                                      className={`rounded-2xl border p-4 text-xs transition-all ${
+                                        isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'
+                                      }`}
                                     >
-                                      <div className="flex items-start justify-between gap-3">
+                                      <div className="flex items-start justify-between gap-3 mb-3">
                                         <div className="space-y-1">
-                                          <span className="font-bold text-[#202438]">
-                                            Q{idx + 1}. {q.question}
-                                          </span>
-                                          <div className="text-[#73798b]">
-                                            Your answer: <span className="font-semibold">{q.options[speedQuizAnswers[q.id]] || 'Not answered'}</span>
-                                            {!isCorrect && (
-                                              <span className="ml-2 font-semibold text-emerald-700">
-                                                (Correct: {q.options[q.correctIndex]})
-                                              </span>
-                                            )}
+                                          <div className="flex items-center gap-2">
+                                            <span
+                                              className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                                                isCorrect
+                                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                                  : 'bg-rose-100 text-rose-800 border border-rose-200'
+                                              }`}
+                                            >
+                                              Question {idx + 1}
+                                            </span>
+                                            <span className="font-bold text-[#202438] text-sm">
+                                              {q.question}
+                                            </span>
                                           </div>
                                         </div>
                                         {isCorrect ? (
-                                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-1 text-[11px] font-bold shrink-0">
+                                            <CheckCircle2 className="h-3.5 w-3.5" />
+                                            <span>Correct (+1)</span>
+                                          </span>
                                         ) : (
-                                          <XCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 text-rose-800 px-2.5 py-1 text-[11px] font-bold shrink-0">
+                                            <XCircle className="h-3.5 w-3.5" />
+                                            <span>Incorrect</span>
+                                          </span>
                                         )}
                                       </div>
+
+                                      {/* All Options Review */}
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 my-2.5">
+                                        {q.options.map((opt, oIdx) => {
+                                          const wasChosen = userAns === oIdx;
+                                          const isRight = oIdx === q.correctIndex;
+                                          let optReviewStyle = 'border-slate-200 bg-white text-slate-700';
+                                          if (isRight) {
+                                            optReviewStyle = 'border-emerald-400 bg-emerald-100/70 text-emerald-950 font-bold';
+                                          } else if (wasChosen && !isRight) {
+                                            optReviewStyle = 'border-rose-400 bg-rose-100/70 text-rose-950 font-semibold';
+                                          }
+
+                                          return (
+                                            <div
+                                              key={opt}
+                                              className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${optReviewStyle}`}
+                                            >
+                                              <div className="flex items-center gap-2">
+                                                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-white/80 border border-current text-[10px] font-bold shrink-0">
+                                                  {String.fromCharCode(65 + oIdx)}
+                                                </span>
+                                                <span className="leading-tight">{opt}</span>
+                                              </div>
+                                              <div>
+                                                {isRight && (
+                                                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-800 bg-emerald-200/60 px-1.5 py-0.5 rounded-md shrink-0">
+                                                    <CheckCircle2 className="h-3 w-3" />
+                                                    <span>Correct Answer</span>
+                                                  </span>
+                                                )}
+                                                {wasChosen && !isRight && (
+                                                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-rose-800 bg-rose-200/60 px-1.5 py-0.5 rounded-md shrink-0">
+                                                    <XCircle className="h-3 w-3" />
+                                                    <span>Your Answer</span>
+                                                  </span>
+                                                )}
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+
+                                      {/* Detailed Explanation */}
+                                      {q.explanation && (
+                                        <div className="mt-2.5 rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-900 flex items-start gap-2">
+                                          <Lightbulb className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+                                          <div>
+                                            <strong className="font-bold text-blue-950 block text-[11px] mb-0.5">
+                                              Explanation:
+                                            </strong>
+                                            <p className="leading-relaxed">{q.explanation}</p>
+                                          </div>
+                                        </div>
+                                      )}
                                     </div>
                                   );
                                 })}
