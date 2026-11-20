@@ -144,16 +144,16 @@ export interface ActiveListeningLabData {
 export const READ_UP_SPEED_UP_DATA: ReadUpSpeedUpData = {
   "unitId": "09_read_up_speed_up",
   "title": "Read Up & Speed Up",
-  "subtitle": "Timed Reading Comprehension Studio • 3 Progressive Level Assessments",
+  "subtitle": "Timed Reading Comprehension Studio • 7 Reading Assessment Tasks",
   "labBreadcrumb": "09_Reading_And_Listening_Lab",
   "exercises": [
     {
       "id": "ex1_easy_library",
       "number": 1,
-      "level": "Easy Level",
+      "level": "Task 1",
       "levelCode": "easy",
-      "title": "1. Easy Level – A Day at the Library",
-      "badge": "Easy • 5 MCQs · Basic understanding",
+      "title": "Task 1 – A Day at the Library",
+      "badge": "Task 1 • 5 MCQs · Basic understanding",
       "durationMinutes": 5,
       "durationSeconds": 300,
       "instruction": "Read the passage carefully and choose the correct answer.",
@@ -229,10 +229,10 @@ export const READ_UP_SPEED_UP_DATA: ReadUpSpeedUpData = {
     {
       "id": "ex2_medium_work",
       "number": 2,
-      "level": "Medium Level",
+      "level": "Task 2",
       "levelCode": "medium",
-      "title": "2. Medium Level – The Changing World of Work",
-      "badge": "Medium • 7 MCQs · Inference and vocabulary",
+      "title": "Task 2 – The Changing World of Work",
+      "badge": "Task 2 • 7 MCQs · Inference and vocabulary",
       "durationMinutes": 8,
       "durationSeconds": 480,
       "instruction": "Read the passage and answer the following questions.",
@@ -334,10 +334,10 @@ export const READ_UP_SPEED_UP_DATA: ReadUpSpeedUpData = {
     {
       "id": "ex3_advanced_time",
       "number": 3,
-      "level": "Advanced Level",
+      "level": "Task 3",
       "levelCode": "advanced",
-      "title": "3. Advanced Level – The Value of Time Management",
-      "badge": "Advanced • 7 MCQs · Analysis and critical reading",
+      "title": "Task 3 – The Value of Time Management",
+      "badge": "Task 3 • 7 MCQs · Analysis and critical reading",
       "durationMinutes": 8,
       "durationSeconds": 480,
       "instruction": "Read the passage carefully and select the most appropriate answer for each question.",
@@ -435,6 +435,322 @@ export const READ_UP_SPEED_UP_DATA: ReadUpSpeedUpData = {
           "explanation": "The conclusion emphasizes that successful time management relies on discipline, planning, consistency, and maintaining a healthy life balance."
         }
       ]
+    },
+    {
+        "id": "ex4_exercise",
+        "number": 4,
+        "level": "Task 4",
+        "levelCode": "medium",
+        "title": "Task 4 – The Benefits of Exercise",
+        "badge": "Task 4 • 5 MCQs · Health & Wellbeing",
+        "durationMinutes": 5,
+        "durationSeconds": 300,
+        "instruction": "Read the passage carefully and choose the correct answer.",
+        "passage": "Physical exercise is important for maintaining a healthy lifestyle. Many people exercise every day to keep their bodies strong and active. Walking, running, cycling, and swimming are some common forms of exercise. Regular exercise improves blood circulation, strengthens muscles, and helps control body weight. It also reduces stress and improves mental health. However, people should choose exercises according to their age and physical ability. A balanced diet and proper sleep are also necessary for good health. Even thirty minutes of daily physical activity can make a big difference in our lives.",
+        "questions": [
+            {
+                "id": 1,
+                "question": "Why do people exercise every day?",
+                "options": [
+                    "To waste time",
+                    "To keep their bodies healthy and active",
+                    "To avoid sleeping",
+                    "To become famous"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "The passage states: \"Many people exercise every day to keep their bodies strong and active.\""
+            },
+            {
+                "id": 2,
+                "question": "Which of the following is a form of exercise?",
+                "options": [
+                    "Watching television",
+                    "Sleeping",
+                    "Cycling",
+                    "Playing video games"
+                ],
+                "correctIndex": 2,
+                "correctLetter": "C",
+                "explanation": "The text lists: \"Walking, running, cycling, and swimming are some common forms of exercise.\""
+            },
+            {
+                "id": 3,
+                "question": "What does regular exercise improve?",
+                "options": [
+                    "Blood circulation",
+                    "Traffic conditions",
+                    "Mobile networks",
+                    "Internet speed"
+                ],
+                "correctIndex": 0,
+                "correctLetter": "A",
+                "explanation": "The text explains: \"Regular exercise improves blood circulation, strengthens muscles, and helps control body weight.\""
+            },
+            {
+                "id": 4,
+                "question": "What should people consider when choosing exercises?",
+                "options": [
+                    "Their favourite colour",
+                    "Their age and physical ability",
+                    "Their income only",
+                    "Their clothes"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "The passage states: \"However, people should choose exercises according to their age and physical ability.\""
+            },
+            {
+                "id": 5,
+                "question": "According to the passage, how much daily physical activity can make a difference?",
+                "options": [
+                    "5 minutes",
+                    "10 minutes",
+                    "30 minutes",
+                    "3 hours"
+                ],
+                "correctIndex": 2,
+                "correctLetter": "C",
+                "explanation": "The conclusion notes: \"Even thirty minutes of daily physical activity can make a big difference in our lives.\""
+            }
+        ]
+    },
+    {
+        "id": "ex5_ai",
+        "number": 5,
+        "level": "Task 5",
+        "levelCode": "medium",
+        "title": "Task 5 – Artificial Intelligence in Everyday Life",
+        "badge": "Task 5 • 5 MCQs · Technology & Innovation",
+        "durationMinutes": 6,
+        "durationSeconds": 360,
+        "instruction": "Read the passage carefully and choose the correct answer.",
+        "passage": "Artificial Intelligence (AI) is changing the way people live and work. It allows computers and machines to perform tasks that usually require human intelligence, such as understanding language, recognising images, and solving problems. Today, AI is used in smartphones, healthcare, education, banking, and transportation. For example, virtual assistants help users find information, while AI-powered systems can help doctors analyse medical images. In education, AI tools can provide personalised learning experiences based on students' performance.\n\nDespite its advantages, AI also creates challenges. Some jobs may change or disappear because of automation. There are also concerns about data privacy, security, and incorrect information generated by AI systems. Therefore, people should use AI responsibly and understand its limitations. AI can be a powerful tool, but human judgement and decision-making remain important.",
+        "questions": [
+            {
+                "id": 1,
+                "question": "What does Artificial Intelligence allow machines to do?",
+                "options": [
+                    "Perform only physical activities",
+                    "Perform tasks that usually require human intelligence",
+                    "Replace all human beings",
+                    "Work without electricity"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "Paragraph 1 notes: \"It allows computers and machines to perform tasks that usually require human intelligence, such as understanding language, recognising images, and solving problems.\""
+            },
+            {
+                "id": 2,
+                "question": "How can AI help doctors?",
+                "options": [
+                    "By preparing their meals",
+                    "By analysing medical images",
+                    "By replacing hospitals",
+                    "By selling medicines"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "The passage mentions: \"while AI-powered systems can help doctors analyse medical images.\""
+            },
+            {
+                "id": 3,
+                "question": "What is one possible challenge of AI?",
+                "options": [
+                    "Increased rainfall",
+                    "Changes in employment due to automation",
+                    "Shortage of vegetables",
+                    "Less internet connectivity everywhere"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "Paragraph 2 states: \"Some jobs may change or disappear because of automation.\""
+            },
+            {
+                "id": 4,
+                "question": "What does personalised learning mean in this passage?",
+                "options": [
+                    "Every student studies exactly the same way",
+                    "Learning is adjusted according to students' performance",
+                    "Students stop attending classes",
+                    "Teachers stop preparing lessons"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "The text explains: \"In education, AI tools can provide personalised learning experiences based on students' performance.\""
+            },
+            {
+                "id": 5,
+                "question": "According to the passage, why is human judgement still important?",
+                "options": [
+                    "AI systems have no limitations",
+                    "AI always provides correct information",
+                    "AI can have limitations and generate incorrect information",
+                    "Humans cannot use technology"
+                ],
+                "correctIndex": 2,
+                "correctLetter": "C",
+                "explanation": "Paragraph 2 notes concerns about incorrect information generated by AI systems and highlights: \"people should use AI responsibly and understand its limitations. AI can be a powerful tool, but human judgement and decision-making remain important.\""
+            }
+        ]
+    },
+    {
+        "id": "ex6_water",
+        "number": 6,
+        "level": "Task 6",
+        "levelCode": "medium",
+        "title": "Task 6 – Water Conservation",
+        "badge": "Task 6 • 5 MCQs · Environmental Science",
+        "durationMinutes": 6,
+        "durationSeconds": 360,
+        "instruction": "Read the passage carefully and choose the correct answer.",
+        "passage": "Water is one of the most valuable natural resources on Earth. Although a large part of our planet is covered with water, only a small amount is available as freshwater for human use. Growing populations, industrial activities, climate change, and excessive groundwater extraction have increased water shortages in many regions. Agriculture also consumes a significant amount of freshwater.\n\nWater conservation is necessary to protect this limited resource. People can save water by repairing leaking taps, collecting rainwater, using water-efficient appliances, and avoiding unnecessary wastage. Farmers can adopt modern irrigation methods, such as drip irrigation, which delivers water directly to plant roots. Governments should also promote awareness and introduce policies for sustainable water management. Conserving water today is essential for ensuring that future generations have access to clean and sufficient water.",
+        "questions": [
+            {
+                "id": 1,
+                "question": "Why is freshwater considered a limited resource?",
+                "options": [
+                    "All water is polluted",
+                    "Only a small amount of Earth's water is available as freshwater for human use",
+                    "Water is not found on Earth",
+                    "Humans do not need water"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "Paragraph 1 states: \"Although a large part of our planet is covered with water, only a small amount is available as freshwater for human use.\""
+            },
+            {
+                "id": 2,
+                "question": "Which factor contributes to water shortages?",
+                "options": [
+                    "Excessive groundwater extraction",
+                    "Planting more trees",
+                    "Repairing leaking taps",
+                    "Collecting rainwater"
+                ],
+                "correctIndex": 0,
+                "correctLetter": "A",
+                "explanation": "Paragraph 1 points out that \"climate change, and excessive groundwater extraction have increased water shortages in many regions.\""
+            },
+            {
+                "id": 3,
+                "question": "What is the main advantage of drip irrigation?",
+                "options": [
+                    "It wastes more water",
+                    "It delivers water directly to plant roots",
+                    "It stops plants from growing",
+                    "It removes all soil nutrients"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "The text explains: \"Farmers can adopt modern irrigation methods, such as drip irrigation, which delivers water directly to plant roots.\""
+            },
+            {
+                "id": 4,
+                "question": "What does the word \"conservation\" mean in the passage?",
+                "options": [
+                    "Wasting natural resources",
+                    "Protecting and using resources carefully",
+                    "Selling natural resources",
+                    "Ignoring environmental problems"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "Conservation in this context means protecting and preserving water resources from unnecessary depletion and wastage."
+            },
+            {
+                "id": 5,
+                "question": "Why should we conserve water today?",
+                "options": [
+                    "To increase water pollution",
+                    "To ensure future generations have enough clean water",
+                    "To stop agricultural activities",
+                    "To reduce rainfall"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "The concluding sentence states: \"Conserving water today is essential for ensuring that future generations have access to clean and sufficient water.\""
+            }
+        ]
+    },
+    {
+        "id": "ex7_social_media",
+        "number": 7,
+        "level": "Task 7",
+        "levelCode": "advanced",
+        "title": "Task 7 – The Impact of Social Media on Society",
+        "badge": "Task 7 • 5 MCQs · Modern Communication",
+        "durationMinutes": 6,
+        "durationSeconds": 360,
+        "instruction": "Read the passage carefully and choose the correct answer.",
+        "passage": "Social media has become an important part of modern communication. Platforms allow people to share information, connect with friends, promote businesses, and express their opinions. Students can use social media to access educational content, participate in discussions, and learn new skills. Businesses use these platforms to reach customers and advertise their products at a relatively low cost.\n\nHowever, social media also has negative effects when used without control. The spread of false information can create confusion and influence public opinion. Excessive use may affect concentration, sleep patterns, and personal relationships. Furthermore, sharing personal information publicly can create privacy and security risks.\n\nResponsible use of social media requires users to verify information before sharing it, protect their personal details, and manage their screen time. Social media is neither completely good nor completely bad; its impact depends largely on how people use it.",
+        "questions": [
+            {
+                "id": 1,
+                "question": "How do businesses benefit from social media?",
+                "options": [
+                    "They can reach customers and advertise products",
+                    "They can stop all competition",
+                    "They can avoid communication",
+                    "They can eliminate all expenses"
+                ],
+                "correctIndex": 0,
+                "correctLetter": "A",
+                "explanation": "Paragraph 1 states: \"Businesses use these platforms to reach customers and advertise their products at a relatively low cost.\""
+            },
+            {
+                "id": 2,
+                "question": "What is one negative effect of false information?",
+                "options": [
+                    "It improves concentration",
+                    "It creates confusion and influences public opinion",
+                    "It increases physical fitness",
+                    "It improves sleep"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "Paragraph 2 states: \"The spread of false information can create confusion and influence public opinion.\""
+            },
+            {
+                "id": 3,
+                "question": "Why should users protect their personal information?",
+                "options": [
+                    "To increase online advertisements",
+                    "To avoid privacy and security risks",
+                    "To become popular",
+                    "To spend more time online"
+                ],
+                "correctIndex": 1,
+                "correctLetter": "B",
+                "explanation": "Paragraph 2 explains: \"Furthermore, sharing personal information publicly can create privacy and security risks.\""
+            },
+            {
+                "id": 4,
+                "question": "What does the passage suggest users should do before sharing information?",
+                "options": [
+                    "Share it immediately",
+                    "Delete all social media accounts",
+                    "Verify whether the information is correct",
+                    "Ask strangers to share it"
+                ],
+                "correctIndex": 2,
+                "correctLetter": "C",
+                "explanation": "Paragraph 3 advises: \"Responsible use of social media requires users to verify information before sharing it, protect their personal details, and manage their screen time.\""
+            },
+            {
+                "id": 5,
+                "question": "What is the central message of the passage?",
+                "options": [
+                    "Social media should never be used",
+                    "Social media is useful only for businesses",
+                    "The impact of social media depends on how responsibly people use it",
+                    "Social media has no disadvantages"
+                ],
+                "correctIndex": 2,
+                "correctLetter": "C",
+                "explanation": "The conclusion points out: \"Social media is neither completely good nor completely bad; its impact depends largely on how people use it.\""
+            }
+        ]
     }
   ],
   "customLevel": {

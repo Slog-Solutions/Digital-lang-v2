@@ -3518,7 +3518,7 @@ export function LingoWorkspace({
       rlLabMode === 'read_up_speed_up' &&
       speedReadingPhase === 'reading' &&
       isReadingTimerActive &&
-      speedLevelIdx < 3
+      speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length
     ) {
       interval = setInterval(() => {
         setSpeedReadingSeconds((prev) => prev + 1);
@@ -3529,14 +3529,14 @@ export function LingoWorkspace({
     };
   }, [activeTab, currentSpace.id, currentSpace.sidebarLabel, rlLabMode, speedReadingPhase, isReadingTimerActive, speedLevelIdx]);
 
-  // Stopwatch for Custom Level (Level 4)
+  // Stopwatch for Custom Level
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     if (
       activeTab === 'lesson' &&
       (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') &&
       rlLabMode === 'read_up_speed_up' &&
-      speedLevelIdx === 3 &&
+      speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length &&
       isCustomStopwatchRunning
     ) {
       interval = setInterval(() => {
@@ -4401,7 +4401,7 @@ export function LingoWorkspace({
                         : activeReadingLevel.title
                       : currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab'
                         ? rlLabMode === 'read_up_speed_up'
-                          ? speedLevelIdx === 3
+                          ? speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length
                             ? 'Custom Speedometer'
                             : READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx]?.title
                           : activeListeningSubTab === 'ex1_choose'
@@ -9735,9 +9735,6 @@ export function LingoWorkspace({
                 spaceName: 'Grammar & Test Bank',
                 unitName: 'Speaking Assessment Tasks',
                 topicName: 'Speaking Assessment Tasks',
-                category: 'Oral Communication & Pronunciation',
-                score,
-                total,
                 percentage: pct,
                 grade,
                 difficulty: 'All Levels Diagnostic',
@@ -10956,21 +10953,21 @@ export function LingoWorkspace({
                     ))}
                     <button
                       type="button"
-                      onClick={() => handleSelectSpeedLevel(3)}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${speedLevelIdx === 3
+                      onClick={() => handleSelectSpeedLevel(READ_UP_SPEED_UP_DATA.exercises.length)}
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length
                           ? 'bg-[#5555d9] text-white shadow-xs'
                           : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
                         }`}
                     >
                       <Gauge className="h-3.5 w-3.5" />
-                      <span>4. Custom Speedometer</span>
-                      <span className={`rounded px-1.5 py-0.2 text-[10px] ${speedLevelIdx === 3 ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#73798b]'}`}>
+                      <span>Custom Speedometer</span>
+                      <span className={`rounded px-1.5 py-0.2 text-[10px] ${speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#73798b]'}`}>
                         Live
                       </span>
                     </button>
                   </div>
 
-                  {speedLevelIdx < 3 && (
+                  {speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length && (
                     <div className="flex items-center gap-3 text-xs text-[#73798b] pr-2">
                       <span className="font-semibold text-[#5555d9]">
                         Phase: {speedReadingPhase === 'reading' ? '1. Read Passage' : speedReadingPhase === 'quiz' ? '2. Answer Quiz' : '3. Results'}
@@ -10979,8 +10976,8 @@ export function LingoWorkspace({
                   )}
                 </div>
 
-                {/* Content Area for Levels 1-3 */}
-                {speedLevelIdx < 3 ? (() => {
+                {/* Content Area for Tasks 1-7 */}
+                {speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length ? (() => {
                   const currentEx = READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx];
                   const wordCount = currentEx.passage.trim().split(/\s+/).length;
                   const minutes = Math.floor(speedReadingSeconds / 60);
@@ -11454,22 +11451,22 @@ export function LingoWorkspace({
                               Saved to verified student score history automatically.
                             </span>
 
-                            {speedLevelIdx < 2 ? (
+                            {speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length - 1 ? (
                               <button
                                 type="button"
                                 onClick={() => handleSelectSpeedLevel(speedLevelIdx + 1)}
-                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
                               >
-                                <span>Advance to Next Level ({READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx + 1].level})</span>
+                                <span>Advance to Next Task ({READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx + 1].level})</span>
                                 <ArrowRight className="h-4 w-4" />
                               </button>
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => handleSelectSpeedLevel(3)}
-                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                                onClick={() => handleSelectSpeedLevel(READ_UP_SPEED_UP_DATA.exercises.length)}
+                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
                               >
-                                <span>Try Custom Speedometer (Level 4)</span>
+                                <span>Try Custom Speedometer</span>
                                 <Gauge className="h-4 w-4" />
                               </button>
                             )}
