@@ -73,6 +73,15 @@ import { useStudentSession, type StudentSessionUser } from '../../stores/student
 import weekendPlansImg from '../../assets/weekend_plans.png';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  BreadcrumbEllipsis,
+} from '@/components/ui/breadcrumb';
+import {
   generateProceduralTenseExam,
   evaluateTenseExam,
   buildTenseErrors,
@@ -4624,93 +4633,81 @@ export function LingoWorkspace({
       {/* ── MAIN CONTENT AREA ──────────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col overflow-hidden h-full bg-[#fdf6e7]">
         {/* Workspace Top Header (Seamless #fdf6e7 warm canvas) */}
-        {/* ── BREADCRUMBS BAR (Below Header with css breadcrumbs property '... > ... > ...') ── */}
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center justify-between px-8 py-2.5 bg-white/70 backdrop-blur-xs border-b border-[#e7e9ef] shrink-0 min-h-10 text-xs shadow-2xs select-none"
-        >
-          <ol className="flex items-center gap-1.5 font-medium text-[#73798b] flex-wrap">
-            <li className="flex items-center gap-1.5">
-              <Home className="h-3.5 w-3.5 text-[#73798b]" />
-              <button
-                type="button"
-                onClick={() => {
-                  stopAudio();
-                  setActiveTab('dashboard');
-                }}
-                className={`hover:text-[#5555d9] transition-colors cursor-pointer ${
-                  activeTab === 'dashboard' && !activeLessonTitle ? 'font-bold text-[#202438]' : 'text-[#73798b]'
-                }`}
-                title="Go to Dashboard"
-              >
-                My Dashboard
-              </button>
-            </li>
+        {/* ── BREADCRUMBS (Clean address text, no background, using Breadcrumb UI components) ── */}
+        <div className="px-8 pt-3.5 pb-1 shrink-0 select-none">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink
+                  onClick={() => {
+                    stopAudio();
+                    setActiveTab('dashboard');
+                  }}
+                  className="font-medium text-[#73798b] hover:text-[#5555d9] transition-colors"
+                  title="Go to Dashboard"
+                >
+                  Home
+                </BreadcrumbLink>
+              </BreadcrumbItem>
 
-            <li aria-hidden="true" className="text-[#8c93a8] font-bold mx-1 select-none">
-              &gt;
-            </li>
+              <BreadcrumbSeparator />
 
-            {activeTab === 'learning_path' ? (
-              <>
-                <li className="flex items-center">
-                  <span className="text-[#73798b]">
-                    My Learning Path
-                  </span>
-                </li>
-                <li aria-hidden="true" className="text-[#8c93a8] font-bold mx-1 select-none">
-                  &gt;
-                </li>
-                <li className="flex items-center">
-                  <span className="font-bold text-[#202438]" aria-current="page">
-                    {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
-                  </span>
-                </li>
-              </>
-            ) : activeTab === 'dashboard' && !activeLessonTitle ? (
-              <li className="flex items-center">
-                <span className="font-bold text-[#202438]" aria-current="page">
-                  {currentSpace.displayName}
-                </span>
-              </li>
-            ) : (
-              <>
-                <li className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopAudio();
-                      setActiveTab('learning_path');
-                    }}
-                    className="text-[#73798b] hover:text-[#5555d9] hover:underline cursor-pointer transition-colors truncate max-w-[200px]"
-                    title={`View syllabus: ${currentSpace.displayName}`}
-                  >
-                    {currentSpace.displayName}
-                  </button>
-                </li>
-                <li aria-hidden="true" className="text-[#8c93a8] font-bold mx-1 select-none">
-                  &gt;
-                </li>
-                <li className="flex items-center min-w-0">
-                  <span
-                    className="font-bold text-[#202438] truncate max-w-[320px] sm:max-w-md xl:max-w-xl"
-                    aria-current="page"
-                    title={activeLessonDisplayName}
-                  >
-                    {activeLessonDisplayName}
-                  </span>
-                </li>
-              </>
-            )}
-          </ol>
+              {activeTab === 'learning_path' ? (
+                <>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        stopAudio();
+                        setActiveTab('learning_path');
+                      }}
+                      className="text-[#73798b] hover:text-[#5555d9]"
+                    >
+                      My Learning Path
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage className="font-semibold text-[#202438]">
+                      {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              ) : activeTab === 'dashboard' && !activeLessonTitle ? (
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="font-semibold text-[#202438]">
+                    Dashboard
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              ) : (
+                <>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        stopAudio();
+                        setActiveTab('learning_path');
+                      }}
+                      className="text-[#73798b] hover:text-[#5555d9] truncate max-w-[200px]"
+                      title={`View syllabus: ${currentSpace.displayName}`}
+                    >
+                      {currentSpace.displayName}
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
 
-          {/* Current Space indicator pill on right of breadcrumbs */}
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-white border border-[#e7e9ef] px-2.5 py-0.5 font-semibold text-[#5555d9] shadow-2xs">
-              {currentSpace.displayName}
-            </span>
-          </div>
-        </nav>
+                  <BreadcrumbSeparator />
+
+                  <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage
+                      className="font-semibold text-[#202438] truncate max-w-[320px] sm:max-w-md xl:max-w-xl"
+                      title={activeLessonDisplayName}
+                    >
+                      {activeLessonDisplayName}
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              )}
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
 
         {/* ── VIEW 1: LEARNER DASHBOARD ──────────────────────────────────────── */}
         {activeTab === 'dashboard' ? (
