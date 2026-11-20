@@ -10988,244 +10988,305 @@ export function LingoWorkspace({
                   const timeFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
                   return (
-                    <div className="flex-1 min-h-0 flex flex-col gap-3">
-                      {/* Phase 1: Passage Reading */}
-                      {speedReadingPhase === 'reading' && (
-                        <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
-                          {/* Card Header */}
-                          <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-extrabold text-[#5555d9]">
-                                  {currentEx.badge}
-                                </span>
-                                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
-                                  {wordCount} words
-                                </span>
-                              </div>
-                              <h2 className="text-lg font-bold text-[#202438]">{currentEx.title}</h2>
+                    <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
+                      {/* ── LEFT HAND SIDE: SCROLLABLE FIXED PASSAGE DIV ── */}
+                      <div className="lg:col-span-6 flex flex-col min-h-0 rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs overflow-hidden">
+                        {/* Passage Header */}
+                        <div className="flex items-center justify-between pb-3.5 border-b border-[#e7e9ef] shrink-0">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-extrabold text-[#5555d9]">
+                                {currentEx.badge}
+                              </span>
+                              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
+                                {wordCount} words
+                              </span>
                             </div>
+                            <h2 className="text-base font-bold text-[#202438]">{currentEx.title}</h2>
+                          </div>
 
-                            {/* Stopwatch & Audio Controls */}
-                            <div className="flex items-center gap-3">
+                          {/* Audio Controls */}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isPlayingAudio) stopAudio();
+                                else playAudio(currentEx.passage);
+                              }}
+                              className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs cursor-pointer"
+                            >
+                              {isPlayingAudio ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                              <span>{isPlayingAudio ? 'Stop' : 'Read Aloud'}</span>
+                            </button>
+
+                            <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 text-[10px] font-semibold text-[#73798b]">
+                              {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
+                                <button
+                                  key={spd}
+                                  type="button"
+                                  onClick={() => setAudioSpeed(spd)}
+                                  className={`rounded px-1.5 py-0.5 transition-all cursor-pointer ${
+                                    audioSpeed === spd ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                                  }`}
+                                >
+                                  {spd}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Passage Body: Scrollable & Fixed */}
+                        <div className="flex-1 min-h-0 overflow-y-auto py-3.5 pr-2">
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-1.5 text-xs text-[#73798b] font-semibold">
+                              <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
+                              <span>Reading Passage (Reference text for comprehension questions on the right):</span>
+                            </div>
+                            <p className="text-[14.5px] leading-[1.85] text-[#202438] font-normal tracking-wide whitespace-pre-line bg-[#fbfbfe] p-5 rounded-2xl border border-[#e7e9ef]/80 select-text">
+                              {currentEx.passage}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Passage Footer Info */}
+                        <div className="pt-3 border-t border-[#e7e9ef] shrink-0 flex items-center justify-between text-xs text-[#73798b]">
+                          <div className="flex items-center gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5 text-[#5555d9]" />
+                            <span>{currentEx.instruction}</span>
+                          </div>
+                          <span className="text-[11px] font-semibold text-[#8c93a8]">
+                            Scrollable Reference Passage
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* ── RIGHT HAND SIDE: QUIZ & RESULTS DIV ── */}
+                      <div className="lg:col-span-6 flex flex-col min-h-0 rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs overflow-hidden">
+                        {/* Phase 1: Reading Pace & Start Quiz Card */}
+                        {speedReadingPhase === 'reading' && (
+                          <div className="flex-1 min-h-0 flex flex-col justify-between">
+                            <div className="flex items-center justify-between pb-3.5 border-b border-[#e7e9ef] shrink-0">
+                              <div className="space-y-0.5">
+                                <span className="text-xs font-bold uppercase tracking-wider text-[#5555d9]">
+                                  Step 1: Reading Pace Timer
+                                </span>
+                                <h3 className="text-base font-bold text-[#202438]">
+                                  Timed Reading in Progress
+                                </h3>
+                              </div>
                               <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-[#e7e9ef] px-3.5 py-1.5">
                                 <Timer className="h-4 w-4 text-[#5555d9] animate-pulse" />
                                 <span className="text-xs font-mono font-bold text-[#202438]">{timeFormatted}</span>
+                              </div>
+                            </div>
+
+                            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center text-center p-4">
+                              <div className="max-w-md space-y-4 my-auto">
+                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eeedff] text-[#5555d9]">
+                                  <BookOpen className="h-7 w-7" />
+                                </div>
+
+                                <div>
+                                  <h4 className="text-lg font-bold text-[#202438]">
+                                    Read the Passage on the Left
+                                  </h4>
+                                  <p className="text-xs text-[#73798b] mt-1.5 leading-relaxed">
+                                    Take your time to read the passage on the left side. When you finish reading, click the button below to start the comprehension quiz questions on this panel!
+                                  </p>
+                                </div>
+
+                                <div className="rounded-2xl border border-[#e7e9ef] bg-[#fafbfc] p-4 flex items-center justify-around">
+                                  <div>
+                                    <span className="text-[10px] font-bold uppercase text-[#8c93a8] block">Passage Words</span>
+                                    <span className="text-xl font-extrabold text-[#202438]">{wordCount}</span>
+                                  </div>
+                                  <div className="h-8 w-px bg-slate-200" />
+                                  <div>
+                                    <span className="text-[10px] font-bold uppercase text-[#8c93a8] block">Target Time</span>
+                                    <span className="text-xl font-extrabold text-[#5555d9]">~{currentEx.durationMinutes}m</span>
+                                  </div>
+                                  <div className="h-8 w-px bg-slate-200" />
+                                  <div>
+                                    <span className="text-[10px] font-bold uppercase text-[#8c93a8] block">Quiz Questions</span>
+                                    <span className="text-xl font-extrabold text-emerald-600">{currentEx.questions.length} MCQs</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="pt-3.5 border-t border-[#e7e9ef] shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleFinishReadingPassage(currentEx)}
+                                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] py-3.5 px-6 text-xs font-extrabold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                              >
+                                <span>I'm Done Reading — Start Quiz ({currentEx.questions.length} Questions)</span>
+                                <ArrowRight className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Phase 2: Comprehension Quiz */}
+                        {speedReadingPhase === 'quiz' && (
+                          <div className="flex-1 min-h-0 flex flex-col justify-between">
+                            {/* Quiz Header */}
+                            <div className="flex items-center justify-between pb-3.5 border-b border-[#e7e9ef] shrink-0">
+                              <div className="space-y-0.5">
+                                <div className="flex items-center gap-2">
+                                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
+                                    Reading Speed: {calculatedWpm} WPM ({timeFormatted})
+                                  </span>
+                                  <span className="text-xs text-[#73798b]">
+                                    Question {speedQuizCurrentQ + 1} of {currentEx.questions.length}
+                                  </span>
+                                </div>
+                                <h3 className="text-sm font-bold text-[#202438]">{currentEx.title} — Comprehension</h3>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
+                                className="flex items-center gap-1.5 text-xs font-semibold text-[#73798b] hover:text-[#202438] hover:underline cursor-pointer"
+                                title="Restart reading timer and quiz from beginning"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>Restart Timer</span>
+                              </button>
+                            </div>
+
+                            {/* Active Question Box */}
+                            <div className="flex-1 min-h-0 overflow-y-auto py-4 pr-1">
+                              {(() => {
+                                const currQ = currentEx.questions[speedQuizCurrentQ];
+                                const userSelected = speedQuizAnswers[currQ.id];
+                                const isAnswered = typeof userSelected === 'number';
+
+                                return (
+                                  <div className="space-y-4">
+                                    <div className="rounded-xl bg-slate-50 p-4 border border-[#e7e9ef]">
+                                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                                        Question {speedQuizCurrentQ + 1}
+                                      </span>
+                                      <h4 className="text-sm font-bold text-[#202438] leading-snug">{currQ.question}</h4>
+                                    </div>
+
+                                    <div className="space-y-2.5">
+                                      {currQ.options.map((opt, oIdx) => {
+                                        const isChosen = userSelected === oIdx;
+
+                                        return (
+                                          <button
+                                            key={opt}
+                                            type="button"
+                                            onClick={() => setSpeedQuizAnswers((prev) => ({ ...prev, [currQ.id]: oIdx }))}
+                                            className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-xs text-left transition-all cursor-pointer ${
+                                              isChosen
+                                                ? 'border-[#5555d9] bg-[#eeedff]/60 text-[#111322] font-semibold ring-2 ring-[#5555d9]/25 shadow-xs'
+                                                : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:bg-slate-50/70 text-[#202438]'
+                                            }`}
+                                          >
+                                            <div className="flex items-center gap-2.5">
+                                              <span
+                                                className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                                                  isChosen
+                                                    ? 'bg-[#5555d9] text-white shadow-2xs'
+                                                    : 'bg-slate-100 text-[#4c5166]'
+                                                }`}
+                                              >
+                                                {String.fromCharCode(65 + oIdx)}
+                                              </span>
+                                              <span className="leading-relaxed">{opt}</span>
+                                            </div>
+                                            <div
+                                              className={`h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                                isChosen ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300 bg-white'
+                                              }`}
+                                            >
+                                              {isChosen && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                                            </div>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+
+                                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-[#636a80] flex items-center justify-between">
+                                      <span>
+                                        {isAnswered ? (
+                                          <span className="text-[#5555d9] font-bold">
+                                            ✓ Option {String.fromCharCode(65 + userSelected)} selected
+                                          </span>
+                                        ) : (
+                                          <span className="italic text-slate-400">
+                                            Select an option above to answer
+                                          </span>
+                                        )}
+                                      </span>
+                                      <span className="text-[11px] text-[#8c93a8]">
+                                        Answers revealed after submit
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+
+                            {/* Footer Quiz Navigation */}
+                            <div className="flex items-center justify-between pt-3.5 border-t border-[#e7e9ef] shrink-0">
+                              <button
+                                type="button"
+                                disabled={speedQuizCurrentQ === 0}
+                                onClick={() => setSpeedQuizCurrentQ((prev) => Math.max(0, prev - 1))}
+                                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-2 text-xs font-bold text-[#73798b] hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
+                              >
+                                <ArrowLeft className="h-3.5 w-3.5" />
+                                <span>Previous</span>
+                              </button>
+
+                              <div className="flex items-center gap-1.5">
+                                {currentEx.questions.map((q, idx) => {
+                                  const isAns = typeof speedQuizAnswers[q.id] === 'number';
+                                  const isCurrent = speedQuizCurrentQ === idx;
+                                  return (
+                                    <button
+                                      key={q.id}
+                                      type="button"
+                                      onClick={() => setSpeedQuizCurrentQ(idx)}
+                                      className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                                        isCurrent
+                                          ? 'w-6 bg-[#5555d9]'
+                                          : isAns
+                                            ? 'w-2.5 bg-[#5555d9]/60'
+                                            : 'w-2.5 bg-slate-200'
+                                      }`}
+                                      title={`Question ${idx + 1}${isAns ? ' (Answered)' : ' (Unanswered)'}`}
+                                    />
+                                  );
+                                })}
                               </div>
 
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (isPlayingAudio) stopAudio();
-                                  else playAudio(currentEx.passage);
+                                  if (speedQuizCurrentQ < currentEx.questions.length - 1) {
+                                    setSpeedQuizCurrentQ((prev) => prev + 1);
+                                  } else {
+                                    handleSubmitSpeedQuiz(currentEx);
+                                  }
                                 }}
-                                className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-[#eeedff] px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
+                                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-colors cursor-pointer"
                               >
-                                {isPlayingAudio ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                                <span>{isPlayingAudio ? 'Stop Read-Aloud' : 'Read Aloud'}</span>
+                                <span>{speedQuizCurrentQ < currentEx.questions.length - 1 ? 'Next' : 'Submit Quiz'}</span>
+                                <ArrowRight className="h-3.5 w-3.5" />
                               </button>
-
-                              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold text-[#73798b]">
-                                {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
-                                  <button
-                                    key={spd}
-                                    type="button"
-                                    onClick={() => setAudioSpeed(spd)}
-                                    className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
-                                      }`}
-                                  >
-                                    {spd}
-                                  </button>
-                                ))}
-                              </div>
                             </div>
                           </div>
-
-                          {/* Passage Body */}
-                          <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2">
-                            <div className="max-w-3xl mx-auto space-y-4">
-                              <p className="text-[16px] leading-[1.85] text-[#202438] font-normal tracking-wide whitespace-pre-line bg-[#fbfbfe] p-6 rounded-2xl border border-[#e7e9ef]/80">
-                                {currentEx.passage}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Footer Action */}
-                          <div className="flex items-center justify-between pt-4 border-t border-[#e7e9ef] shrink-0">
-                            <div className="flex items-center gap-2 text-xs text-[#73798b]">
-                              <Sparkles className="h-4 w-4 text-[#5555d9]" />
-                              <span>{currentEx.instruction}</span>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleFinishReadingPassage(currentEx)}
-                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
-                            >
-                              <span>I'm Done Reading — Start Comprehension Quiz</span>
-                              <ArrowRight className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Phase 2: Comprehension Quiz */}
-                      {speedReadingPhase === 'quiz' && (
-                        <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
-                          {/* Quiz Header */}
-                          <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
-                                  Reading Speed: {calculatedWpm} WPM ({timeFormatted})
-                                </span>
-                                <span className="text-xs text-[#73798b]">
-                                  Question {speedQuizCurrentQ + 1} of {currentEx.questions.length}
-                                </span>
-                              </div>
-                              <h3 className="text-base font-bold text-[#202438]">{currentEx.title} — Comprehension</h3>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => setSpeedReadingPhase('reading')}
-                              className="flex items-center gap-1.5 text-xs font-semibold text-[#5555d9] hover:underline"
-                            >
-                              <BookOpen className="h-3.5 w-3.5" />
-                              <span>Re-read Passage</span>
-                            </button>
-                          </div>
-
-                          {/* Active Question Box */}
-                          <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2">
-                            {(() => {
-                              const currQ = currentEx.questions[speedQuizCurrentQ];
-                              const userSelected = speedQuizAnswers[currQ.id];
-                              const isAnswered = typeof userSelected === 'number';
-
-                              return (
-                                <div className="max-w-2xl mx-auto space-y-5">
-                                  <div className="rounded-xl bg-slate-50 p-4 border border-[#e7e9ef]">
-                                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
-                                      Question {speedQuizCurrentQ + 1}
-                                    </span>
-                                    <h4 className="text-base font-bold text-[#202438]">{currQ.question}</h4>
-                                  </div>
-
-                                  <div className="space-y-2.5">
-                                    {currQ.options.map((opt, oIdx) => {
-                                      const isChosen = userSelected === oIdx;
-
-                                      return (
-                                        <button
-                                          key={opt}
-                                          type="button"
-                                          onClick={() => setSpeedQuizAnswers((prev) => ({ ...prev, [currQ.id]: oIdx }))}
-                                          className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-sm text-left transition-all cursor-pointer ${
-                                            isChosen
-                                              ? 'border-[#5555d9] bg-[#eeedff]/60 text-[#111322] font-semibold ring-2 ring-[#5555d9]/25 shadow-xs'
-                                              : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:bg-slate-50/70 text-[#202438]'
-                                          }`}
-                                        >
-                                          <div className="flex items-center gap-3">
-                                            <span
-                                              className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
-                                                isChosen
-                                                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                                                  : 'bg-slate-100 text-[#4c5166]'
-                                              }`}
-                                            >
-                                              {String.fromCharCode(65 + oIdx)}
-                                            </span>
-                                            <span className="leading-relaxed">{opt}</span>
-                                          </div>
-                                          <div
-                                            className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                                              isChosen ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300 bg-white'
-                                            }`}
-                                          >
-                                            {isChosen && <div className="h-2 w-2 rounded-full bg-white" />}
-                                          </div>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-
-                                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-[#636a80] flex items-center justify-between">
-                                    <span>
-                                      {isAnswered ? (
-                                        <span className="text-[#5555d9] font-bold">
-                                          ✓ Option {String.fromCharCode(65 + userSelected)} selected
-                                        </span>
-                                      ) : (
-                                        <span className="italic text-slate-400">
-                                          Select an option above to answer
-                                        </span>
-                                      )}
-                                    </span>
-                                    <span className="text-[11px] text-[#8c93a8]">
-                                      Correct answers &amp; explanations will be revealed after submitting the quiz
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })()}
-                          </div>
-
-                          {/* Footer Quiz Navigation */}
-                          <div className="flex items-center justify-between pt-4 border-t border-[#e7e9ef] shrink-0">
-                            <button
-                              type="button"
-                              disabled={speedQuizCurrentQ === 0}
-                              onClick={() => setSpeedQuizCurrentQ((prev) => Math.max(0, prev - 1))}
-                              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-[#73798b] hover:bg-slate-50 disabled:opacity-40 transition-colors"
-                            >
-                              <ArrowLeft className="h-3.5 w-3.5" />
-                              <span>Previous</span>
-                            </button>
-
-                            <div className="flex items-center gap-1.5">
-                              {currentEx.questions.map((q, idx) => {
-                                const isAns = typeof speedQuizAnswers[q.id] === 'number';
-                                const isCurrent = speedQuizCurrentQ === idx;
-                                return (
-                                  <button
-                                    key={q.id}
-                                    type="button"
-                                    onClick={() => setSpeedQuizCurrentQ(idx)}
-                                    className={`h-2.5 rounded-full transition-all ${isCurrent
-                                        ? 'w-6 bg-[#5555d9]'
-                                        : isAns
-                                          ? 'w-2.5 bg-[#5555d9]/60'
-                                          : 'w-2.5 bg-slate-200'
-                                      }`}
-                                    title={`Question ${idx + 1}${isAns ? ' (Answered)' : ' (Unanswered)'}`}
-                                  />
-                                );
-                              })}
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (speedQuizCurrentQ < currentEx.questions.length - 1) {
-                                  setSpeedQuizCurrentQ((prev) => prev + 1);
-                                } else {
-                                  handleSubmitSpeedQuiz(currentEx);
-                                }
-                              }}
-                              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-colors"
-                            >
-                              <span>{speedQuizCurrentQ < currentEx.questions.length - 1 ? 'Next' : 'Submit Quiz'}</span>
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                        )}
 
                       {/* Phase 3: Results */}
                       {speedReadingPhase === 'results' && (
-                        <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
+                        <div className="flex-1 min-h-0 flex flex-col justify-between">
                           {/* Results Header */}
                           <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
                             <div className="space-y-1">
@@ -11415,6 +11476,7 @@ export function LingoWorkspace({
                           </div>
                         </div>
                       )}
+                      </div>
                     </div>
                   );
                 })() : (
