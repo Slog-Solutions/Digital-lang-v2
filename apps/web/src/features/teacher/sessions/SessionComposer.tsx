@@ -119,7 +119,7 @@ export function SessionComposer({
   }
 
   function toggleMember(groupIndex: number, stationId: string, pick?: StudentPick): void {
-    const inGroup = !!groups.find((g) => g.index === groupIndex)?.memberStationIds.includes(stationId);
+    const inGroup = Boolean(groups.find((g) => g.index === groupIndex)?.memberStationIds?.includes(stationId));
     const existing = picks[stationId];
     if (inGroup && pick && existing && existing.studentId !== pick.studentId) {
       // Someone else now sits where the earlier pick was: the seat stays in

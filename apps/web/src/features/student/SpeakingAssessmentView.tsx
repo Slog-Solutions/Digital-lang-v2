@@ -100,7 +100,7 @@ export function SpeakingAssessmentView({
                 strengths: Array.isArray(s.strengths) ? s.strengths : [],
                 tips: Array.isArray(s.tips) ? s.tips : [],
                 transcribedText: typeof s.transcribedText === 'string' ? s.transcribedText : '',
-                durationSeconds: typeof s.durationSeconds === 'number' ? s.durationSeconds : 180,
+                durationSeconds: Math.max(180, typeof s.durationSeconds === 'number' ? s.durationSeconds : 180),
                 overallScore: typeof s.overallScore === 'number' ? s.overallScore : 8.5,
                 overallBand:
                   typeof s.overallBand === 'string'
@@ -296,13 +296,24 @@ export function SpeakingAssessmentView({
     setShowOverview(false);
     setIsImageZoomed(false);
     setDurationWarning(null);
+    audioChunksRef.current = [];
+
     const existing = taskSubmissions[idx];
-    setRecordedAudioUrl(existing?.audioUrl || null);
-    audioDataUrlRef.current = existing?.audioUrl || null;
-    setRecordingSeconds(existing?.durationSeconds || 0);
-    setLiveTranscript('');
-    accumulatedTranscriptRef.current = existing?.transcribedText || '';
-    setTranscribedText(existing?.transcribedText || '');
+    if (existing) {
+      setRecordedAudioUrl(existing.audioUrl || null);
+      audioDataUrlRef.current = existing.audioUrl || null;
+      setRecordingSeconds(Math.max(180, existing.durationSeconds || 180));
+      setLiveTranscript('');
+      accumulatedTranscriptRef.current = existing.transcribedText || '';
+      setTranscribedText(existing.transcribedText || '');
+    } else {
+      setRecordedAudioUrl(null);
+      audioDataUrlRef.current = null;
+      setRecordingSeconds(0);
+      setLiveTranscript('');
+      accumulatedTranscriptRef.current = '';
+      setTranscribedText('');
+    }
     setIsEditingTranscript(false);
   };
 
@@ -314,7 +325,7 @@ export function SpeakingAssessmentView({
       accumulatedTranscriptRef.current = existing.transcribedText || '';
       setRecordedAudioUrl(existing.audioUrl || null);
       audioDataUrlRef.current = existing.audioUrl || null;
-      setRecordingSeconds(existing.durationSeconds || 180);
+      setRecordingSeconds(Math.max(180, existing.durationSeconds || 180));
     } else {
       setTranscribedText('');
       accumulatedTranscriptRef.current = '';
@@ -508,6 +519,13 @@ export function SpeakingAssessmentView({
     setDurationWarning(null);
     setIsEditingTranscript(false);
     audioChunksRef.current = [];
+
+    // Clear submission for this task so it can be re-recorded fresh
+    setTaskSubmissions((prev) => {
+      const next = { ...prev };
+      delete next[selectedTaskIdx];
+      return next;
+    });
   };
 
   // Play/Pause recorded audio
@@ -648,7 +666,26 @@ export function SpeakingAssessmentView({
       return next;
     });
 
+    cleanupRecording();
     setDurationWarning(null);
+
+    // Automatically refresh workspace and transition to next task
+    if (selectedTaskIdx < SPEAKING_ASSESSMENT_TASKS.length - 1) {
+      const nextIdx = selectedTaskIdx + 1;
+      setSelectedTaskIdx(nextIdx);
+      setShowOverview(false);
+      setIsImageZoomed(false);
+      setRecordingSeconds(0);
+      setRecordedAudioUrl(null);
+      audioDataUrlRef.current = null;
+      setLiveTranscript('');
+      accumulatedTranscriptRef.current = '';
+      setTranscribedText('');
+      setIsEditingTranscript(false);
+      audioChunksRef.current = [];
+    } else {
+      setRecordingSeconds(180);
+    }
   };
 
   const submittedTasksCount = Object.keys(taskSubmissions).length;
@@ -994,7 +1031,7 @@ export function SpeakingAssessmentView({
                       isRecording
                         ? recordingSeconds
                         : currentSubmission
-                        ? currentSubmission.durationSeconds
+                        ? Math.max(180, currentSubmission.durationSeconds || 180)
                         : recordingSeconds
                     )}
                   </span>
@@ -1016,7 +1053,9 @@ export function SpeakingAssessmentView({
                         100,
                         (((isRecording
                           ? recordingSeconds
-                          : currentSubmission?.durationSeconds || recordingSeconds) /
+                          : currentSubmission
+                          ? Math.max(180, currentSubmission.durationSeconds || 180)
+                          : recordingSeconds) /
                           180) *
                           100)
                       )}%`,

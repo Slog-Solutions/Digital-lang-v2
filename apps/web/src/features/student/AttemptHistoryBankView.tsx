@@ -246,8 +246,8 @@ export function WrittenSubmissionDetailsCard({
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5555d9] flex items-center gap-1.5">
               <Mic className="h-3.5 w-3.5 text-[#5555d9]" />
               <span>
-                {written.taskType?.toLowerCase().includes('speaking') ||
-                written.taskType?.toLowerCase().includes('oral')
+                {(written.taskType || '').toLowerCase().includes('speaking') ||
+                (written.taskType || '').toLowerCase().includes('oral')
                   ? 'Speaking Assessment · Recorded Task Voice & Speech Analysis'
                   : `Interview Written & Voice Responses (${written.voiceResponses.length})`}
               </span>
@@ -275,8 +275,8 @@ export function WrittenSubmissionDetailsCard({
                     ).padStart(2, '0')}`
                   : null;
               const isSpeaking =
-                written.taskType?.toLowerCase().includes('speaking') ||
-                written.taskType?.toLowerCase().includes('oral');
+                (written.taskType || '').toLowerCase().includes('speaking') ||
+                (written.taskType || '').toLowerCase().includes('oral');
               const hasPlayableAudio = Boolean(
                 vr.audioDataUrl &&
                   (vr.audioDataUrl.startsWith('data:') ||
@@ -526,19 +526,19 @@ export function AttemptHistoryBankView({
     const otherTasks = writtenTasks.filter((a) => !isA2Attempt(a));
     const speakingCount = writtenTasks.filter(
       (a) =>
-        a.unitName.toLowerCase().includes('speaking') ||
-        a.topicName.toLowerCase().includes('speaking') ||
-        a.category.toLowerCase().includes('speaking') ||
+        (a.unitName || '').toLowerCase().includes('speaking') ||
+        (a.topicName || '').toLowerCase().includes('speaking') ||
+        (a.category || '').toLowerCase().includes('speaking') ||
         (a.writtenSubmission?.taskType || '').toLowerCase().includes('speaking') ||
         Boolean(a.writtenSubmission?.voiceResponses && a.writtenSubmission.voiceResponses.length > 0)
     ).length;
-    const dailyCount = writtenTasks.filter((a) => a.unitName.toLowerCase().includes('daily')).length;
-    const descCount = writtenTasks.filter((a) => a.unitName.toLowerCase().includes('describing')).length;
-    const paraCount = writtenTasks.filter((a) => a.unitName.toLowerCase().includes('paragraph')).length;
+    const dailyCount = writtenTasks.filter((a) => (a.unitName || '').toLowerCase().includes('daily')).length;
+    const descCount = writtenTasks.filter((a) => (a.unitName || '').toLowerCase().includes('describing')).length;
+    const paraCount = writtenTasks.filter((a) => (a.unitName || '').toLowerCase().includes('paragraph')).length;
     const studioCount = writtenTasks.filter(
       (a) =>
-        a.unitName.toLowerCase().includes('revision') ||
-        a.unitName.toLowerCase().includes('writing assessment')
+        (a.unitName || '').toLowerCase().includes('revision') ||
+        (a.unitName || '').toLowerCase().includes('writing assessment')
     ).length;
 
     const totalWords = writtenTasks.reduce(

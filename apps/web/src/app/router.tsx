@@ -1,4 +1,5 @@
 import { createHashRouter, Navigate } from 'react-router-dom';
+import { RootErrorBoundary } from './RootErrorBoundary';
 import { LoginPage } from '../features/auth/LoginPage';
 import { LabOverviewPage } from '../features/lab/LabOverviewPage';
 import { ClassControlPage } from '../features/lab/ClassControlPage';
@@ -58,15 +59,17 @@ import { getRuntimeConfig } from '../lib/runtime-config';
 export const router = createHashRouter([
   {
     path: '/',
+    errorElement: <RootErrorBoundary />,
     element: <Navigate to={getRuntimeConfig().platform === 'desktop' ? '/student' : '/login'} replace />,
   },
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', errorElement: <RootErrorBoundary />, element: <LoginPage /> },
   {
     element: (
       <ProtectedRoute roles={['ADMIN', 'TEACHER']}>
         <TeacherLayout />
       </ProtectedRoute>
     ),
+    errorElement: <RootErrorBoundary />,
     children: [
       { path: '/dashboard', element: <LabOverviewPage /> },
       { path: '/class-control', element: <ClassControlPage /> },
@@ -143,5 +146,5 @@ export const router = createHashRouter([
       { path: '/recordings', element: <ClassRecordingsPage /> },
     ],
   },
-  { path: '/student', element: <StudentConsole /> },
+  { path: '/student', errorElement: <RootErrorBoundary />, element: <StudentConsole /> },
 ]);

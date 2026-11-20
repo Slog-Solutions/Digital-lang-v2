@@ -1564,14 +1564,14 @@ export function LingoWorkspace({
       currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
       currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
       currentSpace.slug === 'level_b2_upper_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b2') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+      currentSpace.id?.toLowerCase()?.includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b2')
     ) &&
     (
       activeUnitId === 'b2_u01_presentations' ||
-      activeUnitId?.toLowerCase().includes('presentation') ||
-      activeLessonTitle?.toLowerCase().includes('presentation') ||
-      activeUnitTitle?.toLowerCase().includes('presentation')
+      activeUnitId?.toLowerCase()?.includes('presentation') ||
+      activeLessonTitle?.toLowerCase()?.includes('presentation') ||
+      activeUnitTitle?.toLowerCase()?.includes('presentation')
     )
   );
 
@@ -1582,17 +1582,17 @@ export function LingoWorkspace({
       currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
       currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
       currentSpace.slug === 'level_b2_upper_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b2') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+      currentSpace.id?.toLowerCase()?.includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b2')
     ) &&
     (
       activeUnitId === 'b2_u02_grammar' ||
-      activeUnitId?.toLowerCase().includes('grammar') ||
-      activeUnitId?.toLowerCase().includes('grammer') ||
-      activeLessonTitle?.toLowerCase().includes('grammar') ||
-      activeLessonTitle?.toLowerCase().includes('grammer') ||
-      activeUnitTitle?.toLowerCase().includes('grammar') ||
-      activeUnitTitle?.toLowerCase().includes('grammer')
+      activeUnitId?.toLowerCase()?.includes('grammar') ||
+      activeUnitId?.toLowerCase()?.includes('grammer') ||
+      activeLessonTitle?.toLowerCase()?.includes('grammar') ||
+      activeLessonTitle?.toLowerCase()?.includes('grammer') ||
+      activeUnitTitle?.toLowerCase()?.includes('grammar') ||
+      activeUnitTitle?.toLowerCase()?.includes('grammer')
     )
   );
 
@@ -1604,17 +1604,17 @@ export function LingoWorkspace({
       currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
       currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
       currentSpace.slug === 'level_b2_upper_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b2') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+      currentSpace.id?.toLowerCase()?.includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b2')
     ) &&
     (
       activeUnitId === 'b2_u03_authentic_listening' ||
-      activeUnitId?.toLowerCase().includes('authentic_listening') ||
-      activeUnitId?.toLowerCase().includes('authentic') ||
-      activeLessonTitle?.toLowerCase().includes('authentic listening') ||
-      activeLessonTitle?.toLowerCase().includes('authentic') ||
-      activeUnitTitle?.toLowerCase().includes('authentic listening') ||
-      activeUnitTitle?.toLowerCase().includes('authentic')
+      activeUnitId?.toLowerCase()?.includes('authentic_listening') ||
+      activeUnitId?.toLowerCase()?.includes('authentic') ||
+      activeLessonTitle?.toLowerCase()?.includes('authentic listening') ||
+      activeLessonTitle?.toLowerCase()?.includes('authentic') ||
+      activeUnitTitle?.toLowerCase()?.includes('authentic listening') ||
+      activeUnitTitle?.toLowerCase()?.includes('authentic')
     )
   );
 
@@ -1627,17 +1627,17 @@ export function LingoWorkspace({
       currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
       currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
       currentSpace.slug === 'level_b2_upper_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b2') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+      currentSpace.id?.toLowerCase()?.includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b2')
     ) &&
     (
       activeUnitId === 'b2_u04_critical_reading' ||
-      activeUnitId?.toLowerCase().includes('critical_reading') ||
-      activeUnitId?.toLowerCase().includes('critical') ||
-      activeLessonTitle?.toLowerCase().includes('critical reading') ||
-      activeLessonTitle?.toLowerCase().includes('critical') ||
-      activeUnitTitle?.toLowerCase().includes('critical reading') ||
-      activeUnitTitle?.toLowerCase().includes('critical')
+      activeUnitId?.toLowerCase()?.includes('critical_reading') ||
+      activeUnitId?.toLowerCase()?.includes('critical') ||
+      activeLessonTitle?.toLowerCase()?.includes('critical reading') ||
+      activeLessonTitle?.toLowerCase()?.includes('critical') ||
+      activeUnitTitle?.toLowerCase()?.includes('critical reading') ||
+      activeUnitTitle?.toLowerCase()?.includes('critical')
     )
   );
 
@@ -1651,17 +1651,17 @@ export function LingoWorkspace({
       currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
       currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
       currentSpace.slug === 'level_b2_upper_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b2') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+      currentSpace.id?.toLowerCase()?.includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b2')
     ) &&
     (
       activeUnitId === 'b2_u05_formal_writing' ||
-      activeUnitId?.toLowerCase().includes('formal_writing') ||
-      activeUnitId?.toLowerCase().includes('formal') ||
-      activeLessonTitle?.toLowerCase().includes('formal writing') ||
-      activeLessonTitle?.toLowerCase().includes('formal') ||
-      activeUnitTitle?.toLowerCase().includes('formal writing') ||
-      activeUnitTitle?.toLowerCase().includes('formal')
+      activeUnitId?.toLowerCase()?.includes('formal_writing') ||
+      activeUnitId?.toLowerCase()?.includes('formal') ||
+      activeLessonTitle?.toLowerCase()?.includes('formal writing') ||
+      activeLessonTitle?.toLowerCase()?.includes('formal') ||
+      activeUnitTitle?.toLowerCase()?.includes('formal writing') ||
+      activeUnitTitle?.toLowerCase()?.includes('formal')
     )
   );
 
@@ -1676,17 +1676,17 @@ export function LingoWorkspace({
       currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
       currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
       currentSpace.slug === 'level_b2_upper_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b2') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+      currentSpace.id?.toLowerCase()?.includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b2')
     ) &&
     (
       activeUnitId === 'b2_u06_connected_speech' ||
-      activeUnitId?.toLowerCase().includes('connected_speech') ||
-      activeUnitId?.toLowerCase().includes('connected') ||
-      activeLessonTitle?.toLowerCase().includes('connected speech') ||
-      activeLessonTitle?.toLowerCase().includes('connected') ||
-      activeUnitTitle?.toLowerCase().includes('connected speech') ||
-      activeUnitTitle?.toLowerCase().includes('connected')
+      activeUnitId?.toLowerCase()?.includes('connected_speech') ||
+      activeUnitId?.toLowerCase()?.includes('connected') ||
+      activeLessonTitle?.toLowerCase()?.includes('connected speech') ||
+      activeLessonTitle?.toLowerCase()?.includes('connected') ||
+      activeUnitTitle?.toLowerCase()?.includes('connected speech') ||
+      activeUnitTitle?.toLowerCase()?.includes('connected')
     )
   );
 
@@ -1702,19 +1702,19 @@ export function LingoWorkspace({
       currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' ||
       currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' ||
       currentSpace.slug === 'level_b2_upper_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b2') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b2')
+      currentSpace.id?.toLowerCase()?.includes('b2') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b2')
     ) &&
     (
       activeUnitId === 'b2_u07_debates' ||
-      activeUnitId?.toLowerCase().includes('debates') ||
-      activeUnitId?.toLowerCase().includes('debate') ||
-      activeLessonTitle?.toLowerCase().includes('debate') ||
-      activeLessonTitle?.toLowerCase().includes('debates') ||
-      activeUnitTitle?.toLowerCase().includes('debate') ||
-      activeUnitTitle?.toLowerCase().includes('debates') ||
-      activeLessonTitle?.toLowerCase().includes('discussion') ||
-      activeUnitTitle?.toLowerCase().includes('discussion')
+      activeUnitId?.toLowerCase()?.includes('debates') ||
+      activeUnitId?.toLowerCase()?.includes('debate') ||
+      activeLessonTitle?.toLowerCase()?.includes('debate') ||
+      activeLessonTitle?.toLowerCase()?.includes('debates') ||
+      activeUnitTitle?.toLowerCase()?.includes('debate') ||
+      activeUnitTitle?.toLowerCase()?.includes('debates') ||
+      activeLessonTitle?.toLowerCase()?.includes('discussion') ||
+      activeUnitTitle?.toLowerCase()?.includes('discussion')
     )
   );
 
@@ -1722,18 +1722,18 @@ export function LingoWorkspace({
     (
       currentSpace.id === '06_level_c1_advanced' ||
       currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('c1') ||
       currentSpace.slug === 'level_c1_advanced' ||
-      currentSpace.id?.toLowerCase().includes('c1')
+      currentSpace.id?.toLowerCase()?.includes('c1')
     ) &&
     (
       activeUnitId === 'c1_u01_prof_comm' ||
-      activeUnitId?.toLowerCase().includes('prof_comm') ||
-      activeUnitId?.toLowerCase().includes('professional') ||
-      activeLessonTitle?.toLowerCase().includes('professional communication') ||
-      activeLessonTitle?.toLowerCase().includes('professional') ||
-      activeUnitTitle?.toLowerCase().includes('professional communication') ||
-      activeUnitTitle?.toLowerCase().includes('professional')
+      activeUnitId?.toLowerCase()?.includes('prof_comm') ||
+      activeUnitId?.toLowerCase()?.includes('professional') ||
+      activeLessonTitle?.toLowerCase()?.includes('professional communication') ||
+      activeLessonTitle?.toLowerCase()?.includes('professional') ||
+      activeUnitTitle?.toLowerCase()?.includes('professional communication') ||
+      activeUnitTitle?.toLowerCase()?.includes('professional')
     )
   );
 
@@ -1742,17 +1742,17 @@ export function LingoWorkspace({
     (
       currentSpace.id === '06_level_c1_advanced' ||
       currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('c1') ||
       currentSpace.slug === 'level_c1_advanced' ||
-      currentSpace.id?.toLowerCase().includes('c1')
+      currentSpace.id?.toLowerCase()?.includes('c1')
     ) &&
     (
       activeUnitId === 'c1_u03_adv_listening_reading' ||
-      activeUnitId?.toLowerCase().includes('adv_listening_reading') ||
-      activeUnitId?.toLowerCase().includes('listening_reading') ||
-      (activeUnitId?.toLowerCase().includes('listening') && activeUnitId?.toLowerCase().includes('reading')) ||
-      (activeLessonTitle?.toLowerCase().includes('listening') && activeLessonTitle?.toLowerCase().includes('reading')) ||
-      (activeUnitTitle?.toLowerCase().includes('listening') && activeUnitTitle?.toLowerCase().includes('reading'))
+      activeUnitId?.toLowerCase()?.includes('adv_listening_reading') ||
+      activeUnitId?.toLowerCase()?.includes('listening_reading') ||
+      (activeUnitId?.toLowerCase()?.includes('listening') && activeUnitId?.toLowerCase()?.includes('reading')) ||
+      (activeLessonTitle?.toLowerCase()?.includes('listening') && activeLessonTitle?.toLowerCase()?.includes('reading')) ||
+      (activeUnitTitle?.toLowerCase()?.includes('listening') && activeUnitTitle?.toLowerCase()?.includes('reading'))
     )
   );
 
@@ -1762,19 +1762,19 @@ export function LingoWorkspace({
     (
       currentSpace.id === '06_level_c1_advanced' ||
       currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('c1') ||
       currentSpace.slug === 'level_c1_advanced' ||
-      currentSpace.id?.toLowerCase().includes('c1')
+      currentSpace.id?.toLowerCase()?.includes('c1')
     ) &&
     (
       activeUnitId === 'c1_u04_reports_proposals' ||
-      activeUnitId?.toLowerCase().includes('reports_proposals') ||
-      activeUnitId?.toLowerCase().includes('report') ||
-      activeUnitId?.toLowerCase().includes('proposal') ||
-      activeLessonTitle?.toLowerCase().includes('report') ||
-      activeLessonTitle?.toLowerCase().includes('proposal') ||
-      activeUnitTitle?.toLowerCase().includes('report') ||
-      activeUnitTitle?.toLowerCase().includes('proposal')
+      activeUnitId?.toLowerCase()?.includes('reports_proposals') ||
+      activeUnitId?.toLowerCase()?.includes('report') ||
+      activeUnitId?.toLowerCase()?.includes('proposal') ||
+      activeLessonTitle?.toLowerCase()?.includes('report') ||
+      activeLessonTitle?.toLowerCase()?.includes('proposal') ||
+      activeUnitTitle?.toLowerCase()?.includes('report') ||
+      activeUnitTitle?.toLowerCase()?.includes('proposal')
     )
   );
 
@@ -1785,18 +1785,18 @@ export function LingoWorkspace({
     (
       currentSpace.id === '06_level_c1_advanced' ||
       currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('c1') ||
       currentSpace.slug === 'level_c1_advanced' ||
-      currentSpace.id?.toLowerCase().includes('c1')
+      currentSpace.id?.toLowerCase()?.includes('c1')
     ) &&
     (
       activeUnitId === 'c1_u05_negotiation_debate' ||
-      activeUnitId?.toLowerCase().includes('negotiat') ||
-      activeUnitId?.toLowerCase().includes('negociation') ||
-      activeLessonTitle?.toLowerCase().includes('negotiat') ||
-      activeLessonTitle?.toLowerCase().includes('negociation') ||
-      activeUnitTitle?.toLowerCase().includes('negotiat') ||
-      activeUnitTitle?.toLowerCase().includes('negociation')
+      activeUnitId?.toLowerCase()?.includes('negotiat') ||
+      activeUnitId?.toLowerCase()?.includes('negociation') ||
+      activeLessonTitle?.toLowerCase()?.includes('negotiat') ||
+      activeLessonTitle?.toLowerCase()?.includes('negociation') ||
+      activeUnitTitle?.toLowerCase()?.includes('negotiat') ||
+      activeUnitTitle?.toLowerCase()?.includes('negociation')
     )
   );
 
@@ -1808,15 +1808,15 @@ export function LingoWorkspace({
     (
       currentSpace.id === '06_level_c1_advanced' ||
       currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('c1') ||
       currentSpace.slug === 'level_c1_advanced' ||
-      currentSpace.id?.toLowerCase().includes('c1')
+      currentSpace.id?.toLowerCase()?.includes('c1')
     ) &&
     (
       activeUnitId === 'c1_u06_intonation' ||
-      activeUnitId?.toLowerCase().includes('intonation') ||
-      activeLessonTitle?.toLowerCase().includes('intonation') ||
-      activeUnitTitle?.toLowerCase().includes('intonation')
+      activeUnitId?.toLowerCase()?.includes('intonation') ||
+      activeLessonTitle?.toLowerCase()?.includes('intonation') ||
+      activeUnitTitle?.toLowerCase()?.includes('intonation')
     )
   );
 
@@ -1829,16 +1829,16 @@ export function LingoWorkspace({
     (
       currentSpace.id === '06_level_c1_advanced' ||
       currentSpace.sidebarLabel === 'Level_C1_Advanced' ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('c1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('c1') ||
       currentSpace.slug === 'level_c1_advanced' ||
-      currentSpace.id?.toLowerCase().includes('c1')
+      currentSpace.id?.toLowerCase()?.includes('c1')
     ) &&
     (
       activeUnitId === 'c1_u02_adv_vocab' ||
-      activeUnitId?.toLowerCase().includes('adv_vocab') ||
-      activeUnitId?.toLowerCase().includes('vocab') ||
-      activeLessonTitle?.toLowerCase().includes('vocab') ||
-      activeUnitTitle?.toLowerCase().includes('vocab')
+      activeUnitId?.toLowerCase()?.includes('adv_vocab') ||
+      activeUnitId?.toLowerCase()?.includes('vocab') ||
+      activeLessonTitle?.toLowerCase()?.includes('vocab') ||
+      activeUnitTitle?.toLowerCase()?.includes('vocab')
     )
   );
 
@@ -1847,18 +1847,18 @@ export function LingoWorkspace({
       currentSpace.id === '04_level_b1_intermediate' ||
       currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
       currentSpace.slug === 'level_b1_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b1') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+      currentSpace.id?.toLowerCase()?.includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b1')
     ) &&
     (
       activeUnitId === 'b1_u07_stress_rhythm' ||
-      activeUnitId?.toLowerCase().includes('stress_rhythm') ||
-      activeUnitId?.toLowerCase().includes('stress') ||
-      activeUnitId?.toLowerCase().includes('rhythm') ||
-      activeLessonTitle?.toLowerCase().includes('stress') ||
-      activeUnitTitle?.toLowerCase().includes('stress') ||
-      activeLessonTitle?.toLowerCase().includes('rhythm') ||
-      activeUnitTitle?.toLowerCase().includes('rhythm')
+      activeUnitId?.toLowerCase()?.includes('stress_rhythm') ||
+      activeUnitId?.toLowerCase()?.includes('stress') ||
+      activeUnitId?.toLowerCase()?.includes('rhythm') ||
+      activeLessonTitle?.toLowerCase()?.includes('stress') ||
+      activeUnitTitle?.toLowerCase()?.includes('stress') ||
+      activeLessonTitle?.toLowerCase()?.includes('rhythm') ||
+      activeUnitTitle?.toLowerCase()?.includes('rhythm')
     )
   );
 
@@ -1868,17 +1868,17 @@ export function LingoWorkspace({
       currentSpace.id === '04_level_b1_intermediate' ||
       currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
       currentSpace.slug === 'level_b1_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b1') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+      currentSpace.id?.toLowerCase()?.includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b1')
     ) &&
     (
       activeUnitId === 'b1_u06_essay_writing' ||
-      activeUnitId?.toLowerCase().includes('essay_writing') ||
-      activeUnitId?.toLowerCase().includes('essay') ||
-      activeLessonTitle?.toLowerCase().includes('essay writing') ||
-      activeUnitTitle?.toLowerCase().includes('essay writing') ||
-      activeLessonTitle?.toLowerCase().includes('essay') ||
-      activeUnitTitle?.toLowerCase().includes('essay')
+      activeUnitId?.toLowerCase()?.includes('essay_writing') ||
+      activeUnitId?.toLowerCase()?.includes('essay') ||
+      activeLessonTitle?.toLowerCase()?.includes('essay writing') ||
+      activeUnitTitle?.toLowerCase()?.includes('essay writing') ||
+      activeLessonTitle?.toLowerCase()?.includes('essay') ||
+      activeUnitTitle?.toLowerCase()?.includes('essay')
     )
   );
 
@@ -1889,17 +1889,17 @@ export function LingoWorkspace({
       currentSpace.id === '04_level_b1_intermediate' ||
       currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
       currentSpace.slug === 'level_b1_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b1') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+      currentSpace.id?.toLowerCase()?.includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b1')
     ) &&
     (
       activeUnitId === 'b1_u05_reading_comp' ||
-      activeUnitId?.toLowerCase().includes('reading_comp') ||
-      activeUnitId?.toLowerCase().includes('reading') ||
-      activeLessonTitle?.toLowerCase().includes('reading comprehension') ||
-      activeUnitTitle?.toLowerCase().includes('reading comprehension') ||
-      activeLessonTitle?.toLowerCase().includes('reading') ||
-      activeUnitTitle?.toLowerCase().includes('reading')
+      activeUnitId?.toLowerCase()?.includes('reading_comp') ||
+      activeUnitId?.toLowerCase()?.includes('reading') ||
+      activeLessonTitle?.toLowerCase()?.includes('reading comprehension') ||
+      activeUnitTitle?.toLowerCase()?.includes('reading comprehension') ||
+      activeLessonTitle?.toLowerCase()?.includes('reading') ||
+      activeUnitTitle?.toLowerCase()?.includes('reading')
     )
   );
 
@@ -1911,15 +1911,15 @@ export function LingoWorkspace({
       currentSpace.id === '04_level_b1_intermediate' ||
       currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
       currentSpace.slug === 'level_b1_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b1') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+      currentSpace.id?.toLowerCase()?.includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b1')
     ) &&
     (
       activeUnitId === 'b1_u04_interviews_listening' ||
-      activeUnitId?.toLowerCase().includes('interviews_listening') ||
-      activeUnitId?.toLowerCase().includes('interview') ||
-      activeLessonTitle?.toLowerCase().includes('interview') ||
-      activeUnitTitle?.toLowerCase().includes('interview')
+      activeUnitId?.toLowerCase()?.includes('interviews_listening') ||
+      activeUnitId?.toLowerCase()?.includes('interview') ||
+      activeLessonTitle?.toLowerCase()?.includes('interview') ||
+      activeUnitTitle?.toLowerCase()?.includes('interview')
     )
   );
 
@@ -1932,17 +1932,17 @@ export function LingoWorkspace({
       currentSpace.id === '04_level_b1_intermediate' ||
       currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
       currentSpace.slug === 'level_b1_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b1') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+      currentSpace.id?.toLowerCase()?.includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b1')
     ) &&
     (
       activeUnitId === 'b1_u03_group_discussion' ||
-      activeUnitId?.toLowerCase().includes('group_discussion') ||
-      activeUnitId?.toLowerCase().includes('discussion') ||
-      activeLessonTitle?.toLowerCase().includes('group discussion') ||
-      activeUnitTitle?.toLowerCase().includes('group discussion') ||
-      activeLessonTitle?.toLowerCase().includes('discussion') ||
-      activeUnitTitle?.toLowerCase().includes('discussion')
+      activeUnitId?.toLowerCase()?.includes('group_discussion') ||
+      activeUnitId?.toLowerCase()?.includes('discussion') ||
+      activeLessonTitle?.toLowerCase()?.includes('group discussion') ||
+      activeUnitTitle?.toLowerCase()?.includes('group discussion') ||
+      activeLessonTitle?.toLowerCase()?.includes('discussion') ||
+      activeUnitTitle?.toLowerCase()?.includes('discussion')
     )
   );
 
@@ -1956,17 +1956,17 @@ export function LingoWorkspace({
       currentSpace.id === '04_level_b1_intermediate' ||
       currentSpace.sidebarLabel === 'Level_B1_Intermediate' ||
       currentSpace.slug === 'level_b1_intermediate' ||
-      currentSpace.id?.toLowerCase().includes('b1') ||
-      currentSpace.sidebarLabel?.toLowerCase().includes('b1')
+      currentSpace.id?.toLowerCase()?.includes('b1') ||
+      currentSpace.sidebarLabel?.toLowerCase()?.includes('b1')
     ) &&
     (
       activeUnitId === 'b1_u01_narration' ||
-      activeUnitId?.toLowerCase().includes('narration') ||
-      activeUnitId?.toLowerCase().includes('experiences') ||
-      activeLessonTitle?.toLowerCase().includes('narration') ||
-      activeUnitTitle?.toLowerCase().includes('narration') ||
-      activeLessonTitle?.toLowerCase().includes('experiences') ||
-      activeUnitTitle?.toLowerCase().includes('experiences')
+      activeUnitId?.toLowerCase()?.includes('narration') ||
+      activeUnitId?.toLowerCase()?.includes('experiences') ||
+      activeLessonTitle?.toLowerCase()?.includes('narration') ||
+      activeUnitTitle?.toLowerCase()?.includes('narration') ||
+      activeLessonTitle?.toLowerCase()?.includes('experiences') ||
+      activeUnitTitle?.toLowerCase()?.includes('experiences')
     )
   );
 
@@ -1974,11 +1974,11 @@ export function LingoWorkspace({
     (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
     (
       activeUnitId === 'a2_u07_paragraph_writing' ||
-      activeUnitId?.toLowerCase().includes('paragraph') ||
-      activeLessonTitle?.toLowerCase().includes('paragraph writing') ||
-      activeUnitTitle?.toLowerCase().includes('paragraph writing') ||
-      activeLessonTitle?.toLowerCase().includes('paragraph_writing') ||
-      activeUnitTitle?.toLowerCase().includes('paragraph_writing')
+      activeUnitId?.toLowerCase()?.includes('paragraph') ||
+      activeLessonTitle?.toLowerCase()?.includes('paragraph writing') ||
+      activeUnitTitle?.toLowerCase()?.includes('paragraph writing') ||
+      activeLessonTitle?.toLowerCase()?.includes('paragraph_writing') ||
+      activeUnitTitle?.toLowerCase()?.includes('paragraph_writing')
     )
   );
 
@@ -1987,13 +1987,13 @@ export function LingoWorkspace({
     (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
     (
       activeUnitId === 'a2_u06_listening_reading' ||
-      activeUnitId?.toLowerCase().includes('listening_reading') ||
-      activeLessonTitle?.toLowerCase().includes('listening and reading') ||
-      activeUnitTitle?.toLowerCase().includes('listening and reading') ||
-      activeLessonTitle?.toLowerCase().includes('listening & reading') ||
-      activeUnitTitle?.toLowerCase().includes('listening & reading') ||
-      activeLessonTitle?.toLowerCase().includes('listening_and_reading') ||
-      activeUnitTitle?.toLowerCase().includes('listening_and_reading')
+      activeUnitId?.toLowerCase()?.includes('listening_reading') ||
+      activeLessonTitle?.toLowerCase()?.includes('listening and reading') ||
+      activeUnitTitle?.toLowerCase()?.includes('listening and reading') ||
+      activeLessonTitle?.toLowerCase()?.includes('listening & reading') ||
+      activeUnitTitle?.toLowerCase()?.includes('listening & reading') ||
+      activeLessonTitle?.toLowerCase()?.includes('listening_and_reading') ||
+      activeUnitTitle?.toLowerCase()?.includes('listening_and_reading')
     )
   );
 
@@ -2002,12 +2002,12 @@ export function LingoWorkspace({
     (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
     (
       activeUnitId === 'a2_u05_conversation_roleplay' ||
-      activeUnitId?.toLowerCase().includes('conversation') ||
-      activeUnitId?.toLowerCase().includes('roleplay') ||
-      activeLessonTitle?.toLowerCase().includes('conversation') ||
-      activeUnitTitle?.toLowerCase().includes('conversation') ||
-      activeLessonTitle?.toLowerCase().includes('roleplay') ||
-      activeUnitTitle?.toLowerCase().includes('roleplay')
+      activeUnitId?.toLowerCase()?.includes('conversation') ||
+      activeUnitId?.toLowerCase()?.includes('roleplay') ||
+      activeLessonTitle?.toLowerCase()?.includes('conversation') ||
+      activeUnitTitle?.toLowerCase()?.includes('conversation') ||
+      activeLessonTitle?.toLowerCase()?.includes('roleplay') ||
+      activeUnitTitle?.toLowerCase()?.includes('roleplay')
     )
   );
 
@@ -2016,12 +2016,12 @@ export function LingoWorkspace({
     (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
     (
       activeUnitId === 'a2_u04_shopping_travel' ||
-      activeUnitId?.toLowerCase().includes('shopping') ||
-      activeUnitId?.toLowerCase().includes('travel') ||
-      activeLessonTitle?.toLowerCase().includes('shopping') ||
-      activeUnitTitle?.toLowerCase().includes('shopping') ||
-      activeLessonTitle?.toLowerCase().includes('travel') ||
-      activeUnitTitle?.toLowerCase().includes('travel')
+      activeUnitId?.toLowerCase()?.includes('shopping') ||
+      activeUnitId?.toLowerCase()?.includes('travel') ||
+      activeLessonTitle?.toLowerCase()?.includes('shopping') ||
+      activeUnitTitle?.toLowerCase()?.includes('shopping') ||
+      activeLessonTitle?.toLowerCase()?.includes('travel') ||
+      activeUnitTitle?.toLowerCase()?.includes('travel')
     )
   );
 
@@ -2030,11 +2030,11 @@ export function LingoWorkspace({
     (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
     (
       activeUnitId === 'a2_u03_describing_people' ||
-      activeUnitId?.toLowerCase().includes('describing') ||
-      activeLessonTitle?.toLowerCase().includes('describing') ||
-      activeUnitTitle?.toLowerCase().includes('describing') ||
-      activeLessonTitle?.toLowerCase().includes('people and places') ||
-      activeUnitTitle?.toLowerCase().includes('people and places')
+      activeUnitId?.toLowerCase()?.includes('describing') ||
+      activeLessonTitle?.toLowerCase()?.includes('describing') ||
+      activeUnitTitle?.toLowerCase()?.includes('describing') ||
+      activeLessonTitle?.toLowerCase()?.includes('people and places') ||
+      activeUnitTitle?.toLowerCase()?.includes('people and places')
     )
   );
 
@@ -2042,63 +2042,63 @@ export function LingoWorkspace({
     activeUnitId === '10_lis_bank' ||
     (currentSpace.id === '10_grammar_and_test_bank' &&
       (activeUnitId === '10_lis_bank' ||
-        activeUnitId?.toLowerCase().includes('lis_bank') ||
-        activeLessonTitle?.toLowerCase().includes('listening question bank') ||
-        activeUnitTitle?.toLowerCase().includes('listening question bank')))
+        activeUnitId?.toLowerCase()?.includes('lis_bank') ||
+        activeLessonTitle?.toLowerCase()?.includes('listening question bank') ||
+        activeUnitTitle?.toLowerCase()?.includes('listening question bank')))
   );
 
   const isReadingBankLesson = Boolean(
     activeUnitId === '10_rd_bank' ||
     (currentSpace.id === '10_grammar_and_test_bank' &&
       (activeUnitId === '10_rd_bank' ||
-        activeUnitId?.toLowerCase().includes('rd_bank') ||
-        activeLessonTitle?.toLowerCase().includes('reading question bank') ||
-        activeUnitTitle?.toLowerCase().includes('reading question bank')))
+        activeUnitId?.toLowerCase()?.includes('rd_bank') ||
+        activeLessonTitle?.toLowerCase()?.includes('reading question bank') ||
+        activeUnitTitle?.toLowerCase()?.includes('reading question bank')))
   );
 
   const isSpeakingTasksLesson = Boolean(
     activeUnitId === '10_spk_tasks' ||
     (currentSpace.id === '10_grammar_and_test_bank' &&
       (activeUnitId === '10_spk_tasks' ||
-        activeUnitId?.toLowerCase().includes('spk_task') ||
-        activeLessonTitle?.toLowerCase().includes('speaking assessment') ||
-        activeUnitTitle?.toLowerCase().includes('speaking assessment')))
+        activeUnitId?.toLowerCase()?.includes('spk_task') ||
+        activeLessonTitle?.toLowerCase()?.includes('speaking assessment') ||
+        activeUnitTitle?.toLowerCase()?.includes('speaking assessment')))
   );
 
   const isVocabBankLesson = Boolean(
     activeUnitId === '10_vocab_bank' ||
     (currentSpace.id === '10_grammar_and_test_bank' &&
       (activeUnitId === '10_vocab_bank' ||
-        activeUnitId?.toLowerCase().includes('vocab') ||
-        activeLessonTitle?.toLowerCase().includes('vocabulary') ||
-        activeUnitTitle?.toLowerCase().includes('vocabulary')))
+        activeUnitId?.toLowerCase()?.includes('vocab') ||
+        activeLessonTitle?.toLowerCase()?.includes('vocabulary') ||
+        activeUnitTitle?.toLowerCase()?.includes('vocabulary')))
   );
 
   const isWritingAssessmentLesson = Boolean(
     activeUnitId === '10_wr_tasks' ||
     (currentSpace.id === '10_grammar_and_test_bank' &&
       (activeUnitId === '10_wr_tasks' ||
-        activeUnitId?.toLowerCase().includes('wr_task') ||
-        activeLessonTitle?.toLowerCase().includes('writing assessment') ||
-        activeUnitTitle?.toLowerCase().includes('writing assessment')))
+        activeUnitId?.toLowerCase()?.includes('wr_task') ||
+        activeLessonTitle?.toLowerCase()?.includes('writing assessment') ||
+        activeUnitTitle?.toLowerCase()?.includes('writing assessment')))
   );
 
   const isAttemptHistoryLesson = Boolean(
     activeUnitId === '10_attempt_history' ||
     (currentSpace.id === '10_grammar_and_test_bank' &&
       (activeUnitId === '10_attempt_history' ||
-        activeUnitId?.toLowerCase().includes('attempt_history') ||
-        activeLessonTitle?.toLowerCase().includes('attempt history') ||
-        activeUnitTitle?.toLowerCase().includes('attempt history')))
+        activeUnitId?.toLowerCase()?.includes('attempt_history') ||
+        activeLessonTitle?.toLowerCase()?.includes('attempt history') ||
+        activeUnitTitle?.toLowerCase()?.includes('attempt history')))
   );
 
   const isA2RevisionAssessmentLesson = Boolean(
     (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
     (
       activeUnitId === 'a2_u08_revision_assessment' ||
-      activeUnitId?.toLowerCase().includes('revision') ||
-      activeLessonTitle?.toLowerCase().includes('revision') ||
-      activeUnitTitle?.toLowerCase().includes('revision')
+      activeUnitId?.toLowerCase()?.includes('revision') ||
+      activeLessonTitle?.toLowerCase()?.includes('revision') ||
+      activeUnitTitle?.toLowerCase()?.includes('revision')
     )
   );
 
@@ -2108,12 +2108,12 @@ export function LingoWorkspace({
     (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
     (
       activeUnitId === 'a2_u02_tenses_grammar' ||
-      activeUnitId?.toLowerCase().includes('tense') ||
-      activeUnitId?.toLowerCase().includes('tenses_grammar') ||
-      activeLessonTitle?.toLowerCase().includes('tense') ||
-      activeUnitTitle?.toLowerCase().includes('tense') ||
-      activeLessonTitle?.toLowerCase().includes('tenses and grammer') ||
-      activeUnitTitle?.toLowerCase().includes('tenses and grammer')
+      activeUnitId?.toLowerCase()?.includes('tense') ||
+      activeUnitId?.toLowerCase()?.includes('tenses_grammar') ||
+      activeLessonTitle?.toLowerCase()?.includes('tense') ||
+      activeUnitTitle?.toLowerCase()?.includes('tense') ||
+      activeLessonTitle?.toLowerCase()?.includes('tenses and grammer') ||
+      activeUnitTitle?.toLowerCase()?.includes('tenses and grammer')
     )
   );
 
@@ -2122,13 +2122,13 @@ export function LingoWorkspace({
     !isA2TensesGrammarLesson &&
     (
       activeUnitId === 'a2_verb_and_its_forms' ||
-      activeUnitId?.toLowerCase().includes('verb') ||
-      activeLessonTitle?.toLowerCase().includes('verb') ||
-      activeUnitTitle?.toLowerCase().includes('verb') ||
+      activeUnitId?.toLowerCase()?.includes('verb') ||
+      activeLessonTitle?.toLowerCase()?.includes('verb') ||
+      activeUnitTitle?.toLowerCase()?.includes('verb') ||
       ((currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') &&
         Boolean(
-          currentSpace.pickup?.unit?.toLowerCase().includes('verb') ||
-          currentSpace.pickup?.lesson?.toLowerCase().includes('verb')
+          currentSpace.pickup?.unit?.toLowerCase()?.includes('verb') ||
+          currentSpace.pickup?.lesson?.toLowerCase()?.includes('verb')
         )
       )
     )
@@ -2139,16 +2139,16 @@ export function LingoWorkspace({
     !isA2TensesGrammarLesson &&
     !isVerbFormsLesson && (
       activeUnitId === 'a2_u01_daily_routines' ||
-      activeUnitId?.toLowerCase().includes('daily') ||
-      activeLessonTitle?.toLowerCase().includes('daily') ||
-      activeLessonTitle?.toLowerCase().includes('routine') ||
-      activeUnitTitle?.toLowerCase().includes('daily') ||
-      activeUnitTitle?.toLowerCase().includes('routine') ||
+      activeUnitId?.toLowerCase()?.includes('daily') ||
+      activeLessonTitle?.toLowerCase()?.includes('daily') ||
+      activeLessonTitle?.toLowerCase()?.includes('routine') ||
+      activeUnitTitle?.toLowerCase()?.includes('daily') ||
+      activeUnitTitle?.toLowerCase()?.includes('routine') ||
       ((currentSpace.id.toLowerCase().includes('a2') ||
         currentSpace.sidebarLabel.toLowerCase().includes('a2') ||
-        currentSpace.slug?.toLowerCase().includes('a2') ||
+        currentSpace.slug?.toLowerCase()?.includes('a2') ||
         currentSpace.displayName.toLowerCase().includes('a2')) &&
-        (!activeUnitId || activeUnitId === 'a2_u01_daily_routines' || activeLessonTitle?.toLowerCase().includes('daily')))
+        (!activeUnitId || activeUnitId === 'a2_u01_daily_routines' || activeLessonTitle?.toLowerCase()?.includes('daily')))
     )
   );
 
@@ -2156,322 +2156,322 @@ export function LingoWorkspace({
     activeUnitId === 'a1_u04_subject_pronouns' ||
     activeUnitId === 'a1_u04_sp_singular' ||
     activeUnitId === 'a1_u04_sp_plural' ||
-    activeUnitId?.toLowerCase().includes('subject_pronoun') ||
-    activeUnitId?.toLowerCase().includes('subject pronoun') ||
-    activeUnitId?.toLowerCase().includes('pronoun') ||
-    activeLessonTitle?.toLowerCase().includes('subject pronoun') ||
-    activeLessonTitle?.toLowerCase().includes('subject_pronoun') ||
-    activeUnitTitle?.toLowerCase().includes('subject pronoun') ||
-    (activeLessonTitle?.toLowerCase().includes('pronoun') &&
+    activeUnitId?.toLowerCase()?.includes('subject_pronoun') ||
+    activeUnitId?.toLowerCase()?.includes('subject pronoun') ||
+    activeUnitId?.toLowerCase()?.includes('pronoun') ||
+    activeLessonTitle?.toLowerCase()?.includes('subject pronoun') ||
+    activeLessonTitle?.toLowerCase()?.includes('subject_pronoun') ||
+    activeUnitTitle?.toLowerCase()?.includes('subject pronoun') ||
+    (activeLessonTitle?.toLowerCase()?.includes('pronoun') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation')))
   );
 
   const isHaveAndHasLesson = Boolean(
     activeUnitId === 'a1_u07_have_has' ||
-    activeUnitId?.toLowerCase().includes('have_and_has') ||
-    activeUnitId?.toLowerCase().includes('have_has') ||
-    activeLessonTitle?.toLowerCase().includes('have and has') ||
-    activeLessonTitle?.toLowerCase().includes('have_and_has') ||
-    (activeLessonTitle?.toLowerCase().includes('have') &&
-      activeLessonTitle?.toLowerCase().includes('has') &&
+    activeUnitId?.toLowerCase()?.includes('have_and_has') ||
+    activeUnitId?.toLowerCase()?.includes('have_has') ||
+    activeLessonTitle?.toLowerCase()?.includes('have and has') ||
+    activeLessonTitle?.toLowerCase()?.includes('have_and_has') ||
+    (activeLessonTitle?.toLowerCase()?.includes('have') &&
+      activeLessonTitle?.toLowerCase()?.includes('has') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isA1SelfIntroLesson = Boolean(
     activeUnitId === 'a1_u06_self_intro' ||
-    activeUnitId?.toLowerCase().includes('self_intro') ||
-    ((activeLessonTitle?.toLowerCase().includes('self introduction') ||
-      activeLessonTitle?.toLowerCase().includes('self_introduction') ||
-      activeLessonTitle?.toLowerCase().includes('self-introduction')) &&
+    activeUnitId?.toLowerCase()?.includes('self_intro') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('self introduction') ||
+      activeLessonTitle?.toLowerCase()?.includes('self_introduction') ||
+      activeLessonTitle?.toLowerCase()?.includes('self-introduction')) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isA1GreetingsGoodbyesLesson = Boolean(
     activeUnitId === 'a1_u06_greetings_goodbyes' ||
-    activeUnitId?.toLowerCase().includes('greetings_goodbyes') ||
-    ((activeLessonTitle?.toLowerCase().includes('greeting') &&
-      activeLessonTitle?.toLowerCase().includes('goodbye')) &&
+    activeUnitId?.toLowerCase()?.includes('greetings_goodbyes') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('greeting') &&
+      activeLessonTitle?.toLowerCase()?.includes('goodbye')) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isA1DialoguesLesson = Boolean(
     activeUnitId === 'a1_u06_dialogues' ||
-    activeUnitId?.toLowerCase().includes('a1_u06_dialogues') ||
-    ((activeLessonTitle?.toLowerCase().includes('everyday dialogue') ||
-      activeLessonTitle?.toLowerCase().includes('everyday_dialogues') ||
-      (activeLessonTitle?.toLowerCase().includes('dialogue') && !activeLessonTitle?.toLowerCase().includes('b2'))) &&
+    activeUnitId?.toLowerCase()?.includes('a1_u06_dialogues') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('everyday dialogue') ||
+      activeLessonTitle?.toLowerCase()?.includes('everyday_dialogues') ||
+      (activeLessonTitle?.toLowerCase()?.includes('dialogue') && !activeLessonTitle?.toLowerCase()?.includes('b2'))) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isA1ListeningSpokenLesson = Boolean(
     activeUnitId === 'a1_u06_listening_spoken' ||
-    activeUnitId?.toLowerCase().includes('listening_spoken') ||
-    ((activeLessonTitle?.toLowerCase().includes('listening to simple spoken english') ||
-      activeLessonTitle?.toLowerCase().includes('simple spoken english') ||
-      activeLessonTitle?.toLowerCase().includes('simple_spoken_english')) &&
+    activeUnitId?.toLowerCase()?.includes('listening_spoken') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('listening to simple spoken english') ||
+      activeLessonTitle?.toLowerCase()?.includes('simple spoken english') ||
+      activeLessonTitle?.toLowerCase()?.includes('simple_spoken_english')) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isSentenceWritingA1Lesson = Boolean(
     activeUnitId === 'a1_u10_sentence_writing' ||
-    activeUnitId?.toLowerCase().includes('sentence_writing') ||
-    ((activeLessonTitle?.toLowerCase().includes('sentence writing') ||
-      activeLessonTitle?.toLowerCase().includes('sentence_writing')) &&
+    activeUnitId?.toLowerCase()?.includes('sentence_writing') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('sentence writing') ||
+      activeLessonTitle?.toLowerCase()?.includes('sentence_writing')) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isAskingInfoLesson = Boolean(
     activeUnitId === 'a1_u05_asking_info' ||
-    activeUnitId?.toLowerCase().includes('asking_info') ||
-    activeLessonTitle?.toLowerCase().includes('asking for information') ||
-    activeLessonTitle?.toLowerCase().includes('asking_for_information') ||
-    (activeLessonTitle?.toLowerCase().includes('asking') &&
-      activeLessonTitle?.toLowerCase().includes('information') &&
+    activeUnitId?.toLowerCase()?.includes('asking_info') ||
+    activeLessonTitle?.toLowerCase()?.includes('asking for information') ||
+    activeLessonTitle?.toLowerCase()?.includes('asking_for_information') ||
+    (activeLessonTitle?.toLowerCase()?.includes('asking') &&
+      activeLessonTitle?.toLowerCase()?.includes('information') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isYesNoQuestionsLesson = Boolean(
     activeUnitId === 'a1_u05_yes_no_questions' ||
-    activeUnitId?.toLowerCase().includes('yes_no_questions') ||
-    activeLessonTitle?.toLowerCase().includes('yes and no questions') ||
-    activeLessonTitle?.toLowerCase().includes('yes_and_no_questions') ||
-    activeLessonTitle?.toLowerCase().includes('yes/no questions') ||
-    (activeLessonTitle?.toLowerCase().includes('yes') &&
-      activeLessonTitle?.toLowerCase().includes('no') &&
-      activeLessonTitle?.toLowerCase().includes('question') &&
+    activeUnitId?.toLowerCase()?.includes('yes_no_questions') ||
+    activeLessonTitle?.toLowerCase()?.includes('yes and no questions') ||
+    activeLessonTitle?.toLowerCase()?.includes('yes_and_no_questions') ||
+    activeLessonTitle?.toLowerCase()?.includes('yes/no questions') ||
+    (activeLessonTitle?.toLowerCase()?.includes('yes') &&
+      activeLessonTitle?.toLowerCase()?.includes('no') &&
+      activeLessonTitle?.toLowerCase()?.includes('question') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isWhatWhoWhereLesson = Boolean(
     activeUnitId === 'a1_u05_what_who_where' ||
-    activeUnitId?.toLowerCase().includes('what_who_where') ||
-    activeLessonTitle?.toLowerCase().includes('what who where') ||
-    activeLessonTitle?.toLowerCase().includes('what_who_where') ||
-    ((activeLessonTitle?.toLowerCase().includes('wh questions') ||
-      (activeLessonTitle?.toLowerCase().includes('what') &&
-        activeLessonTitle?.toLowerCase().includes('who') &&
-        activeLessonTitle?.toLowerCase().includes('where'))) &&
+    activeUnitId?.toLowerCase()?.includes('what_who_where') ||
+    activeLessonTitle?.toLowerCase()?.includes('what who where') ||
+    activeLessonTitle?.toLowerCase()?.includes('what_who_where') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('wh questions') ||
+      (activeLessonTitle?.toLowerCase()?.includes('what') &&
+        activeLessonTitle?.toLowerCase()?.includes('who') &&
+        activeLessonTitle?.toLowerCase()?.includes('where'))) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isGrammarPracticeLesson = Boolean(
     activeUnitId === 'a1_u07_grammar_practice' ||
-    activeUnitId?.toLowerCase().includes('grammar_practice') ||
-    ((activeLessonTitle?.toLowerCase().includes('grammar practice') ||
-      activeLessonTitle?.toLowerCase().includes('grammar_practice')) &&
+    activeUnitId?.toLowerCase()?.includes('grammar_practice') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('grammar practice') ||
+      activeLessonTitle?.toLowerCase()?.includes('grammar_practice')) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isPrepositionsPlaceLesson = Boolean(
     activeUnitId === 'a1_u07_prep_place' ||
-    activeUnitId?.toLowerCase().includes('prep_place') ||
-    activeLessonTitle?.toLowerCase().includes('prepositions of place') ||
-    activeLessonTitle?.toLowerCase().includes('prepositions_of_place') ||
-    (activeLessonTitle?.toLowerCase().includes('preposition') &&
+    activeUnitId?.toLowerCase()?.includes('prep_place') ||
+    activeLessonTitle?.toLowerCase()?.includes('prepositions of place') ||
+    activeLessonTitle?.toLowerCase()?.includes('prepositions_of_place') ||
+    (activeLessonTitle?.toLowerCase()?.includes('preposition') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isBasicAdjectivesLesson = Boolean(
     activeUnitId === 'a1_u07_basic_adjectives' ||
-    activeUnitId?.toLowerCase().includes('basic_adjectives') ||
-    activeLessonTitle?.toLowerCase().includes('basic adjectives') ||
-    activeLessonTitle?.toLowerCase().includes('basic_adjectives') ||
-    (activeLessonTitle?.toLowerCase().includes('adjective') &&
+    activeUnitId?.toLowerCase()?.includes('basic_adjectives') ||
+    activeLessonTitle?.toLowerCase()?.includes('basic adjectives') ||
+    activeLessonTitle?.toLowerCase()?.includes('basic_adjectives') ||
+    (activeLessonTitle?.toLowerCase()?.includes('adjective') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isSingularPluralLesson = Boolean(
     activeUnitId === 'a1_u07_singular_plural' ||
-    activeUnitId?.toLowerCase().includes('singular_and_plural') ||
-    activeUnitId?.toLowerCase().includes('singular_plural') ||
-    activeLessonTitle?.toLowerCase().includes('singular and plural') ||
-    activeLessonTitle?.toLowerCase().includes('singular_and_plural') ||
-    (activeLessonTitle?.toLowerCase().includes('singular') &&
-      activeLessonTitle?.toLowerCase().includes('plural') &&
+    activeUnitId?.toLowerCase()?.includes('singular_and_plural') ||
+    activeUnitId?.toLowerCase()?.includes('singular_plural') ||
+    activeLessonTitle?.toLowerCase()?.includes('singular and plural') ||
+    activeLessonTitle?.toLowerCase()?.includes('singular_and_plural') ||
+    (activeLessonTitle?.toLowerCase()?.includes('singular') &&
+      activeLessonTitle?.toLowerCase()?.includes('plural') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
   const isThereIsAreLesson = Boolean(
     activeUnitId === 'a1_u07_there_is_are' ||
-    activeUnitId?.toLowerCase().includes('there_is_and_there_are') ||
-    activeUnitId?.toLowerCase().includes('there_is_are') ||
-    activeLessonTitle?.toLowerCase().includes('there is and there are') ||
-    activeLessonTitle?.toLowerCase().includes('there_is_and_there_are') ||
-    (activeLessonTitle?.toLowerCase().includes('there is') &&
-      activeLessonTitle?.toLowerCase().includes('there are') &&
+    activeUnitId?.toLowerCase()?.includes('there_is_and_there_are') ||
+    activeUnitId?.toLowerCase()?.includes('there_is_are') ||
+    activeLessonTitle?.toLowerCase()?.includes('there is and there are') ||
+    activeLessonTitle?.toLowerCase()?.includes('there_is_and_there_are') ||
+    (activeLessonTitle?.toLowerCase()?.includes('there is') &&
+      activeLessonTitle?.toLowerCase()?.includes('there are') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation'))),
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
   const isAmIsAreLesson = Boolean(
     activeUnitId === 'a1_u04_am_is_are' ||
-    activeUnitId?.toLowerCase().includes('am_is_are') ||
-    activeUnitId?.toLowerCase().includes('am is are') ||
-    activeLessonTitle?.toLowerCase().includes('am is are') ||
-    activeLessonTitle?.toLowerCase().includes('am_is_are') ||
-    activeLessonTitle?.toLowerCase().includes('is, am, are') ||
-    activeUnitTitle?.toLowerCase().includes('am is are') ||
-    ((activeLessonTitle?.toLowerCase().includes('am') || activeLessonTitle?.toLowerCase().includes('is') || activeLessonTitle?.toLowerCase().includes('are')) &&
-      activeLessonTitle?.toLowerCase().includes('are') &&
+    activeUnitId?.toLowerCase()?.includes('am_is_are') ||
+    activeUnitId?.toLowerCase()?.includes('am is are') ||
+    activeLessonTitle?.toLowerCase()?.includes('am is are') ||
+    activeLessonTitle?.toLowerCase()?.includes('am_is_are') ||
+    activeLessonTitle?.toLowerCase()?.includes('is, am, are') ||
+    activeUnitTitle?.toLowerCase()?.includes('am is are') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('am') || activeLessonTitle?.toLowerCase()?.includes('is') || activeLessonTitle?.toLowerCase()?.includes('are')) &&
+      activeLessonTitle?.toLowerCase()?.includes('are') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation')))
   );
 
   const isArticlesLesson = Boolean(
     activeUnitId === 'a1_u04_articles' ||
-    activeUnitId?.toLowerCase().includes('article') ||
-    activeLessonTitle?.toLowerCase().includes('articles') ||
-    activeLessonTitle?.toLowerCase().includes('a, an, the') ||
-    activeLessonTitle?.toLowerCase().includes('a an the') ||
-    activeUnitTitle?.toLowerCase().includes('articles') ||
-    (activeLessonTitle?.toLowerCase().includes('article') &&
+    activeUnitId?.toLowerCase()?.includes('article') ||
+    activeLessonTitle?.toLowerCase()?.includes('articles') ||
+    activeLessonTitle?.toLowerCase()?.includes('a, an, the') ||
+    activeLessonTitle?.toLowerCase()?.includes('a an the') ||
+    activeUnitTitle?.toLowerCase()?.includes('articles') ||
+    (activeLessonTitle?.toLowerCase()?.includes('article') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation')))
   );
 
   const isDemonstrativesLesson = Boolean(
     activeUnitId === 'a1_u04_demonstratives' ||
-    activeUnitId?.toLowerCase().includes('demonstrative') ||
-    activeUnitId?.toLowerCase().includes('this_that') ||
-    activeUnitId?.toLowerCase().includes('this that') ||
-    activeLessonTitle?.toLowerCase().includes('this that these those') ||
-    activeLessonTitle?.toLowerCase().includes('this, that') ||
-    activeLessonTitle?.toLowerCase().includes('demonstrative') ||
-    activeUnitTitle?.toLowerCase().includes('this that') ||
-    (activeLessonTitle?.toLowerCase().includes('this') &&
-      activeLessonTitle?.toLowerCase().includes('that') &&
+    activeUnitId?.toLowerCase()?.includes('demonstrative') ||
+    activeUnitId?.toLowerCase()?.includes('this_that') ||
+    activeUnitId?.toLowerCase()?.includes('this that') ||
+    activeLessonTitle?.toLowerCase()?.includes('this that these those') ||
+    activeLessonTitle?.toLowerCase()?.includes('this, that') ||
+    activeLessonTitle?.toLowerCase()?.includes('demonstrative') ||
+    activeUnitTitle?.toLowerCase()?.includes('this that') ||
+    (activeLessonTitle?.toLowerCase()?.includes('this') &&
+      activeLessonTitle?.toLowerCase()?.includes('that') &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation')))
   );
 
   const isA1InteractiveExercisesLesson = Boolean(
     activeUnitId === 'a1_u02_interactive_exercises' ||
-    activeUnitId?.toLowerCase().includes('interactive_exercises') ||
-    (activeLessonTitle?.toLowerCase().includes('interactive exercise') &&
-      (activeUnitTitle?.toLowerCase().includes('phonic') ||
-        activeUnitId?.toLowerCase().includes('a1') ||
+    activeUnitId?.toLowerCase()?.includes('interactive_exercises') ||
+    (activeLessonTitle?.toLowerCase()?.includes('interactive exercise') &&
+      (activeUnitTitle?.toLowerCase()?.includes('phonic') ||
+        activeUnitId?.toLowerCase()?.includes('a1') ||
         currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-        currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-        currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation')))
   );
 
   const isA1ListeningPracticeLesson = Boolean(
     !isA1InteractiveExercisesLesson && (
       activeUnitId === 'a1_u02_listening_practice' ||
-      activeUnitId?.toLowerCase().includes('listening_practice') ||
-      (activeLessonTitle?.toLowerCase().includes('listening practice') &&
-        (activeUnitTitle?.toLowerCase().includes('phonic') ||
-          activeUnitId?.toLowerCase().includes('a1') ||
+      activeUnitId?.toLowerCase()?.includes('listening_practice') ||
+      (activeLessonTitle?.toLowerCase()?.includes('listening practice') &&
+        (activeUnitTitle?.toLowerCase()?.includes('phonic') ||
+          activeUnitId?.toLowerCase()?.includes('a1') ||
           currentSpace.id === '02_level_a1_foundation' ||
           currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
-          currentSpace.slug?.toLowerCase().includes('a1_foundation') ||
-          currentSpace.displayName?.toLowerCase().includes('a1 foundation')))
+          currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+          currentSpace.displayName?.toLowerCase()?.includes('a1 foundation')))
     )
   );
 
   const isPictureWordMatchingLesson = Boolean(
     !isA1ListeningPracticeLesson && (
       activeUnitId === 'a1_u02_picture_word_matching' ||
-      activeUnitId?.toLowerCase().includes('picture_word') ||
-      activeUnitId?.toLowerCase().includes('picture_and_word') ||
-      activeLessonTitle?.toLowerCase().includes('picture and word') ||
-      activeLessonTitle?.toLowerCase().includes('picture & word') ||
-      activeLessonTitle?.toLowerCase().includes('picture_and_word') ||
-      activeLessonTitle?.toLowerCase().includes('picture word')
+      activeUnitId?.toLowerCase()?.includes('picture_word') ||
+      activeUnitId?.toLowerCase()?.includes('picture_and_word') ||
+      activeLessonTitle?.toLowerCase()?.includes('picture and word') ||
+      activeLessonTitle?.toLowerCase()?.includes('picture & word') ||
+      activeLessonTitle?.toLowerCase()?.includes('picture_and_word') ||
+      activeLessonTitle?.toLowerCase()?.includes('picture word')
     )
   );
 
   const isWordRecognitionLesson = Boolean(
     !isPictureWordMatchingLesson && (
       activeUnitId === 'a1_u02_word_recognition' ||
-      activeUnitId?.toLowerCase().includes('word_recognition') ||
-      activeLessonTitle?.toLowerCase().includes('word recognition') ||
-      activeLessonTitle?.toLowerCase().includes('word_recognition')
+      activeUnitId?.toLowerCase()?.includes('word_recognition') ||
+      activeLessonTitle?.toLowerCase()?.includes('word recognition') ||
+      activeLessonTitle?.toLowerCase()?.includes('word_recognition')
     )
   );
 
   const isSimpleWordReadingLesson = Boolean(
     !isWordRecognitionLesson && (
       activeUnitId === 'a1_u02_simple_word_reading' ||
-      activeUnitId?.toLowerCase().includes('simple_word') ||
-      activeLessonTitle?.toLowerCase().includes('simple word') ||
-      (activeLessonTitle?.toLowerCase().includes('word reading') && !activeLessonTitle?.toLowerCase().includes('recognition'))
+      activeUnitId?.toLowerCase()?.includes('simple_word') ||
+      activeLessonTitle?.toLowerCase()?.includes('simple word') ||
+      (activeLessonTitle?.toLowerCase()?.includes('word reading') && !activeLessonTitle?.toLowerCase()?.includes('recognition'))
     )
   );
 
   const isBasicPhonicsLesson = Boolean(
     activeUnitId === 'a1_u01_basic_phonics' ||
-    activeUnitId?.toLowerCase().includes('basic_phonics') ||
-    activeLessonTitle?.toLowerCase().includes('basic phonics') ||
-    (activeLessonTitle?.toLowerCase().includes('phonics') && !activeLessonTitle?.toLowerCase().includes('advanced')) ||
-    (activeUnitId?.toLowerCase().includes('phonics') && !activeUnitId?.toLowerCase().includes('advanced'))
+    activeUnitId?.toLowerCase()?.includes('basic_phonics') ||
+    activeLessonTitle?.toLowerCase()?.includes('basic phonics') ||
+    (activeLessonTitle?.toLowerCase()?.includes('phonics') && !activeLessonTitle?.toLowerCase()?.includes('advanced')) ||
+    (activeUnitId?.toLowerCase()?.includes('phonics') && !activeUnitId?.toLowerCase()?.includes('advanced'))
   );
 
   const isVowelsConsonantsLesson = Boolean(
     !isBasicPhonicsLesson && (
       activeUnitId === 'a1_u01_vowels_consonants' ||
-      activeUnitId?.toLowerCase().includes('vowel') ||
-      activeLessonTitle?.toLowerCase().includes('vowel') ||
-      activeLessonTitle?.toLowerCase().includes('consonant')
+      activeUnitId?.toLowerCase()?.includes('vowel') ||
+      activeLessonTitle?.toLowerCase()?.includes('vowel') ||
+      activeLessonTitle?.toLowerCase()?.includes('consonant')
     )
   );
 
   const isLetterNamesSoundsLesson = Boolean(
     activeUnitId === 'a1_u01_letter_names_sounds' ||
-    activeUnitId?.toLowerCase().includes('letter_name') ||
-    activeLessonTitle?.toLowerCase().includes('letter name') ||
-    activeLessonTitle?.toLowerCase().includes('letter sound') ||
-    activeLessonTitle?.toLowerCase().includes('names and sound')
+    activeUnitId?.toLowerCase()?.includes('letter_name') ||
+    activeLessonTitle?.toLowerCase()?.includes('letter name') ||
+    activeLessonTitle?.toLowerCase()?.includes('letter sound') ||
+    activeLessonTitle?.toLowerCase()?.includes('names and sound')
   );
 
   const isUppercaseLowercaseLesson = Boolean(
@@ -2505,9 +2505,9 @@ export function LingoWorkspace({
     !isVowelsConsonantsLesson &&
     !isBasicPhonicsLesson && (
       activeUnitId === 'a1_u01_uppercase_lowercase' ||
-      activeUnitId?.toLowerCase().includes('uppercase') ||
-      activeLessonTitle?.toLowerCase().includes('uppercase') ||
-      activeLessonTitle?.toLowerCase().includes('alphabet')
+      activeUnitId?.toLowerCase()?.includes('uppercase') ||
+      activeLessonTitle?.toLowerCase()?.includes('uppercase') ||
+      activeLessonTitle?.toLowerCase()?.includes('alphabet')
     )
   );
 
@@ -5610,142 +5610,142 @@ export function LingoWorkspace({
                                         if (currentSpace.id === '02_level_a1_foundation' || currentSpace.sidebarLabel === 'Level_A1_Foundation' || currentSpace.slug === 'level_a1_foundation') {
                                           if (
                                             child.id === 'a1_u04_articles' ||
-                                            child.name?.toLowerCase().includes('article') ||
-                                            child.displayName?.toLowerCase().includes('article') ||
-                                            child.name?.toLowerCase().includes('a_an_the') ||
-                                            child.displayName?.toLowerCase().includes('a an the')
+                                            child.name?.toLowerCase()?.includes('article') ||
+                                            child.displayName?.toLowerCase()?.includes('article') ||
+                                            child.name?.toLowerCase()?.includes('a_an_the') ||
+                                            child.displayName?.toLowerCase()?.includes('a an the')
                                           ) {
                                             setActiveUnitId('a1_u04_articles');
                                             setActiveLessonTitle('Articles A An The');
                                             setActiveUnitTitle('Building First Sentences');
                                           } else if (
                                             child.id === 'a1_u04_demonstratives' ||
-                                            child.name?.toLowerCase().includes('demonstrative') ||
-                                            child.displayName?.toLowerCase().includes('this that') ||
-                                            child.name?.toLowerCase().includes('this_that') ||
-                                            child.name?.toLowerCase().includes('this that')
+                                            child.name?.toLowerCase()?.includes('demonstrative') ||
+                                            child.displayName?.toLowerCase()?.includes('this that') ||
+                                            child.name?.toLowerCase()?.includes('this_that') ||
+                                            child.name?.toLowerCase()?.includes('this that')
                                           ) {
                                             setActiveUnitId('a1_u04_demonstratives');
                                             setActiveLessonTitle('This That These Those');
                                             setActiveUnitTitle('Building First Sentences');
                                           } else if (
                                             child.id === 'a1_u06_self_intro' ||
-                                            child.name?.toLowerCase().includes('self_intro') ||
-                                            child.displayName?.toLowerCase().includes('self introduction')
+                                            child.name?.toLowerCase()?.includes('self_intro') ||
+                                            child.displayName?.toLowerCase()?.includes('self introduction')
                                           ) {
                                             setActiveUnitId('a1_u06_self_intro');
                                             setActiveLessonTitle('Self Introduction');
                                             setActiveUnitTitle('First Conversations');
                                           } else if (
                                             child.id === 'a1_u06_greetings_goodbyes' ||
-                                            child.name?.toLowerCase().includes('greetings_goodbyes') ||
-                                            child.displayName?.toLowerCase().includes('greetings and goodbyes') ||
-                                            child.displayName?.toLowerCase().includes('greetings & goodbyes')
+                                            child.name?.toLowerCase()?.includes('greetings_goodbyes') ||
+                                            child.displayName?.toLowerCase()?.includes('greetings and goodbyes') ||
+                                            child.displayName?.toLowerCase()?.includes('greetings & goodbyes')
                                           ) {
                                             setActiveUnitId('a1_u06_greetings_goodbyes');
                                             setActiveLessonTitle('Greetings And Goodbyes');
                                             setActiveUnitTitle('First Conversations');
                                           } else if (
                                             child.id === 'a1_u06_dialogues' ||
-                                            child.name?.toLowerCase().includes('everyday_dialogues') ||
-                                            child.displayName?.toLowerCase().includes('everyday dialogues')
+                                            child.name?.toLowerCase()?.includes('everyday_dialogues') ||
+                                            child.displayName?.toLowerCase()?.includes('everyday dialogues')
                                           ) {
                                             setActiveUnitId('a1_u06_dialogues');
                                             setActiveLessonTitle('Everyday Dialogues');
                                             setActiveUnitTitle('First Conversations');
                                           } else if (
                                             child.id === 'a1_u06_listening_spoken' ||
-                                            child.name?.toLowerCase().includes('listening_to_simple_spoken') ||
-                                            child.displayName?.toLowerCase().includes('listening to simple spoken english')
+                                            child.name?.toLowerCase()?.includes('listening_to_simple_spoken') ||
+                                            child.displayName?.toLowerCase()?.includes('listening to simple spoken english')
                                           ) {
                                             setActiveUnitId('a1_u06_listening_spoken');
                                             setActiveLessonTitle('Listening To Simple Spoken English');
                                             setActiveUnitTitle('First Conversations');
                                           } else if (
                                             child.id === 'a1_u10_sentence_writing' ||
-                                            child.name?.toLowerCase().includes('sentence_writing') ||
-                                            child.displayName?.toLowerCase().includes('sentence writing')
+                                            child.name?.toLowerCase()?.includes('sentence_writing') ||
+                                            child.displayName?.toLowerCase()?.includes('sentence writing')
                                           ) {
                                             setActiveUnitId('a1_u10_sentence_writing');
                                             setActiveLessonTitle('Sentence Writing');
                                             setActiveUnitTitle('Basic Writing');
                                           } else if (
                                             child.id === 'a1_u05_asking_info' ||
-                                            child.name?.toLowerCase().includes('asking_for_information') ||
-                                            child.displayName?.toLowerCase().includes('asking for information')
+                                            child.name?.toLowerCase()?.includes('asking_for_information') ||
+                                            child.displayName?.toLowerCase()?.includes('asking for information')
                                           ) {
                                             setActiveUnitId('a1_u05_asking_info');
                                             setActiveLessonTitle('Asking For Information');
                                             setActiveUnitTitle('Questions And Answers');
                                           } else if (
                                             child.id === 'a1_u05_yes_no_questions' ||
-                                            child.name?.toLowerCase().includes('yes_and_no_questions') ||
-                                            child.displayName?.toLowerCase().includes('yes and no questions')
+                                            child.name?.toLowerCase()?.includes('yes_and_no_questions') ||
+                                            child.displayName?.toLowerCase()?.includes('yes and no questions')
                                           ) {
                                             setActiveUnitId('a1_u05_yes_no_questions');
                                             setActiveLessonTitle('Yes And No Questions');
                                             setActiveUnitTitle('Questions And Answers');
                                           } else if (
                                             child.id === 'a1_u05_what_who_where' ||
-                                            child.name?.toLowerCase().includes('what_who_where') ||
-                                            child.displayName?.toLowerCase().includes('what who where')
+                                            child.name?.toLowerCase()?.includes('what_who_where') ||
+                                            child.displayName?.toLowerCase()?.includes('what who where')
                                           ) {
                                             setActiveUnitId('a1_u05_what_who_where');
                                             setActiveLessonTitle('What Who Where');
                                             setActiveUnitTitle('Questions And Answers');
                                           } else if (
                                             child.id === 'a1_u07_grammar_practice' ||
-                                            child.name?.toLowerCase().includes('grammar_practice') ||
-                                            child.displayName?.toLowerCase().includes('grammar practice')
+                                            child.name?.toLowerCase()?.includes('grammar_practice') ||
+                                            child.displayName?.toLowerCase()?.includes('grammar practice')
                                           ) {
                                             setActiveUnitId('a1_u07_grammar_practice');
                                             setActiveLessonTitle('Grammar Practice');
                                             setActiveUnitTitle('Daily Life And Basic Grammar');
                                           } else if (
                                             child.id === 'a1_u07_prep_place' ||
-                                            child.name?.toLowerCase().includes('prepositions_of_place') ||
-                                            child.displayName?.toLowerCase().includes('prepositions of place')
+                                            child.name?.toLowerCase()?.includes('prepositions_of_place') ||
+                                            child.displayName?.toLowerCase()?.includes('prepositions of place')
                                           ) {
                                             setActiveUnitId('a1_u07_prep_place');
                                             setActiveLessonTitle('Prepositions Of Place');
                                             setActiveUnitTitle('Daily Life And Basic Grammar');
                                           } else if (
                                             child.id === 'a1_u07_basic_adjectives' ||
-                                            child.name?.toLowerCase().includes('basic_adjectives') ||
-                                            child.displayName?.toLowerCase().includes('basic adjectives')
+                                            child.name?.toLowerCase()?.includes('basic_adjectives') ||
+                                            child.displayName?.toLowerCase()?.includes('basic adjectives')
                                           ) {
                                             setActiveUnitId('a1_u07_basic_adjectives');
                                             setActiveLessonTitle('Basic Adjectives');
                                             setActiveUnitTitle('Daily Life And Basic Grammar');
                                           } else if (
                                             child.id === 'a1_u07_singular_plural' ||
-                                            child.name?.toLowerCase().includes('singular_and_plural') ||
-                                            child.displayName?.toLowerCase().includes('singular and plural')
+                                            child.name?.toLowerCase()?.includes('singular_and_plural') ||
+                                            child.displayName?.toLowerCase()?.includes('singular and plural')
                                           ) {
                                             setActiveUnitId('a1_u07_singular_plural');
                                             setActiveLessonTitle('Singular And Plural Nouns');
                                             setActiveUnitTitle('Daily Life And Basic Grammar');
                                           } else if (
                                             child.id === 'a1_u07_there_is_are' ||
-                                            child.name?.toLowerCase().includes('there_is_and_there_are') ||
-                                            child.displayName?.toLowerCase().includes('there is and there are')
+                                            child.name?.toLowerCase()?.includes('there_is_and_there_are') ||
+                                            child.displayName?.toLowerCase()?.includes('there is and there are')
                                           ) {
                                             setActiveUnitId('a1_u07_there_is_are');
                                             setActiveLessonTitle('There Is And There Are');
                                             setActiveUnitTitle('Daily Life And Basic Grammar');
                                           } else if (
                                             child.id === 'a1_u07_have_has' ||
-                                            child.name?.toLowerCase().includes('have_and_has') ||
-                                            child.displayName?.toLowerCase().includes('have and has')
+                                            child.name?.toLowerCase()?.includes('have_and_has') ||
+                                            child.displayName?.toLowerCase()?.includes('have and has')
                                           ) {
                                             setActiveUnitId('a1_u07_have_has');
                                             setActiveLessonTitle('Have And Has');
                                             setActiveUnitTitle('Daily Life And Basic Grammar');
                                           } else if (
                                             child.id === 'a1_u04_am_is_are' ||
-                                            child.name?.toLowerCase().includes('am_is_are') ||
-                                            child.displayName?.toLowerCase().includes('am is are') ||
-                                            child.name?.toLowerCase().includes('am is are')
+                                            child.name?.toLowerCase()?.includes('am_is_are') ||
+                                            child.displayName?.toLowerCase()?.includes('am is are') ||
+                                            child.name?.toLowerCase()?.includes('am is are')
                                           ) {
                                             setActiveUnitId('a1_u04_am_is_are');
                                             setActiveLessonTitle('Am Is Are');
@@ -5754,48 +5754,48 @@ export function LingoWorkspace({
                                             child.id === 'a1_u04_subject_pronouns' ||
                                             child.id === 'a1_u04_sp_singular' ||
                                             child.id === 'a1_u04_sp_plural' ||
-                                            child.name?.toLowerCase().includes('pronoun') ||
-                                            child.displayName?.toLowerCase().includes('pronoun')
+                                            child.name?.toLowerCase()?.includes('pronoun') ||
+                                            child.displayName?.toLowerCase()?.includes('pronoun')
                                           ) {
                                             setActiveUnitId('a1_u04_subject_pronouns');
                                             setActiveLessonTitle('Subject Pronouns');
                                             setActiveUnitTitle('Building First Sentences');
-                                          } else if (child.id === 'a1_u02_interactive_exercises' || child.name?.toLowerCase().includes('interactive') || child.displayName?.toLowerCase().includes('interactive')) {
+                                          } else if (child.id === 'a1_u02_interactive_exercises' || child.name?.toLowerCase()?.includes('interactive') || child.displayName?.toLowerCase()?.includes('interactive')) {
                                             setActiveUnitId('a1_u02_interactive_exercises');
                                             setActiveLessonTitle('Interactive Exercises');
                                             setActiveUnitTitle('Phonic And First words');
-                                          } else if (child.id === 'a1_u02_listening_practice' || child.name?.toLowerCase().includes('listening_practice') || child.displayName?.toLowerCase().includes('listening practice')) {
+                                          } else if (child.id === 'a1_u02_listening_practice' || child.name?.toLowerCase()?.includes('listening_practice') || child.displayName?.toLowerCase()?.includes('listening practice')) {
                                             setActiveUnitId('a1_u02_listening_practice');
                                             setActiveLessonTitle('Listening Practice');
                                             setActiveUnitTitle('Phonic And First words');
-                                          } else if (child.id === 'a1_u02_picture_word_matching' || child.name?.toLowerCase().includes('picture') || child.displayName?.toLowerCase().includes('picture')) {
+                                          } else if (child.id === 'a1_u02_picture_word_matching' || child.name?.toLowerCase()?.includes('picture') || child.displayName?.toLowerCase()?.includes('picture')) {
                                             setActiveUnitId('a1_u02_picture_word_matching');
                                             setActiveLessonTitle('Picture And Word Matching');
                                             setActiveUnitTitle('Phonic And First words');
-                                          } else if (child.id === 'a1_u02_word_recognition' || child.name?.toLowerCase().includes('word_recognition') || child.displayName?.toLowerCase().includes('word recognition')) {
+                                          } else if (child.id === 'a1_u02_word_recognition' || child.name?.toLowerCase()?.includes('word_recognition') || child.displayName?.toLowerCase()?.includes('word recognition')) {
                                             setActiveUnitId('a1_u02_word_recognition');
                                             setActiveLessonTitle('Word Recognition');
                                             setActiveUnitTitle('Phonic And First words');
-                                          } else if (child.id === 'a1_u02_simple_word_reading' || child.name?.toLowerCase().includes('simple_word') || child.displayName?.toLowerCase().includes('simple word')) {
+                                          } else if (child.id === 'a1_u02_simple_word_reading' || child.name?.toLowerCase()?.includes('simple_word') || child.displayName?.toLowerCase()?.includes('simple word')) {
                                             setActiveUnitId('a1_u02_simple_word_reading');
                                             setActiveLessonTitle('Simple Word Reading');
                                             setActiveUnitTitle('Phonic And First words');
-                                          } else if (child.id === 'a1_u01_basic_phonics' || child.name?.toLowerCase().includes('phonics') || child.displayName?.toLowerCase().includes('phonics')) {
+                                          } else if (child.id === 'a1_u01_basic_phonics' || child.name?.toLowerCase()?.includes('phonics') || child.displayName?.toLowerCase()?.includes('phonics')) {
                                             setActiveUnitId('a1_u01_basic_phonics');
                                             setActiveLessonTitle('Basic Phonics');
                                             setActiveUnitTitle('Alphabet and Basic Sounds');
-                                          } else if (child.id === 'a1_u01_vowels_consonants' || child.name?.toLowerCase().includes('vowels') || child.displayName?.toLowerCase().includes('vowels')) {
+                                          } else if (child.id === 'a1_u01_vowels_consonants' || child.name?.toLowerCase()?.includes('vowels') || child.displayName?.toLowerCase()?.includes('vowels')) {
                                             setActiveUnitId('a1_u01_vowels_consonants');
                                             setActiveLessonTitle('Vowels and Consonants');
                                             setActiveUnitTitle('Alphabet and Basic Sounds');
-                                          } else if (child.id === 'a1_u01_letter_names_sounds' || child.name?.toLowerCase().includes('letter_names') || child.displayName?.toLowerCase().includes('letter names')) {
+                                          } else if (child.id === 'a1_u01_letter_names_sounds' || child.name?.toLowerCase()?.includes('letter_names') || child.displayName?.toLowerCase()?.includes('letter names')) {
                                             setActiveUnitId('a1_u01_letter_names_sounds');
                                             setActiveLessonTitle('Letter Names and Letter Sounds');
                                             setActiveUnitTitle('Alphabet and Basic Sounds');
                                           } else if (
                                             child.id === 'a1_u01_uppercase_lowercase' ||
-                                            child.name?.toLowerCase().includes('uppercase') ||
-                                            child.displayName?.toLowerCase().includes('uppercase')
+                                            child.name?.toLowerCase()?.includes('uppercase') ||
+                                            child.displayName?.toLowerCase()?.includes('uppercase')
                                           ) {
                                             setActiveUnitId('a1_u01_uppercase_lowercase');
                                             setActiveLessonTitle('Uppercase and Lowercase');
@@ -5807,27 +5807,27 @@ export function LingoWorkspace({
                                           }
                                         }
                                         if (currentSpace.id === '10_grammar_and_test_bank') {
-                                          if (child.id === '10_vocab_bank' || child.name?.toLowerCase().includes('vocab') || child.displayName?.toLowerCase().includes('vocab')) {
+                                          if (child.id === '10_vocab_bank' || child.name?.toLowerCase()?.includes('vocab') || child.displayName?.toLowerCase()?.includes('vocab')) {
                                             setActiveUnitId('10_vocab_bank');
                                             setActiveLessonTitle('Vocabulary Question Bank');
                                             setActiveUnitTitle('Vocabulary Question Bank');
-                                          } else if (child.id === '10_lis_bank' || child.name?.toLowerCase().includes('lis') || child.displayName?.toLowerCase().includes('listening')) {
+                                          } else if (child.id === '10_lis_bank' || child.name?.toLowerCase()?.includes('lis') || child.displayName?.toLowerCase()?.includes('listening')) {
                                             setActiveUnitId('10_lis_bank');
                                             setActiveLessonTitle('Listening Question Bank');
                                             setActiveUnitTitle('Listening Question Bank');
-                                          } else if (child.id === '10_rd_bank' || child.name?.toLowerCase().includes('rd_bank') || child.displayName?.toLowerCase().includes('reading')) {
+                                          } else if (child.id === '10_rd_bank' || child.name?.toLowerCase()?.includes('rd_bank') || child.displayName?.toLowerCase()?.includes('reading')) {
                                             setActiveUnitId('10_rd_bank');
                                             setActiveLessonTitle('Reading Question Bank');
                                             setActiveUnitTitle('Reading Question Bank');
-                                          } else if (child.id === '10_spk_tasks' || child.name?.toLowerCase().includes('spk_task') || child.displayName?.toLowerCase().includes('speaking')) {
+                                          } else if (child.id === '10_spk_tasks' || child.name?.toLowerCase()?.includes('spk_task') || child.displayName?.toLowerCase()?.includes('speaking')) {
                                             setActiveUnitId('10_spk_tasks');
                                             setActiveLessonTitle('Speaking Assessment Tasks');
                                             setActiveUnitTitle('Speaking Assessment Tasks');
-                                          } else if (child.id === '10_wr_tasks' || child.name?.toLowerCase().includes('wr_task') || child.displayName?.toLowerCase().includes('writing')) {
+                                          } else if (child.id === '10_wr_tasks' || child.name?.toLowerCase()?.includes('wr_task') || child.displayName?.toLowerCase()?.includes('writing')) {
                                             setActiveUnitId('10_wr_tasks');
                                             setActiveLessonTitle('Writing Assessment Tasks');
                                             setActiveUnitTitle('Writing Assessment Tasks');
-                                          } else if (child.id === '10_attempt_history' || child.name?.toLowerCase().includes('attempt_history') || child.displayName?.toLowerCase().includes('attempt history')) {
+                                          } else if (child.id === '10_attempt_history' || child.name?.toLowerCase()?.includes('attempt_history') || child.displayName?.toLowerCase()?.includes('attempt history')) {
                                             setActiveUnitId('10_attempt_history');
                                             setActiveLessonTitle('Attempt History');
                                             setActiveUnitTitle('Grammar & Test Bank — Attempt History');
@@ -6171,7 +6171,7 @@ export function LingoWorkspace({
                               setActiveUnitTitle('Daily Routines');
                               setActiveUnitId('a2_u01_daily_routines');
                             }
-                            if (unit.id === 'a1_u06' || unit.name?.toLowerCase().includes('first_conversations') || unit.displayName?.toLowerCase().includes('first conversations')) {
+                            if (unit.id === 'a1_u06' || unit.name?.toLowerCase()?.includes('first_conversations') || unit.displayName?.toLowerCase()?.includes('first conversations')) {
                               setActiveUnitId('a1_u06_self_intro');
                               setActiveLessonTitle('Self Introduction');
                               setActiveUnitTitle('First Conversations');
@@ -6207,109 +6207,109 @@ export function LingoWorkspace({
                             if (currentSpace.id === '02_level_a1_foundation' || currentSpace.sidebarLabel === 'Level_A1_Foundation' || currentSpace.slug === 'level_a1_foundation') {
                               if (
                                 unit.id === 'a1_u04_articles' ||
-                                unit.name?.toLowerCase().includes('article') ||
-                                unit.displayName?.toLowerCase().includes('article') ||
-                                unit.name?.toLowerCase().includes('a_an_the') ||
-                                unit.displayName?.toLowerCase().includes('a an the')
+                                unit.name?.toLowerCase()?.includes('article') ||
+                                unit.displayName?.toLowerCase()?.includes('article') ||
+                                unit.name?.toLowerCase()?.includes('a_an_the') ||
+                                unit.displayName?.toLowerCase()?.includes('a an the')
                               ) {
                                 setActiveUnitId('a1_u04_articles');
                                 setActiveLessonTitle('Articles A An The');
                                 setActiveUnitTitle('Building First Sentences');
                               } else if (
                                 unit.id === 'a1_u04_demonstratives' ||
-                                unit.name?.toLowerCase().includes('demonstrative') ||
-                                unit.displayName?.toLowerCase().includes('this that') ||
-                                unit.name?.toLowerCase().includes('this_that') ||
-                                unit.name?.toLowerCase().includes('this that')
+                                unit.name?.toLowerCase()?.includes('demonstrative') ||
+                                unit.displayName?.toLowerCase()?.includes('this that') ||
+                                unit.name?.toLowerCase()?.includes('this_that') ||
+                                unit.name?.toLowerCase()?.includes('this that')
                               ) {
                                 setActiveUnitId('a1_u04_demonstratives');
                                 setActiveLessonTitle('This That These Those');
                                 setActiveUnitTitle('Building First Sentences');
                               } else if (
                                 unit.id === 'a1_u10_sentence_writing' ||
-                                unit.name?.toLowerCase().includes('sentence_writing') ||
-                                unit.displayName?.toLowerCase().includes('sentence writing')
+                                unit.name?.toLowerCase()?.includes('sentence_writing') ||
+                                unit.displayName?.toLowerCase()?.includes('sentence writing')
                               ) {
                                 setActiveUnitId('a1_u10_sentence_writing');
                                 setActiveLessonTitle('Sentence Writing');
                                 setActiveUnitTitle('Basic Writing');
                               } else if (
                                 unit.id === 'a1_u05_asking_info' ||
-                                unit.name?.toLowerCase().includes('asking_for_information') ||
-                                unit.displayName?.toLowerCase().includes('asking for information')
+                                unit.name?.toLowerCase()?.includes('asking_for_information') ||
+                                unit.displayName?.toLowerCase()?.includes('asking for information')
                               ) {
                                 setActiveUnitId('a1_u05_asking_info');
                                 setActiveLessonTitle('Asking For Information');
                                 setActiveUnitTitle('Questions And Answers');
                               } else if (
                                 unit.id === 'a1_u05_yes_no_questions' ||
-                                unit.name?.toLowerCase().includes('yes_and_no_questions') ||
-                                unit.displayName?.toLowerCase().includes('yes and no questions')
+                                unit.name?.toLowerCase()?.includes('yes_and_no_questions') ||
+                                unit.displayName?.toLowerCase()?.includes('yes and no questions')
                               ) {
                                 setActiveUnitId('a1_u05_yes_no_questions');
                                 setActiveLessonTitle('Yes And No Questions');
                                 setActiveUnitTitle('Questions And Answers');
                               } else if (
                                 unit.id === 'a1_u05_what_who_where' ||
-                                unit.name?.toLowerCase().includes('what_who_where') ||
-                                unit.displayName?.toLowerCase().includes('what who where')
+                                unit.name?.toLowerCase()?.includes('what_who_where') ||
+                                unit.displayName?.toLowerCase()?.includes('what who where')
                               ) {
                                 setActiveUnitId('a1_u05_what_who_where');
                                 setActiveLessonTitle('What Who Where');
                                 setActiveUnitTitle('Questions And Answers');
                               } else if (
                                 unit.id === 'a1_u07_grammar_practice' ||
-                                unit.name?.toLowerCase().includes('grammar_practice') ||
-                                unit.displayName?.toLowerCase().includes('grammar practice')
+                                unit.name?.toLowerCase()?.includes('grammar_practice') ||
+                                unit.displayName?.toLowerCase()?.includes('grammar practice')
                               ) {
                                 setActiveUnitId('a1_u07_grammar_practice');
                                 setActiveLessonTitle('Grammar Practice');
                                 setActiveUnitTitle('Daily Life And Basic Grammar');
                               } else if (
                                 unit.id === 'a1_u07_prep_place' ||
-                                unit.name?.toLowerCase().includes('prepositions_of_place') ||
-                                unit.displayName?.toLowerCase().includes('prepositions of place')
+                                unit.name?.toLowerCase()?.includes('prepositions_of_place') ||
+                                unit.displayName?.toLowerCase()?.includes('prepositions of place')
                               ) {
                                 setActiveUnitId('a1_u07_prep_place');
                                 setActiveLessonTitle('Prepositions Of Place');
                                 setActiveUnitTitle('Daily Life And Basic Grammar');
                               } else if (
                                 unit.id === 'a1_u07_basic_adjectives' ||
-                                unit.name?.toLowerCase().includes('basic_adjectives') ||
-                                unit.displayName?.toLowerCase().includes('basic adjectives')
+                                unit.name?.toLowerCase()?.includes('basic_adjectives') ||
+                                unit.displayName?.toLowerCase()?.includes('basic adjectives')
                               ) {
                                 setActiveUnitId('a1_u07_basic_adjectives');
                                 setActiveLessonTitle('Basic Adjectives');
                                 setActiveUnitTitle('Daily Life And Basic Grammar');
                               } else if (
                                 unit.id === 'a1_u07_singular_plural' ||
-                                unit.name?.toLowerCase().includes('singular_and_plural') ||
-                                unit.displayName?.toLowerCase().includes('singular and plural')
+                                unit.name?.toLowerCase()?.includes('singular_and_plural') ||
+                                unit.displayName?.toLowerCase()?.includes('singular and plural')
                               ) {
                                 setActiveUnitId('a1_u07_singular_plural');
                                 setActiveLessonTitle('Singular And Plural Nouns');
                                 setActiveUnitTitle('Daily Life And Basic Grammar');
                               } else if (
                                 unit.id === 'a1_u07_there_is_are' ||
-                                unit.name?.toLowerCase().includes('there_is_and_there_are') ||
-                                unit.displayName?.toLowerCase().includes('there is and there are')
+                                unit.name?.toLowerCase()?.includes('there_is_and_there_are') ||
+                                unit.displayName?.toLowerCase()?.includes('there is and there are')
                               ) {
                                 setActiveUnitId('a1_u07_there_is_are');
                                 setActiveLessonTitle('There Is And There Are');
                                 setActiveUnitTitle('Daily Life And Basic Grammar');
                               } else if (
                                 unit.id === 'a1_u07_have_has' ||
-                                unit.name?.toLowerCase().includes('have_and_has') ||
-                                unit.displayName?.toLowerCase().includes('have and has')
+                                unit.name?.toLowerCase()?.includes('have_and_has') ||
+                                unit.displayName?.toLowerCase()?.includes('have and has')
                               ) {
                                 setActiveUnitId('a1_u07_have_has');
                                 setActiveLessonTitle('Have And Has');
                                 setActiveUnitTitle('Daily Life And Basic Grammar');
                               } else if (
                                 unit.id === 'a1_u04_am_is_are' ||
-                                unit.name?.toLowerCase().includes('am_is_are') ||
-                                unit.displayName?.toLowerCase().includes('am is are') ||
-                                unit.name?.toLowerCase().includes('am is are')
+                                unit.name?.toLowerCase()?.includes('am_is_are') ||
+                                unit.displayName?.toLowerCase()?.includes('am is are') ||
+                                unit.name?.toLowerCase()?.includes('am is are')
                               ) {
                                 setActiveUnitId('a1_u04_am_is_are');
                                 setActiveLessonTitle('Am Is Are');
@@ -6318,41 +6318,41 @@ export function LingoWorkspace({
                                 unit.id === 'a1_u04_subject_pronouns' ||
                                 unit.id === 'a1_u04_sp_singular' ||
                                 unit.id === 'a1_u04_sp_plural' ||
-                                unit.name?.toLowerCase().includes('pronoun') ||
-                                unit.displayName?.toLowerCase().includes('pronoun')
+                                unit.name?.toLowerCase()?.includes('pronoun') ||
+                                unit.displayName?.toLowerCase()?.includes('pronoun')
                               ) {
                                 setActiveUnitId('a1_u04_subject_pronouns');
                                 setActiveLessonTitle('Subject Pronouns');
                                 setActiveUnitTitle('Building First Sentences');
-                              } else if (unit.id === 'a1_u02_interactive_exercises' || unit.name?.toLowerCase().includes('interactive') || unit.displayName?.toLowerCase().includes('interactive')) {
+                              } else if (unit.id === 'a1_u02_interactive_exercises' || unit.name?.toLowerCase()?.includes('interactive') || unit.displayName?.toLowerCase()?.includes('interactive')) {
                                 setActiveUnitId('a1_u02_interactive_exercises');
                                 setActiveLessonTitle('Interactive Exercises');
                                 setActiveUnitTitle('Phonic And First words');
-                              } else if (unit.id === 'a1_u02_listening_practice' || unit.name?.toLowerCase().includes('listening_practice') || unit.displayName?.toLowerCase().includes('listening practice')) {
+                              } else if (unit.id === 'a1_u02_listening_practice' || unit.name?.toLowerCase()?.includes('listening_practice') || unit.displayName?.toLowerCase()?.includes('listening practice')) {
                                 setActiveUnitId('a1_u02_listening_practice');
                                 setActiveLessonTitle('Listening Practice');
                                 setActiveUnitTitle('Phonic And First words');
-                              } else if (unit.id === 'a1_u02_picture_word_matching' || unit.name?.toLowerCase().includes('picture') || unit.displayName?.toLowerCase().includes('picture')) {
+                              } else if (unit.id === 'a1_u02_picture_word_matching' || unit.name?.toLowerCase()?.includes('picture') || unit.displayName?.toLowerCase()?.includes('picture')) {
                                 setActiveUnitId('a1_u02_picture_word_matching');
                                 setActiveLessonTitle('Picture And Word Matching');
                                 setActiveUnitTitle('Phonic And First words');
-                              } else if (unit.id === 'a1_u02_word_recognition' || unit.name?.toLowerCase().includes('word_recognition') || unit.displayName?.toLowerCase().includes('word recognition')) {
+                              } else if (unit.id === 'a1_u02_word_recognition' || unit.name?.toLowerCase()?.includes('word_recognition') || unit.displayName?.toLowerCase()?.includes('word recognition')) {
                                 setActiveUnitId('a1_u02_word_recognition');
                                 setActiveLessonTitle('Word Recognition');
                                 setActiveUnitTitle('Phonic And First words');
-                              } else if (unit.id === 'a1_u02_simple_word_reading' || unit.name?.toLowerCase().includes('simple_word') || unit.displayName?.toLowerCase().includes('simple word')) {
+                              } else if (unit.id === 'a1_u02_simple_word_reading' || unit.name?.toLowerCase()?.includes('simple_word') || unit.displayName?.toLowerCase()?.includes('simple word')) {
                                 setActiveUnitId('a1_u02_simple_word_reading');
                                 setActiveLessonTitle('Simple Word Reading');
                                 setActiveUnitTitle('Phonic And First words');
-                              } else if (unit.id === 'a1_u01_basic_phonics' || unit.name?.toLowerCase().includes('phonics') || unit.displayName?.toLowerCase().includes('phonics')) {
+                              } else if (unit.id === 'a1_u01_basic_phonics' || unit.name?.toLowerCase()?.includes('phonics') || unit.displayName?.toLowerCase()?.includes('phonics')) {
                                 setActiveUnitId('a1_u01_basic_phonics');
                                 setActiveLessonTitle('Basic Phonics');
                                 setActiveUnitTitle('Alphabet and Basic Sounds');
-                              } else if (unit.id === 'a1_u01_vowels_consonants' || unit.name?.toLowerCase().includes('vowels') || unit.displayName?.toLowerCase().includes('vowels')) {
+                              } else if (unit.id === 'a1_u01_vowels_consonants' || unit.name?.toLowerCase()?.includes('vowels') || unit.displayName?.toLowerCase()?.includes('vowels')) {
                                 setActiveUnitId('a1_u01_vowels_consonants');
                                 setActiveLessonTitle('Vowels and Consonants');
                                 setActiveUnitTitle('Alphabet and Basic Sounds');
-                              } else if (unit.id === 'a1_u01_letter_names_sounds' || unit.name?.toLowerCase().includes('letter_names') || unit.displayName?.toLowerCase().includes('letter names')) {
+                              } else if (unit.id === 'a1_u01_letter_names_sounds' || unit.name?.toLowerCase()?.includes('letter_names') || unit.displayName?.toLowerCase()?.includes('letter names')) {
                                 setActiveUnitId('a1_u01_letter_names_sounds');
                                 setActiveLessonTitle('Letter Names and Letter Sounds');
                                 setActiveUnitTitle('Alphabet and Basic Sounds');
@@ -6363,27 +6363,27 @@ export function LingoWorkspace({
                               }
                             }
                             if (currentSpace.id === '10_grammar_and_test_bank') {
-                              if (unit.id === '10_vocab_bank' || unit.name?.toLowerCase().includes('vocab') || unit.displayName?.toLowerCase().includes('vocab')) {
+                              if (unit.id === '10_vocab_bank' || unit.name?.toLowerCase()?.includes('vocab') || unit.displayName?.toLowerCase()?.includes('vocab')) {
                                 setActiveUnitId('10_vocab_bank');
                                 setActiveLessonTitle('Vocabulary Question Bank');
                                 setActiveUnitTitle('Vocabulary Question Bank');
-                              } else if (unit.id === '10_lis_bank' || unit.name?.toLowerCase().includes('lis') || unit.displayName?.toLowerCase().includes('listening')) {
+                              } else if (unit.id === '10_lis_bank' || unit.name?.toLowerCase()?.includes('lis') || unit.displayName?.toLowerCase()?.includes('listening')) {
                                 setActiveUnitId('10_lis_bank');
                                 setActiveLessonTitle('Listening Question Bank');
                                 setActiveUnitTitle('Listening Question Bank');
-                              } else if (unit.id === '10_rd_bank' || unit.name?.toLowerCase().includes('rd_bank') || unit.displayName?.toLowerCase().includes('reading')) {
+                              } else if (unit.id === '10_rd_bank' || unit.name?.toLowerCase()?.includes('rd_bank') || unit.displayName?.toLowerCase()?.includes('reading')) {
                                 setActiveUnitId('10_rd_bank');
                                 setActiveLessonTitle('Reading Question Bank');
                                 setActiveUnitTitle('Reading Question Bank');
-                              } else if (unit.id === '10_spk_tasks' || unit.name?.toLowerCase().includes('spk_task') || unit.displayName?.toLowerCase().includes('speaking')) {
+                              } else if (unit.id === '10_spk_tasks' || unit.name?.toLowerCase()?.includes('spk_task') || unit.displayName?.toLowerCase()?.includes('speaking')) {
                                 setActiveUnitId('10_spk_tasks');
                                 setActiveLessonTitle('Speaking Assessment Tasks');
                                 setActiveUnitTitle('Speaking Assessment Tasks');
-                              } else if (unit.id === '10_wr_tasks' || unit.name?.toLowerCase().includes('wr_task') || unit.displayName?.toLowerCase().includes('writing')) {
+                              } else if (unit.id === '10_wr_tasks' || unit.name?.toLowerCase()?.includes('wr_task') || unit.displayName?.toLowerCase()?.includes('writing')) {
                                 setActiveUnitId('10_wr_tasks');
                                 setActiveLessonTitle('Writing Assessment Tasks');
                                 setActiveUnitTitle('Writing Assessment Tasks');
-                              } else if (unit.id === '10_attempt_history' || unit.name?.toLowerCase().includes('attempt_history') || unit.displayName?.toLowerCase().includes('attempt history')) {
+                              } else if (unit.id === '10_attempt_history' || unit.name?.toLowerCase()?.includes('attempt_history') || unit.displayName?.toLowerCase()?.includes('attempt history')) {
                                 setActiveUnitId('10_attempt_history');
                                 setActiveLessonTitle('Attempt History');
                                 setActiveUnitTitle('Grammar & Test Bank — Attempt History');
@@ -8116,7 +8116,7 @@ export function LingoWorkspace({
           />
         ) : (currentSpace.id === '03_level_a2_elementary' || currentSpace.sidebarLabel === 'Level_A2_Elementary') ? (
           /* ── VIEW 2F: LEVEL A2 ELEMENTARY GUARANTEED CATCH-ALL (REVISION, PARAGRAPH, LISTENING, READING, CONVERSATION, ROLEPLAY, SHOPPING, TRAVEL, DESCRIBING, TENSES, DAILY ROUTINES, OR VERB FORMS) ── */
-          activeUnitId === 'a2_u08_revision_assessment' || activeUnitId?.toLowerCase().includes('revision') || activeLessonTitle?.toLowerCase().includes('revision') ? (
+          activeUnitId === 'a2_u08_revision_assessment' || activeUnitId?.toLowerCase()?.includes('revision') || activeLessonTitle?.toLowerCase()?.includes('revision') ? (
             <WritingAssessmentView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8130,7 +8130,7 @@ export function LingoWorkspace({
               unitName="Revision And Assessment"
               cefrLevel="A2"
             />
-          ) : activeUnitId?.toLowerCase().includes('paragraph') || activeLessonTitle?.toLowerCase().includes('paragraph') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('paragraph') || activeLessonTitle?.toLowerCase()?.includes('paragraph') ? (
             <ParagraphWritingLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8142,7 +8142,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('listening_reading') || activeLessonTitle?.toLowerCase().includes('listening and reading') || activeLessonTitle?.toLowerCase().includes('listening & reading') || activeLessonTitle?.toLowerCase().includes('listening_and_reading') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('listening_reading') || activeLessonTitle?.toLowerCase()?.includes('listening and reading') || activeLessonTitle?.toLowerCase()?.includes('listening & reading') || activeLessonTitle?.toLowerCase()?.includes('listening_and_reading') ? (
             <ListeningReadingLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8154,7 +8154,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('conversation') || activeLessonTitle?.toLowerCase().includes('conversation') || activeUnitId?.toLowerCase().includes('roleplay') || activeLessonTitle?.toLowerCase().includes('roleplay') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('conversation') || activeLessonTitle?.toLowerCase()?.includes('conversation') || activeUnitId?.toLowerCase()?.includes('roleplay') || activeLessonTitle?.toLowerCase()?.includes('roleplay') ? (
             <ConversationRoleplayLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8166,7 +8166,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('shopping') || activeLessonTitle?.toLowerCase().includes('shopping') || activeUnitId?.toLowerCase().includes('travel') || activeLessonTitle?.toLowerCase().includes('travel') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('shopping') || activeLessonTitle?.toLowerCase()?.includes('shopping') || activeUnitId?.toLowerCase()?.includes('travel') || activeLessonTitle?.toLowerCase()?.includes('travel') ? (
             <ShoppingTravelLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8178,7 +8178,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('describing') || activeLessonTitle?.toLowerCase().includes('describing') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('describing') || activeLessonTitle?.toLowerCase()?.includes('describing') ? (
             <DescribingPeoplePlacesLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8190,7 +8190,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('tense') || activeLessonTitle?.toLowerCase().includes('tense') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('tense') || activeLessonTitle?.toLowerCase()?.includes('tense') ? (
             <TensesGrammarLessonView
               key={`a2_u02_tenses_grammar_fallback_${lessonResetKey}`}
               initialMode={lessonInitialMode}
@@ -8204,7 +8204,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('daily') || activeLessonTitle?.toLowerCase().includes('daily') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('daily') || activeLessonTitle?.toLowerCase()?.includes('daily') ? (
             <DailyRoutinesLessonView
               key={`a2_u01_daily_routines_fb_${lessonResetKey}`}
               initialMode={lessonInitialMode}
@@ -8231,9 +8231,9 @@ export function LingoWorkspace({
               studentName={student.fullName}
             />
           )
-        ) : (currentSpace.id === '04_level_b1_intermediate' || currentSpace.sidebarLabel === 'Level_B1_Intermediate' || currentSpace.slug === 'level_b1_intermediate' || currentSpace.id?.toLowerCase().includes('b1')) ? (
+        ) : (currentSpace.id === '04_level_b1_intermediate' || currentSpace.sidebarLabel === 'Level_B1_Intermediate' || currentSpace.slug === 'level_b1_intermediate' || currentSpace.id?.toLowerCase()?.includes('b1')) ? (
           /* ── VIEW 3: LEVEL B1 INTERMEDIATE GUARANTEED CATCH-ALL ── */
-          activeUnitId?.toLowerCase().includes('stress') || activeLessonTitle?.toLowerCase().includes('stress') || activeUnitId?.toLowerCase().includes('rhythm') || activeLessonTitle?.toLowerCase().includes('rhythm') ? (
+          activeUnitId?.toLowerCase()?.includes('stress') || activeLessonTitle?.toLowerCase()?.includes('stress') || activeUnitId?.toLowerCase()?.includes('rhythm') || activeLessonTitle?.toLowerCase()?.includes('rhythm') ? (
             <StressRhythmLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8245,7 +8245,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('essay') || activeLessonTitle?.toLowerCase().includes('essay') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('essay') || activeLessonTitle?.toLowerCase()?.includes('essay') ? (
             <EssayWritingLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8257,7 +8257,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('reading') || activeLessonTitle?.toLowerCase().includes('reading') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('reading') || activeLessonTitle?.toLowerCase()?.includes('reading') ? (
             <ReadingComprehensionB1LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8269,7 +8269,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('interview') || activeLessonTitle?.toLowerCase().includes('interview') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('interview') || activeLessonTitle?.toLowerCase()?.includes('interview') ? (
             <InterviewListeningLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8281,7 +8281,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('discussion') || activeLessonTitle?.toLowerCase().includes('discussion') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('discussion') || activeLessonTitle?.toLowerCase()?.includes('discussion') ? (
             <GroupDiscussionLessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8306,9 +8306,9 @@ export function LingoWorkspace({
               studentName={student.fullName}
             />
           )
-        ) : (currentSpace.id === '05_level_b2_upper_intermediate' || currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' || currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' || currentSpace.slug === 'level_b2_upper_intermediate' || currentSpace.id?.toLowerCase().includes('b2')) ? (
+        ) : (currentSpace.id === '05_level_b2_upper_intermediate' || currentSpace.sidebarLabel === 'Level_B2_Upper_Inter.' || currentSpace.sidebarLabel === 'Level_B2_Upper_Intermediate' || currentSpace.slug === 'level_b2_upper_intermediate' || currentSpace.id?.toLowerCase()?.includes('b2')) ? (
           /* ── VIEW 4: LEVEL B2 UPPER INTERMEDIATE GUARANTEED CATCH-ALL ── */
-          activeUnitId?.toLowerCase().includes('debate') || activeLessonTitle?.toLowerCase().includes('debate') || activeUnitId === 'b2_u07_debates' || activeUnitId?.toLowerCase().includes('discussion') || activeLessonTitle?.toLowerCase().includes('discussion') ? (
+          activeUnitId?.toLowerCase()?.includes('debate') || activeLessonTitle?.toLowerCase()?.includes('debate') || activeUnitId === 'b2_u07_debates' || activeUnitId?.toLowerCase()?.includes('discussion') || activeLessonTitle?.toLowerCase()?.includes('discussion') ? (
             <DebatesDiscussionsB2LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8320,7 +8320,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('connected') || activeLessonTitle?.toLowerCase().includes('connected') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('connected') || activeLessonTitle?.toLowerCase()?.includes('connected') ? (
             <ConnectedSpeechB2LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8332,7 +8332,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('formal') || activeLessonTitle?.toLowerCase().includes('formal') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('formal') || activeLessonTitle?.toLowerCase()?.includes('formal') ? (
             <FormalWritingB2LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8344,7 +8344,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('critical') || activeLessonTitle?.toLowerCase().includes('critical') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('critical') || activeLessonTitle?.toLowerCase()?.includes('critical') ? (
             <CriticalReadingB2LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8356,7 +8356,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('authentic') || activeLessonTitle?.toLowerCase().includes('authentic') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('authentic') || activeLessonTitle?.toLowerCase()?.includes('authentic') ? (
             <AuthenticListeningB2LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8368,7 +8368,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('grammar') || activeLessonTitle?.toLowerCase().includes('grammar') || activeUnitId?.toLowerCase().includes('grammer') || activeLessonTitle?.toLowerCase().includes('grammer') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('grammar') || activeLessonTitle?.toLowerCase()?.includes('grammar') || activeUnitId?.toLowerCase()?.includes('grammer') || activeLessonTitle?.toLowerCase()?.includes('grammer') ? (
             <B2GrammarLessonView
               key={`b2_u02_grammar_fb_${lessonResetKey}`}
               initialMode={lessonInitialMode}
@@ -8403,9 +8403,9 @@ export function LingoWorkspace({
               studentName={student.fullName}
             />
           )
-        ) : (currentSpace.id === '06_level_c1_advanced' || currentSpace.sidebarLabel === 'Level_C1_Advanced' || currentSpace.sidebarLabel?.toLowerCase().includes('c1') || currentSpace.slug === 'level_c1_advanced' || currentSpace.id?.toLowerCase().includes('c1')) ? (
+        ) : (currentSpace.id === '06_level_c1_advanced' || currentSpace.sidebarLabel === 'Level_C1_Advanced' || currentSpace.sidebarLabel?.toLowerCase()?.includes('c1') || currentSpace.slug === 'level_c1_advanced' || currentSpace.id?.toLowerCase()?.includes('c1')) ? (
           /* ── VIEW 5: LEVEL C1 ADVANCED GUARANTEED CATCH-ALL ── */
-          activeUnitId?.toLowerCase().includes('vocab') || activeLessonTitle?.toLowerCase().includes('vocab') ? (
+          activeUnitId?.toLowerCase()?.includes('vocab') || activeLessonTitle?.toLowerCase()?.includes('vocab') ? (
             <AdvVocabC1LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8417,7 +8417,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('intonation') || activeLessonTitle?.toLowerCase().includes('intonation') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('intonation') || activeLessonTitle?.toLowerCase()?.includes('intonation') ? (
             <IntonationC1LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8429,7 +8429,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('negotiat') || activeLessonTitle?.toLowerCase().includes('negotiat') || activeUnitId?.toLowerCase().includes('negociation') || activeLessonTitle?.toLowerCase().includes('negociation') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('negotiat') || activeLessonTitle?.toLowerCase()?.includes('negotiat') || activeUnitId?.toLowerCase()?.includes('negociation') || activeLessonTitle?.toLowerCase()?.includes('negociation') ? (
             <NegotiationDebateC1LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8441,7 +8441,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('report') || activeLessonTitle?.toLowerCase().includes('report') || activeUnitId?.toLowerCase().includes('proposal') || activeLessonTitle?.toLowerCase().includes('proposal') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('report') || activeLessonTitle?.toLowerCase()?.includes('report') || activeUnitId?.toLowerCase()?.includes('proposal') || activeLessonTitle?.toLowerCase()?.includes('proposal') ? (
             <ReportsProposalsC1LessonView
               onBackToDashboard={() => {
                 stopAudio();
@@ -8453,7 +8453,7 @@ export function LingoWorkspace({
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
-          ) : activeUnitId?.toLowerCase().includes('listening') || activeLessonTitle?.toLowerCase().includes('listening') || activeUnitId?.toLowerCase().includes('reading') || activeLessonTitle?.toLowerCase().includes('reading') ? (
+          ) : activeUnitId?.toLowerCase()?.includes('listening') || activeLessonTitle?.toLowerCase()?.includes('listening') || activeUnitId?.toLowerCase()?.includes('reading') || activeLessonTitle?.toLowerCase()?.includes('reading') ? (
             <AdvListeningReadingC1LessonView
               onBackToDashboard={() => {
                 stopAudio();

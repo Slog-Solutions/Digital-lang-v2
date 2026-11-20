@@ -44,10 +44,10 @@ export function hasAttemptWrittenContent(a: AttemptView): boolean {
 
 export function hasAttemptVoiceContent(a: AttemptView): boolean {
   if (
-    a.writtenSubmission?.taskType?.toLowerCase().includes('speaking') ||
-    a.writtenSubmission?.taskType?.toLowerCase().includes('oral') ||
-    a.title?.toLowerCase().includes('speaking assessment') ||
-    a.unitName?.toLowerCase().includes('speaking assessment')
+    (a.writtenSubmission?.taskType || '').toLowerCase().includes('speaking') ||
+    (a.writtenSubmission?.taskType || '').toLowerCase().includes('oral') ||
+    (a.title || '').toLowerCase().includes('speaking assessment') ||
+    (a.unitName || '').toLowerCase().includes('speaking assessment')
   ) {
     return true;
   }
@@ -399,7 +399,7 @@ export function AttemptHistoryPanel({
                       {isVoice && (
                         <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
                           <Mic className="h-2.5 w-2.5" aria-hidden />
-                          {a.writtenSubmission?.taskType?.toLowerCase().includes('speaking')
+                          {(a.writtenSubmission?.taskType || '').toLowerCase().includes('speaking')
                             ? 'Speaking Voice'
                             : 'Voice audio'}
                         </span>
