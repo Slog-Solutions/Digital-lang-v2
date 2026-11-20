@@ -582,17 +582,6 @@ export function IntonationC1LessonView({
                     </div>
                     <h4 className="mt-2 text-xs font-bold text-[#202438]">{pat.nameEn}</h4>
                     <p className="text-[11px] text-[#73798b]">{pat.nameHi}</p>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        playPitchGlide(pat.pitchFrequencies);
-                      }}
-                      className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#fafbfc] border border-[#e1e4ea] px-2 py-1 text-[10px] font-bold text-[#3538cd] hover:bg-[#eef4ff]"
-                    >
-                      <Music className="h-3 w-3" />
-                      <span>Hear Pitch Contour</span>
-                    </button>
                   </div>
                 ))}
               </div>
