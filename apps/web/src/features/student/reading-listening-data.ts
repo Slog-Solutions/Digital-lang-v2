@@ -6,10 +6,13 @@
 export interface SpeedReadingQuestion {
   id: number;
   question: string;
+  questionHi?: string;
   options: string[];
+  optionsHi?: string[];
   correctIndex: number;
   correctLetter?: string;
   explanation: string;
+  explanationHi?: string;
 }
 
 export interface SpeedReadingExercise {
@@ -18,11 +21,14 @@ export interface SpeedReadingExercise {
   level: string;
   levelCode: 'easy' | 'medium' | 'advanced';
   title: string;
+  titleHi?: string;
   badge: string;
   durationMinutes: number;
   durationSeconds: number;
   instruction: string;
+  instructionHi?: string;
   passage: string;
+  passageHi?: string;
   questions: SpeedReadingQuestion[];
 }
 
@@ -144,7 +150,7 @@ export interface ActiveListeningLabData {
 export const READ_UP_SPEED_UP_DATA: ReadUpSpeedUpData = {
   "unitId": "09_read_up_speed_up",
   "title": "Read Up & Speed Up",
-  "subtitle": "Timed Reading Comprehension Studio • 7 Reading Assessment Tasks",
+  "subtitle": "Timed Reading Comprehension Studio • 10 Reading Assessment Tasks",
   "labBreadcrumb": "09_Reading_And_Listening_Lab",
   "exercises": [
     {
@@ -751,7 +757,373 @@ export const READ_UP_SPEED_UP_DATA: ReadUpSpeedUpData = {
                 "explanation": "The conclusion points out: \"Social media is neither completely good nor completely bad; its impact depends largely on how people use it.\""
             }
         ]
-    }
+    },
+{
+    "id": "ex8_ai_employment",
+    "number": 8,
+    "level": "Task 8",
+    "levelCode": "advanced",
+    "title": "Task 8 – The Future of Artificial Intelligence and Human Employment",
+    "titleHi": "कृत्रिम बुद्धिमत्ता (AI) और मानव रोजगार का भविष्य",
+    "badge": "Task 8 • 5 MCQs · AI & Employment",
+    "durationMinutes": 6,
+    "durationSeconds": 360,
+    "instruction": "Read the passage carefully and choose the correct answer.",
+    "instructionHi": "गद्यांश को ध्यानपूर्वक पढ़ें और सही उत्तर चुनें।",
+    "passage": "The rapid advancement of Artificial Intelligence has initiated a significant transformation in the global employment landscape. Traditionally, technological developments have been associated with increased productivity and economic growth. However, the current wave of AI innovation presents a more complicated challenge because it is capable of performing not only repetitive physical tasks but also activities involving cognitive abilities, such as analysing information, generating reports, and making predictions.\n\nAlthough automation may eliminate certain job roles, it is equally likely to create new professional opportunities. Industries may increasingly require specialists in AI development, cybersecurity, data analysis, and technology management. Consequently, the primary challenge is not necessarily the disappearance of employment but the mismatch between existing workforce skills and emerging industry requirements.\n\nExperts argue that continuous learning and professional adaptability will become essential in the coming decades. Educational institutions must therefore move beyond traditional teaching methods and focus on analytical thinking, creativity, communication, and practical problem-solving. Rather than competing directly with intelligent machines, individuals should learn to use technology as a tool to enhance their capabilities.\n\nUltimately, the future of employment will depend on how effectively societies manage technological change and prepare their populations for evolving professional demands.",
+    "passageHi": "आर्टिफिशियल इंटेलिजेंस (AI) के तेजी से विकास ने वैश्विक रोजगार के क्षेत्र में एक बड़ा बदलाव शुरू कर दिया है। परंपरागत रूप से तकनीकी विकास को अधिक उत्पादकता और आर्थिक विकास से जोड़ा जाता रहा है। लेकिन AI में हो रहे वर्तमान विकास ने एक अधिक जटिल चुनौती पैदा कर दी है, क्योंकि यह केवल बार-बार किए जाने वाले शारीरिक कार्य ही नहीं, बल्कि सोचने और समझने से जुड़े कार्य भी कर सकता है, जैसे जानकारी का विश्लेषण करना, रिपोर्ट तैयार करना और भविष्यवाणी करना।\n\nहालाँकि ऑटोमेशन के कारण कुछ नौकरियाँ समाप्त हो सकती हैं, लेकिन इससे नए रोजगार के अवसर भी पैदा हो सकते हैं। आने वाले समय में उद्योगों को AI डेवलपमेंट, साइबर सिक्योरिटी, डेटा एनालिसिस और टेक्नोलॉजी मैनेजमेंट के विशेषज्ञों की अधिक आवश्यकता हो सकती है। इसलिए मुख्य चुनौती केवल नौकरियों का खत्म होना नहीं है, बल्कि कर्मचारियों के मौजूदा कौशल और उद्योगों की नई आवश्यकताओं के बीच अंतर होना है।\n\nविशेषज्ञों का मानना है कि आने वाले दशकों में लगातार सीखना और बदलती परिस्थितियों के अनुसार खुद को ढालना बहुत आवश्यक होगा। इसलिए शिक्षण संस्थानों को केवल पारंपरिक शिक्षा तक सीमित नहीं रहना चाहिए, बल्कि तार्किक सोच, रचनात्मकता, संचार कौशल और व्यावहारिक समस्या समाधान पर ध्यान देना चाहिए। बुद्धिमान मशीनों से सीधे प्रतिस्पर्धा करने के बजाय लोगों को तकनीक का उपयोग अपनी क्षमताओं को बेहतर बनाने के लिए करना सीखना चाहिए।\n\nअंततः रोजगार का भविष्य इस बात पर निर्भर करेगा कि समाज तकनीकी बदलावों को कितनी अच्छी तरह संभालता है और लोगों को बदलती व्यावसायिक आवश्यकताओं के लिए कितना तैयार करता है।",
+    "questions": [
+        {
+            "id": 1,
+            "question": "What makes the current development of AI different from earlier technological advancements?",
+            "questionHi": "पहले के तकनीकी विकास की तुलना में AI का वर्तमान विकास किस कारण अलग है?",
+            "options": [
+                "It exclusively improves physical labour.",
+                "It can perform tasks involving cognitive abilities.",
+                "It eliminates the need for economic growth.",
+                "It operates without human involvement."
+            ],
+            "optionsHi": [
+                "यह केवल शारीरिक श्रम को बेहतर बनाता है।",
+                "यह सोचने और समझने की क्षमता से जुड़े कार्य कर सकता है।",
+                "यह आर्थिक विकास की आवश्यकता समाप्त कर देता है।",
+                "यह बिना किसी मानव भागीदारी के काम करता है।"
+            ],
+            "correctIndex": 1,
+            "correctLetter": "B",
+            "explanation": "The passage notes that the current wave of AI innovation is capable of performing cognitive tasks such as analysing information, generating reports, and making predictions, unlike earlier physical automation.",
+            "explanationHi": "Passage में बताया गया है कि AI केवल शारीरिक काम नहीं करता, बल्कि जानकारी का विश्लेषण, रिपोर्ट तैयार करना और भविष्यवाणी जैसे सोचने-समझने वाले काम भी कर सकता है।"
+        },
+        {
+            "id": 2,
+            "question": "According to the passage, what is the primary employment challenge created by AI?",
+            "questionHi": "इस passage के अनुसार AI के कारण रोजगार के क्षेत्र में मुख्य चुनौती क्या है?",
+            "options": [
+                "A complete absence of professional opportunities.",
+                "A shortage of technological devices.",
+                "A mismatch between workforce skills and industry requirements.",
+                "A reduction in global communication."
+            ],
+            "optionsHi": [
+                "रोजगार के अवसरों का पूरी तरह समाप्त हो जाना।",
+                "तकनीकी उपकरणों की कमी।",
+                "कर्मचारियों के कौशल और उद्योगों की आवश्यकताओं के बीच अंतर।",
+                "वैश्विक संचार में कमी।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "The primary challenge is not necessarily the disappearance of employment but the mismatch between existing workforce skills and emerging industry requirements.",
+            "explanationHi": "मुख्य समस्या केवल नौकरियों का खत्म होना नहीं है। समस्या यह है कि कर्मचारियों के पुराने कौशल और उद्योगों की नई जरूरतों में अंतर है।"
+        },
+        {
+            "id": 3,
+            "question": "What does the term \"professional adaptability\" most closely mean?",
+            "questionHi": "\"Professional adaptability\" का सबसे उपयुक्त अर्थ क्या है?",
+            "options": [
+                "Refusing to change established working methods.",
+                "The ability to adjust to changing professional requirements.",
+                "Depending entirely on automated systems.",
+                "Avoiding opportunities for professional development."
+            ],
+            "optionsHi": [
+                "काम करने के पुराने तरीकों को बदलने से इनकार करना।",
+                "बदलती व्यावसायिक आवश्यकताओं के अनुसार खुद को ढालने की क्षमता।",
+                "पूरी तरह ऑटोमेटेड सिस्टम पर निर्भर रहना।",
+                "व्यावसायिक विकास के अवसरों से बचना।"
+            ],
+            "correctIndex": 1,
+            "correctLetter": "B",
+            "explanation": "Adaptability refers to adjusting to changing circumstances. Professional adaptability means learning new skills to match evolving career and industry demands.",
+            "explanationHi": "Adaptability का अर्थ है बदलती परिस्थितियों के अनुसार खुद को ढालना। Professional adaptability का अर्थ है काम और करियर की बदलती आवश्यकताओं के अनुसार नए कौशल सीखना।"
+        },
+        {
+            "id": 4,
+            "question": "What can be inferred about the relationship between humans and AI?",
+            "questionHi": "मनुष्यों और AI के संबंध के बारे में passage से क्या निष्कर्ष निकाला जा सकता है?",
+            "options": [
+                "Humans must always compete against AI.",
+                "AI will make human intelligence unnecessary.",
+                "Humans can improve their capabilities by using AI effectively.",
+                "AI should be restricted to physical activities."
+            ],
+            "optionsHi": [
+                "मनुष्यों को हमेशा AI से प्रतिस्पर्धा करनी चाहिए।",
+                "AI मानव बुद्धिमत्ता को अनावश्यक बना देगा।",
+                "मनुष्य AI का सही उपयोग करके अपनी क्षमताएँ बढ़ा सकते हैं।",
+                "AI को केवल शारीरिक कार्यों तक सीमित रखना चाहिए।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "Rather than competing directly with intelligent machines, the passage suggests individuals should learn to use AI as a tool to enhance their capabilities.",
+            "explanationHi": "Passage में बताया गया है कि मनुष्यों को AI से प्रतिस्पर्धा करने के बजाय इसका उपयोग अपनी क्षमताओं को बढ़ाने के लिए करना चाहिए।"
+        },
+        {
+            "id": 5,
+            "question": "What is the central argument of the passage?",
+            "questionHi": "इस passage का मुख्य विचार क्या है?",
+            "options": [
+                "AI will permanently eliminate all employment opportunities.",
+                "Technological development should be stopped.",
+                "Preparing people with relevant skills is essential for adapting to AI-driven changes.",
+                "Traditional education is sufficient for future employment."
+            ],
+            "optionsHi": [
+                "AI हमेशा के लिए सभी रोजगार के अवसर समाप्त कर देगा।",
+                "तकनीकी विकास को रोक देना चाहिए।",
+                "AI के कारण होने वाले बदलावों के अनुसार लोगों को आवश्यक कौशल सिखाना जरूरी है।",
+                "भविष्य के रोजगार के लिए पारंपरिक शिक्षा पर्याप्त है।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "The central argument is that the future of employment depends on preparing people with analytical thinking, creativity, and relevant skills for evolving demands.",
+            "explanationHi": "पूरे passage का मुख्य संदेश है कि AI के बदलते दौर में लोगों को नए कौशल, रचनात्मकता और समस्या समाधान की क्षमता विकसित करनी चाहिए।"
+        }
+    ]
+},
+{
+    "id": "ex9_climate_inequality",
+    "number": 9,
+    "level": "Task 9",
+    "levelCode": "advanced",
+    "title": "Task 9 – Climate Change and Global Economic Inequality",
+    "titleHi": "जलवायु परिवर्तन और वैश्विक आर्थिक असमानता",
+    "badge": "Task 9 • 5 MCQs · Climate & Global Economy",
+    "durationMinutes": 6,
+    "durationSeconds": 360,
+    "instruction": "Read the passage carefully and choose the correct answer.",
+    "instructionHi": "गद्यांश को ध्यानपूर्वक पढ़ें और सही उत्तर चुनें।",
+    "passage": "Climate change is frequently discussed as an environmental concern, but its consequences extend far beyond rising temperatures and unpredictable weather patterns. It also represents a major economic and social challenge, particularly for developing nations that possess limited financial and technological resources.\n\nExtreme weather events, including floods, droughts, and prolonged heatwaves, can destroy agricultural production, damage infrastructure, and disrupt economic activities. Communities that depend heavily on agriculture are especially vulnerable because their livelihoods are directly influenced by environmental conditions. When agricultural productivity declines, food prices may increase, employment opportunities may decrease, and poverty may become more widespread.\n\nAn important contradiction exists in the global climate crisis: countries that have contributed relatively little to historical greenhouse gas emissions often experience disproportionately severe consequences. Meanwhile, economically developed nations generally possess greater financial capacity to invest in renewable energy, disaster management, and climate adaptation technologies.\n\nAddressing this imbalance requires international cooperation, financial assistance, and the transfer of sustainable technologies. However, environmental protection should not be treated as a responsibility belonging exclusively to governments. Businesses, educational institutions, and individuals must also contribute to sustainable development.\n\nA genuinely effective climate strategy must therefore combine environmental responsibility with economic fairness. Without addressing social and financial inequalities, global climate initiatives may fail to protect the communities most at risk.",
+    "passageHi": "जलवायु परिवर्तन पर अक्सर पर्यावरण से जुड़ी समस्या के रूप में चर्चा की जाती है, लेकिन इसके परिणाम केवल बढ़ते तापमान और अनिश्चित मौसम तक सीमित नहीं हैं। यह एक बड़ी आर्थिक और सामाजिक चुनौती भी है, विशेष रूप से विकासशील देशों के लिए, जिनके पास सीमित वित्तीय और तकनीकी संसाधन हैं।\n\nबाढ़, सूखा और लंबे समय तक चलने वाली गर्म हवाओं जैसी चरम मौसमी घटनाएँ कृषि उत्पादन को नष्ट कर सकती हैं, बुनियादी ढाँचे को नुकसान पहुँचा सकती हैं और आर्थिक गतिविधियों को बाधित कर सकती हैं। जो समुदाय कृषि पर अधिक निर्भर होते हैं, वे विशेष रूप से कमजोर होते हैं क्योंकि उनकी आजीविका सीधे पर्यावरण की परिस्थितियों पर निर्भर करती है। जब कृषि उत्पादकता घटती है, तो खाद्य पदार्थों की कीमतें बढ़ सकती हैं, रोजगार के अवसर कम हो सकते हैं और गरीबी बढ़ सकती है।\n\nवैश्विक जलवायु संकट में एक महत्वपूर्ण विरोधाभास मौजूद है: जिन देशों का ऐतिहासिक ग्रीनहाउस गैस उत्सर्जन में अपेक्षाकृत कम योगदान रहा है, उन्हें अक्सर असमान रूप से अधिक गंभीर परिणामों का सामना करना पड़ता है। दूसरी ओर, आर्थिक रूप से विकसित देशों के पास नवीकरणीय ऊर्जा, आपदा प्रबंधन और जलवायु अनुकूलन तकनीकों में निवेश करने के लिए अधिक वित्तीय क्षमता होती है।\n\nइस असंतुलन को दूर करने के लिए अंतरराष्ट्रीय सहयोग, वित्तीय सहायता और टिकाऊ तकनीकों के हस्तांतरण की आवश्यकता है। हालाँकि पर्यावरण संरक्षण को केवल सरकारों की जिम्मेदारी नहीं माना जाना चाहिए। व्यवसायों, शैक्षणिक संस्थानों और आम नागरिकों को भी सतत विकास में योगदान देना चाहिए।\n\nइसलिए वास्तव में प्रभावी जलवायु रणनीति में पर्यावरणीय जिम्मेदारी के साथ आर्थिक निष्पक्षता भी शामिल होनी चाहिए। सामाजिक और वित्तीय असमानताओं को दूर किए बिना वैश्विक जलवायु प्रयास उन समुदायों की रक्षा करने में असफल हो सकते हैं जो सबसे अधिक खतरे में हैं।",
+    "questions": [
+        {
+            "id": 1,
+            "question": "Why are developing nations often more vulnerable to climate change?",
+            "questionHi": "विकासशील देश अक्सर जलवायु परिवर्तन के प्रति अधिक संवेदनशील क्यों होते हैं?",
+            "options": [
+                "They contribute the highest amount of greenhouse gases.",
+                "They have unlimited financial resources.",
+                "They often lack sufficient financial and technological resources.",
+                "They do not experience extreme weather events."
+            ],
+            "optionsHi": [
+                "वे सबसे अधिक ग्रीनहाउस गैसों का उत्सर्जन करते हैं।",
+                "उनके पास असीमित वित्तीय संसाधन हैं।",
+                "उनके पास अक्सर पर्याप्त वित्तीय और तकनीकी संसाधनों की कमी होती है।",
+                "उन्हें कभी भी चरम मौसमी घटनाओं का सामना नहीं करना पड़ता।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "Developing nations often lack adequate financial capital and technological tools, making it harder to cope with environmental damage.",
+            "explanationHi": "विकासशील देशों के पास अक्सर पर्याप्त पैसा और आधुनिक तकनीक नहीं होती। इसलिए वे जलवायु परिवर्तन से होने वाले नुकसान का सामना करने में अधिक कठिनाई महसूस करते हैं।"
+        },
+        {
+            "id": 2,
+            "question": "What is the likely consequence of declining agricultural productivity?",
+            "questionHi": "कृषि उत्पादकता में कमी आने का संभावित परिणाम क्या है?",
+            "options": [
+                "Lower food prices and increased employment.",
+                "Higher food prices and reduced employment opportunities.",
+                "Immediate economic development.",
+                "Complete elimination of poverty."
+            ],
+            "optionsHi": [
+                "खाद्य कीमतों में कमी और रोजगार में वृद्धि।",
+                "खाद्य कीमतों में वृद्धि और रोजगार के अवसरों में कमी।",
+                "तुरंत आर्थिक विकास।",
+                "गरीबी का पूरी तरह समाप्त हो जाना।"
+            ],
+            "correctIndex": 1,
+            "correctLetter": "B",
+            "explanation": "Decreased agricultural productivity reduces food supply, which increases food prices and cuts farm-related employment.",
+            "explanationHi": "जब कृषि उत्पादन कम होता है, तो बाजार में खाद्य पदार्थों की उपलब्धता घट सकती है। इससे कीमतें बढ़ती हैं और कृषि से जुड़े रोजगार कम हो सकते हैं।"
+        },
+        {
+            "id": 3,
+            "question": "What contradiction does the passage highlight?",
+            "questionHi": "यह passage किस विरोधाभास को उजागर करता है?",
+            "options": [
+                "Developed countries experience all environmental disasters.",
+                "Countries contributing less to historical emissions can suffer greater climate consequences.",
+                "Developing countries have more renewable energy resources.",
+                "Climate change affects only agricultural communities."
+            ],
+            "optionsHi": [
+                "सभी पर्यावरणीय आपदाएँ विकसित देशों में होती हैं।",
+                "ऐतिहासिक उत्सर्जन में कम योगदान देने वाले देशों को भी जलवायु परिवर्तन के अधिक गंभीर परिणाम भुगतने पड़ सकते हैं।",
+                "विकासशील देशों के पास अधिक नवीकरणीय ऊर्जा संसाधन हैं।",
+                "जलवायु परिवर्तन केवल कृषि समुदायों को प्रभावित करता है।"
+            ],
+            "correctIndex": 1,
+            "correctLetter": "B",
+            "explanation": "Countries that contributed relatively little to historical greenhouse gas emissions often experience disproportionately severe climate consequences.",
+            "explanationHi": "Passage में बताया गया है कि कुछ देशों का ऐतिहासिक ग्रीनहाउस गैस उत्सर्जन में कम योगदान रहा है, फिर भी उन्हें जलवायु परिवर्तन का अधिक नुकसान उठाना पड़ता है। यही विरोधाभास है।"
+        },
+        {
+            "id": 4,
+            "question": "What does the phrase \"climate adaptation\" refer to in the passage?",
+            "questionHi": "इस passage में \"Climate Adaptation\" का क्या अर्थ है?",
+            "options": [
+                "Ignoring environmental changes.",
+                "Preventing all industrial development.",
+                "Adjusting systems and practices to manage climate-related impacts.",
+                "Increasing dependence on fossil fuels."
+            ],
+            "optionsHi": [
+                "पर्यावरणीय बदलावों को नजरअंदाज करना।",
+                "सभी औद्योगिक विकास को रोकना।",
+                "जलवायु परिवर्तन के प्रभावों से निपटने के लिए व्यवस्थाओं और तरीकों में बदलाव करना।",
+                "जीवाश्म ईंधन पर निर्भरता बढ़ाना।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "Climate adaptation means adjusting social and technological systems and practices to cope with climate changes (e.g. water-saving irrigation).",
+            "explanationHi": "Climate adaptation का अर्थ है जलवायु परिवर्तन के प्रभावों से निपटने के लिए अपने तरीकों और व्यवस्थाओं में बदलाव करना। उदाहरण: सूखा प्रभावित क्षेत्रों में पानी बचाने वाली सिंचाई तकनीक अपनाना।"
+        },
+        {
+            "id": 5,
+            "question": "Which approach does the author consider necessary for effective climate action?",
+            "questionHi": "लेखक के अनुसार प्रभावी जलवायु कार्रवाई के लिए कौन-सा तरीका आवश्यक है?",
+            "options": [
+                "Environmental protection without economic considerations.",
+                "Responsibility placed entirely on developing countries.",
+                "International cooperation combined with economic fairness.",
+                "Stopping all international trade."
+            ],
+            "optionsHi": [
+                "आर्थिक परिस्थितियों पर विचार किए बिना पर्यावरण की रक्षा करना।",
+                "पूरी जिम्मेदारी केवल विकासशील देशों पर डालना।",
+                "अंतरराष्ट्रीय सहयोग के साथ आर्थिक निष्पक्षता बनाए रखना।",
+                "सभी अंतरराष्ट्रीय व्यापार को रोक देना।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "A genuinely effective climate strategy must combine environmental responsibility with international cooperation and economic fairness.",
+            "explanationHi": "जलवायु परिवर्तन से निपटने के लिए देशों को मिलकर काम करना चाहिए और आर्थिक रूप से कमजोर देशों को सहायता देनी चाहिए।"
+        }
+    ]
+},
+{
+    "id": "ex10_decision_psychology",
+    "number": 10,
+    "level": "Task 10",
+    "levelCode": "advanced",
+    "title": "Task 10 – The Psychology of Decision-Making and Human Behaviour",
+    "titleHi": "निर्णय लेने का मनोविज्ञान और मानव व्यवहार",
+    "badge": "Task 10 • 5 MCQs · Psychology & Behaviour",
+    "durationMinutes": 6,
+    "durationSeconds": 360,
+    "instruction": "Read the passage carefully and choose the correct answer.",
+    "instructionHi": "गद्यांश को ध्यानपूर्वक पढ़ें और सही उत्तर चुनें।",
+    "passage": "Human decision-making is often assumed to be a logical process in which individuals carefully evaluate available information before selecting the most appropriate option. However, psychological research suggests that human decisions are frequently influenced by unconscious biases, emotions, previous experiences, and social environments.\n\nOne common cognitive bias is confirmation bias, which occurs when individuals preferentially seek information that supports their existing beliefs while ignoring evidence that challenges them. This tendency can reinforce misconceptions and make people resistant to alternative viewpoints. Another phenomenon, known as the anchoring effect, occurs when individuals depend excessively on the first piece of information they receive while making subsequent judgements.\n\nThese psychological shortcuts are not necessarily signs of poor intelligence. In many situations, they help individuals make quick decisions without analysing every available detail. Nevertheless, they can produce inaccurate conclusions, particularly when decisions involve complex information or significant consequences.\n\nDeveloping critical thinking requires individuals to recognise their own assumptions, evaluate evidence objectively, and consider alternative explanations. It also involves understanding that confidence does not always indicate accuracy. A person may strongly believe something while having insufficient evidence to support that belief.\n\nTherefore, effective decision-making is not simply about acquiring more information. It requires the ability to question information, identify potential biases, and remain open to revising previously held opinions when new evidence becomes available.",
+    "passageHi": "अक्सर यह माना जाता है कि मनुष्य निर्णय लेने के लिए एक तार्किक प्रक्रिया अपनाते हैं, जिसमें वे सबसे उपयुक्त विकल्प चुनने से पहले उपलब्ध जानकारी का सावधानीपूर्वक मूल्यांकन करते हैं। लेकिन मनोवैज्ञानिक शोध बताते हैं कि मनुष्यों के निर्णय अक्सर अचेतन पूर्वाग्रहों, भावनाओं, पिछले अनुभवों और सामाजिक वातावरण से प्रभावित होते हैं।\n\nएक सामान्य मानसिक पूर्वाग्रह को Confirmation Bias कहा जाता है। यह तब होता है जब व्यक्ति केवल ऐसी जानकारी खोजते हैं जो उनके पहले से बने विचारों का समर्थन करती है और उस जानकारी को नजरअंदाज कर देते हैं जो उनके विचारों को चुनौती देती है। यह आदत गलत धारणाओं को मजबूत कर सकती है और लोगों को दूसरे विचारों को स्वीकार करने से रोक सकती है। एक अन्य घटना को Anchoring Effect कहा जाता है। इसमें व्यक्ति आगे के निर्णय लेते समय शुरुआत में मिली जानकारी पर जरूरत से ज्यादा निर्भर हो जाते हैं।\n\nये मानसिक शॉर्टकट जरूरी नहीं कि कम बुद्धिमत्ता के संकेत हों। कई परिस्थितियों में ये लोगों को हर जानकारी का विश्लेषण किए बिना जल्दी निर्णय लेने में मदद करते हैं। फिर भी, ये गलत निष्कर्ष पैदा कर सकते हैं, विशेषकर तब जब निर्णय जटिल जानकारी या महत्वपूर्ण परिणामों से जुड़े हों।\n\nCritical Thinking विकसित करने के लिए लोगों को अपनी धारणाओं को पहचानना, प्रमाणों का निष्पक्ष मूल्यांकन करना और वैकल्पिक दृष्टिकोणों पर विचार करना जरूरी है। इसमें यह समझना भी शामिल है कि अत्यधिक आत्मविश्वास हमेशा सही होने का प्रमाण नहीं होता। कोई व्यक्ति किसी बात पर बहुत दृढ़ विश्वास रख सकता है, भले ही उसके पास उस विश्वास को साबित करने के लिए पर्याप्त प्रमाण न हों।\n\nइसलिए प्रभावी निर्णय लेना केवल अधिक जानकारी जुटाने तक सीमित नहीं है। इसके लिए जानकारी पर सवाल उठाने, संभावित पूर्वाग्रहों को पहचानने और नए प्रमाण सामने आने पर अपनी पुरानी राय को बदलने के लिए तैयार रहने की क्षमता आवश्यक है।",
+    "questions": [
+        {
+            "id": 1,
+            "question": "What is confirmation bias?",
+            "questionHi": "Confirmation Bias क्या है?",
+            "options": [
+                "The ability to remember every piece of information.",
+                "The tendency to prefer information that supports existing beliefs.",
+                "The habit of changing opinions frequently.",
+                "The ability to make decisions without emotions."
+            ],
+            "optionsHi": [
+                "प्रत्येक जानकारी को याद रखने की क्षमता।",
+                "ऐसी जानकारी को प्राथमिकता देना जो पहले से मौजूद विचारों का समर्थन करती हो।",
+                "बार-बार अपने विचार बदलने की आदत।",
+                "भावनाओं के बिना निर्णय लेने की क्षमता।"
+            ],
+            "correctIndex": 1,
+            "correctLetter": "B",
+            "explanation": "Confirmation bias occurs when individuals preferentially seek information that supports their existing beliefs while ignoring contradictory evidence.",
+            "explanationHi": "Confirmation Bias में व्यक्ति केवल ऐसी जानकारी स्वीकार करना पसंद करता है जो उसके पुराने विचारों को सही साबित करे। वह विरोधी जानकारी को नजरअंदाज करता है।"
+        },
+        {
+            "id": 2,
+            "question": "What happens during the anchoring effect?",
+            "questionHi": "Anchoring Effect के दौरान क्या होता है?",
+            "options": [
+                "People ignore all available information.",
+                "People rely excessively on the first information they receive.",
+                "People always make scientifically accurate decisions.",
+                "People avoid making decisions altogether."
+            ],
+            "optionsHi": [
+                "लोग उपलब्ध सभी जानकारी को नजरअंदाज कर देते हैं।",
+                "लोग शुरुआत में मिली जानकारी पर जरूरत से ज्यादा निर्भर हो जाते हैं।",
+                "लोग हमेशा वैज्ञानिक रूप से सही निर्णय लेते हैं।",
+                "लोग पूरी तरह निर्णय लेने से बचते हैं।"
+            ],
+            "correctIndex": 1,
+            "correctLetter": "B",
+            "explanation": "The anchoring effect occurs when individuals depend excessively on the first piece of information received when making judgements.",
+            "explanationHi": "Anchoring Effect में व्यक्ति शुरुआत में मिली जानकारी से प्रभावित हो जाता है और बाद के निर्णय उसी जानकारी के आधार पर लेता है।"
+        },
+        {
+            "id": 3,
+            "question": "Why does the author suggest that psychological shortcuts are not necessarily signs of poor intelligence?",
+            "questionHi": "लेखक क्यों कहता है कि मानसिक शॉर्टकट जरूरी नहीं कि कम बुद्धिमत्ता के संकेत हों?",
+            "options": [
+                "They always produce accurate results.",
+                "They eliminate the need for critical thinking.",
+                "They allow individuals to make quick decisions in everyday situations.",
+                "They prevent people from experiencing emotions."
+            ],
+            "optionsHi": [
+                "वे हमेशा सही परिणाम देते हैं।",
+                "वे तार्किक सोच की आवश्यकता समाप्त कर देते हैं।",
+                "वे लोगों को रोजमर्रा की परिस्थितियों में जल्दी निर्णय लेने में मदद करते हैं।",
+                "वे लोगों को भावनाओं का अनुभव करने से रोकते हैं।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "Psychological shortcuts help individuals make quick decisions in everyday situations without having to analyze every minute detail.",
+            "explanationHi": "मानसिक शॉर्टकट लोगों को हर छोटी जानकारी का विश्लेषण किए बिना जल्दी निर्णय लेने में मदद करते हैं। इसलिए ये हमेशा कम बुद्धिमत्ता का संकेत नहीं होते।"
+        },
+        {
+            "id": 4,
+            "question": "Which statement best represents the author's view of confidence?",
+            "questionHi": "आत्मविश्वास के बारे में लेखक का विचार कौन-सा कथन सबसे अच्छी तरह दर्शाता है?",
+            "options": [
+                "Confidence always guarantees correctness.",
+                "Confident individuals never make mistakes.",
+                "Confidence and accuracy are not necessarily the same.",
+                "Confidence is more important than evidence."
+            ],
+            "optionsHi": [
+                "आत्मविश्वास हमेशा सही होने की गारंटी देता है।",
+                "आत्मविश्वासी लोग कभी गलती नहीं करते।",
+                "आत्मविश्वास और सही होना जरूरी नहीं कि एक ही बात हों।",
+                "आत्मविश्वास प्रमाणों से अधिक महत्वपूर्ण है।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "Confidence does not automatically indicate factual accuracy; one can strongly hold a belief while having insufficient supporting evidence.",
+            "explanationHi": "किसी व्यक्ति का आत्मविश्वास से बोलना यह साबित नहीं करता कि उसकी बात सही है। सही निर्णय के लिए पर्याप्त प्रमाण होना जरूरी है।"
+        },
+        {
+            "id": 5,
+            "question": "According to the passage, what is essential for effective decision-making?",
+            "questionHi": "Passage के अनुसार प्रभावी निर्णय लेने के लिए क्या आवश्यक है?",
+            "options": [
+                "Accepting the first available explanation.",
+                "Avoiding information that challenges personal beliefs.",
+                "Questioning assumptions and evaluating evidence objectively.",
+                "Depending entirely on previous experiences."
+            ],
+            "optionsHi": [
+                "सबसे पहले उपलब्ध स्पष्टीकरण को स्वीकार करना।",
+                "अपने विचारों को चुनौती देने वाली जानकारी से बचना।",
+                "धारणाओं पर सवाल उठाना और प्रमाणों का निष्पक्ष मूल्यांकन करना।",
+                "पूरी तरह पिछले अनुभवों पर निर्भर रहना।"
+            ],
+            "correctIndex": 2,
+            "correctLetter": "C",
+            "explanation": "Effective decision-making requires questioning assumptions, identifying biases, evaluating evidence objectively, and being willing to revise opinions.",
+            "explanationHi": "सही निर्णय लेने के लिए अपनी धारणाओं पर सवाल उठाना, प्रमाणों की जाँच करना और नए तथ्यों के आधार पर अपने विचार बदलने के लिए तैयार रहना जरूरी है।"
+        }
+    ]
+}
   ],
   "customLevel": {
     "id": "ex4_custom_speed",

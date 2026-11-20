@@ -2560,7 +2560,7 @@ export function LingoWorkspace({
       : 0
   ); // 0 = The Tortoise and the Hare
   const prevStoryIdxRef = useRef<number>(selectedStoryIdx);
-  const [showHindi, setShowHindi] = useState<boolean>(true);
+  const [speedShowHindi, setSpeedShowHindi] = useState<boolean>(true);
   const [playingParagraphIdx, setPlayingParagraphIdx] = useState<number | null>(null);
   const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
 
@@ -3490,6 +3490,7 @@ export function LingoWorkspace({
   const [speedQuizAnswers, setSpeedQuizAnswers] = useState<Record<number, number>>({});
   const [speedQuizCurrentQ, setSpeedQuizCurrentQ] = useState<number>(0);
   const [calculatedWpm, setCalculatedWpm] = useState<number | null>(null);
+  const [showHindi, setShowHindi] = useState<boolean>(true);
 
   // Custom Speedometer Level State
   const [customText, setCustomText] = useState<string>(READ_UP_SPEED_UP_DATA.customLevel.defaultSampleText);
@@ -9734,7 +9735,9 @@ export function LingoWorkspace({
                 spaceId: '10_grammar_and_test_bank',
                 spaceName: 'Grammar & Test Bank',
                 unitName: 'Speaking Assessment Tasks',
-                topicName: 'Speaking Assessment Tasks',
+                category: 'Speaking Assessment',
+                score,
+                total,
                 percentage: pct,
                 grade,
                 difficulty: 'All Levels Diagnostic',
@@ -10969,6 +10972,19 @@ export function LingoWorkspace({
 
                   {speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length && (
                     <div className="flex items-center gap-3 text-xs text-[#73798b] pr-2">
+                      <button
+                        type="button"
+                        onClick={() => setSpeedShowHindi((v) => !v)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                          speedShowHindi
+                            ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                            : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                        }`}
+                        title={speedShowHindi ? 'Click to hide Hindi translations' : 'Click to show Hindi translations'}
+                      >
+                        <Languages className="h-3.5 w-3.5" />
+                        <span>{speedShowHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
+                      </button>
                       <span className="font-semibold text-[#5555d9]">
                         Phase: {speedReadingPhase === 'reading' ? '1. Read Passage' : speedReadingPhase === 'quiz' ? '2. Answer Quiz' : '3. Results'}
                       </span>
@@ -11002,8 +11018,23 @@ export function LingoWorkspace({
                             <h2 className="text-base font-bold text-[#202438]">{currentEx.title}</h2>
                           </div>
 
-                          {/* Audio Controls */}
+                          {/* Audio & Translation Controls */}
                           <div className="flex items-center gap-2">
+                            {currentEx.passageHi && (
+                              <button
+                                type="button"
+                                onClick={() => setSpeedShowHindi((v) => !v)}
+                                className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition-all shadow-2xs cursor-pointer ${
+                                  speedShowHindi
+                                    ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                    : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                                }`}
+                              >
+                                <Languages className="h-3.5 w-3.5" />
+                                <span>{speedShowHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
+                              </button>
+                            )}
+
                             <button
                               type="button"
                               onClick={() => {
@@ -11040,9 +11071,31 @@ export function LingoWorkspace({
                               <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
                               <span>Reading Passage (Reference text for comprehension questions on the right):</span>
                             </div>
-                            <p className="text-[14.5px] leading-[1.85] text-[#202438] font-normal tracking-wide whitespace-pre-line bg-[#fbfbfe] p-5 rounded-2xl border border-[#e7e9ef]/80 select-text">
+                            <div className="text-[14.5px] leading-[1.85] text-[#202438] font-normal tracking-wide whitespace-pre-line bg-[#fbfbfe] p-5 rounded-2xl border border-[#e7e9ef]/80 select-text">
                               {currentEx.passage}
-                            </p>
+                            </div>
+                            {speedShowHindi && currentEx.passageHi && (
+                              <div className="mt-4 pt-4 border-t border-[#e7e9ef]">
+                                <div className="flex items-center justify-between mb-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="rounded-md bg-amber-100 text-amber-900 px-2 py-0.5 text-[11px] font-bold border border-amber-200">
+                                      हिंदी अनुवाद (Hindi Translation)
+                                    </span>
+                                    {currentEx.titleHi && (
+                                      <span className="text-xs font-bold text-slate-700">
+                                        {currentEx.titleHi}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[10px] font-medium text-slate-500">
+                                    Toggle above to hide
+                                  </span>
+                                </div>
+                                <div className="text-[14.5px] leading-[1.85] text-slate-800 font-normal tracking-wide whitespace-pre-line bg-amber-50/40 p-5 rounded-2xl border border-amber-200/80 select-text">
+                                  {currentEx.passageHi}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -11142,15 +11195,31 @@ export function LingoWorkspace({
                                 <h3 className="text-sm font-bold text-[#202438]">{currentEx.title} — Comprehension</h3>
                               </div>
 
-                              <button
-                                type="button"
-                                onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
-                                className="flex items-center gap-1.5 text-xs font-semibold text-[#73798b] hover:text-[#202438] hover:underline cursor-pointer"
-                                title="Restart reading timer and quiz from beginning"
-                              >
-                                <RotateCcw className="h-3 w-3" />
-                                <span>Restart Timer</span>
-                              </button>
+                              <div className="flex items-center gap-2">
+                                {currentEx.passageHi && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSpeedShowHindi((v) => !v)}
+                                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                                      speedShowHindi
+                                        ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                        : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                                    }`}
+                                  >
+                                    <Languages className="h-3 w-3" />
+                                    <span>{speedShowHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
+                                  className="flex items-center gap-1.5 text-xs font-semibold text-[#73798b] hover:text-[#202438] hover:underline cursor-pointer"
+                                  title="Restart reading timer and quiz from beginning"
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                  <span>Restart Timer</span>
+                                </button>
+                              </div>
                             </div>
 
                             {/* Active Question Box */}
@@ -11167,11 +11236,17 @@ export function LingoWorkspace({
                                         Question {speedQuizCurrentQ + 1}
                                       </span>
                                       <h4 className="text-sm font-bold text-[#202438] leading-snug">{currQ.question}</h4>
+                                      {speedShowHindi && currQ.questionHi && (
+                                        <p className="text-xs font-medium text-slate-600 mt-2 pt-2 border-t border-slate-200/60 leading-relaxed">
+                                          {currQ.questionHi}
+                                        </p>
+                                      )}
                                     </div>
 
                                     <div className="space-y-2.5">
                                       {currQ.options.map((opt, oIdx) => {
                                         const isChosen = userSelected === oIdx;
+                                        const optHi = speedShowHindi && currQ.optionsHi && currQ.optionsHi[oIdx];
 
                                         return (
                                           <button
@@ -11184,9 +11259,9 @@ export function LingoWorkspace({
                                                 : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:bg-slate-50/70 text-[#202438]'
                                             }`}
                                           >
-                                            <div className="flex items-center gap-2.5">
+                                            <div className="flex items-start gap-2.5">
                                               <span
-                                                className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                                                className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold transition-colors shrink-0 mt-0.5 ${
                                                   isChosen
                                                     ? 'bg-[#5555d9] text-white shadow-2xs'
                                                     : 'bg-slate-100 text-[#4c5166]'
@@ -11194,10 +11269,17 @@ export function LingoWorkspace({
                                               >
                                                 {String.fromCharCode(65 + oIdx)}
                                               </span>
-                                              <span className="leading-relaxed">{opt}</span>
+                                              <div>
+                                                <span className="leading-relaxed block">{opt}</span>
+                                                {optHi && (
+                                                  <span className="text-[11px] font-normal text-slate-600 block mt-0.5">
+                                                    {optHi}
+                                                  </span>
+                                                )}
+                                              </div>
                                             </div>
                                             <div
-                                              className={`h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                              className={`h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ml-2 ${
                                                 isChosen ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300 bg-white'
                                               }`}
                                             >
@@ -11293,14 +11375,30 @@ export function LingoWorkspace({
                               <h3 className="text-base font-bold text-[#202438]">{currentEx.title} — Complete</h3>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
-                              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-1.5 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" />
-                              <span>Retake Assessment</span>
-                            </button>
+                            <div className="flex items-center gap-2">
+                              {currentEx.passageHi && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSpeedShowHindi((v) => !v)}
+                                  className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                                    speedShowHindi
+                                      ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                      : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                                  }`}
+                                >
+                                  <Languages className="h-3.5 w-3.5" />
+                                  <span>{speedShowHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
+                                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-1.5 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors cursor-pointer"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                <span>Retake Assessment</span>
+                              </button>
+                            </div>
                           </div>
 
                           {/* Results Summary Box */}
@@ -11370,6 +11468,11 @@ export function LingoWorkspace({
                                               {q.question}
                                             </span>
                                           </div>
+                                          {speedShowHindi && q.questionHi && (
+                                            <p className="text-xs font-medium text-slate-600 mt-1 pl-1">
+                                              {q.questionHi}
+                                            </p>
+                                          )}
                                         </div>
                                         {isCorrect ? (
                                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-1 text-[11px] font-bold shrink-0">
@@ -11389,6 +11492,7 @@ export function LingoWorkspace({
                                         {q.options.map((opt, oIdx) => {
                                           const wasChosen = userAns === oIdx;
                                           const isRight = oIdx === q.correctIndex;
+                                          const optHi = speedShowHindi && q.optionsHi && q.optionsHi[oIdx];
                                           let optReviewStyle = 'border-slate-200 bg-white text-slate-700';
                                           if (isRight) {
                                             optReviewStyle = 'border-emerald-400 bg-emerald-100/70 text-emerald-950 font-bold';
@@ -11401,11 +11505,18 @@ export function LingoWorkspace({
                                               key={opt}
                                               className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${optReviewStyle}`}
                                             >
-                                              <div className="flex items-center gap-2">
-                                                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-white/80 border border-current text-[10px] font-bold shrink-0">
+                                              <div className="flex items-start gap-2">
+                                                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-white/80 border border-current text-[10px] font-bold shrink-0 mt-0.5">
                                                   {String.fromCharCode(65 + oIdx)}
                                                 </span>
-                                                <span className="leading-tight">{opt}</span>
+                                                <div>
+                                                  <span className="leading-tight block">{opt}</span>
+                                                  {optHi && (
+                                                    <span className="text-[10.5px] font-normal text-slate-600 block mt-0.5">
+                                                      {optHi}
+                                                    </span>
+                                                  )}
+                                                </div>
                                               </div>
                                               <div>
                                                 {isRight && (
@@ -11427,14 +11538,22 @@ export function LingoWorkspace({
                                       </div>
 
                                       {/* Detailed Explanation */}
-                                      {q.explanation && (
+                                      {(q.explanation || (speedShowHindi && q.explanationHi)) && (
                                         <div className="mt-2.5 rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-900 flex items-start gap-2">
                                           <Lightbulb className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-                                          <div>
-                                            <strong className="font-bold text-blue-950 block text-[11px] mb-0.5">
+                                          <div className="flex-1 space-y-1">
+                                            <strong className="font-bold text-blue-950 block text-[11px]">
                                               Explanation:
                                             </strong>
-                                            <p className="leading-relaxed">{q.explanation}</p>
+                                            {q.explanation && (
+                                              <p className="leading-relaxed">{q.explanation}</p>
+                                            )}
+                                            {speedShowHindi && q.explanationHi && (
+                                              <div className="mt-1.5 pt-1.5 border-t border-blue-200/60">
+                                                <span className="font-bold text-blue-950 text-[10.5px] block mb-0.5">व्याख्या (Hindi Explanation):</span>
+                                                <p className="leading-relaxed text-blue-950/90 whitespace-pre-line">{q.explanationHi}</p>
+                                              </div>
+                                            )}
                                           </div>
                                         </div>
                                       )}
