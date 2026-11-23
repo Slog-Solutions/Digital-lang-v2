@@ -572,6 +572,27 @@ export function WritingAssessmentView({
   // Apply auto-corrections to student draft
   const handleApplyCorrections = (correctedText: string) => {
     switch (checkerTargetTaskId) {
+      case 1: {
+        const lines = correctedText.split('\n');
+        setTask1Sentences((prev) => {
+          const updated = { ...prev };
+          lines.forEach((line) => {
+            const colonIdx = line.indexOf(':');
+            if (colonIdx > 0) {
+              const word = line.slice(0, colonIdx).trim();
+              const sentence = line.slice(colonIdx + 1).trim();
+              const matchKey = Object.keys(updated).find(
+                (k) => k.toLowerCase() === word.toLowerCase()
+              );
+              if (matchKey) {
+                updated[matchKey] = sentence;
+              }
+            }
+          });
+          return updated;
+        });
+        break;
+      }
       case 2:
         setTask2Text(correctedText);
         break;

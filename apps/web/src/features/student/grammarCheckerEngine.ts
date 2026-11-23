@@ -1,5 +1,13 @@
 // Offline Grammar & English Accuracy Checker Engine for Language Lab
+// 100% Client-side and offline - requires no internet or external API.
 // Evaluates grammar rules, subject-verb agreement, verb tenses, spelling, capitalization, punctuation, and lexical richness.
+
+import {
+  OFFLINE_ENGLISH_WORDS,
+  SPELLING_DICTIONARY,
+  findOfflineSpellingSuggestion,
+  isOfflineValidWord,
+} from './offlineDictionary';
 
 export interface GrammarIssue {
   id: string;
@@ -49,128 +57,6 @@ export interface WritingEvaluationReport {
   hindiSummary: string;
 }
 
-// ── COMMON SPELLING & TYPO DICTIONARY (High-frequency student errors) ──
-const SPELLING_DICTIONARY: Record<string, string> = {
-  grammer: 'grammar',
-  writting: 'writing',
-  enviroment: 'environment',
-  freind: 'friend',
-  frend: 'friend',
-  freinds: 'friends',
-  seperate: 'separate',
-  seperated: 'separated',
-  definately: 'definitely',
-  definatly: 'definitely',
-  recieved: 'received',
-  recive: 'receive',
-  untill: 'until',
-  tommorow: 'tomorrow',
-  tomorow: 'tomorrow',
-  truely: 'truly',
-  neccessary: 'necessary',
-  necesary: 'necessary',
-  beleive: 'believe',
-  beleived: 'believed',
-  acheive: 'achieve',
-  acheived: 'achieved',
-  succesful: 'successful',
-  successfull: 'successful',
-  occured: 'occurred',
-  calender: 'calendar',
-  collaegue: 'colleague',
-  collegue: 'colleague',
-  goverment: 'government',
-  knowlege: 'knowledge',
-  allways: 'always',
-  alot: 'a lot',
-  becuase: 'because',
-  becaus: 'because',
-  begining: 'beginning',
-  buisness: 'business',
-  busness: 'business',
-  diffrent: 'different',
-  intrest: 'interest',
-  intresting: 'interesting',
-  opinnion: 'opinion',
-  proffesional: 'professional',
-  profesional: 'professional',
-  resposible: 'responsible',
-  temprature: 'temperature',
-  wierd: 'weird',
-  peaple: 'people',
-  studing: 'studying',
-  libary: 'library',
-  happenning: 'happening',
-  exersise: 'exercise',
-  practise: 'practice',
-  oppurtunity: 'opportunity',
-  opertunity: 'opportunity',
-  experiance: 'experience',
-  experence: 'experience',
-  langauge: 'language',
-  adviseable: 'advisable',
-  comunication: 'communication',
-  compleated: 'completed',
-  imediately: 'immediately',
-  fourty: 'forty',
-  nineth: 'ninth',
-  governer: 'governor',
-  proffesor: 'professor',
-  techer: 'teacher',
-  studnet: 'student',
-  hospitol: 'hospital',
-  messanger: 'messenger',
-  interveiw: 'interview',
-  conection: 'connection',
-  equipments: 'equipment',
-  informations: 'information',
-  sceneries: 'scenery',
-  furnitures: 'furniture',
-  homeworks: 'homework',
-  moring: 'morning',
-  morining: 'morning',
-  mornig: 'morning',
-  routen: 'routine',
-  rutine: 'routine',
-  routtine: 'routine',
-  rotine: 'routine',
-  brekfast: 'breakfast',
-  breakfst: 'breakfast',
-  breakfest: 'breakfast',
-  scool: 'school',
-  schol: 'school',
-  colledge: 'college',
-  colege: 'college',
-  teath: 'teeth',
-  teth: 'teeth',
-  theeth: 'teeth',
-  brash: 'brush',
-  bursh: 'brush',
-  showre: 'shower',
-  shwer: 'shower',
-  excersise: 'exercise',
-  exersize: 'exercise',
-  exercize: 'exercise',
-  excercise: 'exercise',
-  usualy: 'usually',
-  ussually: 'usually',
-  usally: 'usually',
-  finaly: 'finally',
-  finallly: 'finally',
-  evry: 'every',
-  evryday: 'everyday',
-  alway: 'always',
-  somtimes: 'sometimes',
-  sometims: 'sometimes',
-  wakeing: 'waking',
-  geting: 'getting',
-  takeing: 'taking',
-  makeing: 'making',
-  comming: 'coming',
-  runing: 'running',
-  planing: 'planning',
-};
-
 // ── ADVANCED GRAMMAR RULES DEFINITIONS ──
 interface GrammarPatternRule {
   id: string;
@@ -184,7 +70,88 @@ interface GrammarPatternRule {
 }
 
 const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
-  // 1. Subject-Verb Agreement: He/She/It with plural verbs
+  // 1a. Subject-Verb Agreement: Singular Noun / Noun Phrase with "are" / "were" (e.g. "my school are good" -> "my school is good")
+  {
+    id: 'sva_singular_noun_are',
+    type: 'grammar',
+    severity: 'error',
+    title: 'Subject-Verb Agreement (Singular Noun)',
+    pattern: /\b(my|the|this|that|his|her|our|its|a|an)\s+([a-zA-Z]+)\s+(are|were)\b/i,
+    replacement: (_match, determiner, noun, verb) => {
+      const lowerNoun = noun.toLowerCase();
+      // If it ends in 's' but not 'ss' or special singular like 'bus', it's plural (e.g. 'friends are' is correct)
+      const isSingular = !lowerNoun.endsWith('s') || lowerNoun.endsWith('ss') || ['bus', 'gas', 'lens'].includes(lowerNoun);
+      if (isSingular) {
+        return `${determiner} ${noun} ${verb.toLowerCase() === 'are' ? 'is' : 'was'}`;
+      }
+      return _match;
+    },
+    message: 'A singular noun takes "is" or "was", not "are" or "were" (e.g., "my school is good", "the book is interesting").',
+    hindiExplanation: 'एकवचन संज्ञा (singular noun) के साथ "is" या "was" का प्रयोग होता है, "are" या "were" नहीं (जैसे: "my school is good")।',
+  },
+
+  // 1b. Subject-Verb Agreement: Standalone Abstract / Uncountable / Common Nouns with "are" / "were"
+  {
+    id: 'sva_abstract_noun_are',
+    type: 'grammar',
+    severity: 'error',
+    title: 'Subject-Verb Agreement (Uncountable/Singular Noun)',
+    pattern: /(?<!\b(?:my|the|this|that|his|her|our|its|a|an)\s+)\b(school|education|friendship|environment|knowledge|water|information|music|money|weather|life|honesty|health|nature|pollution|traffic|internet|technology|homework|furniture|scenery|luggage)\s+(are|were)\b/i,
+    replacement: (_match, noun, verb) => `${noun} ${verb.toLowerCase() === 'are' ? 'is' : 'was'}`,
+    message: 'Uncountable and singular abstract nouns take singular verbs ("is" / "was").',
+    hindiExplanation: 'Education, friendship, environment आदि एकवचन/अगणनीय संज्ञाओं के साथ "is" का प्रयोग करें।',
+  },
+
+  // 1c. Subject-Verb Agreement: Plural Nouns with "is" / "was" / "has"
+  {
+    id: 'sva_plural_noun_is',
+    type: 'grammar',
+    severity: 'error',
+    title: 'Plural Subject-Verb Agreement ("are" / "were")',
+    pattern: /\b(my|the|these|those|our|their|many|few|all|some|two|three|four|five)\s+([a-zA-Z]+(?:s|es)|children|people|men|women|teeth|feet)\s+(is|was|has)\b/i,
+    replacement: (_match, det, noun, verb) => {
+      const lowerNoun = noun.toLowerCase();
+      if (lowerNoun.endsWith('ss') || ['bus', 'gas', 'lens'].includes(lowerNoun)) {
+        return _match; // Actually singular
+      }
+      const v = verb.toLowerCase();
+      const rep = v === 'has' ? 'have' : v === 'is' ? 'are' : 'were';
+      return `${det} ${noun} ${rep}`;
+    },
+    message: 'Plural nouns take "are", "were", or "have" (e.g., "my friends are", "the students have").',
+    hindiExplanation: 'बहुवचन संज्ञा के साथ "are", "were" या "have" का प्रयोग करें।',
+  },
+
+  // 1d. Collocation: "do friendship" -> "value friendship" / "make friends"
+  {
+    id: 'collocation_do_friendship',
+    type: 'grammar',
+    severity: 'error',
+    title: 'Unnatural Collocation ("do friendship")',
+    pattern: /\b(do|doing|did|does)\s+friendship\b/i,
+    replacement: (_match, verb) => {
+      const v = verb.toLowerCase();
+      if (v === 'doing') return 'making friends';
+      if (v === 'did') return 'made friends';
+      return 'value friendship';
+    },
+    message: 'In English, we say "value friendship", "cherish friendship", or "make friends" rather than "do friendship".',
+    hindiExplanation: 'अंग्रेजी में "do friendship" अशुद्ध है; इसके स्थान पर "value friendship" (दोस्ती को महत्व देना) या "make friends" का प्रयोग करें।',
+  },
+
+  // 1e. Missing Article before "environment"
+  {
+    id: 'missing_article_environment',
+    type: 'grammar',
+    severity: 'error',
+    title: 'Missing Article ("the environment")',
+    pattern: /\b(keep|protect|save|clean|pollute|harm|destroy|conserve|preserve)\s+(environment)\b/i,
+    replacement: (_match, verb, noun) => `${verb} the ${noun}`,
+    message: 'The noun "environment" typically takes the definite article "the" (e.g., "keep the environment clean").',
+    hindiExplanation: '"environment" से पहले definite article "the" का प्रयोग किया जाता है (जैसे: "keep the environment clean")।',
+  },
+
+  // 1f. Subject-Verb Agreement: He/She/It with plural verbs
   {
     id: 'sva_he_she_it_plural_verb',
     type: 'grammar',
@@ -205,7 +172,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     hindiExplanation: 'He, She, It या एकवचन कर्ता के साथ क्रिया में s/es या has का प्रयोग होता है (जैसे: He goes, She wakes up)।',
   },
 
-  // 1b. Subject-Verb Agreement: I/We/You/They with -s/-es verb
+  // 1g. Subject-Verb Agreement: I/We/You/They with -s/-es verb
   {
     id: 'sva_i_you_we_they_s_verb',
     type: 'grammar',
@@ -251,7 +218,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     hindiExplanation: 'I, We, You, They के साथ Simple Present Tense में क्रिया का मूल रूप (V1) आता है (जैसे: "I wake up", न कि "I wakes up")।',
   },
 
-  // 1c. Unnecessary am/is/are before habitual bare verb (e.g. "I am wake up" -> "I wake up")
+  // 1h. Unnecessary am/is/are before routine verb
   {
     id: 'present_simple_wrong_be_aux',
     type: 'grammar',
@@ -260,7 +227,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     pattern: /\b(I|we|you|they)\s+(?:am|are)\s+(wake|get|brush|wash|eat|drink|go|sleep|study|take|play|walk|cook|bathe|comb)\b/i,
     replacement: (_match, subj, verb) => `${subj === 'i' ? 'I' : subj} ${verb.toLowerCase()}`,
     message: 'Do not use "am" or "are" before a base Simple Present routine verb (write "I wake up", not "I am wake up").',
-    hindiExplanation: 'दैनिक दिनचर्या (Simple Present) में मुख्य क्रिया से पहले "am" या "are" नहीं लगाते (जैसे: "I go to school", "I am go" गलत है)।',
+    hindiExplanation: 'दैनिक दिनचर्या (Simple Present) में मुख्य क्रिया से पहले "am" या "are" नहीं लगाते (जैसे: "I go to school")।',
   },
 
   // 2. Auxiliary Verb: He/She/It are -> is
@@ -308,7 +275,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     hindiExplanation: 'They, We, You बहुवचन हैं, इनके साथ are, were या have का प्रयोग करें।',
   },
 
-  // 5. Modal verbs followed by past tense: e.g. "did went" -> "did go", "will played" -> "will play"
+  // 5. Modal verbs followed by past tense: e.g. "did went" -> "did go"
   {
     id: 'modal_bare_infinitive',
     type: 'grammar',
@@ -337,7 +304,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
       return `${modal} ${base}`;
     },
     message: 'Modal verbs (did, will, can, should) and "to" must be followed by the base form of the verb.',
-    hindiExplanation: 'Did, Can, Will, Should या To के बाद क्रिया का पहला रूप (V1) आता है, भूतकाल (V2) नहीं (जैसे: did go, can see)।',
+    hindiExplanation: 'Did, Can, Will, Should या To के बाद क्रिया का पहला रूप (V1) आता है, भूतकाल (V2) नहीं।',
   },
 
   // 6. Perfect Tenses: "has went" -> "has gone"
@@ -384,7 +351,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     hindiExplanation: 'चल रहे कार्य के लिए Helping Verb (is, am, are, was, were) के साथ क्रिया में ing जोड़ें।',
   },
 
-  // 8. Pronoun subject case: "Him is" -> "He is", "Me went" -> "I went", "Them are" -> "They are"
+  // 8. Pronoun subject case: "Him is" -> "He is", "Me went" -> "I went"
   {
     id: 'pronoun_subject_case',
     type: 'grammar',
@@ -403,7 +370,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
       return `${s} ${verb}`;
     },
     message: 'Use subject pronouns (He, She, They, I, We) before verbs, not object pronouns (him, them, me).',
-    hindiExplanation: 'वाक्य में कर्ता के स्थान पर He, She, They, I, We आता है, Him या Them नहीं (जैसे: He is, I went)।',
+    hindiExplanation: 'वाक्य में कर्ता के स्थान पर He, She, They, I, We आता है, Him या Them नहीं।',
   },
 
   // 9. Article "a" before vowel sound
@@ -415,7 +382,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     pattern: /\b(a)\s+(apple|egg|elephant|orange|umbrella|ice\s+cream|hour|honest|island|exam|engineer|artist|opportunity|accident)\b/i,
     replacement: (match, art, word) => `an ${word}`,
     message: 'Use "an" instead of "a" before words starting with vowel sounds (a, e, i, o, u, silent h).',
-    hindiExplanation: 'स्वर ध्वनि (Vowel sound) से शुरू होने वाले शब्दों से पहले "an" का प्रयोग किया जाता है (जैसे: an apple, an hour)।',
+    hindiExplanation: 'स्वर ध्वनि (Vowel sound) से शुरू होने वाले शब्दों से पहले "an" का प्रयोग किया जाता है।',
   },
 
   // 10. Article "an" before consonant sound
@@ -427,10 +394,10 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     pattern: /\b(an)\s+(book|pen|boy|girl|dog|cat|car|teacher|student|school|university|european|union|table|computer)\b/i,
     replacement: (match, art, word) => `a ${word}`,
     message: 'Use "a" instead of "an" before words starting with consonant sounds.',
-    hindiExplanation: 'व्यंजन ध्वनि (Consonant sound) से शुरू होने वाले शब्दों से पहले "a" का प्रयोग किया जाता है (जैसे: a book, a university)।',
+    hindiExplanation: 'व्यंजन ध्वनि (Consonant sound) से शुरू होने वाले शब्दों से पहले "a" का प्रयोग किया जाता है।',
   },
 
-  // 11. Double Negative: "don't have no" -> "don't have any"
+  // 11. Double Negative
   {
     id: 'double_negative',
     type: 'grammar',
@@ -444,7 +411,7 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
       return `${neg} ${verb} ${pos}`;
     },
     message: 'Avoid double negatives in standard English (e.g., use "don\'t have any" instead of "don\'t have no").',
-    hindiExplanation: 'अंग्रेजी में एक वाक्य में दो नकारात्मक शब्द (don\'t + no) नहीं आते। "don\'t have any" का प्रयोग करें।',
+    hindiExplanation: 'अंग्रेजी में एक वाक्य में दो नकारात्मक शब्द नहीं आते। "don\'t have any" का प्रयोग करें।',
   },
 
   // 12. Lowercase pronoun "i"
@@ -459,31 +426,31 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     hindiExplanation: 'अंग्रेजी में सर्वनाम "I" (मैं) हमेशा बड़े अक्षर (Capital letter) में लिखा जाता है।',
   },
 
-  // 12b. Missing article in "take a bath" / "take a shower" / "for a walk"
+  // 13. Missing article in routine phrases
   {
     id: 'missing_article_routine_phrase',
     type: 'grammar',
     severity: 'warning',
     title: 'Missing Article ("a")',
     pattern: /\b(take|have|takes|has)\s+(bath|shower)\b/i,
-    replacement: '$1 a $2',
+    replacement: (_match, verb, noun) => `${verb} a ${noun}`,
     message: 'Use the article "a" before singular countable activities (e.g., "take a bath", "take a shower").',
-    hindiExplanation: '"bath" और "shower" से पहले "a" का प्रयोग करें (जैसे: "take a bath", "take a shower")।',
+    hindiExplanation: '"bath" और "shower" से पहले "a" का प्रयोग करें (जैसे: "take a bath")।',
   },
 
-  // 12c. Missing preposition "to" in "go to school / college / bed / sleep / work / office"
+  // 14. Missing preposition "to" in "go to school / college / bed"
   {
     id: 'missing_preposition_go_to',
     type: 'grammar',
     severity: 'error',
     title: 'Missing Preposition ("to")',
     pattern: /\b(go|goes)\s+(school|college|office|bed|sleep|work|market)\b/i,
-    replacement: '$1 to $2',
+    replacement: (_match, verb, noun) => `${verb} to ${noun}`,
     message: 'Use "to" after "go/goes" before destinations (e.g., "go to school", "go to bed").',
-    hindiExplanation: '"go" के बाद स्थान या स्थिति से पहले "to" का प्रयोग करें (जैसे: "go to school", "go to bed")।',
+    hindiExplanation: '"go" के बाद स्थान या स्थिति से पहले "to" का प्रयोग करें (जैसे: "go to school")।',
   },
 
-  // 13. Confused Words: your vs you're
+  // 15. Confused Words: your vs you're
   {
     id: 'confused_your_youre',
     type: 'grammar',
@@ -492,10 +459,10 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     pattern: /\b(your)\s+(welcome|right|wrong|good|smart|coming|going|late|tired|ready)\b/i,
     replacement: (match, word, adj) => `you're ${adj}`,
     message: 'Use "you\'re" (you are) instead of possessive "your".',
-    hindiExplanation: '"You are" के संक्षिप्त रूप के लिए "you\'re" का प्रयोग करें, संबंधवाचक "your" का नहीं।',
+    hindiExplanation: '"You are" के संक्षिप्त रूप के लिए "you\'re" का प्रयोग करें।',
   },
 
-  // 14. Confused Words: their vs there
+  // 16. Confused Words: their vs there
   {
     id: 'confused_their_there',
     type: 'grammar',
@@ -504,10 +471,10 @@ const GRAMMAR_PATTERN_RULES: GrammarPatternRule[] = [
     pattern: /\b(their)\s+(is|are|was|were|will|can|has|have)\b/i,
     replacement: (match, word, verb) => `there ${verb}`,
     message: 'Use "there" to indicate existence or location, not possessive "their".',
-    hindiExplanation: 'स्थान या अस्तित्व दर्शाने के लिए "there" का प्रयोग करें, "their" का अर्थ "उनका" होता है।',
+    hindiExplanation: 'स्थान या अस्तित्व दर्शाने के लिए "there" का प्रयोग करें।',
   },
 
-  // 15. Punctuation: Space before comma/period
+  // 17. Punctuation: Space before punctuation mark
   {
     id: 'space_before_punctuation',
     type: 'punctuation',
@@ -546,6 +513,10 @@ const TRANSITIONAL_WORDS = [
   'besides',
 ];
 
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
  * Main Grammar & English Evaluator Engine
  * Analyzes submitted student writing, calculates accuracy score, detects issues,
@@ -557,10 +528,11 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
   const wordCount = rawWords.length;
   const charCount = trimmed.length;
 
-  // Split into sentences
+  // Split into sentences / lines
+  const rawLines = trimmed.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const sentenceMatches = trimmed.match(/[^.!?]+[.!?]+|[^.!?]+$/g);
   const sentences = sentenceMatches ? sentenceMatches.map((s) => s.trim()).filter(Boolean) : [];
-  const sentenceCount = sentences.length;
+  const sentenceCount = Math.max(sentences.length, rawLines.length);
   const avgSentenceLength = sentenceCount > 0 ? Math.round(wordCount / sentenceCount) : 0;
 
   // Vocabulary richness (Type-Token Ratio)
@@ -568,56 +540,73 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
   const vocabularyRichness = wordCount > 0 ? Math.round((uniqueWords.size / wordCount) * 100) : 0;
 
   const detectedIssues: GrammarIssue[] = [];
-  let correctedDraft = text;
 
-  // 1. Check Spelling & Typos
-  rawWords.forEach((rawW, wIdx) => {
-    const cleanWord = rawW.toLowerCase().replace(/^[^\w]+|[^\w]+$/g, '');
-    if (SPELLING_DICTIONARY[cleanWord]) {
-      const correctSpelling = SPELLING_DICTIONARY[cleanWord];
-      const startIdx = text.toLowerCase().indexOf(cleanWord);
-      detectedIssues.push({
-        id: `spell_${cleanWord}_${wIdx}`,
-        type: 'spelling',
-        severity: 'error',
-        title: 'Spelling Mistake',
-        message: `"${cleanWord}" appears to be misspelled. Did you mean "${correctSpelling}"?`,
-        hindiExplanation: `"${cleanWord}" की सही स्पेलिंग "${correctSpelling}" है।`,
-        originalText: cleanWord,
-        suggestedReplacement: correctSpelling,
-        startIndex: startIdx >= 0 ? startIdx : 0,
-        endIndex: startIdx >= 0 ? startIdx + cleanWord.length : cleanWord.length,
-        ruleId: 'spelling_dict_lookup',
-        contextSnippet: `...${cleanWord}...`,
-      });
+  // 1. Check Spelling & Typos (Comprehensive Offline Dictionary + Fuzzy Edit Distance)
+  const wordTokenRegex = /\b[A-Za-z]+(?:'[A-Za-z]+)?\b/g;
+  let wordMatch: RegExpExecArray | null;
 
-      // Apply to corrected draft (case-preserving)
-      const regex = new RegExp(`\\b${cleanWord}\\b`, 'gi');
-      correctedDraft = correctedDraft.replace(regex, (m) => {
-        if (m === m.toUpperCase()) return correctSpelling.toUpperCase();
-        if (m[0] === m[0].toUpperCase()) return correctSpelling.charAt(0).toUpperCase() + correctSpelling.slice(1);
-        return correctSpelling;
-      });
+  while ((wordMatch = wordTokenRegex.exec(text)) !== null) {
+    const rawWord = wordMatch[0];
+    const startIndex = wordMatch.index;
+    const endIndex = startIndex + rawWord.length;
+
+    // Skip 1-letter words ('a', 'I' etc.)
+    if (rawWord.length < 2) continue;
+
+    const suggestion = findOfflineSpellingSuggestion(rawWord);
+    if (suggestion && suggestion.toLowerCase() !== rawWord.toLowerCase()) {
+      // Preserve uppercase or titlecase
+      let formattedSuggestion = suggestion;
+      if (rawWord === rawWord.toUpperCase()) {
+        formattedSuggestion = suggestion.toUpperCase();
+      } else if (rawWord[0] === rawWord[0].toUpperCase()) {
+        formattedSuggestion = suggestion.charAt(0).toUpperCase() + suggestion.slice(1);
+      }
+
+      // Avoid duplicate issue on the same token span
+      const existing = detectedIssues.find(
+        (i) => i.startIndex === startIndex && i.originalText === rawWord
+      );
+
+      if (!existing) {
+        detectedIssues.push({
+          id: `spell_${rawWord}_${startIndex}`,
+          type: 'spelling',
+          severity: 'error',
+          title: 'Spelling Mistake',
+          message: `"${rawWord}" appears to be misspelled. Did you mean "${formattedSuggestion}"?`,
+          hindiExplanation: `"${rawWord}" की सही वर्तनी (Spelling) "${formattedSuggestion}" है।`,
+          originalText: rawWord,
+          suggestedReplacement: formattedSuggestion,
+          startIndex,
+          endIndex,
+          ruleId: 'offline_spell_check',
+          contextSnippet: text.substring(Math.max(0, startIndex - 15), Math.min(text.length, endIndex + 15)),
+        });
+      }
     }
-  });
+  }
 
-  // 2. Check Pattern Rules (Grammar, Auxiliary Verbs, Articles, Cases)
+  // 2. Check Pattern Rules (Grammar, Auxiliary Verbs, Articles, Cases, Collocations)
   GRAMMAR_PATTERN_RULES.forEach((rule) => {
     let match: RegExpExecArray | null;
-    const regex = new RegExp(rule.pattern.source, rule.pattern.flags.includes('g') ? rule.pattern.flags : rule.pattern.flags + 'g');
+    const regex = new RegExp(
+      rule.pattern.source,
+      rule.pattern.flags.includes('g') ? rule.pattern.flags : rule.pattern.flags + 'g'
+    );
 
     while ((match = regex.exec(text)) !== null) {
       const originalText = match[0];
       let replacementText = '';
       if (typeof rule.replacement === 'function') {
-        replacementText = rule.replacement(match[0], match[1] || '', match[2] || '');
+        replacementText = rule.replacement(match[0], match[1] || '', match[2] || '', match[3] || '');
       } else {
         replacementText = originalText.replace(rule.pattern, rule.replacement as string);
       }
 
-      // Avoid duplicate issues on exact same span
+      // Avoid duplicate issues on overlapping span
       const existing = detectedIssues.find(
-        (i) => i.startIndex === match!.index && i.originalText === originalText
+        (i) => Math.abs(i.startIndex - match!.index) < 3 && i.originalText.includes(originalText)
       );
       if (!existing && replacementText && replacementText !== originalText) {
         detectedIssues.push({
@@ -632,56 +621,125 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
           startIndex: match.index,
           endIndex: match.index + originalText.length,
           ruleId: rule.id,
-          contextSnippet: text.substring(Math.max(0, match.index - 15), Math.min(text.length, match.index + originalText.length + 15)),
+          contextSnippet: text.substring(
+            Math.max(0, match.index - 15),
+            Math.min(text.length, match.index + originalText.length + 15)
+          ),
         });
-
-        correctedDraft = correctedDraft.replace(originalText, replacementText);
       }
     }
   });
 
-  // 3. Check Sentence Capitalization
-  sentences.forEach((sentence) => {
-    if (sentence.length > 0 && /^[a-z]/.test(sentence)) {
-      const firstLetter = sentence.charAt(0);
-      const startIdx = text.indexOf(sentence);
-      detectedIssues.push({
-        id: `cap_first_${startIdx}`,
-        type: 'capitalization',
-        severity: 'warning',
-        title: 'Capitalize First Word',
-        message: 'Sentences must begin with a capital letter.',
-        hindiExplanation: 'प्रत्येक वाक्य का पहला अक्षर हमेशा कैपिटल (बड़ा) होना चाहिए।',
-        originalText: firstLetter,
-        suggestedReplacement: firstLetter.toUpperCase(),
-        startIndex: startIdx,
-        endIndex: startIdx + 1,
-        ruleId: 'sentence_capitalization',
-        contextSnippet: sentence.substring(0, 20) + '...',
-      });
+  // 3. Check Sentence & Line Capitalization & Punctuation
+  // Handles both labeled lines ("School: my school are good") and standard paragraphs
+  rawLines.forEach((line) => {
+    const colonIdx = line.indexOf(':');
+    let targetSentence = line;
+    let offset = 0;
 
-      correctedDraft = correctedDraft.replace(sentence, firstLetter.toUpperCase() + sentence.slice(1));
+    if (colonIdx >= 0) {
+      targetSentence = line.slice(colonIdx + 1).trim();
+      offset = line.indexOf(targetSentence);
+    } else {
+      targetSentence = line.trim();
+      offset = line.indexOf(targetSentence);
+    }
+
+    if (targetSentence.length > 0) {
+      // Check first letter capitalization
+      if (/^[a-z]/.test(targetSentence)) {
+        const firstChar = targetSentence.charAt(0);
+        const sentenceStartInText = text.indexOf(line) + (offset >= 0 ? offset : 0);
+
+        detectedIssues.push({
+          id: `cap_line_${sentenceStartInText}`,
+          type: 'capitalization',
+          severity: 'warning',
+          title: 'Capitalize First Word',
+          message: `Sentences must begin with a capital letter ("${firstChar.toUpperCase()}" instead of "${firstChar}").`,
+          hindiExplanation: 'प्रत्येक वाक्य का पहला अक्षर हमेशा कैपिटल (बड़ा) होना चाहिए।',
+          originalText: firstChar,
+          suggestedReplacement: firstChar.toUpperCase(),
+          startIndex: sentenceStartInText,
+          endIndex: sentenceStartInText + 1,
+          ruleId: 'line_capitalization',
+          contextSnippet: targetSentence.substring(0, 20) + '...',
+        });
+      }
+
+      // Check missing end punctuation for complete lines
+      if (!/[.!?]$/.test(targetSentence) && targetSentence.split(/\s+/).length >= 3) {
+        const lineEndInText = text.indexOf(line) + line.length;
+        detectedIssues.push({
+          id: `punct_line_end_${lineEndInText}`,
+          type: 'punctuation',
+          severity: 'warning',
+          title: 'Missing End Punctuation',
+          message: 'Sentence is missing a concluding full stop (.).',
+          hindiExplanation: 'वाक्य के अंत में पूर्ण विराम (.) अवश्य लगाएं।',
+          originalText: targetSentence.slice(-1),
+          suggestedReplacement: targetSentence.slice(-1) + '.',
+          startIndex: lineEndInText - 1,
+          endIndex: lineEndInText,
+          ruleId: 'missing_line_period',
+          contextSnippet: '...' + targetSentence.slice(-15) + '.',
+        });
+      }
     }
   });
 
-  // 4. Missing End Punctuation Check
-  if (trimmed.length > 0 && !/[.!?]$/.test(trimmed)) {
-    detectedIssues.push({
-      id: 'punct_missing_end',
-      type: 'punctuation',
-      severity: 'warning',
-      title: 'Missing End Punctuation',
-      message: 'Sentence or paragraph is missing a concluding full stop, exclamation mark, or question mark.',
-      hindiExplanation: 'वाक्य या अनुच्छेद के अंत में पूर्ण विराम (.) अवश्य लगाएं।',
-      originalText: trimmed.slice(-1),
-      suggestedReplacement: trimmed.slice(-1) + '.',
-      startIndex: trimmed.length - 1,
-      endIndex: trimmed.length,
-      ruleId: 'missing_period',
-      contextSnippet: '...' + trimmed.slice(-15) + '.',
+  // 4. Construct clean correctedDraft line by line
+  const correctedLines = text.split(/\r?\n/).map((line) => {
+    const colonIdx = line.indexOf(':');
+    let prefix = '';
+    let body = line;
+    if (colonIdx >= 0) {
+      prefix = line.slice(0, colonIdx + 1) + ' ';
+      body = line.slice(colonIdx + 1).trim();
+    } else {
+      body = line.trim();
+    }
+    if (!body) return line;
+
+    // 1. Apply Pattern Rules to body
+    GRAMMAR_PATTERN_RULES.forEach((rule) => {
+      const regex = new RegExp(
+        rule.pattern.source,
+        rule.pattern.flags.includes('g') ? rule.pattern.flags : rule.pattern.flags + 'g'
+      );
+      body = body.replace(regex, (...args) => {
+        if (typeof rule.replacement === 'function') {
+          return rule.replacement(args[0], args[1] || '', args[2] || '', args[3] || '');
+        }
+        return rule.replacement as string;
+      });
     });
-    correctedDraft = correctedDraft + '.';
-  }
+
+    // 2. Apply Spelling corrections to body
+    detectedIssues
+      .filter((i) => i.type === 'spelling')
+      .forEach((spellIssue) => {
+        const tokenRegex = new RegExp(`\\b${escapeRegex(spellIssue.originalText)}\\b`, 'g');
+        body = body.replace(tokenRegex, spellIssue.suggestedReplacement);
+      });
+
+    // 3. Capitalize standalone 'i'
+    body = body.replace(/\b(i)\b/g, 'I');
+
+    // 4. Capitalize first letter of sentence/body
+    if (/^[a-z]/.test(body)) {
+      body = body.charAt(0).toUpperCase() + body.slice(1);
+    }
+
+    // 5. Add concluding period if missing
+    if (!/[.!?]$/.test(body) && body.split(/\s+/).length >= 2) {
+      body = body + '.';
+    }
+
+    return prefix + body;
+  });
+
+  const correctedDraft = correctedLines.join('\n');
 
   // Count categorized issues
   const grammarErrors = detectedIssues.filter((i) => i.type === 'grammar').length;
@@ -690,21 +748,18 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
   const capitalizationErrors = detectedIssues.filter((i) => i.type === 'capitalization').length;
   const totalErrors = detectedIssues.length;
 
-  // 5. Score Calculation (Max 100)
-  // Grammar Score (Max 25): deductions for grammar issues
-  const grammarScore = Math.max(0, 25 - grammarErrors * 5);
-
-  // Spelling Score (Max 25): deductions for spelling issues
-  const spellingScore = Math.max(0, 25 - spellingErrors * 4);
-
-  // Punctuation & Capitalization Score (Max 20)
-  const punctuationScore = Math.max(0, 20 - (punctuationErrors + capitalizationErrors) * 3);
+  // 4. Score Calculation (Max 100)
+  // Deductions must genuinely reflect writing errors
+  const grammarScore = Math.max(0, 25 - grammarErrors * 6);
+  const spellingScore = Math.max(0, 25 - spellingErrors * 6);
+  const punctuationScore = Math.max(0, 20 - (punctuationErrors + capitalizationErrors) * 2.5);
 
   // Vocabulary Score (Max 15): based on vocabulary richness
   let vocabularyScore = 10;
   if (vocabularyRichness >= 65 && wordCount >= 30) vocabularyScore = 15;
-  else if (vocabularyRichness >= 50 && wordCount >= 20) vocabularyScore = 13;
-  else if (wordCount > 10) vocabularyScore = 11;
+  else if (vocabularyRichness >= 50 && wordCount >= 20) vocabularyScore = 12;
+  else if (wordCount > 10) vocabularyScore = 10;
+  else vocabularyScore = Math.min(10, wordCount);
 
   // Fluency & Transitions Score (Max 15): presence of connectors
   let connectorsFound = 0;
@@ -720,19 +775,19 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
   else if (connectorsFound >= 1) fluencyScore = 11;
   else if (wordCount >= 30) fluencyScore = 9;
 
+  const rawSum = grammarScore + spellingScore + punctuationScore + vocabularyScore + fluencyScore;
   const overallScore = Math.min(
     100,
-    Math.max(
-      wordCount === 0 ? 0 : 25,
-      grammarScore + spellingScore + punctuationScore + vocabularyScore + fluencyScore
-    )
+    Math.max(wordCount === 0 ? 0 : 20, Math.round(rawSum))
   );
 
-  // Accuracy Percentage: accuracy of words written
+  // Accuracy Percentage: percentage of error-free words
   let accuracyPercentage = 100;
   if (wordCount > 0) {
-    const errorRatio = totalErrors / Math.max(wordCount, 10);
-    accuracyPercentage = Math.max(10, Math.round((1 - Math.min(errorRatio, 0.9)) * 100));
+    const errorImpact =
+      (grammarErrors * 2 + spellingErrors * 2 + capitalizationErrors + punctuationErrors) /
+      Math.max(wordCount, 8);
+    accuracyPercentage = Math.max(10, Math.min(100, Math.round((1 - Math.min(errorImpact, 0.9)) * 100)));
   } else {
     accuracyPercentage = 0;
   }
@@ -753,7 +808,7 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
   } else if (overallScore >= 60) {
     cefrLevel = 'B1';
     grade = 'B';
-    gradeLabel = 'Intermediate (संतोषजनक कार्य)';
+    gradeLabel = 'Intermediate (मध्यम कार्य)';
   } else if (overallScore >= 45) {
     cefrLevel = 'A2';
     grade = 'C';
@@ -764,7 +819,7 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
     gradeLabel = 'Beginner (पुनः अभ्यास करें)';
   }
 
-  // 6. Strengths, Weak Areas & Recommendations
+  // 5. Strengths, Weak Areas & Recommendations
   const strengths: string[] = [];
   const weakAreas: string[] = [];
   const recommendations: string[] = [];
@@ -791,21 +846,26 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
 
   // Recommendations
   if (grammarErrors > 0) {
-    recommendations.push('Review 3rd person singular verb rules (He/She/It takes -s/-es; e.g. "He plays", "She writes").');
+    recommendations.push('Review subject-verb agreement: singular nouns take "is" / "was" (e.g. "my school is good", "education is key").');
   }
   if (spellingErrors > 0) {
-    recommendations.push('Double-check high-frequency words such as "grammar", "writing", "friend", and "definitely".');
+    recommendations.push('Double-check spelling of descriptive adjectives like "beautiful" and nouns like "environment".');
   }
-  if (connectorsFound < 2) {
+  if (capitalizationErrors > 0) {
+    recommendations.push('Remember to capitalize the pronoun "I" and the first letter of each sentence.');
+  }
+  if (punctuationErrors > 0) {
+    recommendations.push('Always finish every complete sentence with a period (.).');
+  }
+  if (connectorsFound < 2 && wordCount >= 20) {
     recommendations.push('Enrich paragraph structure by adding transition words like "Furthermore", "In addition", and "However".');
   }
-  recommendations.push('Always read your written response aloud once before final submission to catch rhythm and punctuation slips.');
 
   // Hindi summary of the evaluation
   const hindiSummary =
     totalErrors === 0 && wordCount > 0
       ? `शानदार! आपके लिखे पाठ में कोई व्याकरण या स्पेलिंग की त्रुटि नहीं पाई गई। आपकी सटीकता (Accuracy) ${accuracyPercentage}% है।`
-      : `इस पाठ में ${totalErrors} सुधार बिंदु मिले हैं (${grammarErrors} व्याकरण, ${spellingErrors} वर्तनी/स्पेलिंग)। आपकी समग्र सटीकता ${accuracyPercentage}% (ग्रेड: ${grade}) है।`;
+      : `इस पाठ में ${totalErrors} सुधार बिंदु मिले हैं (${grammarErrors} व्याकरण, ${spellingErrors} वर्तनी/स्पेलिंग, ${capitalizationErrors} कैपिटलाइज़ेशन)। आपकी समग्र सटीकता ${accuracyPercentage}% (ग्रेड: ${grade}) है।`;
 
   return {
     overallScore,
@@ -840,4 +900,3 @@ export function evaluateEnglishText(text: string): WritingEvaluationReport {
     hindiSummary,
   };
 }
-

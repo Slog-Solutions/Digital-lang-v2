@@ -38,7 +38,7 @@ import {
 } from './AttemptHistoryPanel';
 import { TopicAssignmentPanel } from './TopicAssignmentPanel';
 import { EmptyNote, Section, StatusBadge, TrendBadge, downloadCsv, fmtDate, fmtDateTime, fmtDuration, timeAgo } from './shared';
-import { AreaTrend, Avatar, Card, Kpi, Meter, ScoreRing, scoreColor } from './viz';
+import { AreaTrend, Avatar, Card, Kpi, Meter, ScoreRing } from './viz';
 
 const SOURCE_LABEL: Record<AttemptView['source'], string> = {
   EXERCISE: 'Assigned test',
@@ -298,7 +298,6 @@ const TONE_CARD: Record<'good' | 'bad' | 'info', { box: string; icon: ReactNode 
 
 function Overview({ r, onInspectAttempt }: { r: StudentReport; onInspectAttempt: (attemptId: string | null) => void }) {
   const found = insights(r);
-  const cats = [...r.categories].sort((a, b) => b.avgPercentage - a.avgPercentage);
   return (
     <>
       <section aria-label="What stands out">
@@ -320,33 +319,9 @@ function Overview({ r, onInspectAttempt }: { r: StudentReport; onInspectAttempt:
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Section title="Score trend" description="Every completed test, oldest to newest — green dots passed, red dots failed" className="lg:col-span-2">
-          <AreaTrend points={r.scoreTrend} passMark={r.passMark} height={320} />
-        </Section>
-        <Section title="Skill balance" description="Average per category · tick = pass mark">
-          {cats.length === 0 ? (
-            <EmptyNote>Appears after the first completed test.</EmptyNote>
-          ) : (
-            <ul className="space-y-5">
-              {cats.slice(0, 7).map((c) => (
-                <li key={c.category}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                    <span className="truncate text-sm font-medium text-foreground">{c.category}</span>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: scoreColor(c.avgPercentage, r.passMark) }}>
-                      {c.avgPercentage}%
-                    </span>
-                  </div>
-                  <Meter value={c.avgPercentage} passMark={r.passMark} height={9} />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {c.attempts} test{c.attempts === 1 ? '' : 's'} · best {c.bestPercentage}% · {c.passRate}% passed
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-      </div>
+      <Section title="Score trend" description="Every completed test, oldest to newest — green dots passed, red dots failed">
+        <AreaTrend points={r.scoreTrend} passMark={r.passMark} height={320} />
+      </Section>
 
       <div className="grid gap-6 lg:grid-cols-2 items-start">
         <Section

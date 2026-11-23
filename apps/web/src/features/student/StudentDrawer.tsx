@@ -43,7 +43,7 @@ export function StudentDrawer({
   section,
   onSelect,
   student,
-  seatText,
+  seatText: _seatText,
   inLiveClass,
   onOpenDictionary,
   onSignOut,
@@ -69,11 +69,7 @@ export function StudentDrawer({
         <div className="border-b border-border px-4 py-4 pr-10">
           <SheetTitle>Digital Language Lab</SheetTitle>
           <SheetDescription className="mt-1">
-            {student.fullName}
-            <span className="block">
-              {student.serviceNumber}
-              {seatText ? ` · ${seatText}` : ''}
-            </span>
+            {student.serviceNumber}
           </SheetDescription>
         </div>
         <nav className="flex-1 space-y-1 p-2" aria-label="Student sections">

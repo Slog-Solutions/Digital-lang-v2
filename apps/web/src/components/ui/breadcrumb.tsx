@@ -46,47 +46,65 @@ export function BreadcrumbItem({
   );
 }
 
-export interface BreadcrumbLinkProps extends React.ComponentProps<'a'> {
+export interface BreadcrumbLinkProps extends React.ComponentProps<'button'> {
   asChild?: boolean;
-  render?: React.ReactElement<{ className?: string }>;
+  render?: React.ReactElement<{ className?: string; onClick?: (e: React.MouseEvent) => void }>;
 }
 
 export function BreadcrumbLink({
   asChild,
   render,
   className,
+  onClick,
   ...props
 }: BreadcrumbLinkProps) {
   if (render) {
-    const renderProps = render.props as { className?: string } | undefined;
+    const renderProps = render.props;
     return React.cloneElement(render, {
-      className: cn('transition-colors hover:text-[#5555d9] cursor-pointer', className, renderProps?.className),
+      className: cn('transition-colors hover:text-[#5555d9] cursor-pointer text-left', className, renderProps?.className),
+      onClick: (e: React.MouseEvent) => {
+        renderProps?.onClick?.(e);
+        onClick?.(e as React.MouseEvent<HTMLButtonElement>);
+      },
       ...props,
     } as Record<string, unknown>);
   }
 
-  const Comp = asChild ? Slot : 'a';
+  const Comp = asChild ? Slot : 'button';
 
   return (
     <Comp
+      type={!asChild ? 'button' : undefined}
       data-slot="breadcrumb-link"
-      className={cn('transition-colors hover:text-[#5555d9] cursor-pointer', className)}
+      onClick={onClick}
+      className={cn('transition-colors hover:text-[#5555d9] cursor-pointer text-left', className)}
       {...props}
     />
   );
 }
 
+export interface BreadcrumbPageProps extends React.ComponentProps<'span'> {
+  onClick?: (e: React.MouseEvent<HTMLSpanElement>) => void;
+}
+
 export function BreadcrumbPage({
   className,
+  onClick,
   ...props
-}: React.ComponentProps<'span'>) {
+}: BreadcrumbPageProps) {
   return (
     <span
       data-slot="breadcrumb-page"
-      role="link"
-      aria-disabled="true"
+      role={onClick ? 'button' : 'link'}
+      tabIndex={onClick ? 0 : undefined}
+      aria-disabled={onClick ? undefined : 'true'}
       aria-current="page"
-      className={cn('font-bold text-[#202438] truncate', className)}
+      onClick={onClick}
+      className={cn(
+        'font-bold text-[#202438] truncate',
+        onClick && 'cursor-pointer hover:text-[#5555d9] transition-colors',
+        className
+      )}
       {...props}
     />
   );
@@ -123,7 +141,7 @@ export function BreadcrumbEllipsis({
       {...props}
     >
       <MoreHorizontal className="h-3.5 w-3.5" />
-      <span className="sr-only">More</span>
+      <span className="sr-only">Toggle menu</span>
     </span>
   );
 }

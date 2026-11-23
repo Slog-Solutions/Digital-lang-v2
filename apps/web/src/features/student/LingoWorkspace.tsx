@@ -24,8 +24,8 @@ import {
   PenTool,
   ChartNoAxesCombined,
   Sparkles,
-  CircleHelp,
   ChevronRight,
+  ChevronLeft,
   ChevronDown,
   ChevronUp,
   Flame,
@@ -71,6 +71,7 @@ import {
 } from 'lucide-react';
 import { useStudentSession, type StudentSessionUser } from '../../stores/student-session-store';
 import weekendPlansImg from '../../assets/weekend_plans.png';
+import languageLabImg from '../../assets/language-lab.jpg';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import {
   Breadcrumb,
@@ -81,6 +82,24 @@ import {
   BreadcrumbSeparator,
   BreadcrumbEllipsis,
 } from '@/components/ui/breadcrumb';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from '@/components/ui/hover-card';
 import {
   generateProceduralTenseExam,
   evaluateTenseExam,
@@ -111,6 +130,10 @@ import {
   type ActiveListeningMCQQuestion,
   type ActiveListeningClozeQuestion,
 } from './reading-listening-data';
+import {
+  EXTENDED_ACTIVE_LISTENING_EXERCISES,
+} from './activeListeningExtendedData';
+import { ActiveListeningExerciseView } from './ActiveListeningExerciseView';
 import { UppercaseLowercaseLessonView } from './UppercaseLowercaseLessonView';
 import { LetterNamesSoundsLessonView } from './LetterNamesSoundsLessonView';
 import { VowelsConsonantsLessonView } from './VowelsConsonantsLessonView';
@@ -167,6 +190,9 @@ import { ReportsProposalsC1LessonView } from './ReportsProposalsC1LessonView';
 import { NegotiationDebateC1LessonView } from './NegotiationDebateC1LessonView';
 import { IntonationC1LessonView } from './IntonationC1LessonView';
 import { AdvVocabC1LessonView } from './AdvVocabC1LessonView';
+import { MinimalPairsLessonView } from './MinimalPairsLessonView';
+import { WordPhrasalStressLessonView } from './WordPhrasalStressLessonView';
+import { BackChainingLessonView } from './BackChainingLessonView';
 import { LessonSaveExitFooter, NextLessonButton } from './LessonSaveExitFooter';
 import {
   AttemptHistoryBankView,
@@ -188,6 +214,18 @@ import {
   type WrittenTaskSubmissionDetails,
 } from './resultTracker';
 import { HelpAndSupportModal } from './HelpAndSupportModal';
+
+export const BellIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+    <path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.268 21a2 2 0 0 0 3.464 0m-10.47-5.674A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>
+  </svg>
+);
+
+export const QuestionIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 32 32" {...props}>
+    <path fill="currentColor" d="M16 4c-4.328 0-8 3.055-8 7v3h6v-3c0-.148.09-.363.438-.594c.347-.23.914-.406 1.562-.406c.652 0 1.219.176 1.563.406s.437.43.437.594c0 .578-.188.98-.563 1.438s-.957.93-1.593 1.468C14.566 14.988 13 16.496 13 19v1h6v-1c0-.34.125-.578.5-.969c.375-.39.996-.851 1.656-1.406C22.476 15.515 24 13.816 24 11c0-3.91-3.664-7-8-7m0 2c3.395 0 6 2.367 6 5c0 2.145-.977 3.102-2.156 4.094c-.59.496-1.219.98-1.782 1.562c-.347.36-.617.828-.812 1.344h-1.938c.313-1.012.922-1.781 1.844-2.563c.614-.515 1.282-1.054 1.844-1.75c.563-.695 1-1.605 1-2.687c0-.96-.57-1.758-1.313-2.25C17.945 8.258 17.005 8 16 8c-1.008 0-1.95.258-2.688.75C12.575 9.242 12 10.043 12 11v1h-2v-1c0-2.684 2.598-5 6-5m-3 16v6h6v-6zm2 2h2v2h-2z"/>
+  </svg>
+);
 
 interface LingoWorkspaceProps {
   student: StudentSessionUser;
@@ -937,6 +975,7 @@ export function LingoWorkspace({
         // Pronunciation Lab
         { pattern: /minimal.*pair/i, spaceId: '07_pronunciation_lab', unitId: '07_minimal_pairs' },
         { pattern: /word.*stress|phrasal.*stress/i, spaceId: '07_pronunciation_lab', unitId: '07_word_stress' },
+        { pattern: /back.*chain|chaining/i, spaceId: '07_pronunciation_lab', unitId: '07_back_chaining' },
         { pattern: /pronunciation/i, spaceId: '07_pronunciation_lab', unitId: '07_minimal_pairs' },
 
         // A1 Foundation
@@ -1432,71 +1471,61 @@ export function LingoWorkspace({
     if (isHeaderBellOpen) markNotificationsSeen();
   }, [isHeaderBellOpen, markNotificationsSeen]);
 
-  // ── Slidable & Collapsible Navigation Sidebar ──────────────────────────────
+  // ── Collapsible Navigation Sidebar (Collapsed by default, Hover-to-expand with smooth delay) ──
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       try {
-        return localStorage.getItem('lab.lingo.sidebar.open') !== '0';
+        return localStorage.getItem('lab.lingo.sidebar.pinned') === '1';
       } catch {
-        return true;
+        return false;
       }
     }
-    return true;
+    return false;
   });
 
-  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const v = Number(localStorage.getItem('lab.lingo.sidebar.width'));
-        if (!isNaN(v) && v >= 220 && v <= 480) return v;
-      } catch { }
+  const [isSidebarHovered, setIsSidebarHovered] = useState<boolean>(false);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isExpanded = isSidebarOpen || isSidebarHovered;
+
+  const handleSidebarMouseEnter = () => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
     }
-    return 288;
-  });
-
-  const [isResizing, setIsResizing] = useState<boolean>(false);
-  const isResizingRef = useRef<boolean>(false);
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('lab.lingo.sidebar.open', next ? '1' : '0');
-      } catch { }
-      return next;
-    });
+    if (!isSidebarOpen && !isSidebarHovered) {
+      hoverTimerRef.current = setTimeout(() => {
+        setIsSidebarHovered(true);
+      }, 160); // 160ms intentional delay to avoid accidental triggers
+    }
   };
 
-  // Drag-to-slide resize handler
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizingRef.current) return;
-      const newWidth = Math.min(480, Math.max(220, e.clientX));
-      setSidebarWidth(newWidth);
-    };
+  const handleSidebarMouseLeave = () => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    leaveTimerRef.current = setTimeout(() => {
+      setIsSidebarHovered(false);
+    }, 200); // 200ms smooth exit delay
+  };
 
-    const handleMouseUp = () => {
-      if (isResizingRef.current) {
-        isResizingRef.current = false;
-        setIsResizing(false);
-        try {
-          localStorage.setItem('lab.lingo.sidebar.width', String(sidebarWidth));
-        } catch { }
-      }
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [sidebarWidth]);
-
-  const handleStartResize = (e: React.MouseEvent) => {
-    e.preventDefault();
-    isResizingRef.current = true;
-    setIsResizing(true);
+  const toggleSidebar = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    if (isExpanded) {
+      setIsSidebarOpen(false);
+      setIsSidebarHovered(false);
+      try {
+        localStorage.setItem('lab.lingo.sidebar.pinned', '0');
+      } catch { }
+    } else {
+      setIsSidebarOpen(true);
+      try {
+        localStorage.setItem('lab.lingo.sidebar.pinned', '1');
+      } catch { }
+    }
   };
 
   // Ctrl+B shortcut to slide sidebar open/close
@@ -1568,6 +1597,54 @@ export function LingoWorkspace({
         s.id.toLowerCase() === selectedSpaceId.toLowerCase() ||
         s.sidebarLabel.toLowerCase() === selectedSpaceId.toLowerCase()
     ) ?? DATABASE_SYLLABUS_SPACES[0];
+
+  const isBackChainingLesson = Boolean(
+    (
+      currentSpace.id === '07_pronunciation_lab' ||
+      currentSpace.sidebarLabel === 'Pronunciation_Lab' ||
+      currentSpace.slug === 'pronunciation_lab' ||
+      currentSpace.displayName?.toLowerCase()?.includes('pronunciation')
+    ) &&
+    (
+      activeUnitId === '07_back_chaining' ||
+      activeUnitId?.toLowerCase()?.includes('chaining') ||
+      activeLessonTitle?.toLowerCase()?.includes('chaining') ||
+      activeUnitTitle?.toLowerCase()?.includes('chaining')
+    )
+  );
+
+  const isWordPhrasalStressLesson = Boolean(
+    !isBackChainingLesson &&
+    (
+      currentSpace.id === '07_pronunciation_lab' ||
+      currentSpace.sidebarLabel === 'Pronunciation_Lab' ||
+      currentSpace.slug === 'pronunciation_lab' ||
+      currentSpace.displayName?.toLowerCase()?.includes('pronunciation')
+    ) &&
+    (
+      activeUnitId === '07_word_stress' ||
+      activeUnitId?.toLowerCase()?.includes('stress') ||
+      activeLessonTitle?.toLowerCase()?.includes('stress') ||
+      activeUnitTitle?.toLowerCase()?.includes('stress')
+    )
+  );
+
+  const isMinimalPairsLesson = Boolean(
+    !isBackChainingLesson &&
+    !isWordPhrasalStressLesson &&
+    (
+      currentSpace.id === '07_pronunciation_lab' ||
+      currentSpace.sidebarLabel === 'Pronunciation_Lab' ||
+      currentSpace.slug === 'pronunciation_lab' ||
+      currentSpace.displayName?.toLowerCase()?.includes('pronunciation')
+    ) &&
+    (
+      activeUnitId === '07_minimal_pairs' ||
+      activeUnitId?.toLowerCase()?.includes('minimal') ||
+      activeLessonTitle?.toLowerCase()?.includes('minimal') ||
+      activeUnitTitle?.toLowerCase()?.includes('minimal')
+    )
+  );
 
   const isB2PresentationLesson = Boolean(
     (
@@ -2913,6 +2990,36 @@ export function LingoWorkspace({
         setSelectedStoryIdx(resolvedIdx);
       }
     } else if (
+      space.id === '07_pronunciation_lab' ||
+      space.sidebarLabel === 'Pronunciation_Lab' ||
+      space.slug === 'pronunciation_lab'
+    ) {
+      if (
+        unit.id.includes('chain') ||
+        target.id.includes('chain') ||
+        unit.name.toLowerCase().includes('chain') ||
+        target.name.toLowerCase().includes('chain') ||
+        target.displayName?.toLowerCase()?.includes('chain')
+      ) {
+        setActiveUnitId('07_back_chaining');
+        setActiveLessonTitle('Back Chaining');
+        setActiveUnitTitle('Back Chaining');
+      } else if (
+        unit.id.includes('stress') ||
+        target.id.includes('stress') ||
+        unit.name.toLowerCase().includes('stress') ||
+        target.name.toLowerCase().includes('stress') ||
+        target.displayName?.toLowerCase()?.includes('stress')
+      ) {
+        setActiveUnitId('07_word_stress');
+        setActiveLessonTitle('Word And Phrasal Stress');
+        setActiveUnitTitle('Word And Phrasal Stress');
+      } else {
+        setActiveUnitId('07_minimal_pairs');
+        setActiveLessonTitle('Minimal Pairs');
+        setActiveUnitTitle('Minimal Pairs');
+      }
+    } else if (
       space.id === '09_reading_and_listening_lab' ||
       space.sidebarLabel === 'Reading_Listening_Lab'
     ) {
@@ -3276,9 +3383,9 @@ export function LingoWorkspace({
       weakAreas: pct < 100 ? ['Bilingual Sentence Comprehension', 'Hindi-English Mapping'] : [],
       recommendations:
         pct >= 80
-          ? 'Excellent mastery across all 5 sentence reading levels. Ready for Level A1 Foundation.'
-          : 'Review missed bilingual sentences across Levels 1–5 and re-attempt to strengthen recall.',
-      teacherNotes: `Completed 60 Progressive Bilingual Sentences quiz. Verified score: ${correctCount}/${total} (${pct}%).`,
+          ? `Mastery achieved across all 5 bilingual sentence levels (${correctCount} / 60 marks). Ready for Level A1 Foundation.`
+          : `Scored ${correctCount} / 60 marks (${pct}%). Review missed bilingual sentences across Levels 1–5 and re-attempt to strengthen recall.`,
+      teacherNotes: `Completed 60 Progressive Bilingual Sentences quiz. Evaluated score: ${correctCount} / 60 marks (60 questions, 1 mark per question, ${pct}%).`,
     };
 
     recordStudentAttempt(newRec);
@@ -3494,7 +3601,46 @@ export function LingoWorkspace({
   const [rlLabMode, setRlLabMode] = useState<'read_up_speed_up' | 'active_listening'>('read_up_speed_up');
 
   // Read Up Speed Up State
-  const [speedLevelIdx, setSpeedLevelIdx] = useState<number>(0); // 0=Easy, 1=Medium, 2=Advanced, 3=Custom
+  const [speedLevelIdx, setSpeedLevelIdx] = useState<number>(0); // 0=Task 1, 1=Task 2, ...
+  const [unlockedSpeedTaskMax, setUnlockedSpeedTaskMax] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`lab_read_up_unlocked_${displayStudentId}`);
+        if (stored !== null) {
+          const parsed = parseInt(stored, 10);
+          if (!isNaN(parsed) && parsed >= 0) return parsed;
+        }
+      } catch (e) {}
+    }
+    return 0; // Lock tasks 2 to 10 initially, only Task 1 is unlocked
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const stored = localStorage.getItem(`lab_read_up_unlocked_${displayStudentId}`);
+      if (stored !== null) {
+        const parsed = parseInt(stored, 10);
+        if (!isNaN(parsed) && parsed >= 0) {
+          setUnlockedSpeedTaskMax(parsed);
+          return;
+        }
+      }
+      let maxFound = 0;
+      studentAttempts.forEach((att) => {
+        if (att.studentId === displayStudentId && att.attemptId && att.attemptId.startsWith('read_up_')) {
+          const match = att.attemptId.match(/read_up_ex(\d+)_/);
+          if (match && match[1]) {
+            const exNum = parseInt(match[1], 10);
+            if (!isNaN(exNum) && exNum >= 1) {
+              maxFound = Math.max(maxFound, exNum);
+            }
+          }
+        }
+      });
+      setUnlockedSpeedTaskMax(maxFound);
+    } catch (e) {}
+  }, [displayStudentId, studentAttempts]);
   const [speedReadingPhase, setSpeedReadingPhase] = useState<'reading' | 'quiz' | 'results'>('reading');
   const [speedReadingSeconds, setSpeedReadingSeconds] = useState<number>(0);
   const [isReadingTimerActive, setIsReadingTimerActive] = useState<boolean>(true);
@@ -3510,7 +3656,55 @@ export function LingoWorkspace({
   const [customWpmResult, setCustomWpmResult] = useState<number | null>(null);
 
   // Active Listening Studio State
-  const [activeListeningSubTab, setActiveListeningSubTab] = useState<'ex1_choose' | 'ex2_fill' | 'ex3_retell' | 'video'>('ex1_choose');
+  const [activeListeningSubTab, setActiveListeningSubTab] = useState<string>('ex1_choose');
+  const [unlockedListeningExMax, setUnlockedListeningExMax] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`lab_active_listening_unlocked_${displayStudentId}`);
+        if (stored !== null) {
+          const parsed = parseInt(stored, 10);
+          if (!isNaN(parsed) && parsed >= 0) return parsed;
+        }
+      } catch (e) {}
+    }
+    return 0; // Lock exercises 2 to 13 initially, only Exercise 1 is unlocked
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const stored = localStorage.getItem(`lab_active_listening_unlocked_${displayStudentId}`);
+      if (stored !== null) {
+        const parsed = parseInt(stored, 10);
+        if (!isNaN(parsed) && parsed >= 0) {
+          setUnlockedListeningExMax(parsed);
+          return;
+        }
+      }
+      let maxFound = 0;
+      studentAttempts.forEach((att) => {
+        if (att.studentId === displayStudentId) {
+          const match = (att.attemptId || '').match(/al_ex(\d+)_/);
+          if (match && match[1]) {
+            const exNum = parseInt(match[1], 10);
+            if (!isNaN(exNum) && exNum >= 1) {
+              maxFound = Math.max(maxFound, exNum);
+            }
+          }
+          if (att.attemptId && att.attemptId.startsWith('active_listening_ex1')) {
+            maxFound = Math.max(maxFound, 1);
+          }
+          if (att.attemptId && att.attemptId.startsWith('active_listening_ex2')) {
+            maxFound = Math.max(maxFound, 2);
+          }
+          if (att.attemptId && att.attemptId.startsWith('active_listening_ex3')) {
+            maxFound = Math.max(maxFound, 3);
+          }
+        }
+      });
+      setUnlockedListeningExMax(maxFound);
+    } catch (e) {}
+  }, [displayStudentId, studentAttempts]);
   const [showListeningTranscript, setShowListeningTranscript] = useState<boolean>(false);
   const [ex1SelectedAnswers, setEx1SelectedAnswers] = useState<Record<number, number>>({});
   const [ex1Submitted, setEx1Submitted] = useState<boolean>(false);
@@ -3561,6 +3755,12 @@ export function LingoWorkspace({
   }, [activeTab, currentSpace.id, currentSpace.sidebarLabel, rlLabMode, speedLevelIdx, isCustomStopwatchRunning]);
 
   function handleSelectSpeedLevel(idx: number) {
+    if (idx < READ_UP_SPEED_UP_DATA.exercises.length && idx > unlockedSpeedTaskMax) {
+      return;
+    }
+    if (idx >= READ_UP_SPEED_UP_DATA.exercises.length && unlockedSpeedTaskMax < READ_UP_SPEED_UP_DATA.exercises.length - 1) {
+      return;
+    }
     stopAudio();
     setSpeedLevelIdx(idx);
     setSpeedReadingPhase('reading');
@@ -3591,6 +3791,18 @@ export function LingoWorkspace({
     const total = exercise.questions.length;
     const percentage = Math.round((correctCount / total) * 100);
     setSpeedReadingPhase('results');
+
+    // Progression: Unlock the next task upon submission of current task
+    const nextTaskIdx = Math.min(READ_UP_SPEED_UP_DATA.exercises.length - 1, speedLevelIdx + 1);
+    setUnlockedSpeedTaskMax((prev) => {
+      const updated = Math.max(prev, nextTaskIdx);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(`lab_read_up_unlocked_${displayStudentId}`, String(updated));
+        } catch (e) {}
+      }
+      return updated;
+    });
 
     const wpm = calculatedWpm || 180;
     const record: StudentAttemptRecord = {
@@ -3655,6 +3867,15 @@ export function LingoWorkspace({
       teacherNotes: `Comprehension verified on audio narration (Rohan). Scored ${correctCount}/${total} (${percentage}%).`,
     };
     recordStudentAttempt(record);
+    setUnlockedListeningExMax((prev) => {
+      const updated = Math.max(prev, 1);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(`lab_active_listening_unlocked_${displayStudentId}`, String(updated));
+        } catch (e) {}
+      }
+      return updated;
+    });
   }
 
   function handleCheckActiveListeningEx2() {
@@ -3699,6 +3920,15 @@ export function LingoWorkspace({
       teacherNotes: `Cloze listening dictation verified (Priya). Scored ${correctCount}/${total} (${percentage}%).`,
     };
     recordStudentAttempt(record);
+    setUnlockedListeningExMax((prev) => {
+      const updated = Math.max(prev, 2);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(`lab_active_listening_unlocked_${displayStudentId}`, String(updated));
+        } catch (e) {}
+      }
+      return updated;
+    });
   }
 
   // Session Hydration from localStorage
@@ -4264,47 +4494,26 @@ export function LingoWorkspace({
       {/* ── LEFT NAVIGATION SIDEBAR (Slidable & Collapsible) ─────────────── */}
       {/* ── TOP HEADER (FULL PAGE LENGTH / WIDTH) ─────────────────────────── */}
       <header className="flex h-16 w-full items-center justify-between border-b border-[#e7e9ef] bg-white px-6 shrink-0 z-30 shadow-2xs">
-        {/* Project Name at Most Left of Header as "Language Lab" + Sidebar Toggle & Mobile Menu */}
+        {/* Navigation / Mobile Menu Hamburger + Language Lab Brand Logo */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2.5 select-none">
+          <button
+            type="button"
+            onClick={onOpenDrawer ? onOpenDrawer : toggleSidebar}
+            aria-label="Open menu"
+            className="flex h-9 w-9 items-center justify-center -ml-1.5 rounded-lg text-[#73798b] hover:bg-slate-100 hover:text-[#202438] active:scale-95 transition-all cursor-pointer"
+            title="Open navigation menu"
+          >
+            <Menu className="h-[22px] w-[22px] stroke-[2.2]" />
+          </button>
+
+          <div className="flex items-center gap-2.5 select-none ml-2.5">
             <BrandLogo variant="mark" className="h-7 w-7 object-contain shrink-0" decorative />
             <span className="text-xl font-bold tracking-tight text-[#202438]">Language Lab</span>
           </div>
-
-          <div className="h-5 w-px bg-[#e7e9ef] mx-1" />
-
-          {/* Slidable Sidebar Toggle Button */}
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-2.5 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs hover:bg-[#eeedff] hover:border-[#5555d9]/40 transition-all cursor-pointer"
-            title={isSidebarOpen ? 'Slide sidebar closed (Ctrl+B)' : 'Slide sidebar open (Ctrl+B)'}
-            aria-label="Toggle sidebar"
-          >
-            {isSidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-            <span className="hidden sm:inline font-semibold">{isSidebarOpen ? 'Collapse' : 'Sidebar'}</span>
-          </button>
-
-          {onOpenDrawer && (
-            <button
-              type="button"
-              onClick={onOpenDrawer}
-              aria-label="Open menu"
-              className="rounded-lg p-1.5 text-[#73798b] hover:bg-slate-100 hover:text-[#202438] transition-colors cursor-pointer"
-              title="Open navigation menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-          )}
         </div>
 
         {/* Account Controls */}
           <div className="flex items-center gap-4">
-            {/* Streak */}
-            <div className="flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#202438] shadow-2xs">
-              <Flame className="h-4 w-4 text-[#aa6c25]" />
-              <span>{overallStats.streakDays}-day streak</span>
-            </div>
 
             {/* Notification Bell */}
             <div ref={headerBellRef} className="relative">
@@ -4322,7 +4531,7 @@ export function LingoWorkspace({
                 className="relative rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#202438] transition-colors"
                 title="Teacher assignments & notifications"
               >
-                <Bell className="h-4 w-4" />
+                <BellIcon className="h-4.5 w-4.5" />
                 {unseenAssignedCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5555d9] px-1 text-[10px] font-bold text-white">
                     {unseenAssignedCount}
@@ -4380,258 +4589,341 @@ export function LingoWorkspace({
               type="button"
               onClick={() => setIsHelpModalOpen(true)}
               aria-label="Help & learning support"
-              className="rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#5555d9] transition-colors"
+              className="rounded-full p-1.5 text-[#73798b] hover:bg-white/80 hover:text-[#5555d9] transition-colors"
               title="Help & learning support (Syllabus, Rules & Features)"
             >
-              <CircleHelp className="h-4 w-4" />
+              <QuestionIcon className="h-5.5 w-5.5" />
             </button>
 
             <div className="h-5 w-[1px] bg-[#e7e9ef]" />
 
-            {/* Student ID & System No Button */}
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 shadow-2xs hover:border-slate-300 transition-colors">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
-                <User className="h-4 w-4" />
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-[#202438] tracking-tight">{displayStudentId}</span>
-                <span className="h-3 w-[1px] bg-[#e7e9ef]" />
-                <span className="font-semibold text-[#5555d9] bg-[#eeedff]/70 px-2 py-0.5 rounded-md text-[11px]">
-                  {displaySystemNo}
-                </span>
-              </div>
-            </div>
+            {/* Student Profile & Station Info HoverCard */}
+            <HoverCard>
+              <HoverCardTrigger
+                delay={10}
+                closeDelay={100}
+                render={
+                  <button
+                    type="button"
+                    className="flex h-9 w-9 items-center justify-center rounded-full ring-2 ring-[#e7e9ef] hover:ring-[#5555d9]/60 hover:shadow-xs transition-all cursor-pointer focus:outline-none"
+                    title="Student Profile & Station Info"
+                  >
+                    <Avatar className="h-9 w-9">
+                      <AvatarImage src="" alt={displayStudentId} />
+                      <AvatarFallback className="bg-[#eeedff] text-[#5555d9] font-bold text-xs">
+                        <User className="h-4.5 w-4.5" />
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                }
+              />
+              <HoverCardContent align="end" className="flex w-64 flex-col gap-2.5">
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src="" alt={displayStudentId} />
+                    <AvatarFallback className="bg-[#5555d9] text-white font-bold text-xs">
+                      <User className="h-5 w-5" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col min-w-0">
+                    <div className="font-bold text-sm text-[#202438] truncate">{displayStudentId}</div>
+                    <div className="text-xs font-semibold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded-md w-fit mt-0.5">
+                      {displaySystemNo}
+                    </div>
+                  </div>
+                </div>
 
-            {/* Exit Lab Button */}
-            {onExit && (
-              <button
-                type="button"
-                onClick={onExit}
-                className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs"
-                title="Return to Home overview"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />
-                <span>Exit Lab</span>
-              </button>
-            )}
+                <div className="h-px bg-[#e7e9ef] my-0.5" />
 
-            {/* Sign Out Button */}
-            {onSignOut && (
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 transition-colors shadow-2xs"
-                title="Sign out of student account"
-              >
-                <LogOut className="h-3.5 w-3.5 text-red-500" />
-                <span className="hidden md:inline">Sign out</span>
-              </button>
-            )}
+                <div className="flex flex-col gap-1.5">
+                  {onExit && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={onExit}
+                      className="flex w-full items-center justify-center gap-2 h-8 px-2.5 text-xs text-[#202438] hover:bg-slate-50 cursor-pointer text-center"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Exit Lab</span>
+                    </Button>
+                  )}
+
+                  {onSignOut && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={onSignOut}
+                      className="flex w-full items-center justify-center gap-2 h-8 px-2.5 text-xs font-semibold text-red-600 border-red-200 bg-red-50/50 hover:bg-red-100 hover:text-red-700 cursor-pointer text-center"
+                    >
+                      <LogOut className="h-3.5 w-3.5 text-red-500" />
+                      <span>Sign out</span>
+                    </Button>
+                  )}
+                </div>
+              </HoverCardContent>
+            </HoverCard>
           </div>
       </header>
 
       {/* ── BODY ROW: SIDEBAR + MAIN CONTENT AREA ─────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden relative">
         <aside
-        style={{
-          width: isSidebarOpen ? `${sidebarWidth}px` : '0px',
-          minWidth: isSidebarOpen ? `${sidebarWidth}px` : '0px',
-        }}
-        className={`relative flex flex-col justify-between border-r border-[#e7e9ef] bg-white select-none shrink-0 h-full z-20 ${isResizing ? 'select-none pointer-events-auto' : 'transition-[width,min-width,padding,opacity] duration-300 ease-in-out'
-          } ${isSidebarOpen
-            ? 'p-5 opacity-100 overflow-hidden'
-            : 'p-0 min-w-0 w-0 border-r-0 opacity-0 overflow-hidden pointer-events-none'
-          }`}
-      >
-        <div className={`space-y-4 flex flex-col min-h-0 flex-1 ${!isSidebarOpen ? 'hidden' : ''}`}>
-          {/* Brand + Slide Collapse Button */}
-          
-
-          {/* Primary Navigation */}
-          <nav className="space-y-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                if (
-                  currentSpace.id === '13_scores_and_progress' ||
-                  currentSpaceProgress?.allCompleted
-                ) {
-                  setSelectedSpaceId(overallCurrentSpaceProgress.space.id);
-                }
-                setActiveTab('dashboard');
-              }}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${activeTab === 'dashboard'
-                ? 'bg-[#eeedff] text-[#5555d9]'
-                : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                }`}
-            >
-              <LayoutDashboard className="h-4.5 w-4.5" />
-              My dashboard
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('learning_path')}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${activeTab === 'learning_path'
-                ? 'bg-[#eeedff] text-[#5555d9]'
-                : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                }`}
-            >
-              <Route className="h-4.5 w-4.5" />
-              My learning path
-            </button>
-          </nav>
-
-          {/* Syllabus Heading & Scrollable Module List */}
-          <div className="flex-1 min-h-0 flex flex-col pt-2">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#73798b] shrink-0 pb-2 px-0.5">
-              <span>YOUR SYLLABUS</span>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#73798b]">
-                11 spaces
-              </span>
-            </div>
-
-            {/* Syllabus Module List from PostgreSQL database */}
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
-              {DATABASE_SYLLABUS_SPACES.map((mod) => {
-                const isActive = mod.id === currentSpace.id;
-                const Icon = getSpaceIcon(mod.iconType);
-                const spaceProg = syllabusProgress.bySpaceId[mod.id];
-                const isSpaceOpen =
-                  mod.id === '13_scores_and_progress' ||
-                  mod.id === 'pre_a1' ||
-                  Boolean(spaceProg?.unlocked);
-                // Strip leading numbers and underscores (e.g. "02_Level_A1_Foundation" -> "Level_A1_Foundation")
-                const cleanLabel = mod.sidebarLabel.replace(/^\d+[\s_-]*/, '');
-
-                // Display lessons text & percent directly from shared sequential tracker
-                let progressText =
-                  spaceProg && spaceProg.totalLessons > 0
-                    ? `${spaceProg.doneLessons} of ${spaceProg.totalLessons} completed`
-                    : `${mod.completedCount} of ${mod.totalItems} lessons`;
-                let percentText =
-                  spaceProg && spaceProg.totalLessons > 0
-                    ? `${Math.round(spaceProg.percent)}%`
-                    : `${mod.progressPercent}%`;
-
-                if (mod.id === '13_scores_and_progress') {
-                  progressText = `${studentAttempts.length} assessments`;
-                  percentText = 'Overview';
-                } else if (mod.id === '10_grammar_and_test_bank') {
-                  const tenseAttempts = studentAttempts.filter(
-                    (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
-                  );
-                  const latestTense = tenseAttempts[0];
-                  if (isTestSubmitted || tenseAttempts.length > 0) {
-                    const dispCount = tenseAttempts.length || tenseAttemptCount || 1;
-                    progressText = `Attempt #${dispCount} · Completed`;
-                  } else if (spaceProg) {
-                    progressText = `${spaceProg.doneLessons} of ${spaceProg.totalLessons} completed`;
+          onMouseEnter={handleSidebarMouseEnter}
+          onMouseLeave={handleSidebarMouseLeave}
+          style={{
+            width: isExpanded ? '288px' : '68px',
+            minWidth: isExpanded ? '288px' : '68px',
+          }}
+          className="relative flex flex-col justify-between border-r border-[#e7e9ef] bg-white select-none shrink-0 h-full z-20 px-2.5 py-3 transition-[width,min-width] duration-300 ease-in-out overflow-x-hidden"
+        >
+          <div className="space-y-3 flex flex-col min-h-0 flex-1">
+            {/* Primary Navigation */}
+            <nav className="space-y-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  setActiveLessonTitle(null);
+                  setActiveUnitTitle(null);
+                  setActiveUnitId(null);
+                  if (
+                    currentSpace.id === '13_scores_and_progress' ||
+                    currentSpaceProgress?.allCompleted
+                  ) {
+                    setSelectedSpaceId(overallCurrentSpaceProgress.space.id);
                   }
-                }
+                  setActiveTab('dashboard');
+                }}
+                title="My dashboard"
+                className={`relative flex items-center h-10 w-full rounded-xl transition-colors ${
+                  activeTab === 'dashboard'
+                    ? isExpanded
+                      ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs ring-1 ring-[#5555d9]/30'
+                      : 'text-[#5555d9] font-bold'
+                    : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438] font-medium'
+                }`}
+              >
+                <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
+                  {!isExpanded && activeTab === 'dashboard' && (
+                    <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
+                  )}
+                  <LayoutDashboard className="h-5 w-5" />
+                </div>
+                <span
+                  className={`truncate text-sm font-semibold transition-all duration-200 ${
+                    isExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+                  }`}
+                >
+                  My dashboard
+                </span>
+              </button>
 
-                return (
-                  <div key={mod.id} className="space-y-1">
-                    <button
-                      type="button"
-                      disabled={!isSpaceOpen}
-                      title={!isSpaceOpen ? spaceProg?.lockedReason || 'Complete previous module to unlock' : mod.displayName}
-                      onClick={() => {
-                        if (!isSpaceOpen) return;
-                        setSelectedSpaceId(mod.id);
-                        setActiveLessonTitle(null);
-                        setActiveUnitTitle(null);
-                        setActiveUnitId(null);
-                        setActiveTab('dashboard');
-                      }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[13px] transition-all text-left ${!isSpaceOpen
-                        ? 'text-slate-400 bg-slate-50/70 opacity-75 cursor-not-allowed font-medium'
-                        : isActive
-                          ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs'
-                          : 'text-[#202438] hover:bg-slate-100/70 font-medium'
-                        }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${!isSpaceOpen
-                            ? 'text-slate-400'
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  setActiveLessonTitle(null);
+                  setActiveUnitTitle(null);
+                  setActiveUnitId(null);
+                  setActiveTab('learning_path');
+                }}
+                title="My learning path"
+                className={`relative flex items-center h-10 w-full rounded-xl transition-colors ${
+                  activeTab === 'learning_path'
+                    ? isExpanded
+                      ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs ring-1 ring-[#5555d9]/30'
+                      : 'text-[#5555d9] font-bold'
+                    : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438] font-medium'
+                }`}
+              >
+                <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
+                  {!isExpanded && activeTab === 'learning_path' && (
+                    <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
+                  )}
+                  <Route className="h-5 w-5" />
+                </div>
+                <span
+                  className={`truncate text-sm font-semibold transition-all duration-200 ${
+                    isExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+                  }`}
+                >
+                  My learning path
+                </span>
+              </button>
+            </nav>
+
+            {/* Syllabus Heading & Scrollable Module List */}
+            <div className="flex-1 min-h-0 flex flex-col pt-1">
+              <div className="h-6 shrink-0 flex items-center px-1 overflow-hidden">
+                <div
+                  className={`flex w-full items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#73798b] transition-opacity duration-200 ${
+                    isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  <span>YOUR SYLLABUS</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#73798b]">
+                    11 spaces
+                  </span>
+                </div>
+              </div>
+
+              {/* Syllabus Module List from PostgreSQL database */}
+              <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5 overflow-x-hidden thin-scrollbar">
+                {DATABASE_SYLLABUS_SPACES.map((mod) => {
+                  const isActive = mod.id === currentSpace.id;
+                  const Icon = getSpaceIcon(mod.iconType);
+                  const spaceProg = syllabusProgress.bySpaceId[mod.id];
+                  const isSpaceOpen =
+                    mod.id === '13_scores_and_progress' ||
+                    mod.id === 'pre_a1' ||
+                    Boolean(spaceProg?.unlocked);
+                  const cleanLabel = mod.sidebarLabel.replace(/^\d+[\s_-]*/, '');
+
+                  let progressText =
+                    spaceProg && spaceProg.totalLessons > 0
+                      ? `${spaceProg.doneLessons} of ${spaceProg.totalLessons} completed`
+                      : `${mod.completedCount} of ${mod.totalItems} lessons`;
+                  let percentText =
+                    spaceProg && spaceProg.totalLessons > 0
+                      ? `${Math.round(spaceProg.percent)}%`
+                      : `${mod.progressPercent}%`;
+
+                  if (mod.id === '13_scores_and_progress') {
+                    progressText = `${studentAttempts.length} assessments`;
+                    percentText = 'Overview';
+                  } else if (mod.id === '10_grammar_and_test_bank') {
+                    const tenseAttempts = studentAttempts.filter(
+                      (a) => a.spaceId === '10_grammar_and_test_bank' || a.spaceId === '04_grammer_and_test_bank'
+                    );
+                    if (isTestSubmitted || tenseAttempts.length > 0) {
+                      const dispCount = tenseAttempts.length || tenseAttemptCount || 1;
+                      progressText = `Attempt #${dispCount} · Completed`;
+                    } else if (spaceProg) {
+                      progressText = `${spaceProg.doneLessons} of ${spaceProg.totalLessons} completed`;
+                    }
+                  }
+
+                  const tooltipTitle = !isSpaceOpen
+                    ? spaceProg?.lockedReason || `Locked: ${mod.displayName}`
+                    : `${mod.displayName} (${percentText === 'Overview' ? 'Scores & Progress' : percentText})`;
+
+                  return (
+                    <div key={mod.id} className="relative">
+                      <button
+                        type="button"
+                        disabled={!isSpaceOpen}
+                        title={tooltipTitle}
+                        onClick={() => {
+                          if (!isSpaceOpen) return;
+                          stopAudio();
+                          setSelectedSpaceId(mod.id);
+                          setActiveLessonTitle(null);
+                          setActiveUnitTitle(null);
+                          setActiveUnitId(null);
+                          setActiveTab('dashboard');
+                        }}
+                        className={`relative flex items-center h-10 w-full rounded-xl transition-colors text-left ${
+                          !isSpaceOpen
+                            ? 'text-slate-400 bg-slate-50/70 opacity-60 cursor-not-allowed font-medium'
                             : isActive
-                              ? 'text-[#5555d9]'
-                              : 'text-[#73798b]'
+                              ? isExpanded
+                                ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs ring-1 ring-[#5555d9]/30'
+                                : 'text-[#5555d9] font-bold'
+                              : 'text-[#202438] hover:bg-slate-100/70 font-medium'
+                        }`}
+                      >
+                        <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
+                          {!isExpanded && isActive && isSpaceOpen && (
+                            <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
+                          )}
+                          <Icon
+                            className={`h-5 w-5 shrink-0 ${
+                              !isSpaceOpen
+                                ? 'text-slate-400'
+                                : isActive
+                                  ? 'text-[#5555d9]'
+                                  : 'text-[#73798b]'
                             }`}
-                        />
-                        <span className="truncate">{cleanLabel}</span>
-                      </div>
-                      {!isSpaceOpen ? (
-                        <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      ) : spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#31835f]" />
-                      ) : null}
-                    </button>
-
-                    {/* Progress track if active */}
-                    {isActive && (
-                      <div className="rounded-xl bg-slate-50 p-2 border border-[#e7e9ef]">
-                        <div className="flex justify-between text-[11px] font-semibold text-[#73798b]">
-                          <span>{progressText}</span>
-                          <span className="font-bold text-[#5555d9]">{percentText}</span>
-                        </div>
-                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e7e9ef]">
-                          <div
-                            className="h-full rounded-full bg-[#5555d9] transition-all"
-                            style={{
-                              width:
-                                percentText === 'Overview'
-                                  ? '100%'
-                                  : `${spaceProg ? Math.min(100, Math.round(spaceProg.percent)) : mod.progressPercent}%`,
-                            }}
                           />
+                          {!isSpaceOpen && (
+                            <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-slate-200">
+                              <Lock className="h-2 w-2 text-slate-500" />
+                            </span>
+                          )}
+                          {isSpaceOpen && spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' && (
+                            <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-[#eaf5ed]">
+                              <CheckCircle2 className="h-2.5 w-2.5 text-[#31835f]" />
+                            </span>
+                          )}
                         </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+
+                        <div
+                          className={`flex flex-1 items-center justify-between min-w-0 pr-2 transition-all duration-200 ${
+                            isExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+                          }`}
+                        >
+                          <span className="truncate text-[13px] font-medium">{cleanLabel}</span>
+                          <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
+                            {isActive && percentText && (
+                              <span className="text-[11px] font-bold text-[#5555d9]">
+                                {percentText}
+                              </span>
+                            )}
+                            {!isSpaceOpen ? (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            ) : spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' ? (
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#31835f]" />
+                            ) : null}
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Bottom Learner Support Cards */}
-        <div className="pt-3 shrink-0 space-y-2 border-t border-[#e7e9ef]">
-          <div className="rounded-xl border border-[#cbe8d7] bg-[#eaf5ed] p-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#31835f]">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Small steps, big progress.</span>
+          {/* Bottom Learner Support Cards & Controls */}
+          <div className="pt-2 shrink-0 space-y-1.5 border-t border-[#e7e9ef]">
+            <div
+              className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                isExpanded ? 'max-h-20 opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
+              }`}
+            >
+              <div className="w-[262px] rounded-xl border border-[#cbe8d7] bg-[#eaf5ed] p-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#31835f]">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Small steps, big progress.</span>
+                </div>
+                <p className="mt-1 text-[11px] text-[#31835f]/90 leading-snug">
+                  A little English every day goes a long way.
+                </p>
+              </div>
             </div>
-            <p className="mt-1 text-[11px] text-[#31835f]/90 leading-relaxed">
-              A little English every day goes a long way.
-            </p>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setIsHelpModalOpen(true)}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[#73798b] hover:text-[#5555d9] hover:bg-slate-50 transition-colors"
-            title="Help & learning support (Syllabus, Rules & Features)"
-          >
-            <CircleHelp className="h-4 w-4" />
-            <span>Help & learning support</span>
-          </button>
-        </div>
-
-        {/* Drag handle on right edge for sliding resize */}
-        {isSidebarOpen && (
-          <div
-            onMouseDown={handleStartResize}
-            className="absolute -right-1.5 top-0 bottom-0 w-3 cursor-col-resize hover:bg-[#5555d9]/30 active:bg-[#5555d9] transition-colors z-30 group flex items-center justify-center"
-            title="Drag to slide & resize sidebar"
-          >
-            <div className="h-10 w-1 rounded-full bg-slate-300 group-hover:bg-[#5555d9] group-active:bg-[#5555d9] transition-colors" />
+            <button
+              type="button"
+              onClick={() => setIsHelpModalOpen(true)}
+              className="relative flex h-10 w-full items-center rounded-xl text-[#73798b] hover:text-[#5555d9] hover:bg-slate-50 transition-colors"
+              title="Help & learning support (Syllabus, Rules & Features)"
+            >
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+                <QuestionIcon className="h-5 w-5" />
+              </div>
+              <span
+                className={`truncate text-xs font-medium transition-all duration-200 ${
+                  isExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+                }`}
+              >
+                Help & learning support
+              </span>
+            </button>
           </div>
-        )}
-      </aside>
+        </aside>
 
       {/* ── MAIN CONTENT AREA ──────────────────────────────────────────────── */}
-      <div className="flex flex-1 flex-col overflow-hidden h-full bg-[#fdf6e7]">
+      <div className="flex flex-1 flex-col min-h-0 overflow-hidden h-full bg-[#fdf6e7]">
         {/* Workspace Top Header (Seamless #fdf6e7 warm canvas) */}
         {/* ── BREADCRUMBS (Clean address text, no background, using Breadcrumb UI components) ── */}
         <div className="px-8 pt-3.5 pb-1 shrink-0 select-none">
@@ -4641,10 +4933,13 @@ export function LingoWorkspace({
                 <BreadcrumbLink
                   onClick={() => {
                     stopAudio();
+                    setActiveLessonTitle(null);
+                    setActiveUnitTitle(null);
+                    setActiveUnitId(null);
                     setActiveTab('dashboard');
                   }}
                   className="font-medium text-[#73798b] hover:text-[#5555d9] transition-colors"
-                  title="Go to Dashboard"
+                  title="Go to Home / Dashboard"
                 >
                   Home
                 </BreadcrumbLink>
@@ -4652,55 +4947,171 @@ export function LingoWorkspace({
 
               <BreadcrumbSeparator />
 
-              {activeTab === 'learning_path' ? (
+              {/* Quick jump to any syllabus space via ellipsis menu */}
+              <BreadcrumbItem>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        className="flex h-5 w-5 items-center justify-center rounded text-[#73798b] hover:bg-slate-100 hover:text-[#202438] cursor-pointer"
+                        title="Jump to any syllabus space"
+                      >
+                        <BreadcrumbEllipsis />
+                        <span className="sr-only">Toggle syllabus spaces</span>
+                      </button>
+                    }
+                  />
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuGroup>
+                      {DATABASE_SYLLABUS_SPACES.map((mod) => (
+                        <DropdownMenuItem
+                          key={mod.id}
+                          onClick={() => {
+                            stopAudio();
+                            setSelectedSpaceId(mod.id);
+                            setActiveLessonTitle(null);
+                            setActiveUnitTitle(null);
+                            setActiveUnitId(null);
+                            setActiveTab('dashboard');
+                          }}
+                        >
+                          {mod.displayName}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </BreadcrumbItem>
+
+              <BreadcrumbSeparator />
+
+              {activeTab === 'dashboard' ? (
                 <>
                   <BreadcrumbItem>
                     <BreadcrumbLink
                       onClick={() => {
                         stopAudio();
-                        setActiveTab('learning_path');
+                        setActiveLessonTitle(null);
+                        setActiveUnitTitle(null);
+                        setActiveUnitId(null);
+                        setActiveTab('dashboard');
                       }}
-                      className="text-[#73798b] hover:text-[#5555d9]"
+                      className="font-medium text-[#73798b] hover:text-[#5555d9] transition-colors"
+                      title="Dashboard"
                     >
-                      My Learning Path
+                      Dashboard
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbPage className="font-semibold text-[#202438]">
-                      {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
+                    <BreadcrumbPage
+                      onClick={() => {
+                        stopAudio();
+                        setActiveLessonTitle(null);
+                        setActiveUnitTitle(null);
+                        setActiveUnitId(null);
+                        setActiveTab('dashboard');
+                      }}
+                      className="font-semibold text-[#202438]"
+                      title={`${currentSpace.displayName} Dashboard`}
+                    >
+                      {currentSpace.displayName}
                     </BreadcrumbPage>
                   </BreadcrumbItem>
                 </>
-              ) : activeTab === 'dashboard' && !activeLessonTitle ? (
-                <BreadcrumbItem>
-                  <BreadcrumbPage className="font-semibold text-[#202438]">
-                    Dashboard
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-              ) : (
+              ) : activeTab === 'learning_path' ? (
                 <>
                   <BreadcrumbItem>
                     <BreadcrumbLink
                       onClick={() => {
                         stopAudio();
+                        setActiveLessonTitle(null);
+                        setActiveUnitTitle(null);
+                        setActiveUnitId(null);
                         setActiveTab('learning_path');
                       }}
-                      className="text-[#73798b] hover:text-[#5555d9] truncate max-w-[200px]"
+                      className="font-medium text-[#73798b] hover:text-[#5555d9] transition-colors"
+                      title="View Learning Path"
+                    >
+                      My Learning Path
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+
+                  <BreadcrumbSeparator />
+
+                  <BreadcrumbItem>
+                    <BreadcrumbPage
+                      onClick={() => {
+                        stopAudio();
+                        setSelectedSpaceId(currentSpace.id);
+                        setActiveLessonTitle(null);
+                        setActiveUnitTitle(null);
+                        setActiveUnitId(null);
+                        setActiveTab('learning_path');
+                      }}
+                      className="font-semibold text-[#202438]"
+                      title={currentSpace.displayName}
+                    >
+                      {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              ) : (
+                /* activeTab === 'lesson' */
+                <>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        stopAudio();
+                        setSelectedSpaceId(currentSpace.id);
+                        setActiveLessonTitle(null);
+                        setActiveUnitTitle(null);
+                        setActiveUnitId(null);
+                        setActiveTab('learning_path');
+                      }}
+                      className="text-[#73798b] hover:text-[#5555d9] transition-colors truncate max-w-[220px]"
                       title={`View syllabus: ${currentSpace.displayName}`}
                     >
                       {currentSpace.displayName}
                     </BreadcrumbLink>
                   </BreadcrumbItem>
 
+                  {/* Distinct Unit if present and different from space displayName and lesson displayName */}
+                  {activeUnitTitle &&
+                    activeUnitTitle.trim().toLowerCase() !== currentSpace.displayName.trim().toLowerCase() &&
+                    activeUnitTitle.trim().toLowerCase() !== activeLessonDisplayName.trim().toLowerCase() && (
+                      <>
+                        <BreadcrumbSeparator />
+                        <BreadcrumbItem>
+                          <BreadcrumbLink
+                            onClick={() => {
+                              stopAudio();
+                              setSelectedSpaceId(currentSpace.id);
+                              setActiveLessonTitle(null);
+                              setActiveTab('learning_path');
+                            }}
+                            className="text-[#73798b] hover:text-[#5555d9] transition-colors truncate max-w-[200px]"
+                            title={`View unit: ${activeUnitTitle}`}
+                          >
+                            {activeUnitTitle}
+                          </BreadcrumbLink>
+                        </BreadcrumbItem>
+                      </>
+                    )}
+
                   <BreadcrumbSeparator />
 
                   <BreadcrumbItem className="min-w-0">
                     <BreadcrumbPage
+                      onClick={() => {
+                        stopAudio();
+                        setActiveTab('lesson');
+                      }}
                       className="font-semibold text-[#202438] truncate max-w-[320px] sm:max-w-md xl:max-w-xl"
                       title={activeLessonDisplayName}
                     >
-                      {activeLessonDisplayName}
+                      {activeLessonDisplayName || 'Lesson'}
                     </BreadcrumbPage>
                   </BreadcrumbItem>
                 </>
@@ -4805,9 +5216,9 @@ export function LingoWorkspace({
                   {/* Learning illustration */}
                   <div className="shrink-0 flex items-center justify-center">
                     <img
-                      src={weekendPlansImg}
+                      src={languageLabImg}
                       alt={displayTitle}
-                      className="h-44 w-44 object-contain rounded-2xl select-none pointer-events-none"
+                      className="h-44 w-auto max-w-[260px] object-cover rounded-2xl select-none pointer-events-none shadow-xs border border-slate-100"
                     />
                   </div>
                 </div>
@@ -4815,200 +5226,216 @@ export function LingoWorkspace({
             })()}
 
             {/* ── COURSE UNITS & LESSONS BROWSER (INTEGRATED DIRECTLY FROM DATABASE) ── */}
-            <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
-                    <FolderOpen className="h-4 w-4" />
-                  </div>
+            {currentSpace.id === '13_scores_and_progress' ? (
+              /* ── FIGMA: SCORES & PROGRESS — COMPACT DASHBOARD (#57:2) ── */
+              <div className="rounded-2xl border border-[#DEE4EF] bg-[#F7F9FC] p-6 sm:p-7 shadow-2xs space-y-6">
+                {/* Page heading (#57:3) */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DEE4EF] pb-4">
                   <div>
-                    <h3 className="text-sm font-bold text-[#202438]">
-                      {currentSpace.displayName} — Course Curriculum & Lessons
-                    </h3>
-                    <p className="text-xs text-[#73798b]">{currentSpace.description}</p>
+                    <h2 className="text-2xl font-bold tracking-tight text-[#17243D]">
+                      Scores &amp; Progress
+                    </h2>
+                    <p className="text-[13px] text-[#66758C] mt-0.5">
+                      Course curriculum &amp; lessons · Student gradebook and analytics
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0">
+                    <span className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#E8F7EF] border border-[#BDE8D2] px-3 py-1 text-xs font-semibold text-[#087B5B]">
+                      <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                      <span>Synced with Teacher Reports</span>
+                    </span>
+                    <span className="text-xs text-[#66758C] font-medium">
+                      Student: {displayStudentId} ({displaySystemNo})
+                    </span>
                   </div>
                 </div>
-                <span className="rounded-full bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#5555d9] border border-[#e7e9ef]">
-                  {currentSpace.id === '13_scores_and_progress'
-                    ? `${studentAttempts.length} verified attempts`
-                    : `${currentSpace.totalItems} items`}
-                </span>
-              </div>
 
-              {/* Special View: If Scores & Progress is selected, show the live Student Gradebook */}
-              {currentSpace.id === '13_scores_and_progress' ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs font-semibold text-[#73798b]">
-                    <span>Verified Assessment Attempts ({studentAttempts.length})</span>
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                        <Check className="h-3 w-3 stroke-[2.5]" />
-                        <span>Synced with Teacher Reports</span>
+                {/* Skill summary (#57:4) */}
+                {studentAttempts.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {[
+                      { label: 'Grammar & Syntax', filter: 'grammar', icon: Layers },
+                      { label: 'Vocabulary Nuance', filter: 'vocab', icon: Sparkles },
+                      { label: 'Listening Lab', filter: 'listening', icon: Headphones },
+                      { label: 'Critical Reading', filter: 'reading', icon: BookOpen },
+                      { label: 'Speech & Pitch', filter: 'intonat', icon: Mic },
+                      { label: 'Formal Writing', filter: 'writing', icon: Edit3 },
+                    ].map((skill) => {
+                      const skillAtts = studentAttempts.filter(
+                        (a) =>
+                          (a.category || '').toLowerCase().includes(skill.filter) ||
+                          (a.topicName || '').toLowerCase().includes(skill.filter) ||
+                          (a.unitName || '').toLowerCase().includes(skill.filter)
+                      );
+                      const avg =
+                        skillAtts.length > 0
+                          ? Math.round(skillAtts.reduce((s, a) => s + a.percentage, 0) / skillAtts.length)
+                          : null;
+                      return (
+                        <div
+                          key={skill.label}
+                          className="p-3.5 rounded-xl border border-[#DEE4EF] bg-white shadow-2xs flex flex-col justify-between h-[100px] space-y-2 hover:border-[#5850D9]/40 transition-colors"
+                        >
+                          <div className="text-[13px] font-medium text-[#66758C] truncate" title={skill.label}>
+                            {skill.label}
+                          </div>
+                          <div className="flex items-baseline justify-between gap-1">
+                            <span className="text-[26px] font-bold text-[#17243D] leading-none">
+                              {avg !== null ? `${avg}%` : '—'}
+                            </span>
+                            <span className="text-xs text-[#66758C] font-medium shrink-0">
+                              {skillAtts.length} tests
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Assessment controls (#57:5) */}
+                <div className="space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <h3 className="text-lg font-semibold text-[#17243D]">
+                        Assessment history
+                      </h3>
+                      <span className="rounded-[7px] bg-[#EEECFF] border border-[#5850D9]/20 px-2.5 py-0.5 text-xs font-semibold text-[#5850D9]">
+                        {filteredStudentAttempts.length} verified attempts
                       </span>
-                      <span>Student: {displayStudentId} ({displaySystemNo})</span>
+                    </div>
+                    <div className="relative w-full sm:w-72">
+                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#66758C]" />
+                      <input
+                        type="text"
+                        placeholder="Search attempts by topic…"
+                        value={scoresSearchQuery}
+                        onChange={(e) => setScoresSearchQuery(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 bg-white border border-[#DEE4EF] rounded-lg text-[13px] font-normal text-[#17243D] placeholder-[#66758C] focus:outline-hidden focus:ring-2 focus:ring-[#5850D9]/30 focus:border-[#5850D9] shadow-2xs transition-all"
+                      />
                     </div>
                   </div>
 
-                  {studentAttempts.length > 0 && (
-                    <>
-                      {/* ── Skill-Wise Progress Benchmarks ── */}
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
-                        {[
-                          { label: 'Grammar & Syntax', icon: Layers, filter: 'grammar', color: 'text-indigo-600 bg-indigo-50 border-indigo-200' },
-                          { label: 'Vocabulary Nuance', icon: Sparkles, filter: 'vocab', color: 'text-sky-600 bg-sky-50 border-sky-200' },
-                          { label: 'Listening Lab', icon: Headphones, filter: 'listening', color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
-                          { label: 'Critical Reading', icon: BookOpen, filter: 'reading', color: 'text-amber-600 bg-amber-50 border-amber-200' },
-                          { label: 'Speech & Pitch', icon: Mic, filter: 'intonat', color: 'text-rose-600 bg-rose-50 border-rose-200' },
-                          { label: 'Formal Writing', icon: Edit3, filter: 'writing', color: 'text-purple-600 bg-purple-50 border-purple-200' },
-                        ].map((skill) => {
-                          const skillAtts = studentAttempts.filter(
-                            (a) =>
-                              (a.category || '').toLowerCase().includes(skill.filter) ||
-                              (a.topicName || '').toLowerCase().includes(skill.filter) ||
-                              (a.unitName || '').toLowerCase().includes(skill.filter)
-                          );
-                          const avg = skillAtts.length > 0
-                            ? Math.round(skillAtts.reduce((s, a) => s + a.percentage, 0) / skillAtts.length)
-                            : null;
-                          const IconComp = skill.icon;
-                          return (
-                            <div key={skill.label} className="p-3 rounded-xl border border-gray-200/80 bg-white shadow-2xs space-y-1">
-                              <div className="flex items-center justify-between">
-                                <div className={`p-1.5 rounded-lg border ${skill.color}`}>
-                                  <IconComp className="h-3.5 w-3.5" />
-                                </div>
-                                <span className="text-[11px] font-bold text-gray-400">
-                                  {skillAtts.length} tests
-                                </span>
-                              </div>
-                              <div className="text-[11px] font-semibold text-gray-700 truncate" title={skill.label}>
-                                {skill.label}
-                              </div>
-                              <div className="text-base font-extrabold text-gray-900">
-                                {avg !== null ? `${avg}%` : '—'}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                  {/* Syllabus module filters (#57:51) */}
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {[
+                      { id: 'all', label: `All Modules (${studentAttempts.length})` },
+                      { id: 'c1', label: 'C1 Advanced' },
+                      { id: 'b2', label: 'B2 Upper Int' },
+                      { id: 'b1', label: 'B1 Intermediate' },
+                      { id: 'a2', label: 'A2 Elementary' },
+                      { id: 'a1', label: 'A1 Foundation' },
+                      { id: 'reading_listening', label: 'Reading & Listening' },
+                      { id: 'grammar', label: 'Grammar Bank' },
+                    ].map((mod) => (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={() => setScoresFilterModule(mod.id)}
+                        className={`rounded-[7px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                          scoresFilterModule === mod.id
+                            ? 'bg-[#5850D9] text-white shadow-2xs'
+                            : 'bg-[#E9EDF4] text-[#46546C] hover:bg-[#dde2ec]'
+                        }`}
+                      >
+                        {mod.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                      {/* ── Filters & Search Bar ── */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                          {[
-                            { id: 'all', label: `All Modules (${studentAttempts.length})` },
-                            { id: 'c1', label: 'C1 Advanced' },
-                            { id: 'b2', label: 'B2 Upper Int' },
-                            { id: 'b1', label: 'B1 Intermediate' },
-                            { id: 'a2', label: 'A2 Elementary' },
-                            { id: 'a1', label: 'A1 Foundation' },
-                            { id: 'reading_listening', label: 'Reading & Listening' },
-                            { id: 'grammar', label: 'Grammar Bank' },
-                          ].map((f) => (
-                            <button
-                              key={f.id}
-                              type="button"
-                              onClick={() => setScoresFilterModule(f.id)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${scoresFilterModule === f.id
-                                ? 'bg-[#5555d9] text-white shadow-2xs'
-                                : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
-                                }`}
-                            >
-                              {f.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        <div className="relative w-full sm:w-64">
-                          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-400" />
-                          <input
-                            type="text"
-                            placeholder="Search attempts by topic..."
-                            value={scoresSearchQuery}
-                            onChange={(e) => setScoresSearchQuery(e.target.value)}
-                            className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-blue-500 shadow-2xs"
-                          />
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {studentAttempts.length === 0 ? (
-                    /* Clean Empty State Card - zero dummy entries */
-                    <div className="rounded-xl border border-dashed border-[#d8dce6] bg-[#fcfdff] p-10 text-center space-y-4">
-                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eeedff] text-[#5555d9]">
-                        <Award className="h-7 w-7" />
-                      </div>
-                      <div className="max-w-md mx-auto space-y-1">
-                        <h4 className="text-sm font-bold text-[#202438]">No Verified Assessment Attempts on Record</h4>
-                        <p className="text-xs text-[#73798b] leading-relaxed">
-                          Exercises, diagnostic exams, and reading quizzes attempted across the syllabus will be tracked here with comprehensive section analytics, CEFR grading, and weak area diagnostics.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                        {syllabusProgress.bySpaceId['10_grammar_and_test_bank']?.unlocked && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const gSpace = syllabusProgress.bySpaceId['10_grammar_and_test_bank'];
-                              const firstUnit = gSpace?.units[0]?.unit;
-                              if (gSpace && firstUnit) {
-                                handleLaunchFromLearningPath(gSpace.space, firstUnit);
-                              }
-                            }}
-                            className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
-                          >
-                            <Target className="h-4 w-4" />
-                            <span>Launch Tense-Wise Quiz (50 Questions)</span>
-                          </button>
-                        )}
+                {/* Assessment History Table (#57:6) */}
+                {studentAttempts.length === 0 ? (
+                  /* Clean Empty State Card - zero dummy entries */
+                  <div className="rounded-xl border border-dashed border-[#d8dce6] bg-white p-10 text-center space-y-4">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eeedff] text-[#5555d9]">
+                      <Award className="h-7 w-7" />
+                    </div>
+                    <div className="max-w-md mx-auto space-y-1">
+                      <h4 className="text-sm font-bold text-[#202438]">No Verified Assessment Attempts on Record</h4>
+                      <p className="text-xs text-[#73798b] leading-relaxed">
+                        Exercises, diagnostic exams, and reading quizzes attempted across the syllabus will be tracked here with comprehensive section analytics, CEFR grading, and weak area diagnostics.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                      {syllabusProgress.bySpaceId['10_grammar_and_test_bank']?.unlocked && (
                         <button
                           type="button"
                           onClick={() => {
-                            const preA1 = syllabusProgress.bySpaceId['pre_a1'];
-                            const nextFlat = preA1?.nextUnlockedLesson;
-                            if (preA1 && nextFlat) {
-                              handleLaunchFromLearningPath(preA1.space, nextFlat.unit, nextFlat.child);
-                            } else {
-                              setSelectedSpaceId('pre_a1');
-                              setActiveTab('dashboard');
+                            const gSpace = syllabusProgress.bySpaceId['10_grammar_and_test_bank'];
+                            const firstUnit = gSpace?.units[0]?.unit;
+                            if (gSpace && firstUnit) {
+                              handleLaunchFromLearningPath(gSpace.space, firstUnit);
                             }
                           }}
-                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-2xs"
+                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
                         >
-                          <BookOpen className="h-4 w-4" />
-                          <span>Start Pre-A1 Learning Path</span>
+                          <Target className="h-4 w-4" />
+                          <span>Launch Tense-Wise Quiz (50 Questions)</span>
                         </button>
-                      </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const preA1 = syllabusProgress.bySpaceId['pre_a1'];
+                          const nextFlat = preA1?.nextUnlockedLesson;
+                          if (preA1 && nextFlat) {
+                            handleLaunchFromLearningPath(preA1.space, nextFlat.unit, nextFlat.child);
+                          } else {
+                            setSelectedSpaceId('pre_a1');
+                            setActiveTab('dashboard');
+                          }
+                        }}
+                        className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-2xs"
+                      >
+                        <BookOpen className="h-4 w-4" />
+                        <span>Start Pre-A1 Learning Path</span>
+                      </button>
                     </div>
-                  ) : (
-                    <div className="overflow-x-auto rounded-xl border border-[#e7e9ef] shadow-2xs">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-[#f8f9fb] text-[#73798b] uppercase font-semibold border-b border-[#e7e9ef]">
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-[#E0E6EF] bg-white shadow-2xs overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs min-w-[1050px]">
+                        <thead className="bg-[#F1F4F9] text-[#64748B] text-xs font-semibold uppercase tracking-wider border-b border-[#E0E6EF] h-11">
                           <tr>
-                            <th className="px-3 py-3 w-10 text-center">#</th>
-                            <th className="px-4 py-3">Date & Time</th>
-                            <th className="px-4 py-3">Assessment / Topic</th>
-                            <th className="px-4 py-3">Syllabus Module</th>
-                            <th className="px-4 py-3">Category</th>
-                            <th className="px-4 py-3">Score</th>
-                            <th className="px-4 py-3">Percentage</th>
-                            <th className="px-4 py-3">Grade</th>
-                            <th className="px-4 py-3">Time Spent (Lesson / Test)</th>
-                            <th className="px-4 py-3 text-center">Diagnostics</th>
+                            <th className="px-3 py-3 w-10 text-center"></th>
+                            <th className="px-4 py-3 w-32">DATE &amp; TIME</th>
+                            <th className="px-4 py-3 min-w-[280px]">ASSESSMENT / TOPIC</th>
+                            <th className="px-4 py-3 w-52">SYLLABUS MODULE</th>
+                            <th className="px-4 py-3 w-28">RESULT</th>
+                            <th className="px-4 py-3 w-36">GRADE</th>
+                            <th className="px-4 py-3 w-40">TIME SPENT</th>
+                            <th className="px-4 py-3 w-32 text-right pr-6">DIAGNOSTICS</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e7e9ef]">
+                        <tbody className="divide-y divide-[#E0E6EF]">
                           {filteredStudentAttempts.length === 0 ? (
                             <tr>
-                              <td colSpan={10} className="py-8 text-center text-gray-500 font-medium">
+                              <td colSpan={8} className="py-8 text-center text-gray-500 font-medium">
                                 No assessment records match your filter criteria. Try resetting the module filter or search box.
                               </td>
                             </tr>
                           ) : (
-                            filteredStudentAttempts.map((record) => {
+                            filteredStudentAttempts.map((record, rIdx) => {
                               const isExpanded = expandedAttemptId === record.attemptId;
                               const durations = getAttemptDurations(record);
+                              const isEven = rIdx % 2 === 0;
+
+                              let datePart = record.formattedDate;
+                              let timePart = '';
+                              const dateMatch = (record.formattedDate || '').match(/^([A-Za-z]+s+\d{1,2},\s+\d{4})(?:\s+(.*))?$/);
+                              if (dateMatch) {
+                                datePart = dateMatch[1];
+                                timePart = dateMatch[2] || '';
+                              }
+
+                              const rowBg = isExpanded
+                                ? 'bg-[#EEECFF]/30'
+                                : isEven
+                                  ? 'bg-white hover:bg-[#F2F4FB]'
+                                  : 'bg-[#F9FAFD] hover:bg-[#F2F4FB]';
+
                               return (
                                 <Fragment key={record.attemptId}>
                                   <tr
@@ -5018,99 +5445,110 @@ export function LingoWorkspace({
                                     }}
                                     onClick={() => handleToggleScoresAttempt(record.attemptId)}
                                     style={{ overflowAnchor: 'none' }}
-                                    className={`cursor-pointer transition-colors ${isExpanded ? 'bg-[#f4f5fc]' : 'hover:bg-slate-50/80 bg-white'
-                                      }`}
+                                    className={`cursor-pointer transition-colors ${rowBg}`}
                                   >
-                                    <td className="px-3 py-3 text-center font-bold text-[#73798b]">
+                                    <td className="px-3 py-3.5 text-center font-bold text-[#64748B]">
                                       <button
                                         type="button"
-                                        className={`p-1 rounded-md transition-transform ${isExpanded ? 'bg-[#5555d9] text-white rotate-90' : 'text-slate-400 hover:text-[#202438]'}`}
+                                        className={`p-1 rounded-md transition-transform ${
+                                          isExpanded
+                                            ? 'bg-[#5850D9] text-white rotate-90'
+                                            : 'text-[#64748B] hover:text-[#17243D]'
+                                        }`}
                                         aria-label={isExpanded ? 'Collapse' : 'Expand'}
                                       >
-                                        <ChevronRight className="h-3.5 w-3.5" />
+                                        <ChevronRight className="h-4 w-4" />
                                       </button>
                                     </td>
-                                    <td className="px-4 py-3 text-[#73798b] whitespace-nowrap font-medium">
-                                      {record.formattedDate}
+
+                                    {/* DATE & TIME (Column 2) */}
+                                    <td className="px-4 py-3.5 whitespace-nowrap">
+                                      <div className="text-[13px] font-medium text-[#17243D]">{datePart}</div>
+                                      {timePart && (
+                                        <div className="text-xs text-[#64748B]">{timePart}</div>
+                                      )}
                                     </td>
-                                    <td className="px-4 py-3 font-bold text-[#202438]">
-                                      <div className="flex items-center gap-1.5">
-                                        <span>{record.topicName}</span>
+
+                                    {/* ASSESSMENT / TOPIC (Column 3) */}
+                                    <td className="px-4 py-3.5">
+                                      <div className="font-semibold text-[13px] text-[#17243D] leading-snug">
+                                        {record.topicName}
                                       </div>
-                                      <div className="text-[11px] font-normal text-[#73798b] truncate max-w-xs">
-                                        {record.unitName}
-                                      </div>
+                                      {record.unitName && (
+                                        <div className="text-xs text-[#64748B] truncate max-w-sm mt-0.5">
+                                          {record.unitName}
+                                        </div>
+                                      )}
+                                      {record.category && (
+                                        <div className="text-[11px] font-medium text-[#5850D9] mt-0.5">
+                                          {record.category}
+                                        </div>
+                                      )}
                                     </td>
-                                    <td className="px-4 py-3 whitespace-nowrap">
-                                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-[#202438]">
+
+                                    {/* SYLLABUS MODULE (Column 4) */}
+                                    <td className="px-4 py-3.5 whitespace-nowrap">
+                                      <span className="text-[13px] font-medium text-[#17243D]">
                                         {record.spaceName}
                                       </span>
                                     </td>
-                                    <td className="px-4 py-3 whitespace-nowrap">
-                                      <span className="text-[#5555d9] font-medium">
-                                        {record.category}
-                                      </span>
-                                    </td>
-                                    <td className="px-4 py-3 font-bold text-[#202438] whitespace-nowrap">
-                                      {record.score} / {record.total}
-                                    </td>
-                                    <td className="px-4 py-3 whitespace-nowrap">
-                                      <span
-                                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${record.percentage >= 85
-                                          ? 'bg-[#eaf5ed] text-[#31835f]'
-                                          : record.percentage >= 70
-                                            ? 'bg-blue-50 text-blue-700'
-                                            : record.percentage >= 50
-                                              ? 'bg-amber-50 text-amber-700'
-                                              : 'bg-red-50 text-red-600'
-                                          }`}
+
+                                    {/* RESULT (Column 5) */}
+                                    <td className="px-4 py-3.5 whitespace-nowrap">
+                                      <div className="font-semibold text-[13px] text-[#17243D]">
+                                        {record.score} / {record.total}
+                                      </div>
+                                      <div
+                                        className={`font-semibold text-[13px] ${
+                                          record.percentage >= 70 ? 'text-[#126C55]' : 'text-[#B1304E]'
+                                        }`}
                                       >
                                         {record.percentage}%
-                                      </span>
-                                    </td>
-                                    <td className="px-4 py-3 whitespace-nowrap font-extrabold text-[#202438]">
-                                      {record.grade}
-                                    </td>
-                                    <td className="px-4 py-3 whitespace-nowrap">
-                                      <div className="flex flex-col gap-1 text-[11px]">
-                                        <div className="flex items-center gap-1.5" title="1. Time taken to complete lesson study">
-                                          <span className="font-semibold text-slate-500">📖 Lesson:</span>
-                                          <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded-md">
-                                            {durations.formattedLessonDuration}
-                                          </span>
-                                        </div>
-                                        <div className="flex items-center gap-1.5" title="2. Time taken to complete assessment questions">
-                                          <span className="font-semibold text-slate-500">⏱️ Test:</span>
-                                          <span className="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">
-                                            {durations.formattedAssessmentDuration}
-                                          </span>
-                                        </div>
                                       </div>
                                     </td>
-                                    <td className="px-4 py-3 text-center whitespace-nowrap">
-                                      <span className="text-[11px] font-bold text-[#5555d9] underline hover:text-[#4343c4]">
-                                        {isExpanded ? 'Hide Details' : 'View Breakdown →'}
+
+                                    {/* GRADE (Column 6) */}
+                                    <td className="px-4 py-3.5 whitespace-nowrap font-medium text-[13px] text-[#17243D]">
+                                      {record.grade}
+                                    </td>
+
+                                    {/* TIME SPENT (Column 7) */}
+                                    <td className="px-4 py-3.5 whitespace-nowrap">
+                                      <div className="text-xs text-[#64748B]">
+                                        <span className="text-slate-400 font-medium inline-block w-12">Lesson</span>{' '}
+                                        <span className="font-medium text-[#17243D]">{durations.formattedLessonDuration}</span>
+                                      </div>
+                                      <div className="text-xs text-[#64748B] mt-0.5">
+                                        <span className="text-slate-400 font-medium inline-block w-12">Test</span>{' '}
+                                        <span className="font-medium text-[#17243D]">{durations.formattedAssessmentDuration}</span>
+                                      </div>
+                                    </td>
+
+                                    {/* DIAGNOSTICS (Column 8) */}
+                                    <td className="px-4 py-3.5 text-right pr-6 whitespace-nowrap">
+                                      <span className="text-[13px] font-semibold text-[#5850D9] hover:underline cursor-pointer inline-flex items-center gap-1">
+                                        {isExpanded ? 'Hide Details' : 'Breakdown →'}
                                       </span>
                                     </td>
                                   </tr>
 
-                                  {/* Expandable Accordion Drawer with Full Subject, Topic & Diagnostic Info */}
+{/* Expandable Accordion Drawer with Full Subject, Topic & Diagnostic Info */}
                                   {isExpanded && (
                                     <tr className="bg-gradient-to-b from-[#f8f9fe] to-[#f4f5fa] border-y border-[#5555d9]/30">
-                                      <td colSpan={10} className="p-6">
-                                        <div className="rounded-2xl border border-[#e2e4f0] bg-white p-6 shadow-sm space-y-6">
+                                      <td colSpan={8} className="p-2.5 sm:p-3">
+                                        <div className="rounded-xl border border-[#e2e4f0] bg-white p-3.5 sm:p-4 shadow-2xs space-y-3">
                                           {/* Header Banner */}
-                                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#e7e9ef]">
-                                            <div className="space-y-1">
-                                              <div className="flex flex-wrap items-center gap-2">
-                                                <span className="rounded-md bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9]">
+                                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-[#e7e9ef]">
+                                            <div className="space-y-0.5">
+                                              <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
                                                   {record.spaceName}
                                                 </span>
-                                                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-[#73798b]">
+                                                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-[#73798b]">
                                                   {record.category}
                                                 </span>
                                                 {record.paperType && (
-                                                  <span className="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                                  <span className="rounded-md bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
                                                     {record.paperType === 'procedural'
                                                       ? 'Procedural Synthesized Exam'
                                                       : record.paperType === 'standard'
@@ -5119,23 +5557,23 @@ export function LingoWorkspace({
                                                   </span>
                                                 )}
                                                 {record.attemptNumber && (
-                                                  <span className="rounded-md bg-emerald-50 text-emerald-800 px-2 py-0.5 text-[11px] font-bold">
+                                                  <span className="rounded-md bg-emerald-50 text-emerald-800 px-1.5 py-0.5 text-[10px] font-bold">
                                                     Attempt #{record.attemptNumber}
                                                   </span>
                                                 )}
                                               </div>
-                                              <h4 className="text-base font-extrabold text-[#202438]">
+                                              <h4 className="text-sm font-bold text-[#202438]">
                                                 {record.topicName}
                                               </h4>
-                                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#73798b]">
+                                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#73798b]">
                                                 <span>
-                                                  Curriculum Module: <strong className="text-[#202438]">{record.unitName}</strong> · Completed on <span className="font-semibold">{record.formattedDate}</span>
+                                                  Curriculum: <strong className="text-[#202438]">{record.unitName}</strong> · Completed on <span className="font-semibold">{record.formattedDate}</span>
                                                 </span>
                                                 <span className="hidden sm:inline text-slate-300">•</span>
-                                                <span className="inline-flex items-center gap-1 font-semibold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded-md">
+                                                <span className="inline-flex items-center gap-1 font-semibold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded text-[10px]">
                                                   📖 1. Lesson: {durations.formattedLessonDuration}
                                                 </span>
-                                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">
+                                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">
                                                   ⏱️ 2. Test: {durations.formattedAssessmentDuration}
                                                 </span>
                                               </div>
@@ -5148,10 +5586,10 @@ export function LingoWorkspace({
                                                   e.stopPropagation();
                                                   openAttemptRecordInWorkspace(record, false);
                                                 }}
-                                                className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-[#eeedff] px-3.5 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
+                                                className="flex items-center gap-1.5 rounded-lg border border-[#5555d9] bg-[#eeedff] px-2.5 py-1.5 text-[11px] font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
                                               >
-                                                <BookOpen className="h-3.5 w-3.5" />
-                                                <span>Open & Review Topic</span>
+                                                <BookOpen className="h-3 w-3" />
+                                                <span>Review Topic</span>
                                               </button>
                                               <button
                                                 type="button"
@@ -5159,10 +5597,10 @@ export function LingoWorkspace({
                                                   e.stopPropagation();
                                                   openAttemptRecordInWorkspace(record, true);
                                                 }}
-                                                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                                                className="flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
                                               >
-                                                <RotateCcw className="h-3.5 w-3.5" />
-                                                <span>Retake Assessment</span>
+                                                <RotateCcw className="h-3 w-3" />
+                                                <span>Retake</span>
                                               </button>
                                             </div>
                                           </div>
@@ -5172,95 +5610,95 @@ export function LingoWorkspace({
                                           )}
 
                                           {/* Metrics Grid (Score, Accuracy, 1. Lesson Duration, 2. Assessment Duration, Total Time) */}
-                                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
-                                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
+                                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/60 p-2 sm:p-2.5">
+                                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
                                                 Final Score
                                               </span>
-                                              <div className="mt-1 flex items-baseline gap-1.5">
-                                                <span className="text-2xl font-black text-[#202438]">
+                                              <div className="mt-0.5 flex items-baseline gap-1">
+                                                <span className="text-lg font-black text-[#202438]">
                                                   {record.score}
                                                 </span>
-                                                <span className="text-xs font-bold text-[#73798b]">
+                                                <span className="text-[10px] font-bold text-[#73798b]">
                                                   / {record.total} pts
                                                 </span>
                                               </div>
-                                              <div className="mt-1">
-                                                <span className="inline-flex items-center rounded-md bg-[#eeedff] px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                                              <div className="mt-0.5">
+                                                <span className="inline-flex items-center rounded bg-[#eeedff] px-1.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
                                                   Grade {record.grade} ({record.difficulty || 'Standard'})
                                                 </span>
                                               </div>
                                             </div>
 
-                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
-                                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
-                                                Accuracy Percentage
+                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/60 p-2 sm:p-2.5">
+                                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
+                                                Accuracy
                                               </span>
-                                              <div className="mt-1 flex items-baseline gap-1.5">
-                                                <span className={`text-2xl font-black ${record.percentage >= 80 ? 'text-[#31835f]' : record.percentage >= 60 ? 'text-blue-700' : 'text-amber-700'}`}>
+                                              <div className="mt-0.5 flex items-baseline gap-1">
+                                                <span className={`text-lg font-black ${record.percentage >= 80 ? 'text-[#31835f]' : record.percentage >= 60 ? 'text-blue-700' : 'text-amber-700'}`}>
                                                   {record.percentage}%
                                                 </span>
                                               </div>
-                                              <div className="mt-1">
-                                                <span className="text-[11px] font-semibold text-[#73798b]">
+                                              <div className="mt-0.5">
+                                                <span className="text-[10px] font-semibold text-[#73798b]">
                                                   {record.percentage >= 75 ? 'Benchmark Met' : 'Practice Needed'}
                                                 </span>
                                               </div>
                                             </div>
 
-                                            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+                                            <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-2 sm:p-2.5">
                                               <div className="flex items-center justify-between">
-                                                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
-                                                  1. Lesson Duration
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900">
+                                                  1. Lesson
                                                 </span>
                                                 <span className="text-xs" aria-hidden="true">📖</span>
                                               </div>
-                                              <div className="mt-1 flex items-baseline gap-1.5">
-                                                <span className="text-2xl font-black text-blue-950">
+                                              <div className="mt-0.5 flex items-baseline gap-1">
+                                                <span className="text-lg font-black text-blue-950">
                                                   {durations.formattedLessonDuration}
                                                 </span>
                                               </div>
-                                              <div className="mt-1">
-                                                <span className="text-[11px] font-medium text-blue-800">
-                                                  Time to complete lesson
+                                              <div className="mt-0.5">
+                                                <span className="text-[10px] font-medium text-blue-800">
+                                                  Lesson study time
                                                 </span>
                                               </div>
                                             </div>
 
-                                            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                                            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2 sm:p-2.5">
                                               <div className="flex items-center justify-between">
-                                                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-                                                  2. Assessment Duration
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-900">
+                                                  2. Test
                                                 </span>
                                                 <span className="text-xs" aria-hidden="true">⏱️</span>
                                               </div>
-                                              <div className="mt-1 flex items-baseline gap-1.5">
-                                                <span className="text-2xl font-black text-emerald-950">
+                                              <div className="mt-0.5 flex items-baseline gap-1">
+                                                <span className="text-lg font-black text-emerald-950">
                                                   {durations.formattedAssessmentDuration}
                                                 </span>
                                               </div>
-                                              <div className="mt-1">
-                                                <span className="text-[11px] font-medium text-emerald-800">
-                                                  Time to complete assessment
+                                              <div className="mt-0.5">
+                                                <span className="text-[10px] font-medium text-emerald-800">
+                                                  Exam completion
                                                 </span>
                                               </div>
                                             </div>
 
-                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4">
+                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/60 p-2 sm:p-2.5 col-span-2 sm:col-span-1">
                                               <div className="flex items-center justify-between">
-                                                <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">
-                                                  Total Duration
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
+                                                  Total Time
                                                 </span>
                                                 <span className="text-xs" aria-hidden="true">⌛</span>
                                               </div>
-                                              <div className="mt-1 flex items-baseline gap-1.5">
-                                                <span className="text-2xl font-black text-[#202438]">
+                                              <div className="mt-0.5 flex items-baseline gap-1">
+                                                <span className="text-lg font-black text-[#202438]">
                                                   {durations.formattedTotalDuration}
                                                 </span>
                                               </div>
-                                              <div className="mt-1">
-                                                <span className="text-[11px] font-medium text-[#73798b]">
-                                                  Lesson + assessment combined
+                                              <div className="mt-0.5">
+                                                <span className="text-[10px] font-medium text-[#73798b]">
+                                                  Lesson + test total
                                                 </span>
                                               </div>
                                             </div>
@@ -5268,24 +5706,24 @@ export function LingoWorkspace({
 
                                           {/* Curricular Section Breakdown (if available) */}
                                           {record.sectionBreakdown && record.sectionBreakdown.length > 0 && (
-                                            <div className="space-y-3">
-                                              <h5 className="text-xs font-bold uppercase tracking-wider text-[#202438] flex items-center gap-1.5">
-                                                <Target className="h-4 w-4 text-[#5555d9]" />
+                                            <div className="space-y-1.5">
+                                              <h5 className="text-[11px] font-bold uppercase tracking-wider text-[#202438] flex items-center gap-1.5">
+                                                <Target className="h-3.5 w-3.5 text-[#5555d9]" />
                                                 <span>Curricular Section Diagnostics</span>
                                               </h5>
-                                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                                 {record.sectionBreakdown.map((sec, sIdx) => (
                                                   <div
                                                     key={sIdx}
-                                                    className="rounded-xl border border-[#e7e9ef] bg-[#fbfcfd] p-3.5 space-y-2"
+                                                    className="rounded-lg border border-[#e7e9ef] bg-[#fbfcfd] p-2 space-y-1"
                                                   >
-                                                    <div className="flex items-center justify-between text-xs">
+                                                    <div className="flex items-center justify-between text-[11px]">
                                                       <span className="font-bold text-[#202438]">{sec.name}</span>
                                                       <span className="font-extrabold text-[#5555d9]">
                                                         {sec.score} / {sec.total} ({sec.percentage}%)
                                                       </span>
                                                     </div>
-                                                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                                                       <div
                                                         className={`h-full transition-all rounded-full ${sec.percentage >= 80
                                                           ? 'bg-[#31835f]'
@@ -5303,62 +5741,62 @@ export function LingoWorkspace({
                                           )}
 
                                           {/* Weak Areas and Remediation */}
-                                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                             {/* Diagnostic Weak Areas */}
-                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-4 space-y-2">
-                                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1.5">
-                                                <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
+                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/70 p-2.5 sm:p-3 space-y-1">
+                                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1">
+                                                <AlertCircle className="h-3 w-3 text-amber-500" />
                                                 <span>Identified Weak Areas / Grammar Aspects</span>
                                               </span>
                                               {record.weakAreas && record.weakAreas.length > 0 ? (
-                                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                                <div className="flex flex-wrap gap-1 pt-0.5">
                                                   {record.weakAreas.map((w, wIdx) => (
                                                     <span
                                                       key={wIdx}
-                                                      className="inline-flex items-center rounded-lg bg-red-50 border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700"
+                                                      className="inline-flex items-center rounded-md bg-red-50 border border-red-200 px-2 py-0.5 text-[11px] font-semibold text-red-700"
                                                     >
                                                       {w}
                                                     </span>
                                                   ))}
                                                 </div>
                                               ) : (
-                                                <div className="flex items-center gap-2 pt-1 text-xs font-bold text-[#31835f]">
-                                                  <CheckCircle2 className="h-4 w-4" />
+                                                <div className="flex items-center gap-1.5 pt-0.5 text-[11px] font-bold text-[#31835f]">
+                                                  <CheckCircle2 className="h-3.5 w-3.5" />
                                                   <span>No critical gaps detected. High proficiency across all tested items.</span>
                                                 </div>
                                               )}
                                             </div>
 
                                             {/* Pedagogical Guidance */}
-                                            <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-4 space-y-2">
-                                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1.5">
-                                                <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/70 p-2.5 sm:p-3 space-y-1">
+                                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1">
+                                                <Lightbulb className="h-3 w-3 text-amber-500" />
                                                 <span>Pedagogical Action & Recommendations</span>
                                               </span>
-                                              <p className="text-xs text-[#202438] leading-relaxed font-medium">
+                                              <p className="text-[11px] text-[#202438] leading-relaxed font-medium">
                                                 {record.recommendations || 'Continue scheduled syllabus exercises to maintain recall velocity and mastery.'}
                                               </p>
                                             </div>
                                           </div>
 
                                           {/* Teacher Evaluation & Audit Notes */}
-                                          <div className="rounded-xl border border-[#e7e9ef] bg-[#fafafa] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                                          <div className="rounded-lg border border-[#e7e9ef] bg-[#fafafa] p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                                             <div className="space-y-0.5">
-                                              <span className="font-bold text-[#73798b] uppercase tracking-wider text-[10px]">
+                                              <span className="font-bold text-[#73798b] uppercase tracking-wider text-[9px]">
                                                 Instructor / Institutional Evaluation
                                               </span>
-                                              <p className="font-semibold text-[#202438]">
+                                              <p className="font-semibold text-[#202438] text-[11px]">
                                                 {record.teacherNotes || 'Verified against institutional CEFR proficiency criteria.'}
                                               </p>
                                             </div>
-                                            <div className="shrink-0 text-[11px] text-[#73798b] text-right">
+                                            <div className="shrink-0 text-[10px] text-[#73798b] text-right">
                                               <div>Candidate ID: <strong className="text-[#202438]">{record.studentId}</strong></div>
                                               <div>Station: <span className="font-semibold text-[#202438]">{displaySystemNo}</span></div>
                                             </div>
                                           </div>
 
-                                          <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-4">
-                                            <p className="text-xs text-[#73798b]">
+                                          <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-2">
+                                            <p className="text-[11px] text-[#73798b]">
                                               Finished reviewing this attempt breakdown?
                                             </p>
                                             <button
@@ -5367,9 +5805,9 @@ export function LingoWorkspace({
                                                 e.stopPropagation();
                                                 handleToggleScoresAttempt(record.attemptId);
                                               }}
-                                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e2e4f0] bg-white text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-colors"
+                                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#e2e4f0] bg-white text-[11px] font-bold text-[#5555d9] hover:bg-[#eeedff] transition-colors"
                                             >
-                                              <ChevronUp className="h-3.5 w-3.5" />
+                                              <ChevronUp className="h-3 w-3" />
                                               <span>Collapse details</span>
                                             </button>
                                           </div>
@@ -5377,6 +5815,7 @@ export function LingoWorkspace({
                                       </td>
                                     </tr>
                                   )}
+                                
                                 </Fragment>
                               );
                             })
@@ -5384,10 +5823,48 @@ export function LingoWorkspace({
                         </tbody>
                       </table>
                     </div>
-                  )}
+
+                    {/* Table footer (#57:261) */}
+                    <div className="h-14 px-4 sm:px-6 bg-white border-t border-[#E0E6EF] flex items-center justify-between">
+                      <div className="text-[13px] text-[#64748B] font-medium">
+                        Showing {filteredStudentAttempts.length} of {studentAttempts.length} verified attempts
+                      </div>
+                      {(scoresFilterModule !== 'all' || scoresSearchQuery.trim() !== '') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setScoresFilterModule('all');
+                            setScoresSearchQuery('');
+                          }}
+                          className="inline-flex items-center gap-1 rounded-[7px] bg-[#EEECFF] hover:bg-[#e2e0fb] px-3.5 py-1.5 text-[13px] font-semibold text-[#5850D9] transition-colors"
+                        >
+                          <span>View all {studentAttempts.length} attempts →</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* Standard Curriculum View: Units & Lessons List */
+              <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+                      <FolderOpen className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-[#202438]">
+                        {currentSpace.displayName} — Course Curriculum & Lessons
+                      </h3>
+                      <p className="text-xs text-[#73798b]">{currentSpace.description}</p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#5555d9] border border-[#e7e9ef]">
+                    {currentSpace.totalItems} items
+                  </span>
                 </div>
-              ) : (
-                /* Standard Curriculum View: Units & Lessons List */
+
                 <div className="space-y-3">
                   {currentSpace.units.map((unit, uIdx) => {
                     const isUnitFolder =
@@ -6456,6 +6933,21 @@ export function LingoWorkspace({
                                 setActiveUnitTitle('Read Up Speed Up');
                               }
                             }
+                            if (currentSpace.id === '07_pronunciation_lab' || currentSpace.sidebarLabel === 'Pronunciation_Lab' || currentSpace.slug === 'pronunciation_lab') {
+                              if (unit.id.includes('chain') || unit.name.toLowerCase().includes('chain') || (unit.displayName && unit.displayName.toLowerCase().includes('chain'))) {
+                                setActiveUnitId('07_back_chaining');
+                                setActiveLessonTitle('Back Chaining');
+                                setActiveUnitTitle('Back Chaining');
+                              } else if (unit.id.includes('stress') || unit.name.toLowerCase().includes('stress') || (unit.displayName && unit.displayName.toLowerCase().includes('stress'))) {
+                                setActiveUnitId('07_word_stress');
+                                setActiveLessonTitle('Word And Phrasal Stress');
+                                setActiveUnitTitle('Word And Phrasal Stress');
+                              } else if (unit.id.includes('minimal') || unit.name.toLowerCase().includes('minimal') || (unit.displayName && unit.displayName.toLowerCase().includes('minimal'))) {
+                                setActiveUnitId('07_minimal_pairs');
+                                setActiveLessonTitle('Minimal Pairs');
+                                setActiveUnitTitle('Minimal Pairs');
+                              }
+                            }
                             setActiveTab('lesson');
                           }}
                           className={`shrink-0 flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shadow-2xs ${!isUnitUnlocked
@@ -6502,8 +6994,8 @@ export function LingoWorkspace({
                     );
                   })}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </main>
         ) : activeTab === 'learning_path' ? (
           <LearningPathOverviewView
@@ -6527,6 +7019,90 @@ export function LingoWorkspace({
             onOpenAssignment={onOpenAssignment}
             onOpenAssignments={onOpenAssignments}
             onRefreshAssignments={refreshAssignedTasks}
+          />
+        ) : isBackChainingLesson ? (
+          /* ── VIEW BC: PRONUNCIATION LAB - BACK CHAINING LESSON ── */
+          <BackChainingLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                '07_back_chaining',
+                'Back_Chaining',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                '07_back_chaining',
+                'Back_Chaining',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isWordPhrasalStressLesson ? (
+          /* ── VIEW WPS: PRONUNCIATION LAB - WORD AND PHRASAL STRESS LESSON ── */
+          <WordPhrasalStressLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                '07_word_stress',
+                'Word_And_Phrasal_Stress',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                '07_word_stress',
+                'Word_And_Phrasal_Stress',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isMinimalPairsLesson ? (
+          /* ── VIEW MP: PRONUNCIATION LAB - MINIMAL PAIRS LESSON ── */
+          <MinimalPairsLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                '07_minimal_pairs',
+                'Minimal_Pairs',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                '07_minimal_pairs',
+                'Minimal_Pairs',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
           />
         ) : isB2PresentationLesson ? (
           /* ── VIEW B2: LEVEL B2 UPPER INTERMEDIATE - PRESENTATION LESSON ── */
@@ -8529,7 +9105,7 @@ export function LingoWorkspace({
           )
         ) : currentSpace.id === 'pre_a1' ? (
           /* ── VIEW 2A: PRE-A1 READING BATTERY (THE TORTOISE AND THE HARE + STORIES) ── */
-          <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-3 h-full bg-[#f8f9fb]">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-[#f8f9fb]">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button
@@ -9127,7 +9703,10 @@ export function LingoWorkspace({
                           {preA1SentenceIdx + 1} OF {activeReadingLevel.sentences.length}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200" title="1 question = 1 mark (Total 60 Marks)">
+                          Score: {preA1CorrectCount} / 60 marks (1 mark/Q)
+                        </span>
                         <span className="rounded-full bg-[#eeedff] px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
                           Answered: {preA1AnsweredCount} / {totalPreA1Sentences}
                         </span>
@@ -9410,13 +9989,13 @@ export function LingoWorkspace({
                             <h4 className="text-sm font-bold text-[#202438]">
                               {!preA1QuizSubmitted
                                 ? `Sentence #60 of ${totalPreA1Sentences} Reached — Ready to Submit`
-                                : `Quiz Submitted! Score: ${preA1CorrectCount} / ${totalPreA1Sentences} (${Math.round((preA1CorrectCount / totalPreA1Sentences) * 100)}%)`}
+                                : `Quiz Submitted! Score: ${preA1CorrectCount} / 60 marks (${Math.round((preA1CorrectCount / totalPreA1Sentences) * 100)}%)`}
                             </h4>
                           </div>
                           <p className="text-xs text-[#73798b]">
                             {!preA1QuizSubmitted
-                              ? `${preA1AnsweredCount} of ${totalPreA1Sentences} questions answered. Click Submit to evaluate your quiz and unlock Save & Quit.`
-                              : `${preA1AnsweredCount} of ${totalPreA1Sentences} questions attempted. Click Save & Quit to mark this exercise as Done.`}
+                              ? `${preA1AnsweredCount} of 60 questions answered. Each question is worth 1 mark (Total 60 marks). Click Submit Quiz to evaluate your score.`
+                              : `Evaluated 60 questions at 1 mark each: ${preA1CorrectCount} marks obtained out of 60 marks (${preA1AnsweredCount} attempted). Click Save & Quit to record your score.`}
                           </p>
                         </div>
 
@@ -9455,24 +10034,173 @@ export function LingoWorkspace({
 
               {/* Right 1 Col: Pre-A1 Companion Panel */}
               <div className="flex flex-col justify-between gap-3 min-h-0">
-                {/* Verified Placement Score Card from Database */}
-                <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
-                      <Award className="h-4 w-4" />
-                      <span>Diagnostic Score on Record</span>
-                    </div>
-                    <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
-                      90% • Grade A
-                    </span>
-                  </div>
-                  <div className="text-xs text-[#202438] space-y-1">
-                    <div className="font-bold">Score: 18 / 20 correct</div>
-                    <p className="text-[11px] text-[#31835f]/90 leading-snug">
-                      “Solid placement baseline demonstrating strong readiness for A2/B1 curriculum.”
-                    </p>
-                  </div>
-                </div>
+                {/* Dynamic Placement & Exercise Score Card */}
+                {preA1Mode === 'sentences' ? (
+                  (() => {
+                    const latestSentenceAttempt = studentAttempts.find(
+                      (a) =>
+                        a.spaceId === 'pre_a1' &&
+                        (a.attemptId.startsWith('01_pt_reading_') ||
+                          a.topicName.toLowerCase().includes('60 progressive') ||
+                          a.unitName.toLowerCase().includes('60 progressive'))
+                    );
+                    const pct = Math.round((preA1CorrectCount / 60) * 100);
+                    const grade =
+                      pct >= 80
+                        ? 'A (Mastery)'
+                        : pct >= 60
+                          ? 'B (Proficient)'
+                          : pct >= 40
+                            ? 'C (Developing)'
+                            : 'Needs Practice';
+
+                    if (preA1QuizSubmitted) {
+                      return (
+                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                              <Award className="h-4 w-4" />
+                              <span>Diagnostic Score (Evaluated)</span>
+                            </div>
+                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                              {pct}% • Grade {grade}
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#202438] space-y-1">
+                            <div className="font-bold text-sm text-[#31835f]">
+                              Score: {preA1CorrectCount} / 60 marks
+                            </div>
+                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                              Calculated from 60 questions (1 mark per question). {preA1CorrectCount} correct, {60 - preA1CorrectCount} incorrect/unanswered.
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (latestSentenceAttempt) {
+                      return (
+                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                              <Award className="h-4 w-4" />
+                              <span>Diagnostic Score on Record</span>
+                            </div>
+                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                              {latestSentenceAttempt.percentage}% • Grade {latestSentenceAttempt.grade}
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#202438] space-y-1">
+                            <div className="font-bold">
+                              Score: {latestSentenceAttempt.score} / {latestSentenceAttempt.total} marks
+                            </div>
+                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                              60 questions evaluated at 1 mark each. {latestSentenceAttempt.teacherNotes || 'Verified placement baseline.'}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="rounded-2xl border border-indigo-100 bg-[#eeedff]/40 p-3.5 space-y-2 shrink-0 shadow-2xs">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#5555d9]">
+                            <Award className="h-4 w-4" />
+                            <span>Sentence Diagnostic Scoring</span>
+                          </div>
+                          <span className="rounded-full bg-[#5555d9] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                            1 Mark / Q
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#202438] space-y-1">
+                          <div className="font-bold text-sm text-[#5555d9]">
+                            Current Score: {preA1CorrectCount} / 60 marks
+                          </div>
+                          <p className="text-[11px] text-[#73798b] leading-snug">
+                            Total 60 questions · 1 mark per question. {preA1AnsweredCount} of 60 answered ({preA1AnsweredCount > 0 ? Math.round((preA1CorrectCount / preA1AnsweredCount) * 100) : 0}% accuracy).
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  (() => {
+                    const matchedStoryAttempt = studentAttempts.find(
+                      (a) =>
+                        a.spaceId === 'pre_a1' &&
+                        (a.attemptId.includes(activeStory.id) ||
+                          a.topicName.toLowerCase().includes(activeStory.title.toLowerCase()) ||
+                          a.unitName.toLowerCase().includes(activeStory.title.toLowerCase()))
+                    );
+                    if (storyQuizSubmitted) {
+                      const total = activeStory.quiz.length;
+                      const sCorrect = activeStory.quiz.filter(
+                        (q, qi) => storyQuizAnswers[qi] !== undefined && storyQuizAnswers[qi] === q.correctIndex
+                      ).length;
+                      const sPct = Math.round((sCorrect / total) * 100);
+                      return (
+                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                              <Award className="h-4 w-4" />
+                              <span>Story Quiz Evaluated</span>
+                            </div>
+                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                              {sPct}%
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#202438] space-y-1">
+                            <div className="font-bold">Score: {sCorrect} / {total} correct</div>
+                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                              {activeStory.title} comprehension quiz submitted.
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    if (matchedStoryAttempt) {
+                      return (
+                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                              <Award className="h-4 w-4" />
+                              <span>Story Score on Record</span>
+                            </div>
+                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                              {matchedStoryAttempt.percentage}% • Grade {matchedStoryAttempt.grade}
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#202438] space-y-1">
+                            <div className="font-bold">Score: {matchedStoryAttempt.score} / {matchedStoryAttempt.total} correct</div>
+                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                              {matchedStoryAttempt.recommendations || 'Verified fable reading baseline.'}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                            <Award className="h-4 w-4" />
+                            <span>Story Reading Mode</span>
+                          </div>
+                          <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                            5 Questions
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#202438] space-y-1">
+                          <div className="font-bold">{activeStory.title}</div>
+                          <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                            Read the bilingual story and complete the 5-question comprehension quiz.
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()
+                )}
 
                 {/* Pre-A1 Study Notebook */}
                 <div className="rounded-2xl border border-[#e7e9ef] bg-white p-4 flex flex-col justify-between flex-1 min-h-0 shadow-2xs">
@@ -9872,7 +10600,7 @@ export function LingoWorkspace({
           activeUnitId !== '10_rd_bank' &&
           activeUnitId !== '10_spk_tasks' ? (
           /* ── VIEW 2C: TENSE-WISE QUIZZES & 12 TENSES MASTERCLASS (DATABASE + PROCEDURAL ENGINE) ── */
-          <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-3 h-full bg-[#f8f9fb] relative">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-[#f8f9fb] relative">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button
@@ -10920,7 +11648,7 @@ export function LingoWorkspace({
           </main>
         ) : (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') ? (
           /* ── VIEW 2D: READING & LISTENING LAB (DATABASE: READ UP SPEED UP & ACTIVE LISTENING) ── */
-          <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-3 h-full bg-[#f8f9fb] relative">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-[#f8f9fb] relative">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button
@@ -10983,66 +11711,152 @@ export function LingoWorkspace({
             {/* ── SUB-VIEW A: READ UP SPEED UP (TIMED READING STUDIO) ─────────────── */}
             {rlLabMode === 'read_up_speed_up' ? (
               <div className="flex-1 min-h-0 flex flex-col gap-3">
-                {/* Level Tabs Bar */}
-                <div className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-2 shadow-2xs shrink-0">
-                  <div className="flex items-center gap-1.5 overflow-x-auto">
-                    {READ_UP_SPEED_UP_DATA.exercises.map((ex, idx) => (
-                      <button
-                        key={ex.id}
-                        type="button"
-                        onClick={() => handleSelectSpeedLevel(idx)}
-                        className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${speedLevelIdx === idx
-                            ? 'bg-[#5555d9] text-white shadow-xs'
-                            : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                          }`}
-                      >
-                        <Timer className="h-3.5 w-3.5" />
-                        <span>{ex.level}</span>
-                        <span className={`rounded px-1.5 py-0.2 text-[10px] ${speedLevelIdx === idx ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#73798b]'}`}>
-                          {ex.durationMinutes}m
-                        </span>
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => handleSelectSpeedLevel(READ_UP_SPEED_UP_DATA.exercises.length)}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                        }`}
-                    >
-                      <Gauge className="h-3.5 w-3.5" />
-                      <span>Custom Speedometer</span>
-                      <span className={`rounded px-1.5 py-0.2 text-[10px] ${speedLevelIdx === READ_UP_SPEED_UP_DATA.exercises.length ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#73798b]'}`}>
-                        Live
-                      </span>
-                    </button>
-                  </div>
+                {/* Level Dropdown Bar */}
+                {(() => {
+                  const isCustom = speedLevelIdx >= READ_UP_SPEED_UP_DATA.exercises.length;
+                  const currentEx = !isCustom ? READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx] : null;
+                  const hasPrev = speedLevelIdx > 0;
+                  const hasNext =
+                    speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length - 1 &&
+                    speedLevelIdx + 1 <= unlockedSpeedTaskMax;
 
-                  {speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length && (
-                    <div className="flex items-center gap-3 text-xs text-[#73798b] pr-2">
-                      <button
-                        type="button"
-                        onClick={() => setSpeedShowHindi((v) => !v)}
-                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
-                          speedShowHindi
-                            ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
-                            : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                        }`}
-                        title={speedShowHindi ? 'Click to hide Hindi translations' : 'Click to show Hindi translations'}
-                      >
-                        <Languages className="h-3.5 w-3.5" />
-                        <span>{speedShowHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
-                      </button>
-                      <span className="font-semibold text-[#5555d9]">
-                        Phase: {speedReadingPhase === 'reading' ? '1. Read Passage' : speedReadingPhase === 'quiz' ? '2. Answer Quiz' : '3. Results'}
-                      </span>
+                  return (
+                    <div className="flex flex-wrap items-center justify-between rounded-xl border border-[#e7e9ef] bg-white px-4 py-2.5 shadow-2xs shrink-0 gap-3">
+                      <div className="flex items-center gap-3 flex-1 min-w-[280px]">
+                        <label htmlFor="read-up-speed-up-select" className="text-xs font-bold text-[#73798b] whitespace-nowrap flex items-center gap-1.5">
+                          <Timer className="h-3.5 w-3.5 text-[#5555d9]" />
+                          <span>Reading Task:</span>
+                        </label>
+                        <div className="relative flex-1 max-w-lg">
+                          <select
+                            id="read-up-speed-up-select"
+                            value={speedLevelIdx}
+                            onChange={(e) => handleSelectSpeedLevel(Number(e.target.value))}
+                            className="w-full appearance-none rounded-xl border border-[#d6d9e4] bg-[#f8f9fb] hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none focus:ring-2 focus:ring-[#5555d9]/20 transition-all cursor-pointer shadow-2xs"
+                          >
+                            <optgroup label="Timed Reading Tasks (Sequential Progression)">
+                              {READ_UP_SPEED_UP_DATA.exercises.map((ex, idx) => {
+                                const isLocked = idx > unlockedSpeedTaskMax;
+                                return (
+                                  <option key={ex.id} value={idx} disabled={isLocked}>
+                                    {isLocked ? '🔒 ' : ''}{ex.title} • {ex.durationMinutes}m ({ex.levelCode.toUpperCase()}){isLocked ? ' — Locked (Submit previous task to unlock)' : ''}
+                                  </option>
+                                );
+                              })}
+                            </optgroup>
+                            <optgroup label="Interactive Speedometer">
+                              <option
+                                value={READ_UP_SPEED_UP_DATA.exercises.length}
+                                disabled={unlockedSpeedTaskMax < READ_UP_SPEED_UP_DATA.exercises.length - 1}
+                              >
+                                {unlockedSpeedTaskMax < READ_UP_SPEED_UP_DATA.exercises.length - 1 ? '🔒 ' : ''}Custom Speedometer • Live Stopwatch Assessment
+                              </option>
+                            </optgroup>
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#73798b]" />
+                        </div>
+
+                        {/* Level badge */}
+                        {!isCustom && currentEx ? (
+                          <span
+                            className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex ${
+                              currentEx.levelCode === 'easy'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : currentEx.levelCode === 'medium'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-purple-50 text-purple-700 border border-purple-200'
+                            }`}
+                          >
+                            {currentEx.levelCode}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            Live WPM
+                          </span>
+                        )}
+
+                        {/* Stepper buttons (Prev / Next) */}
+                        <div className="flex items-center gap-1 border-l border-[#e7e9ef] pl-2">
+                          <button
+                            type="button"
+                            disabled={!hasPrev}
+                            onClick={() => {
+                              if (hasPrev) handleSelectSpeedLevel(speedLevelIdx - 1);
+                            }}
+                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            title="Previous Task"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!hasNext}
+                            onClick={() => {
+                              if (hasNext) handleSelectSpeedLevel(speedLevelIdx + 1);
+                            }}
+                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            title={hasNext ? 'Next Task' : 'Next Task is locked (submit current task to unlock)'}
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Right side controls: Hindi toggle & Phase */}
+                      {!isCustom && (
+                        <div className="flex items-center gap-3 text-xs text-[#73798b] shrink-0">
+                          <span className="text-xs font-semibold text-[#73798b] hidden md:inline">
+                            Task {speedLevelIdx + 1} of {READ_UP_SPEED_UP_DATA.exercises.length}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setSpeedShowHindi((v) => !v)}
+                            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                              speedShowHindi
+                                ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                            }`}
+                            title={speedShowHindi ? 'Click to hide Hindi translations' : 'Click to show Hindi translations'}
+                          >
+                            <Languages className="h-3.5 w-3.5" />
+                            <span>{speedShowHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
+                          </button>
+
+                          <span className="font-semibold text-[#5555d9] border-l border-[#e7e9ef] pl-3 hidden lg:inline">
+                            Phase: {speedReadingPhase === 'reading' ? '1. Read Passage' : speedReadingPhase === 'quiz' ? '2. Answer Quiz' : '3. Results'}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
 
-                {/* Content Area for Tasks 1-7 */}
+                {/* Content Area for Tasks 1-10 */}
                 {speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length ? (() => {
+                  if (speedLevelIdx > unlockedSpeedTaskMax) {
+                    return (
+                      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-2xl border border-[#e7e9ef] bg-white p-8 text-center space-y-4">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                          <Lock className="h-8 w-8" />
+                        </div>
+                        <div className="space-y-1 max-w-md">
+                          <h3 className="text-base font-bold text-[#202438]">This Task is Locked</h3>
+                          <p className="text-xs text-[#73798b]">
+                            Complete and submit previous tasks in sequence to unlock Task {speedLevelIdx + 1}.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSpeedLevel(unlockedSpeedTaskMax)}
+                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                        >
+                          <span>Go to Current Task (Task {unlockedSpeedTaskMax + 1})</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  }
                   const currentEx = READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx];
                   const wordCount = currentEx.passage.trim().split(/\s+/).length;
                   const minutes = Math.floor(speedReadingSeconds / 60);
@@ -11631,11 +12445,20 @@ export function LingoWorkspace({
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => handleSelectSpeedLevel(READ_UP_SPEED_UP_DATA.exercises.length)}
+                                onClick={() => {
+                                  stopAudio();
+                                  markA2LessonDoneAndExit(
+                                    '09_read_up_speed_up',
+                                    'Read_Up_Speed_Up',
+                                    '09_reading_and_listening_lab',
+                                    'Reading_Listening_Lab'
+                                  );
+                                }}
                                 className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                                title="Mark Read Up Speed Up completed and return to dashboard"
                               >
-                                <span>Try Custom Speedometer</span>
-                                <Gauge className="h-4 w-4" />
+                                <span>Save &amp; Quit</span>
+                                <CheckCircle2 className="h-4 w-4" />
                               </button>
                             )}
                           </div>
@@ -11835,74 +12658,188 @@ export function LingoWorkspace({
             ) : (
               /* ── SUB-VIEW B: ACTIVE LISTENING STUDIO (ROHAN, PRIYA & RETELL) ────── */
               <div className="flex-1 min-h-0 flex flex-col gap-3">
-                {/* Active Listening Sub-Tab Pill Bar */}
-                <div className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-2 shadow-2xs shrink-0">
-                  <div className="flex items-center gap-1.5 overflow-x-auto">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setActiveListeningSubTab('ex1_choose');
-                      }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'ex1_choose'
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                        }`}
-                    >
-                      <Headphones className="h-3.5 w-3.5" />
-                      <span>Exercise 1: Listen & Choose (Rohan)</span>
-                    </button>
+                {/* Active Listening Sub-Tab Navigation Bar */}
+                {(() => {
+                  const ALL_ACTIVE_LISTENING_TABS = [
+                    { id: 'ex1_choose', label: 'Exercise 1: Listen & Choose (Rohan)', short: 'Ex 1', level: 'Easy' },
+                    { id: 'ex2_fill', label: 'Exercise 2: Listen & Fill Blanks (Priya)', short: 'Ex 2', level: 'Easy' },
+                    { id: 'ex3_retell', label: 'Exercise 3: Remember & Retell (Drive)', short: 'Ex 3', level: 'Easy' },
+                    { id: 'ex4_fill_family', label: 'Exercise 4: Listen & Fill in the Blanks', short: 'Ex 4', level: 'Easy' },
+                    { id: 'ex5_arrange_events', label: 'Exercise 5: Listen & Arrange the Events', short: 'Ex 5', level: 'Easy' },
+                    { id: 'ex6_identify_location', label: 'Exercise 6: Listen & Identify the Location', short: 'Ex 6', level: 'Easy' },
+                    { id: 'ex7_telephone_conversation', label: 'Exercise 7: Listen to Telephone Conversation', short: 'Ex 7', level: 'Medium' },
+                    { id: 'ex8_main_idea', label: 'Exercise 8: Listen & Identify Main Idea', short: 'Ex 8', level: 'Medium' },
+                    { id: 'ex9_detect_incorrect', label: 'Exercise 9: Detect Incorrect Information', short: 'Ex 9', level: 'Medium' },
+                    { id: 'ex10_take_notes', label: 'Exercise 10: Listen & Take Notes', short: 'Ex 10', level: 'Med-Hard' },
+                    { id: 'ex11_understand_problem', label: 'Exercise 11: Listen & Understand a Problem', short: 'Ex 11', level: 'Med-Hard' },
+                    { id: 'ex12_respond_appropriately', label: 'Exercise 12: Respond Appropriately', short: 'Ex 12', level: 'Hard' },
+                    { id: 'ex13_reconstruct_conversation', label: 'Exercise 13: Reconstruct Conversation', short: 'Ex 13', level: 'Hard' },
+                    { id: 'video', label: 'Masterclass Video', short: 'Video', level: 'Video' },
+                  ];
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setActiveListeningSubTab('ex2_fill');
-                      }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'ex2_fill'
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                        }`}
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      <span>Exercise 2: Listen & Fill Blanks (Priya)</span>
-                    </button>
+                  const currentIdx = ALL_ACTIVE_LISTENING_TABS.findIndex((tab) => tab.id === activeListeningSubTab);
+                  const currentTab = ALL_ACTIVE_LISTENING_TABS[currentIdx >= 0 ? currentIdx : 0];
+                  const hasPrev = currentIdx > 0;
+                  const hasNext =
+                    currentIdx >= 0 &&
+                    currentIdx < ALL_ACTIVE_LISTENING_TABS.length - 1 &&
+                    currentIdx + 1 <= unlockedListeningExMax;
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setActiveListeningSubTab('ex3_retell');
-                      }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'ex3_retell'
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                        }`}
-                    >
-                      <NotebookPen className="h-3.5 w-3.5" />
-                      <span>Exercise 3: Remember & Retell</span>
-                    </button>
+                  return (
+                    <div className="flex flex-wrap items-center justify-between rounded-xl border border-[#e7e9ef] bg-white px-4 py-2.5 shadow-2xs shrink-0 gap-3">
+                      <div className="flex items-center gap-3 flex-1 min-w-[280px]">
+                        <label htmlFor="active-listening-select" className="text-xs font-bold text-[#73798b] whitespace-nowrap flex items-center gap-1.5">
+                          <span>Exercise:</span>
+                        </label>
+                        <div className="relative flex-1 max-w-lg">
+                          <select
+                            id="active-listening-select"
+                            value={activeListeningSubTab}
+                            onChange={(e) => {
+                              const targetIdx = ALL_ACTIVE_LISTENING_TABS.findIndex((t) => t.id === e.target.value);
+                              if (targetIdx > unlockedListeningExMax) return;
+                              stopAudio();
+                              setActiveListeningSubTab(e.target.value);
+                            }}
+                            className="w-full appearance-none rounded-xl border border-[#d6d9e4] bg-[#f8f9fb] hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none focus:ring-2 focus:ring-[#5555d9]/20 transition-all cursor-pointer shadow-2xs"
+                          >
+                            <optgroup label="Foundation Exercises (Sequential Progression)">
+                              {ALL_ACTIVE_LISTENING_TABS.slice(0, 3).map((tab, idx) => {
+                                const isLocked = idx > unlockedListeningExMax;
+                                return (
+                                  <option key={tab.id} value={tab.id} disabled={isLocked}>
+                                    {isLocked ? '🔒 ' : ''}{tab.label} • {tab.level}{isLocked ? ' — Locked' : ''}
+                                  </option>
+                                );
+                              })}
+                            </optgroup>
+                            <optgroup label="Core & Advanced Exercises (Sequential Progression)">
+                              {ALL_ACTIVE_LISTENING_TABS.slice(3, 13).map((tab, sliceIdx) => {
+                                const actualIdx = sliceIdx + 3;
+                                const isLocked = actualIdx > unlockedListeningExMax;
+                                return (
+                                  <option key={tab.id} value={tab.id} disabled={isLocked}>
+                                    {isLocked ? '🔒 ' : ''}{tab.label} • {tab.level}{isLocked ? ' — Locked' : ''}
+                                  </option>
+                                );
+                              })}
+                            </optgroup>
+                            <optgroup label="Video Lessons">
+                              {(() => {
+                                const isVideoLocked = 13 > unlockedListeningExMax;
+                                return (
+                                  <option value="video" disabled={isVideoLocked}>
+                                    {isVideoLocked ? '🔒 ' : ''}Masterclass Video • Expert Guidance{isVideoLocked ? ' — Locked' : ''}
+                                  </option>
+                                );
+                              })()}
+                            </optgroup>
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#73798b]" />
+                        </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setActiveListeningSubTab('video');
-                      }}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeListeningSubTab === 'video'
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438]'
-                        }`}
-                    >
-                      <Video className="h-3.5 w-3.5" />
-                      <span>Masterclass Video</span>
-                    </button>
-                  </div>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex ${
+                            currentTab.level === 'Easy'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : currentTab.level === 'Medium'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : currentTab.level === 'Med-Hard' || currentTab.level === 'Hard'
+                              ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                              : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                          }`}
+                        >
+                          {currentTab.level}
+                        </span>
+                      </div>
 
-                  <span className="text-xs font-bold text-[#5555d9] pr-2">
-                    A2 · Active Listening
-                  </span>
-                </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-semibold text-[#73798b] pr-1 hidden md:inline">
+                          {currentIdx >= 0 && currentIdx < 13 ? `Exercise ${currentIdx + 1} of 13` : 'Masterclass'}
+                        </span>
+
+                        <div className="flex items-center gap-1 border-l border-[#e7e9ef] pl-2">
+                          <button
+                            type="button"
+                            disabled={!hasPrev}
+                            onClick={() => {
+                              if (hasPrev) {
+                                stopAudio();
+                                setActiveListeningSubTab(ALL_ACTIVE_LISTENING_TABS[currentIdx - 1].id);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            title="Previous Exercise"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!hasNext}
+                            onClick={() => {
+                              if (hasNext) {
+                                stopAudio();
+                                setActiveListeningSubTab(ALL_ACTIVE_LISTENING_TABS[currentIdx + 1].id);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            title={hasNext ? 'Next Exercise' : 'Next Exercise is locked (submit current exercise to unlock)'}
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Locked Exercise Screen Guard */}
+                {(() => {
+                  const ALL_ACTIVE_LISTENING_TABS = [
+                    { id: 'ex1_choose', label: 'Exercise 1: Listen & Choose (Rohan)' },
+                    { id: 'ex2_fill', label: 'Exercise 2: Listen & Fill Blanks (Priya)' },
+                    { id: 'ex3_retell', label: 'Exercise 3: Remember & Retell (Drive)' },
+                    { id: 'ex4_fill_family', label: 'Exercise 4: Listen & Fill in the Blanks' },
+                    { id: 'ex5_arrange_events', label: 'Exercise 5: Listen & Arrange the Events' },
+                    { id: 'ex6_identify_location', label: 'Exercise 6: Listen & Identify the Location' },
+                    { id: 'ex7_telephone_conversation', label: 'Exercise 7: Listen to Telephone Conversation' },
+                    { id: 'ex8_main_idea', label: 'Exercise 8: Listen & Identify Main Idea' },
+                    { id: 'ex9_detect_incorrect', label: 'Exercise 9: Detect Incorrect Information' },
+                    { id: 'ex10_take_notes', label: 'Exercise 10: Listen & Take Notes' },
+                    { id: 'ex11_understand_problem', label: 'Exercise 11: Listen & Understand a Problem' },
+                    { id: 'ex12_respond_appropriately', label: 'Exercise 12: Respond Appropriately' },
+                    { id: 'ex13_reconstruct_conversation', label: 'Exercise 13: Reconstruct Conversation' },
+                    { id: 'video', label: 'Masterclass Video' },
+                  ];
+                  const currentIdx = ALL_ACTIVE_LISTENING_TABS.findIndex((tab) => tab.id === activeListeningSubTab);
+                  if (currentIdx > unlockedListeningExMax) {
+                    return (
+                      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-2xl border border-[#e7e9ef] bg-white p-8 text-center space-y-4">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                          <Lock className="h-8 w-8" />
+                        </div>
+                        <div className="space-y-1 max-w-md">
+                          <h3 className="text-base font-bold text-[#202438]">This Exercise is Locked</h3>
+                          <p className="text-xs text-[#73798b]">
+                            Complete and submit previous exercises in sequence to unlock {ALL_ACTIVE_LISTENING_TABS[currentIdx]?.label || 'this exercise'}.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopAudio();
+                            setActiveListeningSubTab(ALL_ACTIVE_LISTENING_TABS[unlockedListeningExMax].id);
+                          }}
+                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                        >
+                          <span>Go to Current Exercise ({ALL_ACTIVE_LISTENING_TABS[unlockedListeningExMax].label})</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
 
                 {/* Exercise 1: Listen and Choose (Rohan) */}
                 {activeListeningSubTab === 'ex1_choose' && (() => {
@@ -11984,17 +12921,21 @@ export function LingoWorkspace({
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {ex1.questions.map((q) => {
                           const chosen = ex1SelectedAnswers[q.id];
-                          const isAnswered = typeof chosen === 'number';
+                          const isChosen = typeof chosen === 'number';
 
                           return (
                             <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-3 shadow-2xs">
                               <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-bold uppercase text-[#5555d9]">Question {q.id}</span>
-                                {isAnswered && (
+                                {ex1Submitted ? (
                                   <span className={`text-[11px] font-bold ${chosen === q.correctIndex ? 'text-emerald-600' : 'text-rose-600'}`}>
                                     {chosen === q.correctIndex ? '✓ Correct' : '✗ Incorrect'}
                                   </span>
-                                )}
+                                ) : isChosen ? (
+                                  <span className="text-[11px] font-semibold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded">
+                                    Answered
+                                  </span>
+                                ) : null}
                               </div>
                               <h4 className="text-sm font-bold text-[#202438]">{q.question}</h4>
 
@@ -12003,28 +12944,42 @@ export function LingoWorkspace({
                                   const isSelected = chosen === oIdx;
                                   const isCorrect = oIdx === q.correctIndex;
                                   let style = 'border-[#e7e9ef] bg-slate-50/60 hover:border-[#5555d9]/60 text-[#202438]';
-                                  if (isAnswered) {
+
+                                  if (ex1Submitted) {
                                     if (isCorrect) style = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
                                     else if (isSelected) style = 'border-rose-500 bg-rose-50 text-rose-950';
                                     else style = 'border-[#e7e9ef] bg-slate-50 text-slate-400 opacity-60';
+                                  } else if (isSelected) {
+                                    style = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs ring-1 ring-[#5555d9]/30';
                                   }
 
                                   return (
                                     <button
                                       key={opt}
                                       type="button"
+                                      disabled={ex1Submitted}
                                       onClick={() => setEx1SelectedAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
                                       className={`flex w-full items-center justify-between rounded-lg border p-2.5 text-xs text-left transition-all ${style}`}
                                     >
                                       <span>{opt}</span>
-                                      {isAnswered && isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
-                                      {isAnswered && isSelected && !isCorrect && <XCircle className="h-4 w-4 text-rose-600" />}
+                                      {ex1Submitted ? (
+                                        <>
+                                          {isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                                          {isSelected && !isCorrect && <XCircle className="h-4 w-4 text-rose-600" />}
+                                        </>
+                                      ) : (
+                                        <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-all ${
+                                          isSelected ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300 bg-white'
+                                        }`}>
+                                          {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                                        </div>
+                                      )}
                                     </button>
                                   );
                                 })}
                               </div>
 
-                              {isAnswered && (
+                              {ex1Submitted && (
                                 <p className="text-[11px] text-blue-900 bg-blue-50/70 p-2.5 rounded-lg border border-blue-200 leading-relaxed">
                                   💡 {q.explanation}
                                 </p>
@@ -12040,9 +12995,13 @@ export function LingoWorkspace({
                           <span className="text-xs font-bold text-[#202438]">
                             Progress: {answeredCount} of {ex1.questions.length} answered
                           </span>
-                          {answeredCount > 0 && (
-                            <p className="text-[11px] text-[#73798b]">
+                          {ex1Submitted ? (
+                            <p className="text-[11px] font-bold text-emerald-700">
                               Score: {correctCount} / {ex1.questions.length} ({Math.round((correctCount / ex1.questions.length) * 100)}%)
+                            </p>
+                          ) : (
+                            <p className="text-[11px] text-[#73798b]">
+                              Select an answer for each question, then click Submit to verify.
                             </p>
                           )}
                         </div>
@@ -12052,6 +13011,7 @@ export function LingoWorkspace({
                             type="button"
                             onClick={() => {
                               setEx1SelectedAnswers({});
+                              setEx1Submitted(false);
                               stopAudio();
                             }}
                             className="rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-white transition-colors"
@@ -12061,13 +13021,32 @@ export function LingoWorkspace({
 
                           <button
                             type="button"
-                            disabled={answeredCount < ex1.questions.length}
+                            disabled={answeredCount < ex1.questions.length || ex1Submitted}
                             onClick={handleSaveActiveListeningEx1}
-                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-40 shadow-xs transition-all"
+                            className={`flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-xs transition-all ${
+                              ex1Submitted
+                                ? 'bg-emerald-600 text-white cursor-default'
+                                : 'bg-[#5555d9] text-white hover:bg-[#4343c4] disabled:opacity-40'
+                            }`}
                           >
                             <CheckCheck className="h-3.5 w-3.5" />
-                            <span>Save to Student Records</span>
+                            <span>{ex1Submitted ? '✓ Submitted & Saved' : 'Submit Answers'}</span>
                           </button>
+
+                          {ex1Submitted && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                stopAudio();
+                                setActiveListeningSubTab('ex2_fill');
+                              }}
+                              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all animate-in fade-in"
+                              title="Start Next Exercise (Exercise 2: Listen & Fill Blanks)"
+                            >
+                              <span>Next Exercise</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -12202,9 +13181,18 @@ export function LingoWorkspace({
                       {/* Footer Actions */}
                       <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between max-w-2xl mx-auto">
                         <div>
-                          {ex2Checked && (
-                            <span className="text-xs font-bold text-[#202438]">
-                              Score: {correctCount} / {ex2.questions.length} ({Math.round((correctCount / ex2.questions.length) * 100)}%)
+                          {ex2Checked ? (
+                            <div className="space-y-0.5">
+                              <span className="text-xs font-bold text-[#202438]">
+                                Completed: {ex2.questions.length} of {ex2.questions.length} blanks
+                              </span>
+                              <p className="text-[11px] font-bold text-emerald-700">
+                                Score: {correctCount} / {ex2.questions.length} ({Math.round((correctCount / ex2.questions.length) * 100)}%)
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-xs font-medium text-[#73798b]">
+                              Filled: {Object.values(ex2InputAnswers).filter((v) => v.trim().length > 0).length} of {ex2.questions.length} blanks
                             </span>
                           )}
                         </div>
@@ -12224,12 +13212,32 @@ export function LingoWorkspace({
 
                           <button
                             type="button"
+                            disabled={Object.values(ex2InputAnswers).filter((v) => v.trim().length > 0).length < ex2.questions.length || ex2Checked}
                             onClick={handleCheckActiveListeningEx2}
-                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                            className={`flex items-center gap-1.5 rounded-xl px-6 py-2 text-xs font-bold shadow-xs transition-all ${
+                              ex2Checked
+                                ? 'bg-emerald-600 text-white cursor-default'
+                                : 'bg-[#5555d9] text-white hover:bg-[#4343c4] disabled:opacity-40'
+                            }`}
                           >
                             <CheckCheck className="h-4 w-4" />
-                            <span>Check Answers & Save Record</span>
+                            <span>{ex2Checked ? '✓ Submitted & Saved' : 'Submit Answers'}</span>
                           </button>
+
+                          {ex2Checked && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                stopAudio();
+                                setActiveListeningSubTab('ex3_retell');
+                              }}
+                              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all animate-in fade-in"
+                              title="Start Next Exercise (Exercise 3: Remember & Retell)"
+                            >
+                              <span>Next Exercise</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -12363,8 +13371,87 @@ export function LingoWorkspace({
                             </p>
                           )}
                         </div>
+
+                        {/* Exercise 3 Bottom Navigation */}
+                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between">
+                          <span className="text-xs text-[#73798b]">Finished retelling? Proceed to Exercise 4.</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopAudio();
+                              setUnlockedListeningExMax((prev) => {
+                                const updated = Math.max(prev, 3);
+                                if (typeof window !== 'undefined') {
+                                  try {
+                                    localStorage.setItem(`lab_active_listening_unlocked_${displayStudentId}`, String(updated));
+                                  } catch (e) {}
+                                }
+                                return updated;
+                              });
+                              setActiveListeningSubTab('ex4_fill_family');
+                            }}
+                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                            title="Start Next Exercise (Exercise 4: Listen and Fill in the Blanks)"
+                          >
+                            <span>Next Exercise</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
+                  );
+                })()}
+
+                {/* ── EXTENDED EXERCISES (EXERCISES 4 - 13) ────────────────────────── */}
+                {(() => {
+                  const currentExtended = EXTENDED_ACTIVE_LISTENING_EXERCISES.find((ex) => ex.id === activeListeningSubTab);
+                  if (!currentExtended) return null;
+
+                  const currentIdx = EXTENDED_ACTIVE_LISTENING_EXERCISES.findIndex((ex) => ex.id === activeListeningSubTab);
+                  const isLastExercise = currentExtended.id === 'ex13_reconstruct_conversation';
+                  const nextExId =
+                    currentIdx < EXTENDED_ACTIVE_LISTENING_EXERCISES.length - 1
+                      ? EXTENDED_ACTIVE_LISTENING_EXERCISES[currentIdx + 1].id
+                      : 'video';
+
+                  return (
+                    <ActiveListeningExerciseView
+                      key={currentExtended.id}
+                      exercise={currentExtended}
+                      displayStudentId={displayStudentId}
+                      isPlayingAudio={isPlayingAudio}
+                      playAudio={playAudio}
+                      stopAudio={stopAudio}
+                      audioSpeed={audioSpeed}
+                      setAudioSpeed={setAudioSpeed}
+                      isLastExercise={isLastExercise}
+                      onSaveAndExit={() => {
+                        stopAudio();
+                        markA2LessonDoneAndExit(
+                          '09_active_listening',
+                          'Active_Listening',
+                          '09_reading_and_listening_lab',
+                          'Reading_Listening_Lab'
+                        );
+                      }}
+                      onSubmitSuccess={() => {
+                        const unlockTabIdx = currentIdx + 4;
+                        setUnlockedListeningExMax((prev) => {
+                          const updated = Math.max(prev, unlockTabIdx);
+                          if (typeof window !== 'undefined') {
+                            try {
+                              localStorage.setItem(`lab_active_listening_unlocked_${displayStudentId}`, String(updated));
+                            } catch (e) {}
+                          }
+                          return updated;
+                        });
+                      }}
+                      onSaveAttempt={recordStudentAttempt}
+                      onNext={() => {
+                        stopAudio();
+                        setActiveListeningSubTab(nextExId);
+                      }}
+                    />
                   );
                 })()}
 
@@ -12453,7 +13540,7 @@ export function LingoWorkspace({
           </main>
         ) : (
           /* ── VIEW 2B: STANDARD ENGLISH LESSON WORKSPACE ───────────────────── */
-          <main className="flex-1 overflow-hidden p-6 flex flex-col justify-between gap-4 h-full bg-[#f8f9fb]">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-4 bg-[#f8f9fb]">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button

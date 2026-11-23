@@ -233,6 +233,68 @@ body {
 
 /* Offline dictionary IPA text — Noto Sans now genuinely covers IPA
  * Extensions via the latin-ext subset above, so it leads the stack. */
+
+/*
+ * Thin, sleek scrollbar for sidebar and clean panels
+ */
+aside .overflow-y-auto,
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+aside:hover .overflow-y-auto,
+.thin-scrollbar:hover {
+  scrollbar-color: rgba(100, 116, 139, 0.7) transparent;
+}
+
+aside .overflow-y-auto::-webkit-scrollbar,
+.thin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 6px;
+}
+
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) #f1f3f8;
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #f1f3f8;
+  border-radius: 9999px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 9999px;
+}
+
+.overflow-x-auto:hover::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.8);
+}
+
+aside .overflow-y-auto::-webkit-scrollbar-track,
+aside .overflow-y-auto::-webkit-scrollbar-corner,
+.thin-scrollbar::-webkit-scrollbar-track,
+.thin-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+aside .overflow-y-auto::-webkit-scrollbar-thumb,
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+aside:hover .overflow-y-auto::-webkit-scrollbar-thumb,
+.thin-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.7);
+}
+
 .font-ipa {
   font-family: 'Noto Sans', 'Charis SIL', 'Doulos SIL', 'Segoe UI', sans-serif;
 }

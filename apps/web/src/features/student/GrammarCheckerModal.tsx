@@ -136,7 +136,11 @@ export function GrammarCheckerModal({
                   : 'bg-red-50 text-red-800 border-red-200'
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-red-500" />
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  report.stats.grammarErrors === 0 ? 'bg-emerald-500' : 'bg-red-500'
+                }`}
+              />
               <span>{report.stats.grammarErrors} Grammar Issues</span>
             </span>
 
@@ -147,9 +151,27 @@ export function GrammarCheckerModal({
                   : 'bg-amber-50 text-amber-800 border-amber-200'
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  report.stats.spellingErrors === 0 ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}
+              />
               <span>{report.stats.spellingErrors} Spelling Typos</span>
             </span>
+
+            {report.stats.capitalizationErrors > 0 && (
+              <span className="px-3 py-1.5 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-purple-500" />
+                <span>{report.stats.capitalizationErrors} Capitalization</span>
+              </span>
+            )}
+
+            {report.stats.punctuationErrors > 0 && (
+              <span className="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-blue-500" />
+                <span>{report.stats.punctuationErrors} Punctuation</span>
+              </span>
+            )}
 
             <span className="px-3 py-1.5 rounded-xl border border-[#e2e5ec] bg-white text-[#4f556d]">
               Vocab Richness: {report.stats.vocabularyRichness}%
@@ -245,6 +267,8 @@ export function GrammarCheckerModal({
                                   ? 'bg-red-500'
                                   : issue.type === 'spelling'
                                   ? 'bg-amber-500'
+                                  : issue.type === 'punctuation'
+                                  ? 'bg-blue-500'
                                   : 'bg-purple-500'
                               }`}
                             >
@@ -259,6 +283,8 @@ export function GrammarCheckerModal({
                                   ? 'bg-red-100 text-red-800'
                                   : issue.type === 'spelling'
                                   ? 'bg-amber-100 text-amber-800'
+                                  : issue.type === 'punctuation'
+                                  ? 'bg-blue-100 text-blue-800'
                                   : 'bg-purple-100 text-purple-800'
                               }`}
                             >

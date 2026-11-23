@@ -14,6 +14,7 @@ import {
   Award,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
   Sparkles,
   HelpCircle,
   FileText,
@@ -69,6 +70,7 @@ export function ListeningQuestionBankView({
 
   // Quiz submission & review state
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [isTask10Finished, setIsTask10Finished] = useState<boolean>(false);
   // Optional task-level check: allows checking answers for current task before final submit
   const [checkedTaskMap, setCheckedTaskMap] = useState<Record<number, boolean>>({});
 
@@ -215,6 +217,7 @@ export function ListeningQuestionBankView({
     stopAudio();
     setSelectedAnswers({});
     setIsSubmitted(false);
+    setIsTask10Finished(false);
     setCheckedTaskMap({});
     setSelectedTrackIdx(0);
     setShowTasksOverview(false);
@@ -322,7 +325,7 @@ export function ListeningQuestionBankView({
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 active:scale-95 transition-all shadow-xs"
               >
                 <Check className="h-4 w-4" />
-                <span>Save & Quit</span>
+                <span>Save & Exit</span>
               </button>
               <NextLessonButton onBeforeNavigate={handleSaveAndQuit} />
             </div>
@@ -330,46 +333,72 @@ export function ListeningQuestionBankView({
         </div>
       </header>
 
-      {/* ── AUDIO TASK SELECTOR TABS (10 Tasks Bar) ── */}
-      <nav className="bg-white border-b border-[#e7e9ef] px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0 scrollbar-thin">
-        <span className="text-[11px] font-black uppercase tracking-wider text-[#8c93a8] mr-1 shrink-0 flex items-center gap-1">
-          <Headphones className="h-3 w-3 text-[#5555d9]" />
-          <span>Select Task:</span>
-        </span>
-
-        {LISTENING_QUESTION_BANK_TRACKS.map((track, idx) => {
-          const isSelected = !showTasksOverview && idx === selectedTrackIdx;
-          const trackAnswered = track.questions.filter((q) => selectedAnswers[q.id] !== undefined).length;
-          const isTrackComplete = trackAnswered === track.questions.length;
-
-          return (
-            <button
-              key={track.id}
-              type="button"
-              onClick={() => handleSelectTrack(idx)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border cursor-pointer ${
-                isSelected
-                  ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                  : 'bg-[#f8f9fb] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff] hover:text-[#5555d9]'
-              }`}
-              title={`Audio Task ${track.trackNumber}: ${track.title} (${track.hindiTitle})`}
+      {/* ── AUDIO TASK SELECTOR DROPDOWN (ALL TASKS DROPDOWN) ── */}
+      <div className="bg-white border-b border-[#e7e9ef] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-2xs">
+        <div className="flex items-center gap-3 flex-1 min-w-[280px]">
+          <label htmlFor="listening-task-select" className="text-xs font-bold text-[#73798b] whitespace-nowrap flex items-center gap-1.5">
+            <Headphones className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Select Audio Task:</span>
+          </label>
+          <div className="relative flex-1 max-w-xl">
+            <select
+              id="listening-task-select"
+              value={selectedTrackIdx}
+              onChange={(e) => {
+                setShowTasksOverview(false);
+                handleSelectTrack(Number(e.target.value));
+              }}
+              className="w-full appearance-none rounded-xl border border-[#d6d9e4] bg-[#f8f9fb] hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none focus:ring-2 focus:ring-[#5555d9]/20 transition-all cursor-pointer shadow-2xs"
             >
-              <span>Task {track.trackNumber}</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                  isSelected
-                    ? 'bg-white/25 text-white'
-                    : isTrackComplete
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-[#e9edf5] text-[#73798b]'
-                }`}
-              >
-                {isTrackComplete ? '✓' : `${trackAnswered}/3`}
-              </span>
+              {LISTENING_QUESTION_BANK_TRACKS.map((track, idx) => {
+                const trackAnswered = track.questions.filter((q) => selectedAnswers[q.id] !== undefined).length;
+                const isTrackComplete = trackAnswered === track.questions.length;
+                return (
+                  <option key={track.id} value={idx}>
+                    Task {track.trackNumber}: {track.title} ({track.hindiTitle}) • {trackAnswered}/3 {isTrackComplete ? '✓ Completed' : 'Answered'}
+                  </option>
+                );
+              })}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#73798b]" />
+          </div>
+          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex bg-[#eeedff] text-[#5555d9] border border-[#d8d6fc]">
+            {activeTrack.category}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs font-semibold text-[#73798b] pr-1 hidden md:inline">
+            Task {activeTrack.trackNumber} of {LISTENING_QUESTION_BANK_TRACKS.length}
+          </span>
+          <div className="flex items-center gap-1 border-l border-[#e7e9ef] pl-2">
+            <button
+              type="button"
+              disabled={selectedTrackIdx === 0}
+              onClick={() => {
+                setShowTasksOverview(false);
+                handleSelectTrack(selectedTrackIdx - 1);
+              }}
+              className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              title="Previous Audio Task"
+            >
+              <ChevronLeft className="h-4 w-4" />
             </button>
-          );
-        })}
-      </nav>
+            <button
+              type="button"
+              disabled={selectedTrackIdx === LISTENING_QUESTION_BANK_TRACKS.length - 1}
+              onClick={() => {
+                setShowTasksOverview(false);
+                handleSelectTrack(selectedTrackIdx + 1);
+              }}
+              className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              title="Next Audio Task"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* ── MAIN CONTENT BODY ── */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6">
@@ -418,7 +447,7 @@ export function ListeningQuestionBankView({
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-all shadow-xs"
               >
                 <Check className="h-4 w-4" />
-                <span>Save & Quit (मार्क डन)</span>
+                <span>Save & Exit (मार्क डन)</span>
               </button>
               <NextLessonButton onBeforeNavigate={handleSaveAndQuit} />
             </div>
@@ -525,7 +554,8 @@ export function ListeningQuestionBankView({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-black font-semibold leading-relaxed">
+              {/* All instructions written in one div sequentially one by one */}
+              <div className="flex flex-col gap-2.5 text-xs text-black font-semibold leading-relaxed">
                 <div className="flex items-start gap-2.5 bg-slate-50/90 p-3 rounded-xl border border-black/15">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black text-white text-[11px] font-black">
                     1
@@ -569,7 +599,7 @@ export function ListeningQuestionBankView({
                   <div className="text-black">
                     <span className="font-black text-black">Proceed & Submit (आगे बढ़ें व सबमिट करें):</span>
                     <p className="text-black font-medium mt-0.5">
-                      Click <strong>"Next: Audio Task"</strong> to proceed to the next passage. When you complete all 10 tasks, click <strong>"Submit Exam"</strong>.
+                      Click <strong>"Next: Audio Task"</strong> to proceed to the next passage. At Task 10, click <strong>"Finish Task"</strong> and the <strong>"Save &amp; Exit"</strong> button will appear to mark the lesson completed in your dashboard.
                     </p>
                   </div>
                 </div>
@@ -908,27 +938,43 @@ export function ListeningQuestionBankView({
                   </button>
                 )}
 
-                {/* Next Task or Submit Button */}
+                {/* Next Task or Finish Button */}
                 {selectedTrackIdx < LISTENING_QUESTION_BANK_TRACKS.length - 1 ? (
                   <button
                     type="button"
                     onClick={() => {
                       handleSelectTrack(selectedTrackIdx + 1);
                     }}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs"
+                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
                   >
                     <span>Next: Audio Task {selectedTrackIdx + 2}</span>
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleSubmitTest}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-all shadow-xs"
-                  >
-                    <span>Finish All 10 Tasks</span>
-                    <Check className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSubmitTest();
+                        setIsTask10Finished(true);
+                      }}
+                      className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                    >
+                      <Check className="h-4 w-4" />
+                      <span>Finish Task</span>
+                    </button>
+                    {(isTask10Finished || isSubmitted) && (
+                      <button
+                        type="button"
+                        onClick={handleSaveAndQuit}
+                        className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer animate-in fade-in"
+                        title="Save responses and mark lesson done in dashboard"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Save & Exit</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

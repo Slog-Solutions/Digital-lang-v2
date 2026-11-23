@@ -12,6 +12,7 @@ import {
   Sparkles,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
   LayoutGrid,
   FileText,
   Award,
@@ -769,91 +770,77 @@ export function SpeakingAssessmentView({
         </div>
       </header>
 
-      {/* ── TASK TABS BAR (10 Tasks - Sequential Unlock) ── */}
-      <div className="bg-white border-b border-[#e7e9ef] px-6 py-2 flex items-center justify-between shrink-0 overflow-x-auto gap-2">
-        <div className="flex items-center gap-1.5">
-          {SPEAKING_ASSESSMENT_TASKS.map((t, idx) => {
-            const isCurrent = idx === selectedTaskIdx;
-            const isSubmitted = Boolean(taskSubmissions[idx]);
-            const isUnlocked = isTaskUnlocked(idx);
-
-            return (
-              <button
-                key={t.id}
-                type="button"
-                disabled={!isUnlocked}
-                onClick={() => handleSelectTask(idx)}
-                title={
-                  !isUnlocked
-                    ? `Task ${t.taskNumber} is locked. Complete Task ${idx} first.`
-                    : `Task ${t.taskNumber}: ${t.topic}`
-                }
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
-                  !isUnlocked
-                    ? 'bg-slate-100 text-slate-400 border border-slate-200 opacity-60 cursor-not-allowed select-none'
-                    : isCurrent
-                    ? 'bg-[#5555d9] text-white shadow-2xs cursor-pointer'
-                    : isSubmitted
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
-                    : 'bg-[#f8f9fb] text-[#636a80] border border-[#e7e9ef] hover:bg-white hover:text-[#202438] cursor-pointer'
-                }`}
-              >
-                {!isUnlocked ? (
-                  <Lock className="h-3 w-3" />
-                ) : isSubmitted ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <Mic className="h-3.5 w-3.5 opacity-60" />
-                )}
-                <span>Task {t.taskNumber}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                    !isUnlocked
-                      ? 'bg-slate-200 text-slate-500'
-                      : isCurrent
-                      ? 'bg-white/20 text-white'
-                      : isSubmitted
-                      ? 'bg-emerald-200 text-emerald-900 font-black'
-                      : 'bg-[#e7e9ef] text-[#636a80]'
-                  }`}
-                >
-                  {!isUnlocked ? 'Locked' : isSubmitted ? 'Done' : '3 min'}
-                </span>
-              </button>
-            );
-          })}
+      {/* ── SPEAKING TASK SELECTOR DROPDOWN (ALL TASKS DROPDOWN) ── */}
+      <div className="bg-white border-b border-[#e7e9ef] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-2xs">
+        <div className="flex items-center gap-3 flex-1 min-w-[280px]">
+          <label htmlFor="speaking-task-select" className="text-xs font-bold text-[#73798b] whitespace-nowrap flex items-center gap-1.5">
+            <Mic className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Select Speaking Task:</span>
+          </label>
+          <div className="relative flex-1 max-w-xl">
+            <select
+              id="speaking-task-select"
+              value={selectedTaskIdx}
+              onChange={(e) => {
+                setShowOverview(false);
+                handleSelectTask(Number(e.target.value));
+              }}
+              className="w-full appearance-none rounded-xl border border-[#d6d9e4] bg-[#f8f9fb] hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none focus:ring-2 focus:ring-[#5555d9]/20 transition-all cursor-pointer shadow-2xs"
+            >
+              {SPEAKING_ASSESSMENT_TASKS.map((t, idx) => {
+                const isUnlocked = isTaskUnlocked(idx);
+                const isSubmitted = Boolean(taskSubmissions[idx]);
+                return (
+                  <option key={t.id} value={idx} disabled={!isUnlocked}>
+                    Task {t.taskNumber}: {t.topic} • {isSubmitted ? `✓ Submitted (${taskSubmissions[idx]?.overallScore ?? 10}/10)` : isUnlocked ? 'Ready (3 min)' : '🔒 Locked'}
+                  </option>
+                );
+              })}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#73798b]" />
+          </div>
+          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex bg-[#eeedff] text-[#5555d9] border border-[#d8d6fc]">
+            {activeTask.category}
+          </span>
         </div>
 
-        {/* Task Navigation Arrows */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            disabled={selectedTaskIdx === 0}
-            onClick={() => handleSelectTask(selectedTaskIdx - 1)}
-            className="p-1.5 rounded-lg border border-[#e7e9ef] bg-white text-[#636a80] hover:text-[#202438] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            title="Previous Task"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="text-xs font-bold text-[#73798b] px-2">
-            Task {selectedTaskIdx + 1} of {SPEAKING_ASSESSMENT_TASKS.length}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs font-semibold text-[#73798b] pr-1 hidden md:inline">
+            Task {activeTask.taskNumber} of {SPEAKING_ASSESSMENT_TASKS.length}
           </span>
-          <button
-            type="button"
-            disabled={
-              selectedTaskIdx === SPEAKING_ASSESSMENT_TASKS.length - 1 ||
-              !isTaskUnlocked(selectedTaskIdx + 1)
-            }
-            onClick={() => handleSelectTask(selectedTaskIdx + 1)}
-            className="p-1.5 rounded-lg border border-[#e7e9ef] bg-white text-[#636a80] hover:text-[#202438] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            title={
-              !isTaskUnlocked(selectedTaskIdx + 1)
-                ? 'Next task is locked. Submit current task first.'
-                : 'Next Task'
-            }
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1 border-l border-[#e7e9ef] pl-2">
+            <button
+              type="button"
+              disabled={selectedTaskIdx === 0}
+              onClick={() => {
+                setShowOverview(false);
+                handleSelectTask(selectedTaskIdx - 1);
+              }}
+              className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title="Previous Speaking Task"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              disabled={
+                selectedTaskIdx === SPEAKING_ASSESSMENT_TASKS.length - 1 ||
+                !isTaskUnlocked(selectedTaskIdx + 1)
+              }
+              onClick={() => {
+                setShowOverview(false);
+                handleSelectTask(selectedTaskIdx + 1);
+              }}
+              className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title={
+                !isTaskUnlocked(selectedTaskIdx + 1)
+                  ? 'Next task is locked. Submit current task first.'
+                  : 'Next Speaking Task'
+              }
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
 
