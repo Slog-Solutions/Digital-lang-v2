@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -32,12 +33,16 @@ import {
   type StressExerciseQuestion,
 } from './stressRhythmB1Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 
 interface StressRhythmLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -45,9 +50,47 @@ interface StressRhythmLessonViewProps {
 export function StressRhythmLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: StressRhythmLessonViewProps) {
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  };
   // ── Speech Synthesis State ──
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentAudioText, setCurrentAudioText] = useState<string | null>(null);
@@ -278,7 +321,13 @@ export function StressRhythmLessonView({
         </div>
 
         {/* Right side controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Active Lesson Duration */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           {/* Audio speed toggle */}
           <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
             <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
@@ -1176,7 +1225,7 @@ export function StressRhythmLessonView({
                 )}
               </div>
 
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
                 {!hasSubmittedQuiz ? (
                   <button
                     type="button"
@@ -1191,28 +1240,57 @@ export function StressRhythmLessonView({
                         : `Answer all 5 questions (${Object.keys(selectedAnswers).length}/5 answered)`}
                     </span>
                   </button>
-                ) : null}
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSaveAndQuit}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      title="Save progress and return to dashboard"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Save &amp; Quit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextLesson}
+                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      title="Mark lesson done and proceed to next lesson"
+                    >
+                      <span>Next Lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle="Stress and Rhythm"
-          onCheckPendingTasks={() => {
-            if (!hasSubmittedQuiz) {
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please answer the quiz and click "Submit Quiz Answers".',
-              };
-            }
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {/* ── END OF PAGE ACTIONS (Shown after quiz is submitted) ── */}
+        {hasSubmittedQuiz && (
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e2e4ea]">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              title="Save progress and return to dashboard"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              title="Mark lesson done and proceed to next lesson"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

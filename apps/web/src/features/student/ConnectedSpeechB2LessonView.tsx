@@ -60,12 +60,17 @@ import {
   type ConnectedSpeechMCQ,
 } from './connectedSpeechB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+  type ExerciseAttemptError,
+} from './resultTracker';
 
 interface ConnectedSpeechB2LessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -73,6 +78,7 @@ interface ConnectedSpeechB2LessonViewProps {
 export function ConnectedSpeechB2LessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: ConnectedSpeechB2LessonViewProps) {
@@ -112,6 +118,18 @@ export function ConnectedSpeechB2LessonView({
   const [testAnswers, setTestAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>({});
   const [testSubmitted, setTestSubmitted] = useState<boolean>(false);
   const [testScore, setTestScore] = useState<number>(0);
+
+  // ── Active Lesson Duration Timer ──
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() =>
+    getActiveLessonDurationSeconds()
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setLiveLessonSeconds(getActiveLessonDurationSeconds());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // ── Speech Synthesis Helpers ──
   const stopAudio = () => {
@@ -249,13 +267,12 @@ export function ConnectedSpeechB2LessonView({
     setEx3Submitted(false);
   };
 
-  /** Shared submit/score/reset footer for Section 10 exercises 1 and 3. */
+  /** Shared progress/score footer for Section 10 exercises 1 and 3 (submitted together at Section 11). */
   const renderSection10Footer = ({
     answeredCount,
     totalCount,
     score,
     submitted,
-    onSubmit,
     onReset,
     progressLabel,
   }: {
@@ -263,99 +280,128 @@ export function ConnectedSpeechB2LessonView({
     totalCount: number;
     score: number;
     submitted: boolean;
-    onSubmit: () => void;
     onReset: () => void;
     progressLabel: string;
   }) => (
     <div className="flex items-center justify-between border-t border-[#f1f3f7] pt-4 flex-wrap gap-2">
       {submitted ? (
-        <>
-          <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
-            Score: {score} / {totalCount} ({Math.round((score / totalCount) * 100)}%)
-          </span>
-          <button
-            type="button"
-            onClick={onReset}
-            className="flex items-center gap-1 text-xs font-semibold text-[#5555d9] hover:underline cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Exercise</span>
-          </button>
-        </>
+        <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
+          Score: {score} / {totalCount} ({Math.round((score / totalCount) * 100)}%)
+        </span>
       ) : (
         <>
           <span className="text-xs text-[#73798b]">
-            {progressLabel} {answeredCount} of {totalCount}
+            {progressLabel} {answeredCount} of {totalCount} — submit all exercises together at the end of Section 11.
           </span>
-          <button
-            type="button"
-            onClick={onSubmit}
-            disabled={answeredCount === 0}
-            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 transition-colors cursor-pointer"
-          >
-            <CheckCheck className="h-4 w-4" />
-            <span>Submit Answers ({answeredCount}/{totalCount})</span>
-          </button>
+          {answeredCount > 0 && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="flex items-center gap-1 text-xs font-semibold text-[#5555d9] hover:underline cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Clear</span>
+            </button>
+          )}
         </>
       )}
     </div>
   );
 
-  // ── Final Test Handlers ──
+  // ── Combined Submit Handler (Section 10 Ex 1 + Ex 2 + Ex 3 + Section 11 Quiz) ──
   const handleSelectTestOption = (qId: number, key: 'A' | 'B' | 'C' | 'D') => {
     if (testSubmitted) return;
     setTestAnswers((prev) => ({ ...prev, [qId]: key }));
   };
 
   const handleSubmitFinalTest = () => {
-    let score = 0;
+    let sec11Score = 0;
     CONNECTED_SPEECH_B2_DATA.finalTest.questions.forEach((q) => {
       if (testAnswers[q.id] === q.correctKey) {
-        score++;
+        sec11Score++;
       }
     });
-    setTestScore(score);
+
+    setEx1Submitted(true);
+    setEx2Submitted(true);
+    setEx3Submitted(true);
+    setTestScore(sec11Score);
     setTestSubmitted(true);
 
-    const total = CONNECTED_SPEECH_B2_DATA.finalTest.totalQuestions;
-    const pct = Math.round((score / total) * 100);
+    const ex1Total = CONNECTED_SPEECH_B2_DATA.exercises.ex1.items.length; // 10
+    const ex3Total = ex3Items.length; // 4
+    const sec11Total = CONNECTED_SPEECH_B2_DATA.finalTest.totalQuestions; // 8
+    const combinedScore = ex1Score + ex3Score + sec11Score;
+    const combinedTotal = ex1Total + ex3Total + sec11Total; // 22
+    const pct = Math.round((combinedScore / combinedTotal) * 100);
+
+    const ex1Errors: ExerciseAttemptError[] = CONNECTED_SPEECH_B2_DATA.exercises.ex1.items
+      .filter((item) => ex1Answers[item.id] !== item.correctType)
+      .map((item) => ({
+        prompt: `Ex 1: ${item.phrase}`,
+        given: ex1Answers[item.id] || 'Not answered',
+        correct: item.correctType,
+        section: 'Section 10 Exercise 1',
+        explanation: item.explanation,
+      }));
+
+    const ex3Errors: ExerciseAttemptError[] = ex3Items
+      .filter(
+        (item) =>
+          normalizeEx3Sentence(ex3UserInputs[item.id] || '') !==
+          normalizeEx3Sentence(item.originalSentence)
+      )
+      .map((item) => ({
+        prompt: `Ex 3 Audio #${item.id} (${item.naturalAudioGuide})`,
+        given: (ex3UserInputs[item.id] || '').trim() || 'Not answered',
+        correct: item.originalSentence,
+        section: 'Section 10 Exercise 3',
+        explanation: `Natural connected speech: "${item.naturalAudioGuide}"`,
+      }));
+
+    const sec11Errors: ExerciseAttemptError[] = CONNECTED_SPEECH_B2_DATA.finalTest.questions
+      .filter((q) => testAnswers[q.id] !== q.correctKey)
+      .map((q) => ({
+        prompt: `Section 11 Q${q.id}: ${q.question}`,
+        given: testAnswers[q.id] || 'Not answered',
+        correct: q.correctKey,
+        section: 'Section 11 Final Test',
+        explanation: q.explanation,
+      }));
+
     recordExerciseAttempt({
       spaceId: '05_level_b2_upper_intermediate',
       spaceName: 'Level B2 Upper Intermediate',
       unitName: 'Connected Speech',
-      topicName: 'Connected Speech Mastery Final Test',
+      topicName: 'Connected Speech (Combined: Ex 1 + Ex 3 + Section 11)',
       category: 'Phonology & Connected Speech',
-      score,
-      total,
+      score: combinedScore,
+      total: combinedTotal,
       percentage: pct,
       difficulty: 'B2 Upper-Intermediate',
       cefrLevel: 'B2',
-      timeSpentSeconds: 120,
-      weakAreas: CONNECTED_SPEECH_B2_DATA.finalTest.questions
-        .filter((q) => testAnswers[q.id] !== q.correctKey)
-        .map((q) => q.question),
-      recommendations: pct >= 80 ? 'Mastery of linking, elision, and assimilation demonstrated.' : 'Review phonological features of connected speech.',
-      teacherNotes: `Final test completed: ${score}/${total} (${pct}%).`,
-      errors: CONNECTED_SPEECH_B2_DATA.finalTest.questions
-        .filter((q) => testAnswers[q.id] !== q.correctKey)
-        .map((q) => ({
-          prompt: q.question,
-          given: testAnswers[q.id] || 'Not answered',
-          correct: q.correctKey,
-          explanation: q.explanation,
-        })),
+      timeSpentSeconds: liveLessonSeconds,
+      weakAreas: [
+        ...(ex1Score < ex1Total ? [`Section 10 Ex 1 (${ex1Score}/${ex1Total})`] : []),
+        ...(ex3Score < ex3Total ? [`Section 10 Ex 3 Listening (${ex3Score}/${ex3Total})`] : []),
+        ...(sec11Score < sec11Total ? [`Section 11 Quiz (${sec11Score}/${sec11Total})`] : []),
+      ],
+      recommendations:
+        pct >= 80
+          ? 'Mastery of linking, elision, assimilation, and connected speech demonstrated.'
+          : 'Review phonological features of connected speech across linking, elision, and assimilation.',
+      teacherNotes: `Combined Connected Speech Result: ${combinedScore}/${combinedTotal} (${pct}%) — Ex 1: ${ex1Score}/${ex1Total}, Ex 3: ${ex3Score}/${ex3Total}, Section 11: ${sec11Score}/${sec11Total}.`,
+      errors: [...ex1Errors, ...ex3Errors, ...sec11Errors],
     });
 
     try {
       studentTelemetry.log({
         kind: 'TEST_FINISH',
-        title: 'Connected Speech: Final MCQ Test',
+        title: 'Connected Speech: Combined Assessment',
         category: 'Connected Speech Pronunciation & Fluency',
-        score,
-        total: CONNECTED_SPEECH_B2_DATA.finalTest.totalQuestions,
-        percentage: Math.round(
-          (score / CONNECTED_SPEECH_B2_DATA.finalTest.totalQuestions) * 100
-        ),
+        score: combinedScore,
+        total: combinedTotal,
+        percentage: pct,
       });
     } catch {
       // safe fallback
@@ -363,9 +409,29 @@ export function ConnectedSpeechB2LessonView({
   };
 
   const handleResetFinalTest = () => {
+    setEx1Answers({});
+    setEx1Submitted(false);
+    setEx2CompletedSentences({});
+    setEx2Submitted(false);
+    setEx3UserInputs({});
+    setEx3Submitted(false);
     setTestAnswers({});
     setTestSubmitted(false);
     setTestScore(0);
+  };
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    (onSaveAndExit || onBackToDashboard)();
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else {
+      (onSaveAndExit || onBackToDashboard)();
+    }
   };
 
   const testAnsweredCount = Object.keys(testAnswers).length;
@@ -403,7 +469,13 @@ export function ConnectedSpeechB2LessonView({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Active Lesson Duration */}
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
+
             {/* Speed Control for TTS */}
             <div className="hidden sm:flex items-center gap-1 rounded-lg border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-[11px]">
               <span className="px-1 text-[#73798b] font-medium">Voice Speed:</span>
@@ -1539,7 +1611,6 @@ export function ConnectedSpeechB2LessonView({
                 totalCount: CONNECTED_SPEECH_B2_DATA.exercises.ex1.items.length,
                 score: ex1Score,
                 submitted: ex1Submitted,
-                onSubmit: handleEx1Submit,
                 onReset: handleEx1Reset,
                 progressLabel: 'Answered',
               })}
@@ -1638,13 +1709,14 @@ export function ConnectedSpeechB2LessonView({
                 })}
               </div>
 
-              {/* Exercise 2 Footer: Progress & Mark Complete */}
+              {/* Exercise 2 Footer: Progress & Mark All */}
               <div className="flex items-center justify-between pt-4 border-t border-[#f1f3f7] flex-wrap gap-3">
                 <span className="text-xs font-semibold text-[#50576b]">
                   {Object.values(ex2CompletedSentences).filter(Boolean).length} of{' '}
                   {CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.length} sentences practiced
+                  {ex2Submitted ? ' ✓' : ' — submitted together in Section 11'}
                 </span>
-                <div className="flex items-center gap-2">
+                {!ex2Submitted && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1653,22 +1725,12 @@ export function ConnectedSpeechB2LessonView({
                         allDone[s.id] = true;
                       });
                       setEx2CompletedSentences(allDone);
-                      setEx2Submitted(true);
                     }}
                     className="rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-indigo-50/50 transition-all cursor-pointer"
                   >
                     Mark All Practiced
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setEx2Submitted(true)}
-                    disabled={Object.values(ex2CompletedSentences).filter(Boolean).length === 0}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 transition-colors cursor-pointer"
-                  >
-                    <CheckCheck className="h-3.5 w-3.5" />
-                    <span>{ex2Submitted ? 'Practice Completed ✓' : 'Submit Practice'}</span>
-                  </button>
-                </div>
+                )}
               </div>
             </div>
           )}
@@ -1684,28 +1746,13 @@ export function ConnectedSpeechB2LessonView({
                   </h3>
 
                   {ex3Submitted ? (
-                    <div className="flex items-center gap-3">
-                      <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
-                        Score: {ex3Score} / {ex3Items.length} ({Math.round((ex3Score / ex3Items.length) * 100)}%)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleEx3Reset}
-                        className="text-xs font-semibold text-[#5555d9] hover:underline cursor-pointer"
-                      >
-                        Reset Exercise
-                      </button>
-                    </div>
+                    <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
+                      Score: {ex3Score} / {ex3Items.length} ({Math.round((ex3Score / ex3Items.length) * 100)}%)
+                    </span>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={handleEx3Submit}
-                      disabled={ex3AnsweredCount === 0}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 transition-colors cursor-pointer"
-                    >
-                      <CheckCheck className="h-3.5 w-3.5" />
-                      <span>Submit Answers ({ex3AnsweredCount}/{ex3Items.length})</span>
-                    </button>
+                    <span className="text-xs font-bold text-[#73798b]">
+                      {ex3AnsweredCount} / {ex3Items.length} transcribed
+                    </span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-indigo-900">
@@ -1848,7 +1895,6 @@ export function ConnectedSpeechB2LessonView({
                 totalCount: ex3Items.length,
                 score: ex3Score,
                 submitted: ex3Submitted,
-                onSubmit: handleEx3Submit,
                 onReset: handleEx3Reset,
                 progressLabel: 'Transcribed',
               })}
@@ -2003,89 +2049,81 @@ export function ConnectedSpeechB2LessonView({
             })}
           </div>
 
-          {/* Test Submit Button */}
-          {!testSubmitted && (
-            <div className="flex justify-end pt-2">
+          {/* Combined Submit Button & Summary (Ex 1 + Ex 2 + Ex 3 + Section 11 Quiz) */}
+          {!testSubmitted ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#f1f3f7]">
+              <span className="text-xs font-medium text-[#73798b]">
+                Ex 1: {Object.keys(ex1Answers).length}/{CONNECTED_SPEECH_B2_DATA.exercises.ex1.items.length} • Ex 2:{' '}
+                {Object.values(ex2CompletedSentences).filter(Boolean).length}/
+                {CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.length} • Ex 3: {ex3AnsweredCount}/{ex3Items.length} • Section 11:{' '}
+                {testAnsweredCount}/{CONNECTED_SPEECH_B2_DATA.finalTest.totalQuestions}
+              </span>
               <button
                 type="button"
                 onClick={handleSubmitFinalTest}
-                disabled={testAnsweredCount === 0}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 transition-colors cursor-pointer"
+                disabled={
+                  Object.keys(ex1Answers).length === 0 &&
+                  ex3AnsweredCount === 0 &&
+                  testAnsweredCount === 0
+                }
+                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <CheckCheck className="h-4 w-4" />
-                <span>Submit Test ({testAnsweredCount}/{CONNECTED_SPEECH_B2_DATA.finalTest.totalQuestions})</span>
+                <span>Submit All Exercises &amp; Section 11 Quiz (22 Marks)</span>
               </button>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-[#5555d9]/30 bg-indigo-50/60 p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Award className="h-5 w-5 text-[#5555d9]" />
+                  <h5 className="text-sm font-black text-[#202438]">
+                    Combined Connected Speech Result (Saved to Score &amp; Progress)
+                  </h5>
+                </div>
+                <span className="rounded-xl bg-[#5555d9] px-3 py-1 text-xs font-black text-white">
+                  Total: {ex1Score + ex3Score + testScore} / 22 (
+                  {Math.round(((ex1Score + ex3Score + testScore) / 22) * 100)}%)
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
+                  <span className="text-[#50576b] font-medium">Section 10 Ex 1</span>
+                  <span className="font-black text-[#202438]">{ex1Score} / 10</span>
+                </div>
+                <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
+                  <span className="text-[#50576b] font-medium">Section 10 Ex 3</span>
+                  <span className="font-black text-[#202438]">{ex3Score} / 4</span>
+                </div>
+                <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
+                  <span className="text-[#50576b] font-medium">Section 11 Quiz</span>
+                  <span className="font-black text-[#202438]">{testScore} / 8</span>
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle="Connected Speech"
-          onCheckPendingTasks={() => {
-            // Check Section 10: Exercise 1 (Identify Type)
-            if (!ex1Submitted) {
-              setActiveExerciseTab('ex1');
-              setTimeout(() => {
-                const el = document.getElementById('section-10-classroom-practice');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 50);
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please complete Section 10 Exercise 1 (Identify Type) and click "Submit Answers".',
-                targetElement: document.getElementById('section-10-classroom-practice'),
-              };
-            }
-
-            // Check Section 10: Exercise 2 (Read Aloud)
-            const ex2CompletedCount = Object.values(ex2CompletedSentences).filter(Boolean).length;
-            const ex2Total = CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.length;
-            if (!ex2Submitted && ex2CompletedCount < ex2Total) {
-              setActiveExerciseTab('ex2');
-              setTimeout(() => {
-                const el = document.getElementById('section-10-classroom-practice');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 50);
-              return {
-                hasPending: true,
-                message: `Task pending of this lesson: Please practice Section 10 Exercise 2 sentences (${ex2CompletedCount}/${ex2Total} practiced).`,
-                targetElement: document.getElementById('section-10-classroom-practice'),
-              };
-            }
-
-            // Check Section 10: Exercise 3 (Listening Studio)
-            if (!ex3Submitted) {
-              setActiveExerciseTab('ex3');
-              setTimeout(() => {
-                const el = document.getElementById('section-10-classroom-practice');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 50);
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please complete Section 10 Exercise 3 (Listening Studio) and click "Submit Answers".',
-                targetElement: document.getElementById('section-10-classroom-practice'),
-              };
-            }
-
-            // Check Section 11: Final Test
-            if (!testSubmitted) {
-              setTimeout(() => {
-                const el = document.getElementById('section-11-final-test');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 50);
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please complete the Final Test (Section 11) and click "Submit Test".',
-                targetElement: document.getElementById('section-11-final-test'),
-              };
-            }
-
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {testSubmitted && (
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

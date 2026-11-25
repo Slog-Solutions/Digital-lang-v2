@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -37,16 +38,22 @@ import {
   type ModelEssay,
   type PracticeTaskTier,
 } from './essayWritingB1Data';
+import {
+  evaluateEnglishText,
+  type GrammarIssue,
+} from './grammarCheckerEngine';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface EssayWritingLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -54,9 +61,27 @@ interface EssayWritingLessonViewProps {
 export function EssayWritingLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: EssayWritingLessonViewProps) {
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
   // ── Speech Synthesis State ──
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentAudioText, setCurrentAudioText] = useState<string | null>(null);
@@ -79,6 +104,13 @@ export function EssayWritingLessonView({
   // ── Section 8 Test State ──
   const [essayText, setEssayText] = useState<string>('');
   const [testEvaluation, setTestEvaluation] = useState<EssayEvaluationResult | null>(null);
+  const [essayCheckDetails, setEssayCheckDetails] = useState<{
+    isEssay: boolean;
+    reason: string;
+    grammarAccuracy: number;
+    grammarIssues: GrammarIssue[];
+    wasAutoSubmitted: boolean;
+  } | null>(null);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
   const [hasSubmittedTest, setHasSubmittedTest] = useState<boolean>(false);
 
@@ -254,6 +286,33 @@ export function EssayWritingLessonView({
     };
   }, [essayText]);
 
+  // ── Verify whether submitted text is a valid essay & check grammar ──
+  const verifyIsEssay = (text: string, baseEval: EssayEvaluationResult) => {
+    const clean = text.trim();
+    const words = clean ? clean.split(/\s+/).filter(Boolean) : [];
+    const wordCount = words.length;
+    const uniqueWordCount = new Set(words.map((w) => w.toLowerCase().replace(/[^a-z']/g, '')).filter(Boolean)).size;
+    const sentences = clean.split(/[.!?]+/).filter((s) => s.trim().length > 3);
+
+    const hasMinLength = wordCount >= 60;
+    const hasEssayStructure = baseEval.paragraphCount >= 2 || sentences.length >= 4;
+    const hasLexicalVariety = wordCount === 0 || uniqueWordCount >= Math.min(25, Math.floor(wordCount * 0.35));
+    const isEssay = hasMinLength && hasEssayStructure && hasLexicalVariety;
+
+    let reason = '';
+    if (wordCount < 60) {
+      reason = `Not an essay: Only ${wordCount} words submitted. A structured essay requires at least 60+ words across Introduction, Body, and Conclusion.`;
+    } else if (!hasEssayStructure) {
+      reason = 'Not an essay: Missing multi-paragraph / multi-sentence essay structure (Introduction, Body paragraphs, and Conclusion).';
+    } else if (!hasLexicalVariety) {
+      reason = 'Not an essay: Detected repetitive words instead of meaningful essay paragraphs.';
+    } else {
+      reason = `Valid essay verified: ${wordCount} words organized into ${baseEval.paragraphCount} paragraph(s) and ${sentences.length} sentence(s).`;
+    }
+
+    return { isEssay, reason };
+  };
+
   // ── Test Submit Handler ──
   const submitEssay = (forceOnTimeout = false) => {
     if (isSubmittingRef.current || hasSubmittedTest || isEvaluating) return;
@@ -266,8 +325,27 @@ export function EssayWritingLessonView({
     const elapsedSeconds = Math.max(1, 25 * 60 - timerSecondsLeft);
 
     setTimeout(() => {
-      const evaluation = evaluateEssaySubmission(draftToEvaluate);
+      const baseEvaluation = evaluateEssaySubmission(draftToEvaluate);
+      const essayVerification = verifyIsEssay(draftToEvaluate, baseEvaluation);
+      const grammarReport = evaluateEnglishText(draftToEvaluate);
+
+      const evaluation: EssayEvaluationResult = essayVerification.isEssay
+        ? baseEvaluation
+        : {
+            ...baseEvaluation,
+            totalScore: Math.min(baseEvaluation.totalScore, draftToEvaluate.trim() ? 8 : 0),
+            percentage: Math.round((Math.min(baseEvaluation.totalScore, draftToEvaluate.trim() ? 8 : 0) / ESSAY_WRITING_B1_DATA.testSpec.maxMarks) * 100),
+            grade: 'Not an Essay (Needs Practice)',
+          };
+
       setTestEvaluation(evaluation);
+      setEssayCheckDetails({
+        isEssay: essayVerification.isEssay,
+        reason: essayVerification.reason,
+        grammarAccuracy: grammarReport.accuracyPercentage,
+        grammarIssues: grammarReport.issues,
+        wasAutoSubmitted: forceOnTimeout,
+      });
       setHasSubmittedTest(true);
       setIsEvaluating(false);
       setIsTimerRunning(false);
@@ -278,7 +356,9 @@ export function EssayWritingLessonView({
         prompt: ESSAY_WRITING_B1_DATA.testSpec.topicEnglish,
         submittedText: draftToEvaluate,
         extraStrengths: evaluation.strengths,
-        extraImprovements: evaluation.suggestions,
+        extraImprovements: essayVerification.isEssay
+          ? evaluation.suggestions
+          : [essayVerification.reason, ...evaluation.suggestions],
       });
 
       recordExerciseAttempt({
@@ -298,7 +378,7 @@ export function EssayWritingLessonView({
         errors: grammarDetails.errors,
         weakAreas: grammarDetails.writtenSubmission.improvements?.slice(0, 5) || evaluation.suggestions,
         recommendations: evaluation.strengths.join(' ') || 'Format into Introduction, Body, and Conclusion with connectors.',
-        teacherNotes: `${forceOnTimeout ? 'Auto-submitted when timer expired: ' : 'Essay submission evaluated: '}${evaluation.totalScore}/${ESSAY_WRITING_B1_DATA.testSpec.maxMarks} marks (${evaluation.percentage}%, ${grammarDetails.report.accuracyPercentage}% grammar accuracy).`,
+        teacherNotes: `${forceOnTimeout ? 'Auto-submitted when timer expired: ' : 'Essay submission evaluated: '}${evaluation.totalScore}/${ESSAY_WRITING_B1_DATA.testSpec.maxMarks} marks (${evaluation.percentage}%, ${essayVerification.isEssay ? 'Valid Essay' : 'Not an Essay'}, ${grammarReport.accuracyPercentage}% grammar accuracy).`,
         writtenSubmission: grammarDetails.writtenSubmission,
       });
 
@@ -315,6 +395,9 @@ export function EssayWritingLessonView({
             wordCount: evaluation.wordCount,
             paragraphCount: evaluation.paragraphCount,
             grade: evaluation.grade,
+            isEssay: essayVerification.isEssay,
+            grammarAccuracy: grammarReport.accuracyPercentage,
+            autoSubmitted: forceOnTimeout,
             scores: evaluation.scores,
             studentId: studentId || 'anonymous',
             studentName: studentName || 'Student',
@@ -332,9 +415,30 @@ export function EssayWritingLessonView({
     isSubmittingRef.current = false;
     setEssayText('');
     setTestEvaluation(null);
+    setEssayCheckDetails(null);
     setHasSubmittedTest(false);
     setTimerSecondsLeft(25 * 60);
     setIsTimerRunning(false);
+  };
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
   };
 
   // Active Model Essay
@@ -382,8 +486,14 @@ export function EssayWritingLessonView({
           </div>
         </div>
 
-        {/* Right side controls: Audio speed & Test Anchor */}
-        <div className="flex items-center gap-3">
+        {/* Right side controls: Lesson Time, Audio speed & Test Anchor */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Active Lesson Duration */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           {/* Audio speed toggle */}
           <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
             <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
@@ -1216,21 +1326,6 @@ export function EssayWritingLessonView({
                         {hasSubmittedTest ? 'Submitted' : 'Time Up'}
                       </span>
                     )}
-                    {!hasSubmittedTest && (
-                      <>
-                        <span className="text-[#a1a6b7] text-[10px]">•</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsTimerRunning(false);
-                            setTimerSecondsLeft(25 * 60);
-                          }}
-                          className="text-[10px] font-bold text-[#73798b] hover:underline cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      </>
-                    )}
                   </div>
                 </div>
               </div>
@@ -1305,7 +1400,7 @@ export function EssayWritingLessonView({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {!hasSubmittedTest ? (
                   <button
                     type="button"
@@ -1331,13 +1426,41 @@ export function EssayWritingLessonView({
                       </>
                     )}
                   </button>
-                ) : null}
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSaveAndQuit}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      title="Save progress and return to dashboard"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Save &amp; Quit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextLesson}
+                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      title="Mark lesson done and proceed to next lesson"
+                    >
+                      <span>Next Lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
             {/* ── TEST EVALUATION RESULT CARD ── */}
             {testEvaluation && (
               <div className="rounded-3xl border border-emerald-200 bg-linear-to-br from-emerald-50/50 via-white to-indigo-50/30 p-6 shadow-sm space-y-6">
+                {essayCheckDetails?.wasAutoSubmitted && (
+                  <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900">
+                    <Timer className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>Time expired (25:00) — Your essay was automatically submitted and evaluated.</span>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e2e4ea] pb-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -1438,6 +1561,76 @@ export function EssayWritingLessonView({
                   </div>
                 </div>
 
+                {/* Essay Verification & Grammatical Error Check */}
+                {essayCheckDetails && (
+                  <div className="space-y-3">
+                    <div
+                      className={`rounded-2xl border p-4 text-xs ${
+                        essayCheckDetails.isEssay
+                          ? 'border-emerald-200 bg-emerald-50/60 text-emerald-950'
+                          : 'border-rose-200 bg-rose-50/70 text-rose-950'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-black flex items-center gap-1.5">
+                          {essayCheckDetails.isEssay ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <XCircle className="h-4 w-4 text-rose-600" />
+                          )}
+                          <span>Essay Structure Verification</span>
+                        </span>
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${
+                            essayCheckDetails.isEssay
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                              : 'bg-rose-100 text-rose-800 border-rose-200'
+                          }`}
+                        >
+                          {essayCheckDetails.isEssay ? '✓ Valid Essay' : '✗ Not an Essay'}
+                        </span>
+                      </div>
+                      <p className="leading-relaxed">{essayCheckDetails.reason}</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#e2e4ea] bg-white p-4 text-xs">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-bold text-[#202438]">
+                          Grammatical Error Check ({essayCheckDetails.grammarIssues.length} issue
+                          {essayCheckDetails.grammarIssues.length === 1 ? '' : 's'})
+                        </span>
+                        <span className="font-bold text-[#5555d9]">
+                          Grammar Accuracy: {essayCheckDetails.grammarAccuracy}%
+                        </span>
+                      </div>
+                      {essayCheckDetails.grammarIssues.length === 0 ? (
+                        <p className="text-emerald-700 font-semibold flex items-center gap-1.5">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>No grammatical errors detected in your essay.</span>
+                        </p>
+                      ) : (
+                        <ul className="space-y-2">
+                          {essayCheckDetails.grammarIssues.slice(0, 6).map((issue) => (
+                            <li
+                              key={issue.id}
+                              className="rounded-lg border border-amber-200 bg-amber-50/50 p-2.5 space-y-0.5"
+                            >
+                              <div className="font-bold text-[#202438]">
+                                {issue.category}: {issue.message}
+                              </div>
+                              <div className="text-[11px] text-[#50576b]">
+                                Found: <span className="line-through text-rose-700 font-semibold">{issue.original}</span>{' '}
+                                → Suggested: <span className="text-emerald-700 font-bold">{issue.suggestion}</span>
+                              </div>
+                              <p className="text-[11px] text-[#73798b]">{issue.explanation}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Strengths & Actionable Tips */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Strengths */}
@@ -1477,22 +1670,30 @@ export function EssayWritingLessonView({
           </div>
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle="Essay Writing"
-          onCheckPendingTasks={() => {
-            if (essayText.trim().length > 0 && !hasSubmittedTest) {
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please click "Submit Essay for AI Evaluation".',
-              };
-            }
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {/* ── END OF PAGE ACTIONS (Shown after essay is submitted) ── */}
+        {hasSubmittedTest && (
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e2e4ea]">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              title="Save progress and return to dashboard"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              title="Mark lesson done and proceed to next lesson"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

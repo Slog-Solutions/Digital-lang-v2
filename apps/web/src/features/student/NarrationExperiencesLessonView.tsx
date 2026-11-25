@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -31,25 +32,33 @@ import {
   FileQuestion,
   Headphones,
   History,
+  Lock,
+  FileText,
 } from 'lucide-react';
 import {
   NARRATION_EXPERIENCES_DATA,
   type ModelNarration,
   type SequencingEvent,
 } from './narrationExperiencesData';
+import {
+  evaluateEnglishText,
+  type GrammarIssue,
+} from './grammarCheckerEngine';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
   openGrammarAttemptHistory,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
   type VoiceAnswerRecord,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 
 interface NarrationExperiencesLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -57,9 +66,47 @@ interface NarrationExperiencesLessonViewProps {
 export function NarrationExperiencesLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: NarrationExperiencesLessonViewProps) {
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  function handleSaveAndQuit() {
+    stopTTSAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopTTSAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'concepts' | 'structure' | 'tenses' | 'vocabulary' | 'examples' | 'speaking' | 'tasks' | 'quiz' | 'recorder'
@@ -115,9 +162,23 @@ export function NarrationExperiencesLessonView({
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
   const [isPlayingRecordedAudio, setIsPlayingRecordedAudio] = useState(false);
   const [recordingSavedToHistory, setRecordingSavedToHistory] = useState(false);
+  const [transcribedText, setTranscribedText] = useState<string>('');
+  const [liveTranscript, setLiveTranscript] = useState<string>('');
+  const [transcriptWarning, setTranscriptWarning] = useState<string | null>(null);
   const [recordingFeedback, setRecordingFeedback] = useState<{
     fluencyScore: number;
+    narrationScore: number;
+    grammarScore: number;
+    timingScore: number;
     grade: string;
+    isNarration: boolean;
+    narrationReason: string;
+    detectedPastVerbs: string[];
+    detectedConnectors: string[];
+    grammarAccuracy: number;
+    grammarIssues: GrammarIssue[];
+    wordCount: number;
+    transcript: string;
     strengths: string[];
     tips: string[];
   } | null>(null);
@@ -128,6 +189,12 @@ export function NarrationExperiencesLessonView({
   const recordingStreamRef = useRef<MediaStream | null>(null);
   const recordingStartedAtRef = useRef<number>(0);
   const recordingAttemptIdRef = useRef<string>(`b1_narration_voice_${Date.now()}`);
+  const recognitionRef = useRef<any>(null);
+  const accumulatedTranscriptRef = useRef<string>('');
+  const latestInterimRef = useRef<string>('');
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isRecordingRef = useRef<boolean>(false);
+  const isRestartingRecognitionRef = useRef<boolean>(false);
 
   // Stop Web Speech Audio
   function stopTTSAudio() {
@@ -279,6 +346,19 @@ export function NarrationExperiencesLessonView({
 
   useEffect(() => {
     return () => {
+      isRecordingRef.current = false;
+      if (restartTimerRef.current) {
+        clearTimeout(restartTimerRef.current);
+        restartTimerRef.current = null;
+      }
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // ignore
+        }
+        recognitionRef.current = null;
+      }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
       }
@@ -288,12 +368,311 @@ export function NarrationExperiencesLessonView({
     };
   }, []);
 
-  /** Persist recorded narration audio & fluency feedback to Attempt History. */
+  /** Commit any pending interim text into accumulatedTranscriptRef so pauses never drop words. */
+  function commitPendingInterim() {
+    if (latestInterimRef.current) {
+      accumulatedTranscriptRef.current = (
+        accumulatedTranscriptRef.current +
+        ' ' +
+        latestInterimRef.current
+      )
+        .trim()
+        .replace(/\s+/g, ' ');
+      latestInterimRef.current = '';
+      setLiveTranscript(accumulatedTranscriptRef.current);
+      setTranscribedText(accumulatedTranscriptRef.current);
+    }
+  }
+
+  /** Start browser SpeechRecognition for live speech-to-text transcription. */
+  function startSpeechRecognition() {
+    if (!isRecordingRef.current) return;
+    try {
+      const SpeechRecognition =
+        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (!SpeechRecognition) return;
+
+      if (restartTimerRef.current) {
+        clearTimeout(restartTimerRef.current);
+        restartTimerRef.current = null;
+      }
+
+      if (recognitionRef.current) {
+        const oldRec = recognitionRef.current;
+        recognitionRef.current = null;
+        try {
+          oldRec.onend = null;
+          oldRec.onerror = null;
+          oldRec.onresult = null;
+          oldRec.abort();
+        } catch {
+          // ignore
+        }
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        isRestartingRecognitionRef.current = false;
+      };
+
+      recognition.onresult = (event: any) => {
+        let interimText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const chunk = res[0]?.transcript || '';
+          if (res.isFinal) {
+            accumulatedTranscriptRef.current = (
+              accumulatedTranscriptRef.current +
+              ' ' +
+              chunk
+            )
+              .trim()
+              .replace(/\s+/g, ' ');
+          } else {
+            interimText += ' ' + chunk;
+          }
+        }
+
+        latestInterimRef.current = interimText.trim();
+        const fullCombined = (
+          accumulatedTranscriptRef.current +
+          ' ' +
+          latestInterimRef.current
+        )
+          .trim()
+          .replace(/\s+/g, ' ');
+
+        setLiveTranscript(fullCombined);
+        setTranscribedText(fullCombined);
+      };
+
+      recognition.onerror = (e: any) => {
+        console.warn('SpeechRecognition pause/event:', e.error);
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          isRestartingRecognitionRef.current = false;
+        }
+      };
+
+      recognition.onend = () => {
+        if (recognitionRef.current !== recognition) return;
+        commitPendingInterim();
+        if (isRecordingRef.current && !isRestartingRecognitionRef.current) {
+          isRestartingRecognitionRef.current = true;
+          restartTimerRef.current = setTimeout(() => {
+            isRestartingRecognitionRef.current = false;
+            if (isRecordingRef.current) {
+              startSpeechRecognition();
+            }
+          }, 250);
+        }
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      console.warn('SpeechRecognition initialization warning:', err);
+      isRestartingRecognitionRef.current = false;
+      if (isRecordingRef.current) {
+        restartTimerRef.current = setTimeout(() => {
+          if (isRecordingRef.current) {
+            startSpeechRecognition();
+          }
+        }, 400);
+      }
+    }
+  }
+
+  /**
+   * Evaluate transcribed speech to verify:
+   * 1. Whether it is a valid narration/experience (past tense, sequence connectors, narrative pronouns)
+   * 2. Grammatical errors using evaluateEnglishText
+   * 3. Combined rubric score out of 20
+   */
+  function evaluateNarrationTranscript(transcript: string, topic: string, durationSecs: number) {
+    const cleanText = transcript.trim();
+    const words = cleanText ? cleanText.split(/\s+/).filter(Boolean) : [];
+    const wordCount = words.length;
+    const lowerWords = words.map((w) => w.toLowerCase().replace(/[^a-z'-]/g, ''));
+
+    const irregularPastVerbs = new Set([
+      'was', 'were', 'had', 'did', 'went', 'came', 'saw', 'felt', 'thought',
+      'told', 'said', 'made', 'got', 'took', 'gave', 'found', 'knew', 'met',
+      'ate', 'drank', 'slept', 'woke', 'ran', 'sat', 'stood', 'spoke', 'wrote',
+      'read', 'bought', 'brought', 'caught', 'taught', 'left', 'lost', 'won',
+      'began', 'became', 'broke', 'built', 'chose', 'drove', 'fell', 'flew',
+      'forgot', 'forgave', 'grew', 'heard', 'held', 'kept', 'led', 'let',
+      'paid', 'put', 'rode', 'rang', 'rose', 'sent', 'shook', 'shot', 'sang',
+      'sank', 'spent', 'swam', 'threw', 'understood', 'wore', 'would', 'could',
+    ]);
+    const nonVerbEdWords = new Set([
+      'red', 'bed', 'fed', 'shed', 'sled', 'wed', 'hundred', 'naked',
+      'wicked', 'excited', 'tired', 'scared', 'bored', 'interested', 'worried',
+      'surprised', 'pleased', 'united', 'crowded',
+    ]);
+
+    const detectedPastVerbs = Array.from(
+      new Set(
+        lowerWords.filter(
+          (w) =>
+            w.length > 2 &&
+            (irregularPastVerbs.has(w) ||
+              (w.endsWith('ed') && w.length > 4 && !nonVerbEdWords.has(w)))
+        )
+      )
+    );
+
+    const sequenceWords = new Set([
+      'first', 'firstly', 'then', 'after', 'afterwards', 'next', 'finally',
+      'later', 'when', 'while', 'before', 'suddenly', 'meanwhile', 'yesterday',
+      'last', 'ago', 'morning', 'evening', 'night', 'during', 'eventually',
+      'because', 'so', 'initially', 'soon', 'until', 'since',
+    ]);
+    const detectedConnectors = Array.from(
+      new Set(lowerWords.filter((w) => sequenceWords.has(w)))
+    );
+
+    const narrativePronouns = new Set(['i', 'we', 'my', 'our', 'me', 'us', 'he', 'she', 'they']);
+    const pronounHits = lowerWords.filter((w) => narrativePronouns.has(w)).length;
+
+    const grammarReport = evaluateEnglishText(cleanText);
+
+    // Determine if the transcript is actually a narration/experience
+    const hasEnoughLength = wordCount >= 15;
+    const hasPastTense = detectedPastVerbs.length >= 2;
+    const hasNarrativeFlow = detectedConnectors.length >= 1 || pronounHits >= 2;
+    const isNarration = hasEnoughLength && hasPastTense && hasNarrativeFlow;
+
+    let narrationReason = '';
+    if (wordCount < 15) {
+      narrationReason = `Not a narration: Only ${wordCount} words detected. A narration needs at least 15+ words telling an event or experience.`;
+    } else if (!hasPastTense) {
+      narrationReason = `Not a narration: Found ${detectedPastVerbs.length} past-tense verb(s). Narrations describe past events using past-tense verbs (e.g., went, was, visited, enjoyed).`;
+    } else if (!hasNarrativeFlow) {
+      narrationReason = 'Not a narration: Missing storytelling sequence markers (e.g., first, then, after, when, finally) or personal experience pronouns (I, we, my).';
+    } else {
+      narrationReason = `Valid narration detected: Used ${detectedPastVerbs.length} past-tense verb(s), ${detectedConnectors.length} sequence/time marker(s), and ${pronounHits} personal narrative reference(s).`;
+    }
+
+    // Score Breakdown (out of 20)
+    // 1. Narration & Structure (0-8)
+    let narrationScore = 0;
+    if (isNarration) {
+      const verbPts = Math.min(3, detectedPastVerbs.length);
+      const seqPts = Math.min(3, detectedConnectors.length + (pronounHits >= 2 ? 1 : 0));
+      const lenPts = wordCount >= 40 ? 2 : 1;
+      narrationScore = Math.min(8, verbPts + seqPts + lenPts);
+    } else if (wordCount >= 8 && (detectedPastVerbs.length > 0 || detectedConnectors.length > 0)) {
+      narrationScore = 2;
+    } else {
+      narrationScore = wordCount > 0 ? 1 : 0;
+    }
+
+    // 2. Grammar Accuracy (0-8)
+    const rawGrammarScore = Math.round((grammarReport.accuracyPercentage / 100) * 8);
+    const grammarScore = isNarration
+      ? rawGrammarScore
+      : Math.min(3, rawGrammarScore);
+
+    // 3. Fluency & Timing (0-4)
+    let timingScore = 1;
+    if (isNarration) {
+      if (durationSecs >= 45 && durationSecs <= 130 && wordCount >= 40) {
+        timingScore = 4;
+      } else if (durationSecs >= 20 && wordCount >= 25) {
+        timingScore = 3;
+      } else {
+        timingScore = 2;
+      }
+    } else if (wordCount === 0) {
+      timingScore = 0;
+    }
+
+    const fluencyScore = Math.max(0, Math.min(20, narrationScore + grammarScore + timingScore));
+    const grade = !isNarration
+      ? 'Not a Narration (Needs Practice)'
+      : fluencyScore >= 17
+      ? 'A+ (Outstanding)'
+      : fluencyScore >= 14
+      ? 'A (Proficient)'
+      : fluencyScore >= 11
+      ? 'B (Good)'
+      : fluencyScore >= 8
+      ? 'C (Developing)'
+      : 'Needs Practice';
+
+    const strengths: string[] = [];
+    const tips: string[] = [];
+
+    if (isNarration) {
+      strengths.push(`Valid oral narration delivered on "${topic}" (${wordCount} words).`);
+      strengths.push(`Used past-tense narrative verbs: ${detectedPastVerbs.slice(0, 6).join(', ')}.`);
+      if (detectedConnectors.length > 0) {
+        strengths.push(`Good chronological flow using connectors: ${detectedConnectors.slice(0, 5).join(', ')}.`);
+      }
+    } else {
+      tips.push(narrationReason);
+      tips.push('Include who/where/when, past-tense actions (went, saw, felt), and sequence words (first, then, finally).');
+    }
+
+    if (grammarReport.issues.length === 0 && wordCount >= 10) {
+      strengths.push(`Strong grammar accuracy (${grammarReport.accuracyPercentage}%) with zero detected errors.`);
+    } else if (grammarReport.issues.length > 0) {
+      tips.push(`Detected ${grammarReport.issues.length} grammar/mechanics issue(s) — review the corrections below.`);
+    }
+
+    if (durationSecs < 45 && isNarration) {
+      tips.push(`Speaking duration was ${durationSecs}s. Aim for 1–2 minutes by adding feelings and lessons learned.`);
+    } else if (durationSecs > 130) {
+      tips.push('Try to keep your narration concise within the 1–2 minute target.');
+    }
+
+    if (strengths.length === 0) {
+      strengths.push('Recording captured; expand with full past-tense sentences to build a complete narration.');
+    }
+    if (tips.length === 0) {
+      tips.push('Great job! Keep practicing past-tense "-ed" pronunciation and natural pacing.');
+    }
+
+    return {
+      fluencyScore,
+      narrationScore,
+      grammarScore,
+      timingScore,
+      grade,
+      isNarration,
+      narrationReason,
+      detectedPastVerbs,
+      detectedConnectors,
+      grammarAccuracy: grammarReport.accuracyPercentage,
+      grammarIssues: grammarReport.issues,
+      wordCount,
+      transcript: cleanText,
+      strengths,
+      tips,
+    };
+  }
+
+  /** Persist recorded narration audio, transcript & evaluation feedback to Attempt History. */
   function saveNarrationVoiceAttempt(
     audioValue: string | null,
     durationSecs: number,
     topic: string,
-    feedback: { fluencyScore: number; grade: string; strengths: string[]; tips: string[] }
+    feedback: {
+      fluencyScore: number;
+      grade: string;
+      isNarration: boolean;
+      narrationReason: string;
+      grammarAccuracy: number;
+      grammarIssues: GrammarIssue[];
+      wordCount: number;
+      transcript: string;
+      strengths: string[];
+      tips: string[];
+    }
   ) {
     if (!audioValue) return;
     const isSimulated = audioValue === 'simulated-voice-narration';
@@ -309,7 +688,7 @@ export function NarrationExperiencesLessonView({
       grade: feedback.grade,
     };
 
-    const summaryText = `Topic: ${topic}\nVoice Narration Recording: Captured (${formatSecs(durationSecs)}${isSimulated ? ' · Simulated Mic' : ''})\nFluency Assessment: ${feedback.fluencyScore}/20 (${feedback.grade})`;
+    const summaryText = `Topic: ${topic}\nNarration Check: ${feedback.isNarration ? 'Valid Narration' : 'Not a Narration'} — ${feedback.narrationReason}\nGrammar Accuracy: ${feedback.grammarAccuracy}% (${feedback.grammarIssues.length} issue(s))\nScore: ${feedback.fluencyScore}/20 (${feedback.grade})\n\nTranscript:\n${feedback.transcript}`;
     const pct = Math.round((feedback.fluencyScore / 20) * 100);
 
     const details = buildWrittenSubmissionDetails({
@@ -320,8 +699,8 @@ export function NarrationExperiencesLessonView({
       extraImprovements: feedback.tips,
       voiceResponses: [voiceRecord],
     });
-    details.writtenSubmission.wordCount = 0;
-    details.writtenSubmission.grammarAccuracy = undefined;
+    details.writtenSubmission.wordCount = feedback.wordCount;
+    details.writtenSubmission.grammarAccuracy = feedback.grammarAccuracy;
 
     recordExerciseAttempt({
       attemptId: recordingAttemptIdRef.current,
@@ -337,26 +716,46 @@ export function NarrationExperiencesLessonView({
       difficulty: 'B1 Intermediate',
       cefrLevel: 'B1',
       timeSpentSeconds: Math.max(1, durationSecs),
-      errors: [],
+      errors: feedback.grammarIssues.map((iss) => ({
+        question: `${iss.category}: ${iss.message}`,
+        given: iss.original,
+        expected: iss.suggestion,
+      })),
       weakAreas: feedback.tips,
       recommendations: feedback.strengths.join(' '),
-      teacherNotes: `Recorded oral narration on "${topic}" (${formatSecs(durationSecs)}): ${feedback.fluencyScore}/20 (${pct}%).`,
+      teacherNotes: `Recorded oral narration on "${topic}" (${formatSecs(durationSecs)}, ${feedback.wordCount} words, ${feedback.isNarration ? 'Valid Narration' : 'Not a Narration'}, Grammar ${feedback.grammarAccuracy}%): ${feedback.fluencyScore}/20 (${pct}%).`,
       writtenSubmission: details.writtenSubmission,
     });
 
     setRecordingSavedToHistory(true);
   }
 
-  // Start Recording
-  async function startRecording() {
+  // Start or Continue Recording
+  async function startRecording(resume = false) {
     stopTTSAudio();
-    recordingAttemptIdRef.current = `b1_narration_voice_${Date.now()}`;
-    recordingStartedAtRef.current = Date.now();
-    setRecordedAudioUrl(null);
-    setRecordingFeedback(null);
-    setRecordingSavedToHistory(false);
-    setRecordingDurationSeconds(0);
-    audioChunksRef.current = [];
+    if (!resume) {
+      recordingAttemptIdRef.current = `b1_narration_voice_${Date.now()}`;
+      recordingStartedAtRef.current = Date.now();
+      setRecordedAudioUrl(null);
+      setRecordingFeedback(null);
+      setRecordingSavedToHistory(false);
+      setRecordingDurationSeconds(0);
+      setTranscribedText('');
+      setLiveTranscript('');
+      accumulatedTranscriptRef.current = '';
+      latestInterimRef.current = '';
+      audioChunksRef.current = [];
+    } else {
+      recordingStartedAtRef.current = Date.now() - recordingDurationSeconds * 1000;
+      const existing = (transcribedText || liveTranscript).trim();
+      accumulatedTranscriptRef.current = existing;
+      latestInterimRef.current = '';
+      setLiveTranscript(existing);
+      setRecordingFeedback(null);
+      setRecordingSavedToHistory(false);
+      audioChunksRef.current = [];
+    }
+    setTranscriptWarning(null);
 
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -390,20 +789,42 @@ export function NarrationExperiencesLessonView({
         };
 
         mediaRecorder.start();
+        isRecordingRef.current = true;
         setIsRecording(true);
+        startSpeechRecognition();
       } else {
-        // Fallback simulation if getUserMedia not supported
+        isRecordingRef.current = true;
         setIsRecording(true);
+        startSpeechRecognition();
       }
     } catch (err) {
       console.warn('Microphone permission not granted or device unavailable, running in studio mode:', err);
-      // Run studio simulator
+      isRecordingRef.current = true;
       setIsRecording(true);
+      startSpeechRecognition();
     }
   }
 
   // Stop Recording
   function stopRecording() {
+    isRecordingRef.current = false;
+    isRestartingRecognitionRef.current = false;
+    if (restartTimerRef.current) {
+      clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+    }
+    if (recognitionRef.current) {
+      const rec = recognitionRef.current;
+      recognitionRef.current = null;
+      try {
+        rec.onend = null;
+        rec.stop();
+      } catch {
+        // ignore
+      }
+    }
+    commitPendingInterim();
+
     const elapsed = Math.max(
       1,
       Math.round((Date.now() - recordingStartedAtRef.current) / 1000) || recordingDurationSeconds || 1
@@ -419,40 +840,21 @@ export function NarrationExperiencesLessonView({
     setIsRecording(false);
   }
 
-  // Submit Narration & Save Recorded Voice to Attempt History
+  // Submit Narration: Speech-to-Text -> Narration Check -> Grammar Check -> Score & Save
   function submitNarrationForAssessment() {
     if (!recordedAudioUrl) return;
-    const duration = Math.max(1, recordingDurationSeconds);
-    let fluencyScore = 18;
-    let grade = 'A+';
-    const strengths = [
-      `Delivered a structured oral narration on "${selectedRecordingTopic}".`,
-      'Demonstrated chronological progression (Introduction → Event → Feelings).',
-    ];
-    const tips = [
-      'Focus on strong pronunciation of past tense "-ed" endings (e.g. stopped, walked, enjoyed).',
-    ];
-
-    if (duration >= 60 && duration <= 120) {
-      strengths.push(`Ideal timing: ${duration}s (hit target 1–2 minute range).`);
-      fluencyScore = 20;
-      grade = 'A+ (Outstanding)';
-    } else if (duration < 60) {
-      tips.push(`Your narration was ${duration}s. Try to expand your feelings and what you learned to reach 1–2 minutes.`);
-      fluencyScore = 16;
-      grade = 'A (Very Good)';
-    } else {
-      tips.push('Try to keep your narration concise and avoid unnecessary repetitions.');
-      fluencyScore = 17;
-      grade = 'A (Good Flow)';
+    const finalTranscript = (transcribedText || liveTranscript).trim();
+    if (!finalTranscript) {
+      setTranscriptWarning(
+        'No speech-to-text transcript was captured. Please speak clearly into your microphone or type/paste your spoken narration in the transcript box above before submitting.'
+      );
+      return;
     }
+    setTranscriptWarning(null);
 
-    const feedback = {
-      fluencyScore,
-      grade,
-      strengths,
-      tips,
-    };
+    const duration = Math.max(1, recordingDurationSeconds);
+    const feedback = evaluateNarrationTranscript(finalTranscript, selectedRecordingTopic, duration);
+
     setRecordingFeedback(feedback);
     saveNarrationVoiceAttempt(recordedAudioUrl, duration, selectedRecordingTopic, feedback);
 
@@ -460,13 +862,16 @@ export function NarrationExperiencesLessonView({
       kind: 'TEST_FINISH',
       title: `Narration Speaking Practice: ${selectedRecordingTopic}`,
       category: 'Narration and Experiences',
-      score: fluencyScore,
+      score: feedback.fluencyScore,
       total: 20,
-      percentage: Math.round((fluencyScore / 20) * 100),
+      percentage: Math.round((feedback.fluencyScore / 20) * 100),
       payload: {
         topic: selectedRecordingTopic,
         durationSeconds: duration,
-        grade,
+        grade: feedback.grade,
+        isNarration: feedback.isNarration,
+        grammarAccuracy: feedback.grammarAccuracy,
+        wordCount: feedback.wordCount,
       },
     });
   }
@@ -511,7 +916,12 @@ export function NarrationExperiencesLessonView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
+
             {/* Audio Speed Selector */}
             <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-0.5 text-xs font-bold text-[#454954]">
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
@@ -1593,14 +2003,27 @@ export function NarrationExperiencesLessonView({
 
             {/* Topic Selection for Recording */}
             <div className="mb-5 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/20 p-4">
-              <label htmlFor="recording-topic-select" className="text-xs font-bold text-slate-700 block mb-2">
-                Select your Narration Topic:
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label htmlFor="recording-topic-select" className="text-xs font-bold text-slate-700">
+                  Select your Narration Topic:
+                </label>
+                {isRecording && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 text-rose-700 px-2.5 py-0.5 text-[10px] font-bold border border-rose-200">
+                    <Lock className="h-3 w-3" />
+                    <span>Locked while recording</span>
+                  </span>
+                )}
+              </div>
               <select
                 id="recording-topic-select"
                 value={selectedRecordingTopic}
+                disabled={isRecording}
                 onChange={(e) => setSelectedRecordingTopic(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-hidden"
+                className={`w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold focus:border-[#5555d9] focus:outline-hidden transition-all ${
+                  isRecording
+                    ? 'bg-slate-100 text-slate-500 cursor-not-allowed opacity-75'
+                    : 'bg-white text-[#202438]'
+                }`}
               >
                 {NARRATION_EXPERIENCES_DATA.section7SpeakingPractice.topics.map((t) => (
                   <option key={t.id} value={t.titleEnglish}>
@@ -1640,14 +2063,16 @@ export function NarrationExperiencesLessonView({
                 <div className="flex flex-col items-center">
                   <button
                     type="button"
-                    onClick={startRecording}
-                    className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-md hover:scale-105 active:scale-95 transition-all"
-                    title="Click to start recording"
+                    onClick={() => startRecording(Boolean(recordedAudioUrl))}
+                    className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                    title={recordedAudioUrl ? 'Click to continue recording' : 'Click to start recording'}
                   >
                     <Mic className="h-7 w-7" />
                   </button>
                   <span className="text-xs font-bold text-slate-700 mt-3">
-                    Click to Start Recording Narration
+                    {recordedAudioUrl
+                      ? 'Click to Continue Recording Narration'
+                      : 'Click to Start Recording Narration'}
                   </span>
                   <span className="text-[11px] text-[#73798b]">
                     Target: Speak for 1–2 minutes using Simple Past Tense
@@ -1680,77 +2105,242 @@ export function NarrationExperiencesLessonView({
                 </div>
               )}
 
-              {/* Recorded Audio Player */}
-              {recordedAudioUrl && !isRecording && (
-                <div className="mt-4 w-full max-w-md rounded-2xl border border-indigo-200 bg-white p-4 shadow-2xs">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <Headphones className="h-3.5 w-3.5 text-[#5555d9]" />
-                      Recorded Narration ({formatSecs(recordingDurationSeconds)})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRecordedAudioUrl(null);
-                        setRecordingFeedback(null);
-                        setRecordingSavedToHistory(false);
-                        recordingAttemptIdRef.current = `b1_narration_voice_${Date.now()}`;
-                      }}
-                      className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
-                    >
-                      Delete &amp; Re-record
-                    </button>
+              {/* Recorded Audio Player & Speech-to-Text Transcript */}
+              {(isRecording || recordedAudioUrl || transcribedText) && (
+                <div className="mt-4 w-full max-w-xl rounded-2xl border border-indigo-200 bg-white p-4 shadow-2xs space-y-3">
+                  {recordedAudioUrl && !isRecording && (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                          <Headphones className="h-3.5 w-3.5 text-[#5555d9]" />
+                          Recorded Narration ({formatSecs(recordingDurationSeconds)})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRecordedAudioUrl(null);
+                            setRecordingFeedback(null);
+                            setRecordingSavedToHistory(false);
+                            setTranscribedText('');
+                            setLiveTranscript('');
+                            setTranscriptWarning(null);
+                            accumulatedTranscriptRef.current = '';
+                            latestInterimRef.current = '';
+                            recordingAttemptIdRef.current = `b1_narration_voice_${Date.now()}`;
+                          }}
+                          className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Delete &amp; Re-record
+                        </button>
+                      </div>
+
+                      {recordedAudioUrl !== 'simulated-voice-narration' ? (
+                        <audio
+                          ref={recordedAudioElementRef}
+                          controls
+                          src={recordedAudioUrl}
+                          className="w-full"
+                        />
+                      ) : (
+                        <div className="rounded-xl bg-indigo-50/70 p-3 text-xs text-indigo-900 border border-indigo-100 flex items-center justify-between">
+                          <span>✓ Voice audio captured successfully ({formatSecs(recordingDurationSeconds)})</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {/* Speech-to-Text Transcript Box */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <FileText className="h-3.5 w-3.5 text-[#5555d9]" />
+                        <span>Speech-to-Text Transcript</span>
+                        {isRecording && (
+                          <span className="text-[10px] font-bold text-rose-600 animate-pulse">
+                            ● Listening...
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {((transcribedText || liveTranscript).trim()
+                          ? (transcribedText || liveTranscript).trim().split(/\s+/).filter(Boolean).length
+                          : 0)}{' '}
+                        words
+                      </span>
+                    </div>
+
+                    {isRecording ? (
+                      <div className="min-h-[68px] rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-700 leading-relaxed">
+                        {liveTranscript || transcribedText || (
+                          <span className="text-slate-400 italic">
+                            Speak your narration clearly in English... Your speech will appear here in real time.
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <textarea
+                        rows={4}
+                        value={transcribedText}
+                        onChange={(e) => {
+                          setTranscribedText(e.target.value);
+                          accumulatedTranscriptRef.current = e.target.value;
+                          if (transcriptWarning) setTranscriptWarning(null);
+                        }}
+                        placeholder="Your spoken narration transcript appears here. You can also review or type/edit if your browser speech recognition was unavailable."
+                        className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-[#5555d9] focus:outline-hidden leading-relaxed"
+                      />
+                    )}
                   </div>
 
-                  {recordedAudioUrl !== 'simulated-voice-narration' ? (
-                    <audio
-                      ref={recordedAudioElementRef}
-                      controls
-                      src={recordedAudioUrl}
-                      className="w-full mt-2"
-                    />
-                  ) : (
-                    <div className="rounded-xl bg-indigo-50/70 p-3 text-xs text-indigo-900 border border-indigo-100 flex items-center justify-between">
-                      <span>✓ Voice audio captured successfully ({formatSecs(recordingDurationSeconds)})</span>
+                  {transcriptWarning && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>{transcriptWarning}</span>
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={submitNarrationForAssessment}
-                    className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 py-2.5 text-xs font-bold text-white hover:from-[#4343c4] hover:to-indigo-700 transition-all shadow-xs cursor-pointer"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>
-                      {recordingSavedToHistory
-                        ? 'Submitted & Saved to Attempt History ✓'
-                        : 'Submit Voice Recording & Save to History'}
-                    </span>
-                  </button>
+                  {recordedAudioUrl && !isRecording && (
+                    <button
+                      type="button"
+                      onClick={submitNarrationForAssessment}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 py-2.5 text-xs font-bold text-white hover:from-[#4343c4] hover:to-indigo-700 transition-all shadow-xs cursor-pointer"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>
+                        {recordingSavedToHistory
+                          ? 'Re-evaluate & Save to Attempt History'
+                          : 'Evaluate Narration, Check Grammar & Score'}
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
 
             {/* Assessment Feedback Report */}
             {recordingFeedback && (
-              <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/40 via-white to-slate-50 p-5 shadow-2xs animate-in fade-in-50">
-                <div className="flex items-center justify-between border-b border-emerald-100 pb-3 mb-3">
+              <div
+                className={`rounded-2xl border p-5 shadow-2xs animate-in fade-in-50 space-y-4 ${
+                  recordingFeedback.isNarration
+                    ? 'border-emerald-200 bg-gradient-to-br from-emerald-50/40 via-white to-slate-50'
+                    : 'border-amber-300 bg-gradient-to-br from-amber-50/40 via-white to-slate-50'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white font-black text-sm">
+                    <div
+                      className={`flex h-11 w-14 items-center justify-center rounded-xl text-white font-black text-sm ${
+                        recordingFeedback.isNarration ? 'bg-emerald-600' : 'bg-amber-600'
+                      }`}
+                    >
                       {recordingFeedback.fluencyScore}/20
                     </div>
                     <div>
                       <h4 className="text-sm font-black text-slate-800">
-                        Speaking Assessment: {recordingFeedback.grade}
+                        Narration &amp; Grammar Evaluation: {recordingFeedback.grade}
                       </h4>
                       <p className="text-xs text-[#73798b]">
-                        Topic: {selectedRecordingTopic} · Duration: {formatSecs(recordingDurationSeconds)}
+                        Topic: {selectedRecordingTopic} · Duration: {formatSecs(recordingDurationSeconds)} ·{' '}
+                        {recordingFeedback.wordCount} words
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5">
-                    Evaluated
+                  <span
+                    className={`rounded-md text-[10px] font-bold px-2.5 py-1 border ${
+                      recordingFeedback.isNarration
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                        : 'bg-rose-100 text-rose-800 border-rose-200'
+                    }`}
+                  >
+                    {recordingFeedback.isNarration ? '✓ Valid Narration' : '✗ Not a Narration'}
                   </span>
+                </div>
+
+                {/* Rubric Score Breakdown */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between">
+                    <span className="font-bold text-slate-600">Narration &amp; Structure</span>
+                    <span className="font-black text-[#5555d9]">{recordingFeedback.narrationScore} / 8</span>
+                  </div>
+                  <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between">
+                    <span className="font-bold text-slate-600">Grammar ({recordingFeedback.grammarAccuracy}%)</span>
+                    <span className="font-black text-[#5555d9]">{recordingFeedback.grammarScore} / 8</span>
+                  </div>
+                  <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between">
+                    <span className="font-bold text-slate-600">Fluency &amp; Timing</span>
+                    <span className="font-black text-[#5555d9]">{recordingFeedback.timingScore} / 4</span>
+                  </div>
+                </div>
+
+                {/* Narration Detection Details */}
+                <div
+                  className={`rounded-xl border p-3.5 text-xs ${
+                    recordingFeedback.isNarration
+                      ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950'
+                      : 'bg-rose-50/70 border-rose-200 text-rose-950'
+                  }`}
+                >
+                  <div className="font-bold flex items-center gap-1.5 mb-1">
+                    {recordingFeedback.isNarration ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-rose-600" />
+                    )}
+                    <span>Narration Verification</span>
+                  </div>
+                  <p className="leading-relaxed">{recordingFeedback.narrationReason}</p>
+                  {(recordingFeedback.detectedPastVerbs.length > 0 ||
+                    recordingFeedback.detectedConnectors.length > 0) && (
+                    <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+                      {recordingFeedback.detectedPastVerbs.length > 0 && (
+                        <span className="rounded-md bg-white/80 border border-slate-200 px-2 py-0.5 font-semibold text-slate-700">
+                          Past Verbs: {recordingFeedback.detectedPastVerbs.slice(0, 6).join(', ')}
+                        </span>
+                      )}
+                      {recordingFeedback.detectedConnectors.length > 0 && (
+                        <span className="rounded-md bg-white/80 border border-slate-200 px-2 py-0.5 font-semibold text-slate-700">
+                          Connectors: {recordingFeedback.detectedConnectors.slice(0, 5).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Grammatical Errors Check */}
+                <div className="rounded-xl bg-white border border-slate-200 p-3.5 text-xs">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-bold text-slate-800">
+                      Grammatical Error Check ({recordingFeedback.grammarIssues.length} issue
+                      {recordingFeedback.grammarIssues.length === 1 ? '' : 's'})
+                    </span>
+                    <span className="font-bold text-[#5555d9]">
+                      Accuracy: {recordingFeedback.grammarAccuracy}%
+                    </span>
+                  </div>
+                  {recordingFeedback.grammarIssues.length === 0 ? (
+                    <p className="text-emerald-700 font-semibold flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>No grammatical errors detected in your transcript.</span>
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {recordingFeedback.grammarIssues.slice(0, 6).map((issue) => (
+                        <li
+                          key={issue.id}
+                          className="rounded-lg border border-amber-200 bg-amber-50/50 p-2.5 space-y-0.5"
+                        >
+                          <div className="font-bold text-slate-800">
+                            {issue.category}: {issue.message}
+                          </div>
+                          <div className="text-[11px] text-slate-700">
+                            Found: <span className="line-through text-rose-700 font-semibold">{issue.original}</span>{' '}
+                            → Suggested: <span className="text-emerald-700 font-bold">{issue.suggestion}</span>
+                          </div>
+                          <p className="text-[11px] text-slate-600">{issue.explanation}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1764,7 +2354,7 @@ export function NarrationExperiencesLessonView({
                   </div>
 
                   <div className="rounded-xl bg-white border border-amber-100 p-3">
-                    <span className="font-bold text-amber-800 block mb-1">Fluency &amp; Pronunciation Tips:</span>
+                    <span className="font-bold text-amber-800 block mb-1">Improvement Tips:</span>
                     <ul className="list-disc pl-4 text-slate-700 space-y-0.5">
                       {recordingFeedback.tips.map((t, i) => (
                         <li key={i}>{t}</li>
@@ -1794,13 +2384,30 @@ export function NarrationExperiencesLessonView({
           </section>
         )}
 
-        <LessonSaveExitFooter
-          lessonTitle="Narration and Experiences"
-          onSaveAndExit={() => {
-            stopTTSAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {/* ── END OF PAGE ACTIONS (Shown after narration voice recording is submitted) ── */}
+        {recordingSavedToHistory && (
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              title="Save progress and return to dashboard"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              title="Mark lesson done and proceed to next lesson"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );

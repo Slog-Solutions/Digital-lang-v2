@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -35,6 +36,7 @@ import {
   Megaphone,
   Edit3,
   Copy,
+  Lock,
 } from 'lucide-react';
 import {
   FORMAL_WRITING_B2_DATA,
@@ -45,12 +47,14 @@ import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface FormalWritingB2LessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -58,6 +62,7 @@ interface FormalWritingB2LessonViewProps {
 export function FormalWritingB2LessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: FormalWritingB2LessonViewProps) {
@@ -87,6 +92,42 @@ export function FormalWritingB2LessonView({
   });
   const [taskSubmitted, setTaskSubmitted] = useState<Record<number, boolean>>({});
   const [showModelAnswer, setShowModelAnswer] = useState<Record<number, boolean>>({});
+
+  // ── Active Lesson Duration Timer ──
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() =>
+    getActiveLessonDurationSeconds()
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setLiveLessonSeconds(getActiveLessonDurationSeconds());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const isTaskUnlocked = (idx: number) =>
+    idx === 0 ||
+    FORMAL_WRITING_B2_DATA.practiceTasks
+      .slice(0, idx)
+      .every((t) => Boolean(taskSubmitted[t.id]));
+
+  const allFiveTasksSubmitted = FORMAL_WRITING_B2_DATA.practiceTasks.every((t) =>
+    Boolean(taskSubmitted[t.id])
+  );
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    (onSaveAndExit || onBackToDashboard)();
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else {
+      (onSaveAndExit || onBackToDashboard)();
+    }
+  };
 
   const activeWritingType = useMemo(() => {
     return (
@@ -306,7 +347,13 @@ export function FormalWritingB2LessonView({
         </div>
 
         {/* Right side controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Active Lesson Duration */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           {/* Voice speed selector */}
           <div className="flex items-center gap-1 bg-[#f1f3f7] rounded-lg p-0.5 text-[11px] font-medium text-[#50576b]">
             <span className="px-1 text-[10px] text-[#73798b]">Audio Speed:</span>
@@ -920,22 +967,30 @@ export function FormalWritingB2LessonView({
               </p>
             </div>
 
-            {/* Task Switcher */}
+            {/* Task Switcher (Sequential 1 by 1) */}
             <div className="flex flex-wrap items-center gap-1.5 bg-[#f1f3f7] p-1 rounded-xl">
-              {FORMAL_WRITING_B2_DATA.practiceTasks.map((task) => {
+              {FORMAL_WRITING_B2_DATA.practiceTasks.map((task, idx) => {
                 const isSelected = selectedTaskId === task.id;
                 const isDone = Boolean(taskSubmitted[task.id]);
+                const unlocked = isTaskUnlocked(idx);
                 return (
                   <button
                     key={task.id}
                     type="button"
-                    onClick={() => setSelectedTaskId(task.id)}
-                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-white text-[#5555d9] shadow-xs font-bold'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                    disabled={!unlocked}
+                    onClick={() => {
+                      if (!unlocked) return;
+                      setSelectedTaskId(task.id);
+                    }}
+                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                      !unlocked
+                        ? 'text-[#9aa0b0] opacity-60 cursor-not-allowed'
+                        : isSelected
+                        ? 'bg-white text-[#5555d9] shadow-xs font-bold cursor-pointer'
+                        : 'text-[#73798b] hover:text-[#202438] cursor-pointer'
                     }`}
                   >
+                    {!unlocked && <Lock className="h-3 w-3" />}
                     <span>Task {task.id}</span>
                     {isDone && <CheckCircle2 className="h-3 w-3 text-emerald-600" />}
                   </button>
@@ -1015,7 +1070,7 @@ export function FormalWritingB2LessonView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <div className="flex items-center gap-3">
                 {taskSubmitted[activePracticeTask.id] ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-800">
                       ✓ Response Submitted (Score: {currentTaskWords >= 60 ? '20' : currentTaskWords >= 40 ? '17' : '14'}/20 Marks)
                     </span>
@@ -1026,6 +1081,22 @@ export function FormalWritingB2LessonView({
                     >
                       Edit Response
                     </button>
+                    {activePracticeTask.id < FORMAL_WRITING_B2_DATA.practiceTasks.length && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopAudio();
+                          const nextTask = FORMAL_WRITING_B2_DATA.practiceTasks.find(
+                            (t) => t.id === activePracticeTask.id + 1
+                          );
+                          if (nextTask) setSelectedTaskId(nextTask.id);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                      >
+                        <span>Next Task</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <button
@@ -1091,13 +1162,26 @@ export function FormalWritingB2LessonView({
           </div>
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle="Formal Writing"
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {allFiveTasksSubmitted && (
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save & Quit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

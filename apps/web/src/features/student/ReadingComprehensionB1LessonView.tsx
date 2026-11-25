@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -28,6 +29,8 @@ import {
   HelpCircle,
   Compass,
   Zap,
+  Lock,
+  Send,
 } from 'lucide-react';
 import {
   READING_COMPREHENSION_B1_DATA,
@@ -35,12 +38,16 @@ import {
   type ReadingQuestion,
 } from './readingComprehensionB1Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 
 interface ReadingComprehensionB1LessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -48,12 +55,40 @@ interface ReadingComprehensionB1LessonViewProps {
 export function ReadingComprehensionB1LessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: ReadingComprehensionB1LessonViewProps) {
-  // ── Exercise selection ──
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  // ── Exercise selection & sequential unlocking (Ex 1 by 1) ──
   const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);
+  const [maxUnlockedExIdx, setMaxUnlockedExIdx] = useState(0);
   const currentExercise = READING_COMPREHENSION_B1_DATA.exercises[activeExerciseIndex];
+
+  // ── 60-Minute Assessment Timer & Combined Submission State ──
+  const TOTAL_ASSESSMENT_SECONDS = 60 * 60;
+  const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(TOTAL_ASSESSMENT_SECONDS);
+  const [timerStarted, setTimerStarted] = useState(false);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [isTestSubmitted, setIsTestSubmitted] = useState(false);
+  const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
 
   // ── Reader display preferences ──
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
@@ -63,8 +98,10 @@ export function ReadingComprehensionB1LessonView({
   // ── Quiz user state ──
   // userAnswers: { [exerciseId: number]: { [questionId: number]: 'A' | 'B' | 'C' | 'D' } }
   const [userAnswers, setUserAnswers] = useState<Record<number, Record<number, 'A' | 'B' | 'C' | 'D'>>>({});
-  // submittedExercises: Set of exercise IDs that have been submitted
-  const [submittedExercises, setSubmittedExercises] = useState<Record<number, boolean>>({});
+  const userAnswersRef = useRef(userAnswers);
+  userAnswersRef.current = userAnswers;
+  const timeRemainingRef = useRef(timeRemainingSeconds);
+  timeRemainingRef.current = timeRemainingSeconds;
 
   // ── Audio Speech State ──
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -176,9 +213,37 @@ export function ReadingComprehensionB1LessonView({
     videoRef.current.play().then(() => setIsVideoPlaying(true)).catch(() => {});
   };
 
+  // ── 60-Minute Countdown Timer & Auto-Submit ──
+  const handleStartTimer = () => {
+    setTimerStarted(true);
+    setIsTimerRunning(true);
+  };
+
+  useEffect(() => {
+    if (!isTimerRunning || isTestSubmitted) return;
+    const interval = setInterval(() => {
+      setTimeRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setWasAutoSubmitted(true);
+          handleSubmitCombinedAssessment(true);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isTimerRunning, isTestSubmitted]);
+
+  const formatCountdown = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(mins).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
   // ── Quiz Selection Handler ──
   const handleSelectOption = (exerciseId: number, questionId: number, optionKey: 'A' | 'B' | 'C' | 'D') => {
-    if (submittedExercises[exerciseId]) return; // lock once submitted
+    if (!timerStarted || isTestSubmitted) return; // lock before Start Timer or after final submit
     setUserAnswers((prev) => ({
       ...prev,
       [exerciseId]: {
@@ -188,61 +253,84 @@ export function ReadingComprehensionB1LessonView({
     }));
   };
 
-  // ── Quiz Submission Handler ──
-  const handleSubmitExercise = (exercise: ReadingExercise) => {
-    const exerciseAnswers = userAnswers[exercise.id] || {};
-    let correctCount = 0;
-    exercise.questions.forEach((q) => {
-      if (exerciseAnswers[q.id] === q.correctKey) {
-        correctCount++;
-      }
+  // ── Combined 50-Mark Assessment Submission Handler ──
+  const handleSubmitCombinedAssessment = (auto = false) => {
+    const latestAnswers = userAnswersRef.current;
+    let totalScore = 0;
+    let totalQuestions = 0;
+    const errors: Array<{ prompt: string; given: string; correct: string; explanation: string }> = [];
+    const weakAreas: string[] = [];
+
+    READING_COMPREHENSION_B1_DATA.exercises.forEach((ex) => {
+      const exAnswers = latestAnswers[ex.id] || {};
+      ex.questions.forEach((q) => {
+        totalQuestions++;
+        const given = exAnswers[q.id];
+        if (given === q.correctKey) {
+          totalScore++;
+        } else {
+          weakAreas.push(`Ex ${ex.id}: ${q.questionEnglish}`);
+          errors.push({
+            prompt: `Ex ${ex.id} Q${q.questionNumber}: ${q.questionEnglish}`,
+            given: given || 'Not answered',
+            correct: q.correctKey,
+            explanation: q.explanationEnglish,
+          });
+        }
+      });
     });
 
-    setSubmittedExercises((prev) => ({ ...prev, [exercise.id]: true }));
+    setIsTestSubmitted(true);
+    setIsTimerRunning(false);
+    setMaxUnlockedExIdx(READING_COMPREHENSION_B1_DATA.exercises.length - 1);
 
-    const total = exercise.questions.length;
-    const pct = Math.round((correctCount / total) * 100);
+    const pct = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
+    const grade =
+      pct >= 85
+        ? 'A (Mastery)'
+        : pct >= 70
+        ? 'B (Proficient)'
+        : pct >= 50
+        ? 'C (Developing)'
+        : 'Needs Practice';
+    const timeSpent = Math.max(1, TOTAL_ASSESSMENT_SECONDS - timeRemainingRef.current);
+
     recordExerciseAttempt({
       spaceId: '04_level_b1_intermediate',
       spaceName: 'Level B1 Intermediate',
       unitName: 'Reading Comprehension',
-      topicName: `Reading Comprehension: ${exercise.titleEnglish}`,
+      topicName: 'B1 Reading Comprehension — Combined Assessment (50 Marks)',
       category: 'Reading Comprehension',
-      score: correctCount,
-      total,
+      score: totalScore,
+      total: totalQuestions,
       percentage: pct,
+      grade,
       difficulty: 'B1 Intermediate',
       cefrLevel: 'B1',
-      timeSpentSeconds: 120,
-      weakAreas: exercise.questions
-        .filter((q) => exerciseAnswers[q.id] !== q.correctKey)
-        .map((q) => q.questionEnglish),
-      recommendations: pct >= 80 ? 'Accurate comprehension of narrative and informational texts.' : 'Practice scanning for specific factual details and inference questions.',
-      teacherNotes: `Comprehension exercise completed: ${correctCount}/${total} (${pct}%).`,
-      errors: exercise.questions
-        .filter((q) => exerciseAnswers[q.id] !== q.correctKey)
-        .map((q) => ({
-          prompt: q.questionEnglish,
-          given: exerciseAnswers[q.id] || 'Not answered',
-          correct: q.correctKey,
-          explanation: q.explanationEnglish,
-        })),
+      timeSpentSeconds: timeSpent,
+      weakAreas: weakAreas.slice(0, 8),
+      recommendations:
+        pct >= 80
+          ? 'Accurate comprehension of narrative and informational texts.'
+          : 'Practice scanning for specific factual details and inference questions.',
+      teacherNotes: `B1 Reading Comprehension combined assessment completed: ${totalScore}/${totalQuestions} (${pct}%). Grade: ${grade}.${auto ? ' (Auto-submitted: 60m time expired)' : ''}`,
+      errors,
     });
 
     // Log telemetry
     try {
       studentTelemetry.log({
         kind: 'TEST_FINISH',
-        title: `Reading Comprehension: Exercise ${exercise.id} (${exercise.titleEnglish})`,
+        title: 'B1 Reading Comprehension — Combined Assessment (50 Marks)',
         category: 'Reading Comprehension',
-        score: correctCount,
-        total: exercise.questions.length,
-        percentage: Math.round((correctCount / exercise.questions.length) * 100),
+        score: totalScore,
+        total: totalQuestions,
+        percentage: pct,
         payload: {
-          exerciseId: exercise.id,
-          exerciseTitle: exercise.titleEnglish,
-          correctAnswers: correctCount,
-          totalQuestions: exercise.questions.length,
+          correctAnswers: totalScore,
+          totalQuestions,
+          autoSubmitted: auto,
+          timeSpentSeconds: timeSpent,
           studentId: studentId || 'anonymous',
           studentName: studentName || 'Student',
         },
@@ -252,22 +340,41 @@ export function ReadingComprehensionB1LessonView({
     }
   };
 
-  const handleResetExercise = (exerciseId: number) => {
-    setUserAnswers((prev) => {
-      const copy = { ...prev };
-      delete copy[exerciseId];
-      return copy;
-    });
-    setSubmittedExercises((prev) => {
-      const copy = { ...prev };
-      delete copy[exerciseId];
-      return copy;
-    });
+  const handleResetAll = () => {
+    stopAudio();
+    setUserAnswers({});
+    setIsTestSubmitted(false);
+    setWasAutoSubmitted(false);
+    setTimerStarted(false);
+    setIsTimerRunning(false);
+    setTimeRemainingSeconds(TOTAL_ASSESSMENT_SECONDS);
+    setActiveExerciseIndex(0);
+    setMaxUnlockedExIdx(0);
   };
 
-  // ── Overall Progress Stats ──
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  };
+
+  // ── Overall Progress Stats (50 Marks Combined) ──
   const overallStats = useMemo(() => {
-    let completedCount = 0;
+    let completedExercisesCount = 0;
     let totalScore = 0;
     let totalAnsweredQuestions = 0;
     const totalQuestions = READING_COMPREHENSION_B1_DATA.exercises.reduce(
@@ -276,31 +383,32 @@ export function ReadingComprehensionB1LessonView({
     );
 
     READING_COMPREHENSION_B1_DATA.exercises.forEach((ex) => {
-      if (submittedExercises[ex.id]) {
-        completedCount++;
-        const exAnswers = userAnswers[ex.id] || {};
-        ex.questions.forEach((q) => {
-          totalAnsweredQuestions++;
-          if (exAnswers[q.id] === q.correctKey) {
-            totalScore++;
-          }
-        });
+      const exAnswers = userAnswers[ex.id] || {};
+      const answeredInEx = ex.questions.filter((q) => exAnswers[q.id] !== undefined).length;
+      if (answeredInEx === ex.questions.length) {
+        completedExercisesCount++;
       }
+      totalAnsweredQuestions += answeredInEx;
+      ex.questions.forEach((q) => {
+        if (exAnswers[q.id] === q.correctKey) {
+          totalScore++;
+        }
+      });
     });
 
-    const percentage = totalAnsweredQuestions > 0 ? Math.round((totalScore / totalAnsweredQuestions) * 100) : 0;
+    const percentage = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
     return {
-      completedCount,
+      completedCount: completedExercisesCount,
       totalExercises: READING_COMPREHENSION_B1_DATA.exercises.length,
       totalScore,
       totalAnsweredQuestions,
       totalQuestions,
       percentage,
     };
-  }, [submittedExercises, userAnswers]);
+  }, [userAnswers]);
 
   // Compute active exercise score if submitted
-  const currentExSubmitted = Boolean(submittedExercises[currentExercise.id]);
+  const currentExSubmitted = isTestSubmitted;
   const currentExAnswers = userAnswers[currentExercise.id] || {};
   const currentExScore = useMemo(() => {
     if (!currentExSubmitted) return 0;
@@ -343,8 +451,14 @@ export function ReadingComprehensionB1LessonView({
           </div>
         </div>
 
-        {/* Right side controls: Audio speed & Overall progress indicator */}
-        <div className="flex items-center gap-3">
+        {/* Right side controls: Lesson Time, 60-min Timer, Audio speed & Combined Score/Progress */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Active Lesson Duration */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           {/* Audio speed toggle */}
           <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
             <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
@@ -376,15 +490,15 @@ export function ReadingComprehensionB1LessonView({
             </button>
           )}
 
-          {/* Overall score badge */}
+          {/* Combined Progress & Score Badge (50 Marks) */}
           <div className="flex items-center gap-2 rounded-xl bg-[#5555d9]/10 px-3 py-1.5 border border-[#5555d9]/20">
             <Award className="h-4 w-4 text-[#5555d9]" />
             <span className="text-xs font-bold text-[#5555d9]">
-              Progress: {overallStats.completedCount}/{overallStats.totalExercises} done
+              Answered: {overallStats.totalAnsweredQuestions}/{overallStats.totalQuestions}
             </span>
-            {overallStats.totalAnsweredQuestions > 0 && (
-              <span className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-black text-[#5555d9] shadow-xs">
-                {overallStats.totalScore}/{overallStats.totalAnsweredQuestions} ({overallStats.percentage}%)
+            {isTestSubmitted && (
+              <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-black text-[#5555d9] shadow-xs">
+                Score: {overallStats.totalScore}/{overallStats.totalQuestions} ({overallStats.percentage}%)
               </span>
             )}
           </div>
@@ -428,14 +542,18 @@ export function ReadingComprehensionB1LessonView({
                 <div className="text-2xl font-black text-amber-300">
                   {overallStats.completedCount}/10
                 </div>
-                <div className="text-[11px] text-indigo-200 font-medium">Exercises Finished</div>
+                <div className="text-[11px] text-indigo-200 font-medium">Exercises Answered</div>
               </div>
               <div className="h-px w-full bg-white/10 hidden md:block" />
               <div className="text-center">
                 <div className="text-2xl font-black text-emerald-300">
-                  {overallStats.totalAnsweredQuestions > 0 ? `${overallStats.percentage}%` : '0%'}
+                  {isTestSubmitted
+                    ? `${overallStats.totalScore}/${overallStats.totalQuestions}`
+                    : `${overallStats.totalAnsweredQuestions}/${overallStats.totalQuestions}`}
                 </div>
-                <div className="text-[11px] text-indigo-200 font-medium">Total Accuracy</div>
+                <div className="text-[11px] text-indigo-200 font-medium">
+                  {isTestSubmitted ? `Final Score (${overallStats.percentage}%)` : 'Questions Answered'}
+                </div>
               </div>
             </div>
           </div>
@@ -569,37 +687,46 @@ export function ReadingComprehensionB1LessonView({
           <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
             {READING_COMPREHENSION_B1_DATA.exercises.map((ex, idx) => {
               const isSelected = activeExerciseIndex === idx;
-              const isDone = Boolean(submittedExercises[ex.id]);
+              const isUnlocked = isTestSubmitted || idx <= maxUnlockedExIdx;
               const exAns = userAnswers[ex.id] || {};
+              const answeredCount = ex.questions.filter((q) => exAns[q.id] !== undefined).length;
+              const isDone = isTestSubmitted || answeredCount === ex.questions.length;
               const exScore = ex.questions.filter((q) => exAns[q.id] === q.correctKey).length;
 
               return (
                 <button
                   key={ex.id}
                   type="button"
-                  onClick={() => setActiveExerciseIndex(idx)}
-                  className={`group relative flex flex-col items-center justify-center rounded-xl p-2.5 text-center transition-all cursor-pointer border ${
-                    isSelected
-                      ? 'border-[#5555d9] bg-[#5555d9] text-white shadow-md shadow-[#5555d9]/25 scale-105'
+                  disabled={!isUnlocked}
+                  onClick={() => isUnlocked && setActiveExerciseIndex(idx)}
+                  title={!isUnlocked ? `Complete Exercise ${ex.id - 1} to unlock` : ex.titleEnglish}
+                  className={`group relative flex flex-col items-center justify-center rounded-xl p-2.5 text-center transition-all border ${
+                    !isUnlocked
+                      ? 'border-slate-200 bg-slate-100/80 text-slate-400 opacity-60 cursor-not-allowed'
+                      : isSelected
+                      ? 'border-[#5555d9] bg-[#5555d9] text-white shadow-md shadow-[#5555d9]/25 scale-105 cursor-pointer'
                       : isDone
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70'
-                      : 'border-[#e2e4ea] bg-white text-[#50576b] hover:border-[#5555d9]/40 hover:bg-[#fafbfd]'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70 cursor-pointer'
+                      : 'border-[#e2e4ea] bg-white text-[#50576b] hover:border-[#5555d9]/40 hover:bg-[#fafbfd] cursor-pointer'
                   }`}
                 >
-                  <span className={`text-[10px] font-black uppercase tracking-wider ${
-                    isSelected ? 'text-white/80' : 'text-[#73798b]'
+                  <span className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-0.5 ${
+                    !isUnlocked ? 'text-slate-400' : isSelected ? 'text-white/80' : 'text-[#73798b]'
                   }`}>
-                    Ex {ex.id}
+                    {!isUnlocked && <Lock className="h-2.5 w-2.5" />}
+                    <span>Ex {ex.id}</span>
                   </span>
                   <span className={`text-xs font-bold truncate max-w-full mt-0.5 ${
-                    isSelected ? 'text-white' : 'text-[#202438]'
+                    !isUnlocked ? 'text-slate-400' : isSelected ? 'text-white' : 'text-[#202438]'
                   }`}>
                     {ex.titleEnglish.split(' ')[0]}
                   </span>
 
                   {/* Badge */}
                   <div className="mt-1">
-                    {isDone ? (
+                    {!isUnlocked ? (
+                      <span className="text-[10px] font-medium text-slate-400">Locked</span>
+                    ) : isTestSubmitted ? (
                       <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-black ${
                         isSelected ? 'bg-white/20 text-white' : 'bg-emerald-200 text-emerald-800'
                       }`}>
@@ -608,9 +735,9 @@ export function ReadingComprehensionB1LessonView({
                       </span>
                     ) : (
                       <span className={`text-[10px] font-medium ${
-                        isSelected ? 'text-white/70' : 'text-[#a1a6b7]'
+                        isSelected ? 'text-white/80' : answeredCount === 5 ? 'text-emerald-700 font-bold' : 'text-[#a1a6b7]'
                       }`}>
-                        5 Qs
+                        {answeredCount}/5 Qs
                       </span>
                     )}
                   </div>
@@ -645,8 +772,34 @@ export function ReadingComprehensionB1LessonView({
               </h2>
             </div>
 
-            {/* Reading preferences toolbar */}
+            {/* Reading preferences toolbar & 60-minute assessment timer */}
             <div className="flex flex-wrap items-center gap-2">
+              {/* 60-Minute Assessment Timer & Start Timer Button */}
+              <div
+                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                  isTestSubmitted
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : timeRemainingSeconds <= 300 && timerStarted
+                    ? 'border-rose-300 bg-rose-50 text-rose-700 animate-pulse'
+                    : timerStarted
+                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                    : 'border-[#e2e4ea] bg-[#f8f9fb] text-[#50576b]'
+                }`}
+              >
+                <Timer className="h-3.5 w-3.5" />
+                <span className="font-mono">{formatCountdown(timeRemainingSeconds)}</span>
+                {!timerStarted && !isTestSubmitted && (
+                  <button
+                    type="button"
+                    onClick={handleStartTimer}
+                    className="ml-1 flex items-center gap-1 rounded-lg bg-[#5555d9] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer shadow-2xs"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    <span>Start Timer</span>
+                  </button>
+                )}
+              </div>
+
               {/* Font size toggles */}
               <div className="flex items-center rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1">
                 <Type className="h-3.5 w-3.5 text-[#73798b] ml-1 mr-1.5" />
@@ -992,9 +1145,11 @@ export function ReadingComprehensionB1LessonView({
                           <button
                             key={opt.key}
                             type="button"
-                            disabled={isSubmitted}
+                            disabled={!timerStarted || isSubmitted}
                             onClick={() => handleSelectOption(currentExercise.id, question.id, opt.key)}
-                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all cursor-pointer ${optionStyle}`}
+                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
+                              !timerStarted || isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
+                            } ${optionStyle}`}
                           >
                             <span className={`flex h-5 w-5 items-center justify-center rounded-md text-xs font-black shrink-0 ${
                               isSubmitted && isThisCorrect
@@ -1059,63 +1214,74 @@ export function ReadingComprehensionB1LessonView({
 
             {/* Bottom Actions for current exercise */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#e2e4ea]">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={activeExerciseIndex === 0}
-                  onClick={() => setActiveExerciseIndex((prev) => Math.max(0, prev - 1))}
-                  className="flex items-center gap-1 rounded-xl border border-[#d3d6e0] bg-white px-3 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  <span>Previous Exercise</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={activeExerciseIndex === READING_COMPREHENSION_B1_DATA.exercises.length - 1}
-                  onClick={() => setActiveExerciseIndex((prev) => Math.min(READING_COMPREHENSION_B1_DATA.exercises.length - 1, prev + 1))}
-                  className="flex items-center gap-1 rounded-xl border border-[#d3d6e0] bg-white px-3 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                >
-                  <span>Next Exercise</span>
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={activeExerciseIndex === 0}
+                onClick={() => setActiveExerciseIndex((prev) => Math.max(0, prev - 1))}
+                className="flex items-center gap-1 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span>Previous Exercise</span>
+              </button>
 
-              <div className="flex items-center gap-2">
-                {currentExSubmitted ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => handleResetExercise(currentExercise.id)}
-                      className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      <span>Retake Exercise {currentExercise.id}</span>
-                    </button>
-                    {activeExerciseIndex < READING_COMPREHENSION_B1_DATA.exercises.length - 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveExerciseIndex((prev) => prev + 1)}
-                        className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-[#4343c4] transition-all"
-                      >
-                        <span>Continue to Exercise {currentExercise.id + 1}</span>
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    )}
-                  </>
-                ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {activeExerciseIndex < READING_COMPREHENSION_B1_DATA.exercises.length - 1 ? (
                   <button
                     type="button"
-                    disabled={!allQuestionsAnsweredInCurrentEx}
-                    onClick={() => handleSubmitExercise(currentExercise)}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-black text-white shadow-md hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    disabled={!isTestSubmitted && (!timerStarted || !allQuestionsAnsweredInCurrentEx)}
+                    onClick={() => {
+                      const nextIdx = Math.min(READING_COMPREHENSION_B1_DATA.exercises.length - 1, activeExerciseIndex + 1);
+                      setMaxUnlockedExIdx((prev) => Math.max(prev, nextIdx));
+                      setActiveExerciseIndex(nextIdx);
+                    }}
+                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-black text-white shadow-md hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
-                    <CheckCircle2 className="h-4 w-4" />
                     <span>
-                      {allQuestionsAnsweredInCurrentEx
-                        ? `Submit Answers for Exercise ${currentExercise.id}`
-                        : `Answer all 5 questions (${Object.keys(currentExAnswers).length}/5 answered)`}
+                      {isTestSubmitted || allQuestionsAnsweredInCurrentEx
+                        ? `Next: Exercise ${currentExercise.id + 1}`
+                        : `Answer all 5 questions (${Object.keys(currentExAnswers).length}/5)`}
+                    </span>
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                ) : !isTestSubmitted ? (
+                  <button
+                    type="button"
+                    disabled={!timerStarted || overallStats.totalAnsweredQuestions === 0}
+                    onClick={() => handleSubmitCombinedAssessment(false)}
+                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-6 py-2.5 text-xs font-black text-white shadow-md hover:from-[#4343c4] hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  >
+                    <Send className="h-4 w-4" />
+                    <span>
+                      Submit Assessment ({overallStats.totalAnsweredQuestions}/{overallStats.totalQuestions} Answered · 50 Marks)
                     </span>
                   </button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleResetAll}
+                      className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>Retake Test</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveAndQuit}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Save &amp; Quit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextLesson}
+                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                    >
+                      <span>Next Lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -1130,45 +1296,57 @@ export function ReadingComprehensionB1LessonView({
                 All 10 Reading Exercises Overview (समग्र प्रगति रिपोर्ट)
               </h3>
               <p className="text-xs text-[#73798b]">
-                Complete all 10 exercises to achieve certified B1 Reading Comprehension mastery.
+                {wasAutoSubmitted
+                  ? 'Time expired (60:00) — Assessment was automatically submitted.'
+                  : 'Complete Exercises 1 to 10 sequentially (50 questions, 1 mark each) and submit on Exercise 10.'}
               </p>
             </div>
             <div className="flex items-center gap-3">
               <span className="text-xs font-bold text-[#5555d9]">
-                Score: {overallStats.totalScore} / {overallStats.totalQuestions} ({overallStats.percentage}%)
+                {isTestSubmitted
+                  ? `Combined Score: ${overallStats.totalScore} / ${overallStats.totalQuestions} (${overallStats.percentage}%)`
+                  : `Progress: ${overallStats.totalAnsweredQuestions} / ${overallStats.totalQuestions} Answered`}
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {READING_COMPREHENSION_B1_DATA.exercises.map((ex) => {
-              const isDone = Boolean(submittedExercises[ex.id]);
+            {READING_COMPREHENSION_B1_DATA.exercises.map((ex, idx) => {
+              const isUnlocked = isTestSubmitted || idx <= maxUnlockedExIdx;
               const exAns = userAnswers[ex.id] || {};
+              const answeredCount = ex.questions.filter((q) => exAns[q.id] !== undefined).length;
               const exScore = ex.questions.filter((q) => exAns[q.id] === q.correctKey).length;
 
               return (
                 <div
                   key={ex.id}
-                  onClick={() => setActiveExerciseIndex(ex.id - 1)}
-                  className={`rounded-2xl border p-4 cursor-pointer transition-all ${
-                    activeExerciseIndex === ex.id - 1
-                      ? 'border-[#5555d9] bg-[#5555d9]/5 ring-2 ring-[#5555d9]/30'
-                      : isDone
-                      ? 'border-emerald-200 bg-emerald-50/40 hover:border-emerald-300'
-                      : 'border-[#e2e4ea] bg-[#fafbfd] hover:border-[#5555d9]/40'
+                  onClick={() => isUnlocked && setActiveExerciseIndex(idx)}
+                  className={`rounded-2xl border p-4 transition-all ${
+                    !isUnlocked
+                      ? 'border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed'
+                      : activeExerciseIndex === idx
+                      ? 'border-[#5555d9] bg-[#5555d9]/5 ring-2 ring-[#5555d9]/30 cursor-pointer'
+                      : isTestSubmitted
+                      ? 'border-emerald-200 bg-emerald-50/40 hover:border-emerald-300 cursor-pointer'
+                      : 'border-[#e2e4ea] bg-[#fafbfd] hover:border-[#5555d9]/40 cursor-pointer'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase text-[#73798b]">
                       Exercise {ex.id}
                     </span>
-                    {isDone ? (
+                    {!isUnlocked ? (
+                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 flex items-center gap-0.5">
+                        <Lock className="h-2.5 w-2.5" />
+                        Locked
+                      </span>
+                    ) : isTestSubmitted ? (
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
                         {exScore}/5 ⭐
                       </span>
                     ) : (
                       <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-[#73798b]">
-                        Pending
+                        {answeredCount}/5
                       </span>
                     )}
                   </div>
@@ -1179,8 +1357,8 @@ export function ReadingComprehensionB1LessonView({
                     {ex.titleHindi}
                   </p>
                   <div className="mt-3 flex items-center justify-between text-[10px] text-[#5555d9] font-bold">
-                    <span>{activeExerciseIndex === ex.id - 1 ? 'Current' : 'Go to exercise'}</span>
-                    <ChevronRight className="h-3 w-3" />
+                    <span>{!isUnlocked ? 'Locked' : activeExerciseIndex === idx ? 'Current' : 'Go to exercise'}</span>
+                    {isUnlocked && <ChevronRight className="h-3 w-3" />}
                   </div>
                 </div>
               );
@@ -1188,22 +1366,36 @@ export function ReadingComprehensionB1LessonView({
           </div>
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle="Reading Comprehension"
-          onCheckPendingTasks={() => {
-            if (!submittedExercises[currentExercise.id]) {
-              return {
-                hasPending: true,
-                message: `Task pending of this lesson: Please answer all questions and click "Submit Answers for Exercise ${currentExercise.id}".`,
-              };
-            }
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {/* ── END OF PAGE ACTIONS (Shown after combined assessment is submitted) ── */}
+        {isTestSubmitted && (
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#e2e4ea]">
+            <div className="text-xs font-bold text-[#5555d9]">
+              Combined Score: {overallStats.totalScore} / {overallStats.totalQuestions} Marks ({overallStats.percentage}%)
+              {wasAutoSubmitted ? ' · Auto-submitted when 60m timer ended' : ''}
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleSaveAndQuit}
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                title="Save progress and return to dashboard"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <span>Save &amp; Quit</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNextLesson}
+                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                title="Mark lesson done and proceed to next lesson"
+              >
+                <span>Next Lesson</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

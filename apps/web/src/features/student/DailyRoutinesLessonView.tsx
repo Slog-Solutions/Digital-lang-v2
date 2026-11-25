@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useId } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -34,9 +35,11 @@ import {
 } from 'lucide-react';
 import {
   DAILY_ROUTINES_DATA,
+  ROUTINE_PRESETS,
   evaluateMorningRoutineSubmission,
   type DailyRoutineActivity,
   type MorningRoutineCheckResult,
+  type RoutineTimePeriod,
   type TimeExpressionItem,
   type WordBankCategory,
 } from './dailyRoutinesData';
@@ -46,14 +49,16 @@ import {
   buildWrittenSubmissionDetails,
   openGrammarAttemptHistory,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
   type ExerciseAttemptError,
   type WrittenTaskIssueSummary,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface DailyRoutinesLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
   initialMode?: 'study' | 'assessment';
@@ -62,6 +67,7 @@ interface DailyRoutinesLessonViewProps {
 export function DailyRoutinesLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
   initialMode = 'study',
@@ -75,6 +81,41 @@ export function DailyRoutinesLessonView({
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
   const [audioSpeed, setAudioSpeed] = useState<'1×' | '0.75×' | '1.25×'>('1×');
+
+  // Active routine period state (morning, afternoon, evening, night)
+  const [selectedRoutinePeriod, setSelectedRoutinePeriod] = useState<RoutineTimePeriod>('morning');
+  const currentPreset = ROUTINE_PRESETS[selectedRoutinePeriod];
+
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  function handleSaveAndQuit() {
+    stopAudio();
+    if (onSaveAndExit) onSaveAndExit();
+    else onBackToDashboard();
+  }
+
+  function handleNextLesson() {
+    stopAudio();
+    if (onNextLesson) onNextLesson();
+    else if (onSaveAndExit) onSaveAndExit();
+    else onBackToDashboard();
+  }
 
   // Vocabulary learned tracker (stored locally for session)
   const [learnedVocab, setLearnedVocab] = useState<Record<string, boolean>>({});
@@ -201,15 +242,15 @@ export function DailyRoutinesLessonView({
     }
 
     // Evaluate connectors used
-    const allConnectors = DAILY_ROUTINES_DATA.section4.wordBank[0]?.items.map((i) =>
+    const allConnectors = (currentPreset.wordBank[0]?.items || []).map((i) =>
       i.replace(',', '').toLowerCase().trim()
-    ) || [];
+    );
     const lowerText = writtenText.toLowerCase();
     const connectorsFound = allConnectors.filter((c) => lowerText.includes(c));
 
-    // 1. Run English grammar/spell check & validate whether the text is actually a morning routine
+    // 1. Run English grammar/spell check & validate routine
     const prelimReport = evaluateEnglishText(writtenText);
-    const routineCheck = evaluateMorningRoutineSubmission(writtenText, prelimReport.correctedText);
+    const routineCheck = evaluateMorningRoutineSubmission(writtenText, prelimReport.correctedText, selectedRoutinePeriod);
 
     // 2. Compute 20-mark rubric breakdown
     const rawRoutineScore = routineCheck.isRoutine
@@ -255,12 +296,12 @@ export function DailyRoutinesLessonView({
     }
 
     const grammarDetails = buildWrittenSubmissionDetails({
-      taskType: 'Morning Routine Writing Practice',
-      prompt: DAILY_ROUTINES_DATA.section4.prompt,
+      taskType: `${currentPreset.label} Routine Writing Practice`,
+      prompt: currentPreset.prompt,
       submittedText: writtenText,
       connectorsUsed: connectorsFound,
       rubricBreakdown: [
-        { label: 'Routine Relevance (Morning Actions & Time)', score: rawRoutineScore, maxScore: 6 },
+        { label: `Routine Relevance (${currentPreset.label} Actions & Time)`, score: rawRoutineScore, maxScore: 6 },
         { label: 'Word Target (30+ words)', score: rawWordScore, maxScore: 5 },
         { label: 'Sequence Connectors', score: rawConnectorScore, maxScore: 4 },
         { label: 'Grammar & Accuracy', score: effectiveGrammarScore, maxScore: 5 },
@@ -268,7 +309,7 @@ export function DailyRoutinesLessonView({
       extraStrengths: [
         ...(routineCheck.isRoutine
           ? [
-              `Verified morning routine (${routineCheck.detectedActivities.length} routine actions${
+              `Verified ${currentPreset.label.toLowerCase()} routine (${routineCheck.detectedActivities.length} routine actions${
                 routineCheck.detectedTimeExpressions.length > 0
                   ? `, ${routineCheck.detectedTimeExpressions.length} time cues`
                   : ''
@@ -288,20 +329,18 @@ export function DailyRoutinesLessonView({
 
     if (!routineCheck.isRoutine) {
       const routineError: ExerciseAttemptError = {
-        prompt: 'Task Relevance Check (Daily / Morning Routine)',
+        prompt: `Task Relevance Check (${currentPreset.label} Routine)`,
         given: writtenText.length > 90 ? `${writtenText.slice(0, 90)}...` : writtenText,
-        correct:
-          'Write about daily morning actions (e.g., wake up, brush teeth, eat breakfast, go to school/college) using time expressions (e.g., at 6:30 AM, every morning).',
+        correct: `Write about ${currentPreset.label.toLowerCase()} actions and habits using chronological time connectors.`,
         section: 'Routine Check',
         explanation: routineCheck.reason,
       };
       grammarDetails.errors = [routineError, ...grammarDetails.errors];
       const relevanceIssue: WrittenTaskIssueSummary = {
-        ruleName: 'Off-Topic / Not a Morning Routine',
+        ruleName: `Off-Topic / Not a ${currentPreset.label} Routine`,
         category: 'Task Relevance',
         original: writtenText.length > 80 ? `${writtenText.slice(0, 80)}...` : writtenText,
-        suggestion:
-          'Describe your morning routine step-by-step (waking up, freshening up, breakfast, going to school/college/work).',
+        suggestion: `Describe your ${currentPreset.label.toLowerCase()} routine step-by-step using sequence connectors.`,
         explanation: routineCheck.reason,
       };
       grammarDetails.writtenSubmission.issues = [
@@ -332,7 +371,7 @@ export function DailyRoutinesLessonView({
     setIsSubmitted(true);
 
     const weakAreasList = [
-      ...(!routineCheck.isRoutine ? ['Not a daily/morning routine'] : []),
+      ...(!routineCheck.isRoutine ? [`Not a ${currentPreset.label.toLowerCase()} routine`] : []),
       ...(grammarDetails.writtenSubmission.improvements || []),
     ].slice(0, 5);
 
@@ -340,7 +379,7 @@ export function DailyRoutinesLessonView({
       spaceId: '03_level_a2_elementary',
       spaceName: 'A2 Elementary',
       unitName: 'Daily Routines',
-      topicName: 'Daily Routines — Write Your Morning Routine',
+      topicName: `Daily Routines — Write Your ${currentPreset.label} Routine`,
       category: 'Writing Task',
       score,
       total: totalMarks,
@@ -355,7 +394,7 @@ export function DailyRoutinesLessonView({
       recommendations: !routineCheck.isRoutine
         ? routineCheck.reason
         : pct >= 80 && grammarDetails.errors.length === 0
-          ? 'Well-organized sequence of morning routines with accurate grammar and spelling.'
+          ? `Well-organized sequence of ${currentPreset.label.toLowerCase()} routines with accurate grammar and spelling.`
           : 'Review the flagged grammar/spelling errors and include time connectors (First, Then, After that, Finally).',
       teacherNotes: `Routine Check: ${routineCheck.verdict}. Score: ${score}/${totalMarks} (${pct}%), Grammar Accuracy: ${grammarDetails.report.accuracyPercentage}%, Errors flagged: ${grammarDetails.errors.length}. Grade: ${grade}.`,
       writtenSubmission: grammarDetails.writtenSubmission,
@@ -388,17 +427,28 @@ export function DailyRoutinesLessonView({
     <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6 h-full bg-[#f8f9fb]">
       {/* ── TOP HEADER / NAVIGATION BAR ── */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            stopAudio();
-            onBackToDashboard();
-          }}
-          className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs"
-        >
-          <ArrowLeft className="h-4 w-4 text-[#5555d9]" />
-          <span>Back to dashboard</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              stopAudio();
+              onBackToDashboard();
+            }}
+            className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4 text-[#5555d9]" />
+            <span>Back to dashboard</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveAndQuit}
+            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-2xs cursor-pointer"
+            title="Save progress and return to dashboard"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            <span>Save &amp; Quit</span>
+          </button>
+        </div>
 
         <div className="flex items-center gap-2">
           {/* Audio speed pill */}
@@ -412,7 +462,7 @@ export function DailyRoutinesLessonView({
                 const next = speeds[(speeds.indexOf(audioSpeed) + 1) % speeds.length];
                 setAudioSpeed(next);
               }}
-              className="text-[11px] font-bold text-[#5555d9] hover:underline"
+              className="text-[11px] font-bold text-[#5555d9] hover:underline cursor-pointer"
               title="Click to toggle speech rate"
             >
               {audioSpeed}
@@ -423,7 +473,7 @@ export function DailyRoutinesLessonView({
             <button
               type="button"
               onClick={stopAudio}
-              className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors"
+              className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
             >
               <VolumeX className="h-3.5 w-3.5" />
               <span>Stop Audio</span>
@@ -433,6 +483,12 @@ export function DailyRoutinesLessonView({
           <div className="hidden sm:flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 border border-emerald-200">
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Vocab Mastered: {learnedCount} / {totalVocabCount}</span>
+          </div>
+
+          {/* Active Lesson Duration Timer */}
+          <div className="flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-900 shadow-2xs">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
         </div>
       </div>
@@ -908,7 +964,7 @@ export function DailyRoutinesLessonView({
         </section>
       )}
 
-      {/* ── SECTION 4: WRITE YOUR MORNING ROUTINE EXERCISE ── */}
+      {/* ── SECTION 4: WRITE YOUR ROUTINE EXERCISE ── */}
       {(activeSection === 'all' || activeSection === 'writing') && (
         <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -918,22 +974,42 @@ export function DailyRoutinesLessonView({
                   4
                 </span>
                 <h2 className="text-lg font-black text-[#202438]">
-                  {DAILY_ROUTINES_DATA.section4.title}
+                  {currentPreset.title}
                 </h2>
               </div>
               <p className="text-xs text-[#73798b] mt-0.5">
-                {DAILY_ROUTINES_DATA.section4.subtitle}
+                {currentPreset.subtitle}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowSample(!showSample)}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-colors shadow-2xs"
-            >
-              {showSample ? <EyeOff className="h-3.5 w-3.5 text-[#5555d9]" /> : <Eye className="h-3.5 w-3.5 text-[#5555d9]" />}
-              <span>{showSample ? 'Hide Sample Routine' : 'View Sample Routine'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Routine Dropdown (Morning, Afternoon, Evening, Night) */}
+              <div className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 shadow-2xs">
+                <span className="text-xs font-bold text-[#4343c4]">Routine:</span>
+                <select
+                  value={selectedRoutinePeriod}
+                  onChange={(e) => {
+                    setSelectedRoutinePeriod(e.target.value as RoutineTimePeriod);
+                    setIsSubmitted(false);
+                  }}
+                  className="bg-transparent text-xs font-extrabold text-[#5555d9] border-none outline-none cursor-pointer pr-1"
+                >
+                  <option value="morning">🌅 Morning Routine</option>
+                  <option value="afternoon">☀️ Afternoon Routine</option>
+                  <option value="evening">🌇 Evening Routine</option>
+                  <option value="night">🌙 Night Routine</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowSample(!showSample)}
+                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-colors shadow-2xs cursor-pointer"
+              >
+                {showSample ? <EyeOff className="h-3.5 w-3.5 text-[#5555d9]" /> : <Eye className="h-3.5 w-3.5 text-[#5555d9]" />}
+                <span>{showSample ? 'Hide Sample' : 'View Sample'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Prompt card */}
@@ -942,9 +1018,14 @@ export function DailyRoutinesLessonView({
               <PenTool className="h-4 w-4" />
             </div>
             <div className="space-y-1 text-xs">
-              <span className="font-bold text-[#5555d9]">Writing Prompt:</span>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-[#5555d9]">{currentPreset.label} Writing Prompt:</span>
+                <span className="rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-extrabold text-[#4343c4]">
+                  {currentPreset.emoji} {currentPreset.label}
+                </span>
+              </div>
               <p className="text-[#202438] leading-relaxed">
-                {DAILY_ROUTINES_DATA.section4.prompt}
+                {currentPreset.prompt}
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1 text-[#73798b] font-medium">
                 <span>🎯 Goal: 30–150 words</span>
@@ -962,22 +1043,22 @@ export function DailyRoutinesLessonView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                   <Lightbulb className="h-4 w-4 text-amber-600" />
-                  Model Sample Routine
+                  Model Sample Routine ({currentPreset.label})
                 </span>
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(DAILY_ROUTINES_DATA.section4.sampleRoutine);
-                    alert('Sample routine copied to clipboard!');
+                    navigator.clipboard.writeText(currentPreset.sampleRoutine);
+                    alert(`${currentPreset.label} sample routine copied to clipboard!`);
                   }}
-                  className="flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 underline"
+                  className="flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 underline cursor-pointer"
                 >
                   <Copy className="h-3 w-3" />
                   Copy sample
                 </button>
               </div>
               <p className="text-xs text-[#202438] italic leading-relaxed bg-white/70 p-3 rounded-lg border border-amber-100">
-                "{DAILY_ROUTINES_DATA.section4.sampleRoutine}"
+                "{currentPreset.sampleRoutine}"
               </p>
             </div>
           )}
@@ -986,14 +1067,14 @@ export function DailyRoutinesLessonView({
           <div className="space-y-3 rounded-xl border border-[#e7e9ef] bg-[#fcfdff] p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#202438]">
-                Interactive Word Bank (Click to insert into your writing)
+                Interactive Word Bank for {currentPreset.label} Routine (Click to insert)
               </span>
               <span className="text-[11px] text-[#73798b]">
                 Click words to add
               </span>
             </div>
 
-            {DAILY_ROUTINES_DATA.section4.wordBank.map((cat, idx) => (
+            {currentPreset.wordBank.map((cat, idx) => (
               <div key={idx} className="space-y-1.5">
                 <span className="text-[11px] font-bold text-[#73798b] flex items-center gap-1">
                   <span>{cat.icon}</span>
@@ -1005,7 +1086,7 @@ export function DailyRoutinesLessonView({
                       key={itemIdx}
                       type="button"
                       onClick={() => insertWordBankItem(item)}
-                      className="rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-semibold text-[#202438] hover:border-[#5555d9] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all shadow-2xs"
+                      className="rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-semibold text-[#202438] hover:border-[#5555d9] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all shadow-2xs cursor-pointer"
                     >
                       {item}
                     </button>
@@ -1026,7 +1107,7 @@ export function DailyRoutinesLessonView({
                   if (isSubmitted) setIsSubmitted(false);
                 }}
                 rows={6}
-                placeholder="Every morning, I wake up at... First, I... Then, I... After that, I..."
+                placeholder={currentPreset.placeholder}
                 className="w-full rounded-2xl border border-[#e7e9ef] p-4 text-sm text-[#202438] placeholder-slate-400 focus:border-[#5555d9] focus:outline-hidden focus:ring-2 focus:ring-[#5555d9]/20 transition-all font-sans leading-relaxed"
               />
             </div>
@@ -1055,14 +1136,14 @@ export function DailyRoutinesLessonView({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setWrittenText('');
                     setIsSubmitted(false);
                   }}
-                  className="rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors"
+                  className="rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Clear
                 </button>
@@ -1070,7 +1151,7 @@ export function DailyRoutinesLessonView({
                   type="button"
                   onClick={() => playAudio(writtenText, 'student_writing')}
                   disabled={!writtenText.trim()}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 disabled:opacity-40 transition-colors"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
                   <span>Listen to My Text</span>
@@ -1080,11 +1161,35 @@ export function DailyRoutinesLessonView({
                   onClick={handleSubmitWriting}
                   disabled={wordCount === 0}
                   data-task-submitted={isSubmitted ? 'true' : undefined}
-                  className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-40 shadow-xs transition-all"
+                  className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-40 shadow-xs transition-all cursor-pointer"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{isSubmitted ? 'Update Routine' : 'Submit Routine'}</span>
                 </button>
+
+                {isSubmitted && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSaveAndQuit}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      title="Save progress and return to dashboard"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Save &amp; Quit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleNextLesson}
+                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      title="Mark lesson done and proceed to next lesson"
+                    >
+                      <span>Next Lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1111,8 +1216,8 @@ export function DailyRoutinesLessonView({
                         }`}
                       >
                         {submissionFeedback.routineCheck.isRoutine
-                          ? 'Morning Routine Verified & Saved to Attempt History!'
-                          : 'Submitted Text Is Not a Morning Routine — Saved to Attempt History'}
+                          ? `${currentPreset.label} Routine Verified & Saved to Attempt History!`
+                          : `Submitted Text Is Not a ${currentPreset.label} Routine — Saved to Attempt History`}
                       </h4>
                       <p className="text-xs text-[#4b5165] mt-0.5">
                         {submissionFeedback.routineCheck.reason}
@@ -1295,44 +1400,49 @@ export function DailyRoutinesLessonView({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-emerald-200/60">
                   <span className="text-[11px] font-medium text-[#4b5165]">
                     Your written answer, score ({submissionFeedback.score}/{submissionFeedback.total}), and errors are saved in Attempt History.
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopAudio();
-                      openGrammarAttemptHistory();
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
-                  >
-                    <History className="h-3.5 w-3.5" />
-                    <span>View in Grammar &amp; Test Bank → Attempt History</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAudio();
+                        openGrammarAttemptHistory();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
+                    >
+                      <History className="h-3.5 w-3.5" />
+                      <span>View in Attempt History</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveAndQuit}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      title="Save progress and return to dashboard"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Save &amp; Quit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleNextLesson}
+                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      title="Mark lesson done and proceed to next lesson"
+                    >
+                      <span>Next Lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
           </div>
         </section>
       )}
-
-      <LessonSaveExitFooter
-        lessonTitle="Daily Routines"
-        onCheckPendingTasks={() => {
-          if (!isSubmitted) {
-            return {
-              hasPending: true,
-              message: 'Task pending of this lesson: Please write your daily routine and click "Submit Routine".',
-            };
-          }
-          return null;
-        }}
-        onSaveAndExit={() => {
-          stopAudio();
-          (onSaveAndExit || onBackToDashboard)();
-        }}
-      />
     </main>
   );
 }

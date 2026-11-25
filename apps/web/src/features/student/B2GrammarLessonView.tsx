@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -39,12 +40,16 @@ import {
   type GrammarPracticeQuestion,
 } from './b2GrammarData';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 
 interface B2GrammarLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
   initialMode?: 'study' | 'assessment';
@@ -53,6 +58,7 @@ interface B2GrammarLessonViewProps {
 export function B2GrammarLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
   initialMode = 'study',
@@ -72,6 +78,20 @@ export function B2GrammarLessonView({
   // ── Practice Quiz State (Per Topic: topicId -> { qId: selectedOption }) ──
   const [quizAnswers, setQuizAnswers] = useState<Record<number, Record<number, string>>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<Record<number, boolean>>({});
+  const [topicRemainingSeconds, setTopicRemainingSeconds] = useState<Record<number, number>>({});
+  const [topicTimerRunning, setTopicTimerRunning] = useState<Record<number, boolean>>({});
+
+  // ── Active Lesson Duration Timer ──
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() =>
+    getActiveLessonDurationSeconds()
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setLiveLessonSeconds(getActiveLessonDurationSeconds());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // ── Diagnostic 19-Question Exam State ──
   const [diagnosticAnswers, setDiagnosticAnswers] = useState<Record<number, string>>({});
@@ -92,6 +112,19 @@ export function B2GrammarLessonView({
     );
   }, [topicSearchQuery]);
 
+  // Deterministic option jumbler so the correct answer is not always the first option
+  const jumbleOptions = (options: string[] | undefined, seedA: number, seedB: number): string[] => {
+    if (!options || options.length <= 1) return options || [];
+    const arr = [...options];
+    let seed = (seedA * 2654435761 + seedB * 2246822519) >>> 0;
+    for (let i = arr.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
   // Diagnostic questions: 1 representative question from each of the 19 topics
   const diagnosticQuestions = useMemo(() => {
     return B2_GRAMMAR_DATA.topics.map((t) => {
@@ -99,6 +132,7 @@ export function B2GrammarLessonView({
       const q = t.practiceQuestions[0] || t.practiceQuestions[1];
       return {
         ...q,
+        options: jumbleOptions(q.options, t.id + 31, q.id + 7),
         topicNumber: t.number,
         topicTitle: t.titleEnglish,
       };
@@ -154,7 +188,7 @@ export function B2GrammarLessonView({
 
   // ── Quiz Submission Handlers ──
   const handleSelectOption = (topicId: number, questionId: number, option: string) => {
-    if (quizSubmitted[topicId]) return; // locked after submission until reset
+    if (quizSubmitted[topicId] || !topicTimerRunning[topicId]) return; // locked until timer starts or after submission
     setQuizAnswers((prev) => ({
       ...prev,
       [topicId]: {
@@ -164,7 +198,8 @@ export function B2GrammarLessonView({
     }));
   };
 
-  const handleSubmitTopicQuiz = (topic: B2GrammarTopic) => {
+  const handleSubmitTopicQuiz = (topic: B2GrammarTopic, autoSubmitted = false) => {
+    if (quizSubmitted[topic.id]) return;
     const topicAnswers = quizAnswers[topic.id] || {};
     let correctCount = 0;
     topic.practiceQuestions.forEach((q) => {
@@ -173,10 +208,13 @@ export function B2GrammarLessonView({
       }
     });
 
+    setTopicTimerRunning((prev) => ({ ...prev, [topic.id]: false }));
     setQuizSubmitted((prev) => ({ ...prev, [topic.id]: true }));
 
     const total = topic.practiceQuestions.length;
     const pct = Math.round((correctCount / total) * 100);
+    const remaining = topicRemainingSeconds[topic.id] ?? 420;
+    const spent = Math.max(1, 420 - remaining);
     recordExerciseAttempt({
       spaceId: '05_level_b2_upper_intermediate',
       spaceName: 'Level B2 Upper Intermediate',
@@ -188,12 +226,12 @@ export function B2GrammarLessonView({
       percentage: pct,
       difficulty: 'B2 Upper-Intermediate',
       cefrLevel: 'B2',
-      timeSpentSeconds: 90,
+      timeSpentSeconds: spent,
       weakAreas: topic.practiceQuestions
         .filter((q) => topicAnswers[q.id] !== q.correctAnswer)
         .map((q) => q.question),
       recommendations: pct >= 80 ? 'Mastery of target grammar pattern verified.' : 'Review grammar rules and model usage examples.',
-      teacherNotes: `Grammar quiz on Topic ${topic.number} (${topic.titleEnglish}) completed: ${correctCount}/${total} (${pct}%).`,
+      teacherNotes: `${autoSubmitted ? 'Auto-submitted on timer end: ' : ''}Grammar quiz on Topic ${topic.number} (${topic.titleEnglish}) completed: ${correctCount}/${total} (${pct}%).`,
       errors: topic.practiceQuestions
         .filter((q) => topicAnswers[q.id] !== q.correctAnswer)
         .map((q) => ({
@@ -230,6 +268,54 @@ export function B2GrammarLessonView({
   const handleResetTopicQuiz = (topicId: number) => {
     setQuizAnswers((prev) => ({ ...prev, [topicId]: {} }));
     setQuizSubmitted((prev) => ({ ...prev, [topicId]: false }));
+    setTopicRemainingSeconds((prev) => ({ ...prev, [topicId]: 420 }));
+    setTopicTimerRunning((prev) => ({ ...prev, [topicId]: false }));
+  };
+
+  // 7-minute countdown for the currently active topic quiz
+  const activeTopicId = activeTopic.id;
+  const activeTopicRemaining = topicRemainingSeconds[activeTopicId] ?? 420;
+  const isActiveTimerRunning = Boolean(topicTimerRunning[activeTopicId]);
+
+  useEffect(() => {
+    if (!isActiveTimerRunning || quizSubmitted[activeTopicId]) return;
+    const interval = setInterval(() => {
+      setTopicRemainingSeconds((prev) => {
+        const current = prev[activeTopicId] ?? 420;
+        if (current <= 1) {
+          return { ...prev, [activeTopicId]: 0 };
+        }
+        return { ...prev, [activeTopicId]: current - 1 };
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isActiveTimerRunning, activeTopicId, quizSubmitted]);
+
+  useEffect(() => {
+    if (isActiveTimerRunning && activeTopicRemaining <= 0 && !quizSubmitted[activeTopicId]) {
+      handleSubmitTopicQuiz(activeTopic, true);
+    }
+  }, [isActiveTimerRunning, activeTopicRemaining, activeTopicId, quizSubmitted]);
+
+  const completedQuizCount = B2_GRAMMAR_DATA.topics.filter((t) =>
+    Boolean(quizSubmitted[t.id])
+  ).length;
+  const allQuizzesSubmitted = completedQuizCount === B2_GRAMMAR_DATA.topics.length;
+  const isTopicUnlocked = (idx: number) =>
+    idx === 0 || B2_GRAMMAR_DATA.topics.slice(0, idx).every((t) => Boolean(quizSubmitted[t.id]));
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    (onSaveAndExit || onBackToDashboard)();
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else {
+      (onSaveAndExit || onBackToDashboard)();
+    }
   };
 
   // ── Diagnostic Exam Handlers ──
@@ -356,7 +442,13 @@ export function B2GrammarLessonView({
         </div>
 
         {/* Mode Switcher & Audio Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Active Lesson Duration */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           <div className="flex items-center rounded-xl bg-[#f1f3f7] p-1">
             <button
               type="button"
@@ -428,7 +520,7 @@ export function B2GrammarLessonView({
         {/* ── VIEW MODE 1: STUDY ALL 19 TOPICS ── */}
         {activeViewMode === 'study' ? (
           <>
-            {/* TOPIC SELECTOR TABS & SEARCH */}
+            {/* TOPIC DROPDOWN SELECTOR (1 BY 1) */}
             <div className="rounded-2xl border border-[#e2e4ea] bg-white p-4 shadow-xs">
               <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
@@ -440,54 +532,37 @@ export function B2GrammarLessonView({
                       Topic {activeTopic.number} of {B2_GRAMMAR_DATA.topics.length}: {activeTopic.titleEnglish}
                     </h2>
                     <p className="text-xs text-[#73798b]">
-                      {activeTopic.titleHindi} · {activeTopic.category}
+                      {activeTopic.titleHindi} · {activeTopic.category} · {completedQuizCount}/{B2_GRAMMAR_DATA.topics.length} quizzes completed
                     </p>
                   </div>
                 </div>
 
-                {/* Search Bar */}
-                <div className="relative w-full md:w-64">
-                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#9aa0b0]" />
-                  <input
-                    type="text"
-                    value={topicSearchQuery}
-                    onChange={(e) => setTopicSearchQuery(e.target.value)}
-                    placeholder="Search 19 grammar topics..."
-                    className="w-full rounded-xl border border-[#d3d6e0] bg-[#f8f9fb] pl-8 pr-3 py-1.5 text-xs text-[#202438] placeholder-[#9aa0b0] focus:border-[#5555d9] focus:bg-white focus:outline-none transition-all"
-                  />
+                {/* Topic Dropdown */}
+                <div className="relative w-full md:w-80">
+                  <select
+                    aria-label="Select Grammar Topic"
+                    value={activeTopicIdx}
+                    onChange={(e) => {
+                      const nextIdx = Number(e.target.value);
+                      if (!isTopicUnlocked(nextIdx)) return;
+                      stopAudio();
+                      setActiveTopicIdx(nextIdx);
+                    }}
+                    className="w-full appearance-none rounded-xl border border-[#d3d6e0] bg-[#f8f9fb] pl-3 pr-9 py-2 text-xs font-semibold text-[#202438] focus:border-[#5555d9] focus:bg-white focus:outline-none transition-all cursor-pointer"
+                  >
+                    {B2_GRAMMAR_DATA.topics.map((topic, idx) => {
+                      const hasCompleted = Boolean(quizSubmitted[topic.id]);
+                      const unlocked = isTopicUnlocked(idx);
+                      return (
+                        <option key={topic.id} value={idx} disabled={!unlocked}>
+                          #{topic.number}. {topic.titleEnglish}{' '}
+                          {hasCompleted ? '✓' : !unlocked ? '🔒 (Locked)' : ''}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-[#73798b]" />
                 </div>
-              </div>
-
-              {/* Horizontal Scrollable Pill Carousel */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar">
-                {filteredTopics.map((topic) => {
-                  const isSelected = B2_GRAMMAR_DATA.topics[activeTopicIdx]?.id === topic.id;
-                  const hasCompleted = Boolean(quizSubmitted[topic.id]);
-                  return (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        const realIdx = B2_GRAMMAR_DATA.topics.findIndex((t) => t.id === topic.id);
-                        if (realIdx >= 0) setActiveTopicIdx(realIdx);
-                      }}
-                      className={`shrink-0 flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#5555d9] text-white shadow-xs font-bold'
-                          : hasCompleted
-                          ? 'bg-[#eaf5ed] text-[#31835f] border border-[#d2edd8]'
-                          : 'bg-[#f1f3f7] text-[#50576b] hover:bg-[#e7e9ef] hover:text-[#202438]'
-                      }`}
-                    >
-                      <span className={`text-[10px] ${isSelected ? 'opacity-80' : 'text-[#73798b]'}`}>
-                        #{topic.number}
-                      </span>
-                      <span>{topic.titleEnglish}</span>
-                      {hasCompleted && <CheckCircle2 className="h-3 w-3" />}
-                    </button>
-                  );
-                })}
               </div>
 
               {/* Prev / Next Topic Quick Bar */}
@@ -509,10 +584,18 @@ export function B2GrammarLessonView({
                 </span>
                 <button
                   type="button"
-                  disabled={activeTopicIdx >= B2_GRAMMAR_DATA.topics.length - 1}
+                  disabled={
+                    activeTopicIdx >= B2_GRAMMAR_DATA.topics.length - 1 ||
+                    !isTopicUnlocked(activeTopicIdx + 1)
+                  }
                   onClick={() => {
                     stopAudio();
-                    if (activeTopicIdx < B2_GRAMMAR_DATA.topics.length - 1) setActiveTopicIdx(activeTopicIdx + 1);
+                    if (
+                      activeTopicIdx < B2_GRAMMAR_DATA.topics.length - 1 &&
+                      isTopicUnlocked(activeTopicIdx + 1)
+                    ) {
+                      setActiveTopicIdx(activeTopicIdx + 1);
+                    }
                   }}
                   className="flex items-center gap-1 font-semibold text-[#50576b] hover:text-[#5555d9] disabled:opacity-40 disabled:hover:text-[#50576b] transition-colors"
                 >
@@ -773,42 +856,69 @@ export function B2GrammarLessonView({
                   </p>
                 </div>
 
-                {isActiveTopicSubmitted ? (
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 text-xs font-bold text-emerald-800">
-                      <Award className="h-4 w-4 text-emerald-600" />
-                      <span>
-                        Score: {activeTopicScore} / {activeTopic.practiceQuestions.length} (
-                        {Math.round((activeTopicScore / activeTopic.practiceQuestions.length) * 100)}%)
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleResetTopicQuiz(activeTopic.id)}
-                      className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-3 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {/* 7-Minute Topic Quiz Timer */}
+                  {!isActiveTopicSubmitted && (
+                    <div
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                        activeTopicRemaining <= 60
+                          ? 'border-red-200 bg-red-50 text-red-700 animate-pulse'
+                          : 'border-[#e2e4ea] bg-[#f8f9fb] text-[#202438]'
+                      }`}
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Retake</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleSubmitTopicQuiz(activeTopic)}
-                    disabled={Object.keys(activeTopicAnswers).length === 0}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 transition-all cursor-pointer"
-                  >
-                    <CheckCheck className="h-4 w-4" />
-                    <span>
-                      Check Answers ({Object.keys(activeTopicAnswers).length}/
-                      {activeTopic.practiceQuestions.length})
-                    </span>
-                  </button>
-                )}
+                      <Timer className="h-3.5 w-3.5 text-[#5555d9]" />
+                      <span>{formatDurationCompact(activeTopicRemaining)}</span>
+                      {!isActiveTimerRunning && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTopicTimerRunning((prev) => ({ ...prev, [activeTopic.id]: true }))
+                          }
+                          className="ml-1 inline-flex items-center gap-1 rounded-lg bg-[#5555d9] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer"
+                        >
+                          <Play className="h-2.5 w-2.5" />
+                          <span>Start Timer</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {isActiveTopicSubmitted && (
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 text-xs font-bold text-emerald-800">
+                        <Award className="h-4 w-4 text-emerald-600" />
+                        <span>
+                          Score: {activeTopicScore} / {activeTopic.practiceQuestions.length} (
+                          {Math.round((activeTopicScore / activeTopic.practiceQuestions.length) * 100)}%)
+                        </span>
+                      </div>
+                      {activeTopicIdx < B2_GRAMMAR_DATA.topics.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopAudio();
+                            setActiveTopicIdx(activeTopicIdx + 1);
+                          }}
+                          className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                        >
+                          <span>Move to Next Topic</span>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
+              {!isActiveTopicSubmitted && !isActiveTimerRunning && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs font-semibold text-amber-800 flex items-center gap-2">
+                  <Timer className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>Press &quot;Start Timer&quot; above to unlock and start this 7-minute topic quiz.</span>
+                </div>
+              )}
+
               {/* 10 Questions Cards */}
-              <div className="space-y-4">
+              <div className={`space-y-4 ${!isActiveTopicSubmitted && !isActiveTimerRunning ? 'opacity-65 pointer-events-none select-none' : ''}`}>
                 {activeTopic.practiceQuestions.map((q, idx) => {
                   const userAnswer = activeTopicAnswers[q.id];
                   const isCorrect = userAnswer === q.correctAnswer;
@@ -855,7 +965,7 @@ export function B2GrammarLessonView({
                       {/* Options */}
                       {q.options && q.options.length > 0 && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 pt-1">
-                          {q.options.map((opt) => {
+                          {jumbleOptions(q.options, activeTopic.id, q.id).map((opt) => {
                             const isThisSelected = userAnswer === opt;
                             const isThisCorrect = opt === q.correctAnswer;
 
@@ -877,9 +987,9 @@ export function B2GrammarLessonView({
                               <button
                                 key={opt}
                                 type="button"
-                                disabled={isActiveTopicSubmitted}
+                                disabled={isActiveTopicSubmitted || !isActiveTimerRunning}
                                 onClick={() => handleSelectOption(activeTopic.id, q.id, opt)}
-                                className={`rounded-xl border px-3 py-2 text-xs text-left transition-all cursor-pointer ${btnStyle}`}
+                                className={`rounded-xl border px-3 py-2 text-xs text-left transition-all cursor-pointer disabled:cursor-not-allowed ${btnStyle}`}
                               >
                                 {opt}
                               </button>
@@ -904,26 +1014,17 @@ export function B2GrammarLessonView({
                 })}
               </div>
 
-              {/* Bottom Submit/Retake Bar */}
+              {/* Bottom Submit Bar */}
               <div className="flex items-center justify-between border-t border-[#f1f3f7] pt-4">
                 <span className="text-xs text-[#73798b]">
                   {Object.keys(activeTopicAnswers).length} of {activeTopic.practiceQuestions.length} answered
                 </span>
-                {isActiveTopicSubmitted ? (
-                  <button
-                    type="button"
-                    onClick={() => handleResetTopicQuiz(activeTopic.id)}
-                    className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Retake Quiz</span>
-                  </button>
-                ) : (
+                {!isActiveTopicSubmitted && (
                   <button
                     type="button"
                     onClick={() => handleSubmitTopicQuiz(activeTopic)}
-                    disabled={Object.keys(activeTopicAnswers).length === 0}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 transition-all cursor-pointer"
+                    disabled={!isActiveTimerRunning || Object.keys(activeTopicAnswers).length === 0}
+                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <CheckCheck className="h-4 w-4" />
                     <span>Submit Topic {activeTopic.number} Quiz</span>
@@ -1113,22 +1214,28 @@ export function B2GrammarLessonView({
           </div>
         )}
 
-        <LessonSaveExitFooter
-          lessonTitle="Grammar"
-          onCheckPendingTasks={() => {
-            if (!isActiveTopicSubmitted) {
-              return {
-                hasPending: true,
-                message: `Task pending of this lesson: Please complete the Topic ${activeTopic.number} quiz and click "Submit Topic ${activeTopic.number} Quiz".`,
-              };
-            }
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {activeTopicIdx === B2_GRAMMAR_DATA.topics.length - 1 &&
+          isActiveTopicSubmitted &&
+          allQuizzesSubmitted && (
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save & Quit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

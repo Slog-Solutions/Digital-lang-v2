@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -24,19 +25,26 @@ import {
   ChevronRight,
   BookCheck,
   Table as TableIcon,
+  Video as VideoIcon,
 } from 'lucide-react';
+import languageLabImg from '../../assets/language-lab.jpg';
+import { VideoFavouriteButton } from './VideoFavouriteButton';
 import {
   VERB_FORMS_CURRICULUM_DATA,
   type VerbTableRow,
   type VerbQuizQuestion,
 } from './verbFormsData';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 
 interface VerbFormsLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -44,11 +52,62 @@ interface VerbFormsLessonViewProps {
 export function VerbFormsLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: VerbFormsLessonViewProps) {
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'all' | 'part1' | 'part2' | 'part3' | 'part4' | 'part5' | 'part6'>('all');
+
+  // Video State
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
+  const [activeSpeed, setActiveSpeed] = useState<number>(1);
+
+  const handleVideoSpeedChange = (speed: number) => {
+    setActiveSpeed(speed);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = speed;
+    }
+  };
+
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  function handleSaveAndQuit() {
+    stopAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
 
   // Audio / Speech state
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -64,7 +123,9 @@ export function VerbFormsLessonView({
   const [isTestSubmitted, setIsTestSubmitted] = useState(false);
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(20 * 60); // 20 minutes
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [timerStarted, setTimerStarted] = useState(false);
+  const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
 
   // Stop TTS on unmount
   useEffect(() => {
@@ -74,15 +135,6 @@ export function VerbFormsLessonView({
       }
     };
   }, []);
-
-  // Timer countdown
-  useEffect(() => {
-    if (!isTimerRunning || isTestSubmitted) return;
-    const interval = setInterval(() => {
-      setTimerSeconds((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTimerRunning, isTestSubmitted]);
 
   function formatTimer(totalSec: number) {
     const mins = Math.floor(totalSec / 60);
@@ -189,10 +241,19 @@ export function VerbFormsLessonView({
 
   function handleSelectOption(qId: number, optionKey: 'A' | 'B' | 'C' | 'D') {
     if (isTestSubmitted) return;
+    if (!timerStarted) {
+      setTimerStarted(true);
+      setIsTimerRunning(true);
+    }
     setSelectedAnswers((prev) => ({
       ...prev,
       [qId]: optionKey,
     }));
+  }
+
+  function handleStartTimer() {
+    setTimerStarted(true);
+    setIsTimerRunning(true);
   }
 
   function handleConfirmSubmit() {
@@ -201,21 +262,21 @@ export function VerbFormsLessonView({
     setIsTimerRunning(false);
 
     recordExerciseAttempt({
-      spaceId: '02_level_a1_foundation',
-      spaceName: 'Level A1 Foundation',
+      spaceId: '03_level_a2_elementary',
+      spaceName: 'Level A2 Elementary',
       unitName: 'Verb and Its Forms',
       topicName: 'Verb and Its Forms Assessment',
       category: 'Verb Forms & Conjugation',
       score: testEvaluation.score,
       total: testEvaluation.total,
       percentage: testEvaluation.percentage,
-      difficulty: 'A1 Foundation',
-      cefrLevel: 'A1',
+      difficulty: 'A2 Elementary',
+      cefrLevel: 'A2',
       timeSpentSeconds: 20 * 60 - timerSeconds || 120,
       paperType: 'standard',
       weakAreas: testEvaluation.errors.map((e) => e.question),
       recommendations: testEvaluation.percentage >= 80 ? 'Solid understanding of base, past, and participle verb forms.' : 'Review irregular verb forms (V1, V2, V3) and auxiliary helping verbs.',
-      teacherNotes: `Verb forms test completed: ${testEvaluation.score}/${testEvaluation.total} (${testEvaluation.percentage}%). Grade: ${testEvaluation.grade}.`,
+      teacherNotes: `Verb forms test completed: ${testEvaluation.score}/${testEvaluation.total} (${testEvaluation.percentage}%). Grade: ${testEvaluation.grade}.${wasAutoSubmitted ? ' (Auto-submitted: time expired)' : ''}`,
       errors: testEvaluation.errors.map((e) => ({
         prompt: e.question,
         given: e.chosen || 'Not answered',
@@ -238,34 +299,76 @@ export function VerbFormsLessonView({
         totalQuestions: testEvaluation.total,
         answeredCount,
         errors: testEvaluation.errors.slice(0, 10),
+        autoSubmitted: wasAutoSubmitted,
       },
     });
   }
+
+  // Timer countdown & auto-submit when time ends
+  useEffect(() => {
+    if (!isTimerRunning || isTestSubmitted) return;
+
+    if (timerSeconds <= 0) {
+      setWasAutoSubmitted(true);
+      handleConfirmSubmit();
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setTimerSeconds((prev) => {
+        if (prev <= 1) {
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isTimerRunning, isTestSubmitted, timerSeconds]);
 
   function handleRetakeTest() {
     setSelectedAnswers({});
     setIsTestSubmitted(false);
     setTimerSeconds(20 * 60);
-    setIsTimerRunning(true);
+    setIsTimerRunning(false);
+    setTimerStarted(false);
+    setWasAutoSubmitted(false);
   }
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6 h-full bg-[#f8f9fb]">
       {/* ── TOP HEADER / NAVIGATION BAR ── */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            stopAudio();
-            onBackToDashboard();
-          }}
-          className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs"
-        >
-          <ArrowLeft className="h-4 w-4 text-[#5555d9]" />
-          <span>Back to dashboard</span>
-        </button>
-
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              stopAudio();
+              onBackToDashboard();
+            }}
+            className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4 text-[#5555d9]" />
+            <span>Back to dashboard</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSaveAndQuit}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+            title="Save progress and return to dashboard"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+            <span>Save &amp; Quit</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Active lesson duration badge */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           {/* Audio speed pill */}
           <div className="flex items-center gap-1 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#73798b] shadow-2xs">
             <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
@@ -277,7 +380,7 @@ export function VerbFormsLessonView({
                 const next = speeds[(speeds.indexOf(audioSpeed) + 1) % speeds.length];
                 setAudioSpeed(next);
               }}
-              className="text-[11px] font-bold text-[#5555d9] hover:underline"
+              className="text-[11px] font-bold text-[#5555d9] hover:underline cursor-pointer"
               title="Click to toggle speech rate"
             >
               {audioSpeed}
@@ -288,7 +391,7 @@ export function VerbFormsLessonView({
             <button
               type="button"
               onClick={stopAudio}
-              className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors"
+              className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
             >
               <VolumeX className="h-3.5 w-3.5" />
               <span>Stop Audio</span>
@@ -303,6 +406,107 @@ export function VerbFormsLessonView({
           )}
         </div>
       </div>
+
+      {/* ── 0. MASTERCLASS VIDEO SECTION (TOP) ── */}
+      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+              <VideoIcon className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-[#202438]">
+                Verb and Its Forms Masterclass (क्रिया और उसके रूप - मास्टरक्लास)
+              </h2>
+              <p className="text-xs text-[#73798b]">
+                Master base form (V1), past simple (V2), past participle (V3), present participle (V4), 3rd person singular (V5), and irregular verbs.
+              </p>
+            </div>
+          </div>
+
+          {/* Playback Speed Toggles */}
+          <div className="flex items-center gap-1.5 self-start sm:self-auto">
+            <span className="text-[11px] font-semibold text-[#73798b]">Speed:</span>
+            {[0.75, 1, 1.25, 1.5].map((speed) => (
+              <button
+                key={speed}
+                type="button"
+                onClick={() => handleVideoSpeedChange(speed)}
+                className={`rounded-lg px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
+                  activeSpeed === speed
+                    ? 'bg-[#5555d9] text-white shadow-2xs'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {speed}x
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Video Player Box with Fallback Poster Container */}
+        <div className="relative aspect-video w-full max-h-[560px] overflow-hidden rounded-xl bg-slate-950 shadow-inner group">
+          <video
+            ref={videoRef}
+            className="h-full w-full object-cover"
+            controls
+            poster={languageLabImg}
+            onPlay={() => setIsVideoPlaying(true)}
+            onPause={() => setIsVideoPlaying(false)}
+          >
+            <source src="/media-assets/a2_verb_and_its_forms_masterclass.mp4" type="video/mp4" />
+            Your browser does not support HTML5 video streaming.
+          </video>
+
+          {/* Video Overlay Backdrop */}
+          {!isVideoPlaying && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950/90 via-slate-900/80 to-indigo-950/90 p-6 text-center pointer-events-none">
+              <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5555d9]/40 text-white shadow-lg backdrop-blur-md border border-white/20">
+                <Layers className="h-8 w-8 text-[#a5a4ff]" />
+              </div>
+              <span className="rounded-full bg-[#5555d9] px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
+                Level A2 Elementary · Grammar
+              </span>
+              <h3 className="mt-3 text-xl font-black text-white sm:text-2xl">
+                Verb and Its Forms (क्रिया एवं उसके रूप) Masterclass
+              </h3>
+              <p className="mt-1 max-w-xl text-xs text-slate-300 sm:text-sm">
+                5 verb forms (V1, V2, V3, V4, V5), regular vs irregular conjugation, auxiliary helping verbs, and 25 practice quiz questions.
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-xs">
+                  ⏱ Duration: 16 Mins
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-xs">
+                  🎯 5 Core Forms (V1 to V5)
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-xs">
+                  📋 50+ Verb Table Reference
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-xs">
+                  📝 25 Evaluation Questions
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs text-slate-500 font-medium">Level A2 Elementary Grammar Masterclass Video</span>
+          <VideoFavouriteButton
+            video={{
+              id: 'a2_verb_and_its_forms_video',
+              title: 'Verb and Its Forms Masterclass',
+              lessonTitle: 'Verb and Its Forms',
+              spaceId: '03_level_a2_elementary',
+              unitId: 'a2_verb_and_its_forms',
+              videoUrl: '/media-assets/a2_verb_and_its_forms_masterclass.mp4',
+              levelBadge: 'Module 2 · Level A2 Elementary',
+            }}
+          />
+        </div>
+      </section>
 
       {/* ── LESSON BANNER & JUMP TABS ── */}
       <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
@@ -966,13 +1170,21 @@ export function VerbFormsLessonView({
                 <span className="text-sm font-extrabold text-[#202438] block">25</span>
                 <span className="text-[10px] text-[#73798b] font-medium uppercase">Total Marks</span>
               </div>
-              <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-center shadow-2xs flex items-center gap-1.5">
-                <Clock3 className="h-4 w-4 text-[#5555d9]" />
+              <div
+                className={`rounded-xl border px-3.5 py-1.5 text-center shadow-2xs flex items-center gap-1.5 ${
+                  timerSeconds <= 60 && isTimerRunning
+                    ? 'border-rose-300 bg-rose-50 animate-pulse text-rose-700'
+                    : 'border-[#e7e9ef] bg-slate-50'
+                }`}
+              >
+                <Clock3 className={`h-4 w-4 ${timerSeconds <= 60 && isTimerRunning ? 'text-rose-600' : 'text-[#5555d9]'}`} />
                 <div>
                   <span className="text-xs font-mono font-bold text-[#202438] block">
                     {formatTimer(timerSeconds)}
                   </span>
-                  <span className="text-[9px] text-[#73798b] uppercase">Remaining</span>
+                  <span className="text-[9px] text-[#73798b] uppercase">
+                    {isTestSubmitted ? 'Completed' : isTimerRunning ? 'Remaining' : timerStarted ? 'Paused' : 'Timer Limit'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -993,25 +1205,47 @@ export function VerbFormsLessonView({
             </div>
 
             {!isTestSubmitted ? (
-              <button
-                type="button"
-                onClick={() => {
-                  if (unansweredCount > 0) {
-                    setShowSubmitConfirmModal(true);
-                  } else {
-                    handleConfirmSubmit();
-                  }
-                }}
-                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all"
-              >
-                <Check className="h-3.5 w-3.5" />
-                <span>Submit Test</span>
-              </button>
+              !timerStarted ? (
+                <button
+                  type="button"
+                  onClick={handleStartTimer}
+                  className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all cursor-pointer"
+                  title="Click to start the 20-minute countdown timer"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>Start Timer</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsTimerRunning((r) => !r)}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                    title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
+                  >
+                    {isTimerRunning ? (
+                      <>
+                        <Pause className="h-3.5 w-3.5 text-amber-600" />
+                        <span>Pause Timer</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5 text-emerald-600 fill-current" />
+                        <span>Resume Timer</span>
+                      </>
+                    )}
+                  </button>
+                  <span className="flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-2xs">
+                    <span className={`h-2 w-2 rounded-full ${isTimerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                    <span>{isTimerRunning ? `Timer Running (${formatTimer(timerSeconds)})` : `Paused (${formatTimer(timerSeconds)})`}</span>
+                  </span>
+                </div>
+              )
             ) : (
               <button
                 type="button"
                 onClick={handleRetakeTest}
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Retake Test</span>
@@ -1022,6 +1256,12 @@ export function VerbFormsLessonView({
           {/* Result Banner when submitted */}
           {isTestSubmitted && (
             <div className="rounded-2xl border border-emerald-300 bg-emerald-50/80 p-5 space-y-4">
+              {wasAutoSubmitted && (
+                <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 shadow-2xs">
+                  <Clock3 className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>Time Ended! The test was automatically submitted with your answered questions.</span>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
@@ -1037,10 +1277,28 @@ export function VerbFormsLessonView({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-2xs">
                     {testEvaluation.grade}
                   </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveAndQuit}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                    title="Save progress and return to dashboard"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <span>Save &amp; Quit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextLesson}
+                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                    title="Mark lesson done and proceed to next lesson"
+                  >
+                    <span>Next Lesson</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
 
@@ -1175,9 +1433,9 @@ export function VerbFormsLessonView({
           </div>
 
           {/* Bottom Submit / Retake Button */}
-          <div className="flex items-center justify-between pt-4 border-t border-[#f0f1f5]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#f0f1f5]">
             <span className="text-xs text-[#73798b]">
-              {answeredCount} of 25 answered
+              {answeredCount} of 25 answered {isTestSubmitted && `· Score: ${testEvaluation.score}/25 (${testEvaluation.percentage}%)`}
             </span>
 
             {!isTestSubmitted ? (
@@ -1190,41 +1448,48 @@ export function VerbFormsLessonView({
                     handleConfirmSubmit();
                   }
                 }}
-                className="flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all"
+                className="flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all cursor-pointer"
               >
                 <Check className="h-4 w-4" />
                 <span>Submit test</span>
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={handleRetakeTest}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span>Retake test</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleRetakeTest}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Retake test</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveAndQuit}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  title="Save progress and return to dashboard"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Save &amp; Quit</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextLesson}
+                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                  title="Mark lesson done and proceed to next lesson"
+                >
+                  <span>Next Lesson</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             )}
           </div>
         </section>
       )}
 
-      <LessonSaveExitFooter
-        lessonTitle="Verb and Its Forms"
-        onCheckPendingTasks={() => {
-          if (!isTestSubmitted) {
-            return {
-              hasPending: true,
-              message: 'Task pending of this lesson: Please answer the questions and click "Submit Test".',
-            };
-          }
-          return null;
-        }}
-        onSaveAndExit={() => {
-          stopAudio();
-          (onSaveAndExit || onBackToDashboard)();
-        }}
-      />
+
 
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitConfirmModal && (

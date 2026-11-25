@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -46,13 +47,15 @@ import {
   buildWrittenSubmissionDetails,
   openGrammarAttemptHistory,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
   type VoiceAnswerRecord,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface InterviewListeningLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -60,9 +63,47 @@ interface InterviewListeningLessonViewProps {
 export function InterviewListeningLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: InterviewListeningLessonViewProps) {
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  function handleSaveAndQuit() {
+    stopTTSAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopTTSAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'concepts' | 'types' | 'self_intro' | 'questions' | 'dialogue' | 'instructor_interview'
@@ -371,8 +412,6 @@ export function InterviewListeningLessonView({
         audioDataUrl,
         durationSeconds: durSecs,
         isSimulated: isSimulated || undefined,
-        score: fb?.score,
-        grade: fb?.grade,
       });
 
       if (writtenText) {
@@ -391,91 +430,88 @@ export function InterviewListeningLessonView({
 
     const grammarSourceText = plainWrittenParts.join('\n\n');
     const combinedSummaryText = summaryBlocks.join('\n\n');
-    const scores = Object.values(feedbacksMap).map((f) => f.score);
-    const totalScore =
-      scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 16;
-    const pct = Math.round((totalScore / 20) * 100);
     const totalDurationSecs = Object.values(durationsMap).reduce((sum, s) => sum + (s || 0), 0);
 
     const grammarDetails = buildWrittenSubmissionDetails({
       taskType: 'B1 Instructor Mock Interview (Written & Voice)',
       prompt: `Give an Interview to Your Instructor (${voiceResponses.length} of ${items.length} questions answered)`,
       submittedText: grammarSourceText || '(Voice-only interview submission)',
-      extraStrengths: Array.from(new Set(Object.values(feedbacksMap).flatMap((f) => f.strengths))),
-      extraImprovements: Array.from(new Set(Object.values(feedbacksMap).flatMap((f) => f.tips))),
       voiceResponses,
     });
 
     grammarDetails.writtenSubmission.submittedText = combinedSummaryText;
     if (!grammarSourceText) {
       grammarDetails.writtenSubmission.wordCount = 0;
-      grammarDetails.writtenSubmission.grammarAccuracy = undefined;
     }
+    grammarDetails.writtenSubmission.grammarAccuracy = undefined;
 
     recordExerciseAttempt({
       attemptId: sessionAttemptIdRef.current,
       spaceId: '04_level_b1_intermediate',
       spaceName: 'Level B1 Intermediate',
       unitName: 'Interviews And Listening',
-      topicName: isCompletedSession
-        ? 'Give an Interview to Your Instructor (5 Questions)'
-        : `Give an Interview to Your Instructor (${voiceResponses.length}/5 Answered)`,
+      topicName: 'Give an Interview to Your Instructor (5 Questions)',
       category: 'Interview & Spoken Fluency',
-      score: totalScore,
-      total: 20,
-      percentage: pct,
+      score: 0,
+      total: 0,
+      percentage: 0,
+      grade: 'Submitted to Instructor',
       difficulty: 'B1 Intermediate',
       cefrLevel: 'B1',
       timeSpentSeconds: Math.max(60, totalDurationSecs || voiceResponses.length * 45),
-      errors: grammarSourceText ? grammarDetails.errors : [],
-      weakAreas: grammarSourceText
-        ? grammarDetails.writtenSubmission.improvements?.slice(0, 5)
-        : Object.values(feedbacksMap)
-            .flatMap((f) => f.tips)
-            .slice(0, 5),
-      recommendations:
-        pct >= 80
-          ? 'Confident and well-structured written & voice interview answers.'
-          : 'Elaborate answers using the STAR method (Situation, Task, Action, Result).',
-      teacherNotes: `Instructor interview (${voiceResponses.length} Qs): ${voiceResponses.filter((v) => v.writtenAnswer).length} written + ${voiceResponses.filter((v) => v.audioDataUrl || v.isSimulated).length} voice answer(s) saved. Avg ${totalScore}/20 (${pct}%).`,
+      errors: [],
+      weakAreas: [],
+      recommendations: 'Submitted to your instructor for review.',
+      teacherNotes: `Instructor interview (${voiceResponses.length} Qs): ${voiceResponses.filter((v) => v.writtenAnswer).length} written + ${voiceResponses.filter((v) => v.audioDataUrl || v.isSimulated).length} voice answer(s) submitted to teacher for review (ungraded).`,
       writtenSubmission: grammarDetails.writtenSubmission,
     });
 
     setSavedToHistoryCount(voiceResponses.length);
   }
 
-  // Evaluate current interview response & save written + voice answer to Attempt History
-  function handleEvaluateCurrentResponse() {
-    const qIdx = currentQuestionIdx;
-    const text = currentTextResponse.trim();
-    const currentlyRecording = isRecording;
-    if (currentlyRecording) stopRecording();
-    const hasAudio = Boolean(recordedAudios[qIdx] || currentlyRecording);
+  // Submit all 5 interview questions together to instructor (no auto-evaluation or score)
+  function handleSubmitAllToInstructor() {
+    if (isRecording) stopRecording();
+    stopTTSAudio();
 
-    if (text.length < 10 && !hasAudio) {
-      alert('Please speak or type your answer before submitting to the instructor.');
+    const updatedAnswers = { ...studentAnswers, [currentQuestionIdx]: currentTextResponse };
+    setStudentAnswers(updatedAnswers);
+
+    const items = INTERVIEW_LISTENING_DATA.section6InstructorInterview;
+    const latestAudios = latestStateRef.current.recordedAudios;
+    const hasAnyResponse = items.some(
+      (_, idx) => (updatedAnswers[idx] || '').trim().length > 0 || Boolean(latestAudios[idx])
+    );
+
+    if (!hasAnyResponse) {
+      alert('Please speak or type your answer for at least one question before submitting to the instructor.');
       return;
     }
 
     setIsEvaluatingQuestion(true);
-    stopTTSAudio();
-
     setTimeout(() => {
-      const feedback = buildQuestionFeedback(qIdx, text, hasAudio);
-      const updatedFeedbacks = { ...questionFeedbacks, [qIdx]: feedback };
-      const updatedAnswers = { ...studentAnswers, [qIdx]: currentTextResponse };
-      setQuestionFeedbacks(updatedFeedbacks);
-      setStudentAnswers(updatedAnswers);
       setIsEvaluatingQuestion(false);
-
+      setIsInterviewCompleted(true);
       saveInterviewAttemptRecord(
         updatedAnswers,
         latestStateRef.current.recordedAudios,
         latestStateRef.current.recordingDurations,
-        updatedFeedbacks,
-        false
+        {},
+        true
       );
-    }, 400);
+
+      studentTelemetry.log({
+        kind: 'TEST_FINISH',
+        title: 'Mock Interview Simulator: 5-Question Instructor Interview (Submitted to Teacher)',
+        category: 'Interview and Listening',
+        payload: {
+          questionsAnswered: items.filter(
+            (_, idx) => (updatedAnswers[idx] || '').trim().length > 0 || Boolean(latestStateRef.current.recordedAudios[idx])
+          ).length,
+          submittedToTeacherOnly: true,
+        },
+      });
+    }, 300);
   }
 
   // Navigate to previous question while preserving draft response
@@ -494,7 +530,7 @@ export function InterviewListeningLessonView({
     playTTSAudio(prevPrompt.audioKey, `Question ${prevIdx + 1}: ${prevPrompt.instructorQuestion}`);
   }
 
-  // Move to next question or complete interview
+  // Move to next question while saving current question's draft attempt
   function handleNextQuestion() {
     if (isRecording) stopRecording();
     const updatedAnswers = { ...studentAnswers, [currentQuestionIdx]: currentTextResponse };
@@ -507,43 +543,6 @@ export function InterviewListeningLessonView({
       // Auto speak next question
       const nextPrompt = INTERVIEW_LISTENING_DATA.section6InstructorInterview[nextIdx];
       playTTSAudio(nextPrompt.audioKey, `Question ${nextIdx + 1}: ${nextPrompt.instructorQuestion}`);
-    } else {
-      const currentText = currentTextResponse.trim();
-      const hasCurrentAudio = Boolean(latestStateRef.current.recordedAudios[currentQuestionIdx]);
-      const updatedFeedbacks = { ...questionFeedbacks };
-      if ((currentText.length > 0 || hasCurrentAudio) && !updatedFeedbacks[currentQuestionIdx]) {
-        updatedFeedbacks[currentQuestionIdx] = buildQuestionFeedback(
-          currentQuestionIdx,
-          currentText,
-          hasCurrentAudio
-        );
-        setQuestionFeedbacks(updatedFeedbacks);
-      }
-
-      setIsInterviewCompleted(true);
-      saveInterviewAttemptRecord(
-        updatedAnswers,
-        latestStateRef.current.recordedAudios,
-        latestStateRef.current.recordingDurations,
-        updatedFeedbacks,
-        true
-      );
-
-      const scores = Object.values(updatedFeedbacks).map((f) => f.score);
-      const totalScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 18;
-      studentTelemetry.log({
-        kind: 'TEST_FINISH',
-        title: 'Mock Interview Simulator: 5-Question Instructor Interview',
-        category: 'Interview and Listening',
-        score: totalScore,
-        total: 20,
-        percentage: Math.round((totalScore / 20) * 100),
-        payload: {
-          questionsAnswered: Object.keys(updatedAnswers).length,
-          averageScore: totalScore,
-          passed: totalScore >= 14,
-        },
-      });
     }
   }
 
@@ -606,7 +605,12 @@ export function InterviewListeningLessonView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
+
             {/* Audio Speed Selector */}
             <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-0.5 text-xs font-bold text-[#454954]">
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
@@ -1277,57 +1281,12 @@ export function InterviewListeningLessonView({
                   )}
                 </div>
 
-                {/* Question Feedback Card */}
-                {currentFeedback && (
-                  <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 animate-in fade-in-50">
-                    <div className="flex items-center justify-between border-b border-emerald-200/80 pb-2 mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-black text-xs">
-                          {currentFeedback.score}/20
-                        </span>
-                        <span className="text-xs font-bold text-emerald-950">
-                          {currentFeedback.grade}
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200">
-                        Evaluated by Instructor
-                      </span>
-                    </div>
-
-                    <div className="text-xs space-y-1 text-slate-700">
-                      <div>
-                        <span className="font-bold text-emerald-800">Strengths: </span>
-                        {currentFeedback.strengths.join(' ')}
-                      </div>
-                      <div>
-                        <span className="font-bold text-amber-800">Instructor Tip: </span>
-                        {currentFeedback.tips.join(' ')}
-                      </div>
-                    </div>
-
-                    {savedToHistoryCount > 0 && (
-                      <div className="mt-2.5 pt-2 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <span className="font-bold text-emerald-700 flex items-center gap-1">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Saved written &amp; voice answer(s) to Attempt History ({savedToHistoryCount}/5)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={openGrammarAttemptHistory}
-                          className="inline-flex items-center gap-1 font-bold text-[#5555d9] hover:underline cursor-pointer"
-                        >
-                          <History className="h-3 w-3" />
-                          <span>View in Attempt History</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 {/* Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
                   <div className="text-xs text-[#73798b]">
-                    Submit your answer to get instant instructor evaluation and save both written &amp; voice responses.
+                    {currentQuestionIdx < INTERVIEW_LISTENING_DATA.section6InstructorInterview.length - 1
+                      ? 'Your written & voice answers are saved automatically as you move forward. Submit all 5 answers to your instructor on Question 5.'
+                      : 'Review your answers and click "Submit Answer to Instructor" to send all 5 responses to your teacher.'}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -1341,60 +1300,51 @@ export function InterviewListeningLessonView({
                       <span>Previous Question</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={handleEvaluateCurrentResponse}
-                      disabled={isEvaluatingQuestion}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs disabled:opacity-50 cursor-pointer"
-                    >
-                      {isEvaluatingQuestion ? (
-                        <>
-                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                          <span>Evaluating...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{questionFeedbacks[currentQuestionIdx] ? 'Update Answer' : 'Submit Answer to Instructor'}</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleNextQuestion}
-                      className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 text-xs font-bold text-white hover:from-emerald-700 hover:to-teal-700 transition-all shadow-xs cursor-pointer"
-                    >
-                      <span>
-                        {currentQuestionIdx < INTERVIEW_LISTENING_DATA.section6InstructorInterview.length - 1
-                          ? 'Next Question'
-                          : 'Complete Interview'}
-                      </span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                    {currentQuestionIdx < INTERVIEW_LISTENING_DATA.section6InstructorInterview.length - 1 ? (
+                      <button
+                        type="button"
+                        onClick={handleNextQuestion}
+                        className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                      >
+                        <span>Next Question</span>
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSubmitAllToInstructor}
+                        disabled={isEvaluatingQuestion}
+                        className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-5 py-2 text-xs font-bold text-white hover:from-[#4343c4] hover:to-indigo-700 transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                      >
+                        {isEvaluatingQuestion ? (
+                          <>
+                            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                            <span>Submitting...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send className="h-3.5 w-3.5" />
+                            <span>Submit Answer to Instructor</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
             ) : (
-              /* Final Report Card */
+              /* Final Confirmation Card (Submitted to Teacher Only — No Auto Score) */
               <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50/50 via-white to-slate-50 p-6 text-center animate-in fade-in-50">
                 <div className="h-16 w-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 shadow-2xs">
-                  <Award className="h-8 w-8" />
+                  <CheckCircle2 className="h-8 w-8" />
                 </div>
 
                 <h3 className="text-lg font-black text-slate-900">
-                  Congratulations! Mock Interview Completed
+                  Submitted to Instructor!
                 </h3>
                 <p className="text-xs text-slate-600 mt-1 max-w-md mx-auto">
-                  All answered written and voice responses have been saved to your Attempt History.
+                  All {savedToHistoryCount > 0 ? savedToHistoryCount : 5} written and voice interview responses have been saved together and sent to your instructor for review.
                 </p>
-
-                <div className="mt-4 inline-flex items-center gap-3 rounded-2xl bg-white border border-emerald-200 px-5 py-3 shadow-xs">
-                  <div className="text-left">
-                    <div className="text-[10px] uppercase font-bold text-slate-500">Instructor Decision</div>
-                    <div className="text-sm font-black text-emerald-700">Recommended for Selection ✓</div>
-                  </div>
-                </div>
 
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <button
@@ -1419,22 +1369,30 @@ export function InterviewListeningLessonView({
           </section>
         )}
 
-        <LessonSaveExitFooter
-          lessonTitle="Interviews and Listening"
-          onCheckPendingTasks={() => {
-            if (currentTextResponse.trim().length > 0 && !questionFeedbacks[currentQuestionIdx]) {
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please click "Submit Answer to Instructor".',
-              };
-            }
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopTTSAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {/* ── END OF PAGE ACTIONS (Shown after submitting interview to instructor) ── */}
+        {isInterviewCompleted && (
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              title="Save progress and return to dashboard"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              title="Mark lesson done and proceed to next lesson"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );

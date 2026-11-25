@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -39,12 +40,16 @@ import {
   type ShoppingTravelMCQQuestion,
 } from './shoppingTravelData';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 
 interface ShoppingTravelLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -52,6 +57,7 @@ interface ShoppingTravelLessonViewProps {
 export function ShoppingTravelLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: ShoppingTravelLessonViewProps) {
@@ -59,6 +65,24 @@ export function ShoppingTravelLessonView({
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'shopping' | 'travel' | 'difference' | 'quiz' | 'speaking'
   >('all');
+
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
 
   // Sub-tabs for Useful Sentences
   const [shoppingSentenceTab, setShoppingSentenceTab] = useState<'asking' | 'price' | 'payment' | 'return'>('asking');
@@ -94,7 +118,14 @@ export function ShoppingTravelLessonView({
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [quizScore, setQuizScore] = useState<number | null>(null);
   const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(10 * 60); // 10 minutes
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [timerStarted, setTimerStarted] = useState(false);
+  const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
+
+  function handleStartQuiz() {
+    setTimerStarted(true);
+    setIsTimerRunning(true);
+  }
 
   // Stop TTS Audio
   function stopTTSAudio() {
@@ -167,11 +198,12 @@ export function ShoppingTravelLessonView({
 
   // Quiz Timer countdown
   useEffect(() => {
-    if (!isTimerRunning || isQuizSubmitted) return;
+    if (!isTimerRunning || isQuizSubmitted || !timerStarted) return;
     const interval = setInterval(() => {
       setTimeRemainingSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
+          setWasAutoSubmitted(true);
           evaluateQuiz();
           return 0;
         }
@@ -179,7 +211,7 @@ export function ShoppingTravelLessonView({
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isTimerRunning, isQuizSubmitted]);
+  }, [isTimerRunning, isQuizSubmitted, timerStarted]);
 
   // Speaking Activity Timer
   useEffect(() => {
@@ -215,7 +247,7 @@ export function ShoppingTravelLessonView({
   }
 
   function handleSelectAnswer(questionId: number, optionKey: 'A' | 'B' | 'C' | 'D') {
-    if (isQuizSubmitted) return;
+    if (isQuizSubmitted || !timerStarted) return;
     setSelectedAnswers((prev) => ({
       ...prev,
       [questionId]: optionKey,
@@ -255,7 +287,7 @@ export function ShoppingTravelLessonView({
         .filter((q) => selectedAnswers[q.id] !== q.correctAnswer)
         .map((q) => q.question),
       recommendations: percentage >= 80 ? 'Mastery of retail, transit, and ticket buying phrases.' : 'Review asking prices and asking directions in marketplace situations.',
-      teacherNotes: `Shopping and travel quiz completed: ${score}/${total} (${percentage}%). Grade: ${grade}.`,
+      teacherNotes: `Shopping and travel quiz completed: ${score}/${total} (${percentage}%). Grade: ${grade}.${wasAutoSubmitted ? ' (Auto-submitted: time expired)' : ''}`,
       errors: SHOPPING_TRAVEL_DATA.part4Quiz.questions
         .filter((q) => selectedAnswers[q.id] !== q.correctAnswer)
         .map((q) => ({
@@ -286,7 +318,29 @@ export function ShoppingTravelLessonView({
     setIsQuizSubmitted(false);
     setQuizScore(null);
     setTimeRemainingSeconds(10 * 60);
-    setIsTimerRunning(true);
+    setIsTimerRunning(false);
+    setTimerStarted(false);
+    setWasAutoSubmitted(false);
+  }
+
+  function handleSaveAndQuit() {
+    stopTTSAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopTTSAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
   }
 
   const answeredCount = Object.keys(selectedAnswers).length;
@@ -309,18 +363,22 @@ export function ShoppingTravelLessonView({
       {/* ── HEADER BANNER ── */}
       <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => {
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to dashboard</span>
             </button>
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
             <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
               {SHOPPING_TRAVEL_DATA.header.badge}
             </span>
@@ -1251,23 +1309,65 @@ export function ShoppingTravelLessonView({
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               {/* Progress Count */}
               <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438]">
                 <span>{answeredCount} / {SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions} attempted</span>
               </div>
 
               {/* Timer */}
-              <div className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-                <Clock3 className="h-4 w-4" />
-                <span>{formatTimer(timeRemainingSeconds)}</span>
+              <div
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  timeRemainingSeconds <= 60 && isTimerRunning
+                    ? 'border-rose-300 bg-rose-50 text-rose-700 animate-pulse'
+                    : 'border-amber-200 bg-amber-50 text-amber-800'
+                }`}
+              >
+                <Clock3
+                  className={`h-4 w-4 ${
+                    timeRemainingSeconds <= 60 && isTimerRunning ? 'text-rose-600' : 'text-amber-600'
+                  }`}
+                />
+                <span>Timer: {formatTimer(timeRemainingSeconds)}</span>
               </div>
 
-              {isQuizSubmitted && (
+              {/* Small Start Timer / Pause / Resume button */}
+              {!isQuizSubmitted ? (
+                !timerStarted ? (
+                  <button
+                    type="button"
+                    onClick={handleStartQuiz}
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                    title="Click to start 10-minute MCQ test timer"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    <span>Start Timer</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsTimerRunning((r) => !r)}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                    title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
+                  >
+                    {isTimerRunning ? (
+                      <>
+                        <Pause className="h-3 w-3 text-amber-600" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3 w-3 text-emerald-600 fill-current" />
+                        <span>Resume</span>
+                      </>
+                    )}
+                  </button>
+                )
+              ) : (
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake</span>
@@ -1275,6 +1375,29 @@ export function ShoppingTravelLessonView({
               )}
             </div>
           </div>
+
+          {/* Locked Notice if not started */}
+          {!timerStarted && !isQuizSubmitted && (
+            <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-xs text-amber-900 shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+                <div>
+                  <span className="font-bold block text-sm text-[#202438]">Test is Locked</span>
+                  <span className="text-[#64748b]">
+                    Questions will unlock and the 10-minute timer will begin once you click <strong>Start Timer</strong>.
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleStartQuiz}
+                className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all cursor-pointer shrink-0"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                <span>Start Timer Now</span>
+              </button>
+            </div>
+          )}
 
           {/* Quiz Score Summary (When Submitted) */}
           {isQuizSubmitted && quizScore !== null && (
@@ -1290,7 +1413,7 @@ export function ShoppingTravelLessonView({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6">
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                   <div className="text-center">
                     <span className="text-[10px] uppercase font-bold text-slate-500">Score</span>
                     <p className="text-xl font-black text-[#5555d9]">
@@ -1386,9 +1509,11 @@ export function ShoppingTravelLessonView({
                         <button
                           key={optKey}
                           type="button"
-                          disabled={isQuizSubmitted}
+                          disabled={isQuizSubmitted || !timerStarted}
                           onClick={() => handleSelectAnswer(q.id, optKey)}
-                          className={`flex items-center gap-3 rounded-xl border p-3 text-left text-xs transition-all ${btnStyle}`}
+                          className={`flex items-center gap-3 rounded-xl border p-3 text-left text-xs transition-all ${btnStyle} ${
+                            !timerStarted && !isQuizSubmitted ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                          }`}
                         >
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
@@ -1417,23 +1542,58 @@ export function ShoppingTravelLessonView({
             })}
           </div>
 
-          {/* Submit Test Button */}
-          {!isQuizSubmitted && (
-            <div className="mt-6 flex items-center justify-between border-t border-[#f0f1f6] pt-4">
-              <span className="text-xs text-slate-500">
-                Ensure all questions are answered before submitting.
-              </span>
+          {/* Bottom Actions */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
+            <span className="text-xs text-slate-500">
+              {!isQuizSubmitted ? (
+                !timerStarted ? (
+                  'Test not started · Click "Start Timer" above to begin the 10-minute assessment.'
+                ) : (
+                  `${answeredCount} of ${SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions} answered · Ensure all questions are answered before finishing.`
+                )
+              ) : (
+                `${answeredCount} of ${SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions} answered · Score: ${quizScore ?? 0}/${SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions} (${Math.round(((quizScore ?? 0) / SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions) * 100)}%)`
+              )}
+            </span>
+
+            {!isQuizSubmitted ? (
               <button
                 type="button"
-                onClick={() => setShowSubmitModal(true)}
-                disabled={answeredCount === 0}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs"
+                onClick={() => {
+                  if (!timerStarted) {
+                    handleStartQuiz();
+                  } else {
+                    setShowSubmitModal(true);
+                  }
+                }}
+                disabled={timerStarted && answeredCount === 0}
+                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
               >
-                <Check className="h-4 w-4" />
-                <span>Submit Answers</span>
+                {!timerStarted ? (
+                  <>
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>Start Timer</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span>Finish</span>
+                  </>
+                )}
               </button>
-            </div>
-          )}
+            ) : (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleResetQuiz}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Retake test</span>
+                </button>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
@@ -1723,22 +1883,30 @@ export function ShoppingTravelLessonView({
         </section>
       )}
 
-      <LessonSaveExitFooter
-        lessonTitle="Shopping and Travel"
-        onCheckPendingTasks={() => {
-          if (!isQuizSubmitted) {
-            return {
-              hasPending: true,
-              message: 'Task pending of this lesson: Please answer the questions and click "Submit Answers".',
-            };
-          }
-          return null;
-        }}
-        onSaveAndExit={() => {
-          stopTTSAudio();
-          (onSaveAndExit || onBackToDashboard)();
-        }}
-      />
+      {/* ── END OF PAGE ACTIONS (Shown after Part 4 finish button clicked) ── */}
+      {isQuizSubmitted && (
+        <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+          <button
+            type="button"
+            onClick={handleSaveAndQuit}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+            title="Save progress and return to dashboard"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+            <span>Save &amp; Quit</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNextLesson}
+            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+            title="Mark lesson done and proceed to next lesson"
+          >
+            <span>Next Lesson</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitModal && (
@@ -1746,7 +1914,7 @@ export function ShoppingTravelLessonView({
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e7e9ef]">
             <div className="flex items-center gap-3 text-amber-600 mb-2">
               <AlertCircle className="h-6 w-6" />
-              <h3 className="text-base font-black text-[#202438]">Submit Practice Test?</h3>
+              <h3 className="text-base font-black text-[#202438]">Finish Practice Test?</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               You have answered <strong>{answeredCount} of {SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions}</strong> questions.
@@ -1761,16 +1929,16 @@ export function ShoppingTravelLessonView({
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Keep working
               </button>
               <button
                 type="button"
                 onClick={evaluateQuiz}
-                className="rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs"
+                className="rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs cursor-pointer"
               >
-                Confirm & Submit
+                Confirm &amp; Finish
               </button>
             </div>
           </div>

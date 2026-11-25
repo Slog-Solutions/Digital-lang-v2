@@ -299,9 +299,118 @@ export const DAILY_ROUTINES_DATA: DailyRoutinesLessonData = {
   }
 };
 
+export type RoutineTimePeriod = 'morning' | 'afternoon' | 'evening' | 'night';
+
+export interface RoutinePresetData {
+  id: RoutineTimePeriod;
+  label: string;
+  emoji: string;
+  title: string;
+  subtitle: string;
+  prompt: string;
+  placeholder: string;
+  sampleRoutine: string;
+  wordBank: {
+    category: string;
+    icon: string;
+    items: string[];
+  }[];
+}
+
+export const ROUTINE_PRESETS: Record<RoutineTimePeriod, RoutinePresetData> = {
+  morning: {
+    id: 'morning',
+    label: 'Morning',
+    emoji: '🌅',
+    title: '4. Write Your Morning Routine',
+    subtitle: 'Practice writing your personal morning routine in English (4–8 sentences). Use Simple Present tense and chronological connectors.',
+    prompt: 'Describe what you do every morning from waking up until you leave for work or school. Focus on sequence connectors (First, Then, Next, After that, Finally) and daily habit verbs.',
+    placeholder: 'Every morning, I wake up at 6:30 AM... First, I... Then, I... After that, I... Finally, I...',
+    sampleRoutine: 'Every morning, I wake up at 6:30 AM when my alarm rings. First, I turn off the alarm and make my bed. Then, I brush my teeth and wash my face. Next, I take a warm shower and get dressed. After that, I have breakfast with my family and drink a cup of hot tea. Finally, I pack my bag and leave for college at 8:00 AM.',
+    wordBank: [
+      {
+        category: 'Sequence Connectors',
+        icon: '⏱️',
+        items: ['First,', 'Then,', 'Next,', 'After that,', 'Later,', 'Finally,', 'Around 7:00 AM,', 'In the morning,']
+      },
+      {
+        category: 'Morning Actions',
+        icon: '⏰',
+        items: ['wake up', 'turn off my alarm', 'stretch', 'make my bed', 'brush my teeth', 'wash my face', 'take a shower', 'comb my hair', 'get dressed', 'have breakfast', 'drink tea / coffee', 'pack my bag', 'leave for school / work']
+      }
+    ]
+  },
+  afternoon: {
+    id: 'afternoon',
+    label: 'Afternoon',
+    emoji: '☀️',
+    title: '4. Write Your Afternoon Routine',
+    subtitle: 'Practice writing your typical afternoon routine in English (4–8 sentences). Describe lunchtime, studies, work, and afternoon habits.',
+    prompt: 'Describe what you usually do in the afternoon from lunchtime until late afternoon. Mention where you eat, what you work on or study, and how you spend afternoon breaks.',
+    placeholder: 'In the afternoon, I take a lunch break around 1:00 PM... First, I... After lunch, I... Then, I... Around 4:30 PM, I...',
+    sampleRoutine: 'In the afternoon, I take a break for lunch around 1:00 PM. First, I wash my hands and eat a nutritious meal with rice, vegetables, and curd. After lunch, I drink fresh water and chat with my friends for fifteen minutes. Then, I attend my afternoon classes and review my notes. Around 4:30 PM, I finish my laboratory work, pack my books, and start heading home.',
+    wordBank: [
+      {
+        category: 'Sequence Connectors',
+        icon: '⏱️',
+        items: ['At 1:00 PM,', 'After lunch,', 'Then,', 'Next,', 'Around 3:30 PM,', 'In the afternoon,', 'Later,', 'Finally,']
+      },
+      {
+        category: 'Afternoon Actions',
+        icon: '🥪',
+        items: ['eat lunch', 'drink water', 'chat with friends', 'attend afternoon classes', 'work on projects', 'take a short break', 'review lecture notes', 'drink afternoon tea', 'complete practicals', 'pack my books', 'leave for home']
+      }
+    ]
+  },
+  evening: {
+    id: 'evening',
+    label: 'Evening',
+    emoji: '🌇',
+    title: '4. Write Your Evening Routine',
+    subtitle: 'Practice writing your evening routine in English (4–8 sentences). Describe arriving home, exercising, family time, and evening hobbies.',
+    prompt: 'Describe what you do in the evening after returning from work or school. Focus on how you freshen up, exercise, spend time with family, or do homework.',
+    placeholder: 'In the evening, I return home around 5:30 PM... First, I... Then, I... After evening tea, I... Later, I...',
+    sampleRoutine: 'In the evening, I reach home around 5:30 PM. First, I change into comfortable clothes and wash my face. Then, I enjoy a cup of hot tea and snacks with my family while discussing our day. Next, I go to the park for a 30-minute jog or play badminton with my friends. Later, I study English and complete my college homework before dinner time.',
+    wordBank: [
+      {
+        category: 'Sequence Connectors',
+        icon: '⏱️',
+        items: ['Around 5:30 PM,', 'First,', 'Then,', 'After returning home,', 'Later in the evening,', 'Next,', 'Before dinner,', 'Finally,']
+      },
+      {
+        category: 'Evening Actions',
+        icon: '🌆',
+        items: ['reach home', 'change into casual clothes', 'wash hands and face', 'have evening tea and snacks', 'go for a jog / walk', 'play sports', 'help parents', 'finish homework', 'study English', 'talk with family', 'listen to music']
+      }
+    ]
+  },
+  night: {
+    id: 'night',
+    label: 'Night',
+    emoji: '🌙',
+    title: '4. Write Your Night Routine',
+    subtitle: 'Practice writing your night / bedtime routine in English (4–8 sentences). Describe dinner, winding down, and preparing for sleep.',
+    prompt: 'Describe your nighttime routine before going to sleep. Include dinner with family, relaxing activities, setting alarms, and bedtime.',
+    placeholder: 'At night, my family and I have dinner around 8:30 PM... First, we... After dinner, I... Then, before sleeping, I... Finally, at 10:30 PM, I...',
+    sampleRoutine: 'At night, my family gathers to have dinner together at 8:30 PM. First, we enjoy a warm meal and discuss the highlights of our day. After dinner, I help clean the table and wash the dishes. Then, I set my alarm for 6:30 AM and brush my teeth. Finally, I read an interesting book for twenty minutes in bed and turn off the lights to sleep around 10:30 PM.',
+    wordBank: [
+      {
+        category: 'Sequence Connectors',
+        icon: '⏱️',
+        items: ['Around 8:30 PM,', 'After dinner,', 'Then,', 'Before going to bed,', 'Around 10:00 PM,', 'Later at night,', 'Finally,', 'At bedtime,']
+      },
+      {
+        category: 'Night Actions',
+        icon: '🛏️',
+        items: ['have dinner', 'eat with family', 'clean the table', 'wash dishes', 'pack bag for tomorrow', 'set the alarm', 'brush teeth', 'charge phone', 'read a book', 'turn off the lights', 'go to sleep']
+      }
+    ]
+  }
+};
+
 export interface MorningRoutineCheckResult {
   isRoutine: boolean;
-  verdict: 'Verified Morning Routine' | 'Not a Routine';
+  verdict: string;
   confidenceScore: number;
   detectedActivities: string[];
   detectedTimeExpressions: string[];
@@ -319,13 +428,15 @@ const ROUTINE_ACTIVITY_MATCHERS: { label: string; pattern: RegExp }[] = [
   { label: 'comb hair', pattern: /\b(comb(?:s)?|hair)\b/i },
   { label: 'get dressed / ready', pattern: /\b(dress(?:ed|es)?|get\s+ready|gets\s+ready|uniform|clothes)\b/i },
   { label: 'prayer / meditation / yoga', pattern: /\b(pray(?:s)?|prayer|meditat(?:e|es|ion)|yoga)\b/i },
-  { label: 'exercise / walk / jog', pattern: /\b(exercis(?:e|es)|workout|jog(?:s|ging)?|morning\s+walk|walk(?:s)?)\b/i },
-  { label: 'eat breakfast / meal', pattern: /\b(breakfast|lunch|dinner|eat(?:s)?|meal|toast|bread|paratha|cereal|eggs?)\b/i },
+  { label: 'exercise / walk / jog', pattern: /\b(exercis(?:e|es)|workout|jog(?:s|ging)?|morning\s+walk|walk(?:s)?|sports|badminton)\b/i },
+  { label: 'eat meal / breakfast / lunch / dinner', pattern: /\b(breakfast|lunch|dinner|eat(?:s)?|meal|toast|bread|paratha|cereal|eggs?|rice|snacks?|food)\b/i },
   { label: 'drink tea / coffee / milk / water', pattern: /\b(drink(?:s)?|tea|coffee|milk|water|juice)\b/i },
-  { label: 'pack bag / prepare', pattern: /\b(pack(?:s)?|bag|notebook|books)\b/i },
-  { label: 'go to school / college / office / work', pattern: /\b(school|college|office|work|class(?:es)?|stud(?:y|ies)|homework|commute|bus)\b/i },
-  { label: 'read newspaper / book', pattern: /\b(newspaper|read(?:s)?)\b/i },
-  { label: 'go to sleep / bed', pattern: /\b(sleep(?:s)?|bedtime|go(?:es)?\s+to\s+bed)\b/i },
+  { label: 'pack bag / prepare notes', pattern: /\b(pack(?:s)?|bag|notebook|books|notes)\b/i },
+  { label: 'go to / return from school / college / work', pattern: /\b(school|college|office|work|class(?:es)?|stud(?:y|ies)|homework|commute|bus|home|heading\s+home|reach\s+home|return\s+home)\b/i },
+  { label: 'read book / newspaper', pattern: /\b(newspaper|read(?:s)?|book)\b/i },
+  { label: 'family time / chat / friends', pattern: /\b(family|parents|friends?|chat(?:s)?|discuss(?:es)?|talk(?:s)?)\b/i },
+  { label: 'clean / wash dishes', pattern: /\b(clean(?:s)?|wash\s+dishes|dishes|table)\b/i },
+  { label: 'go to sleep / bed', pattern: /\b(sleep(?:s)?|bedtime|go(?:es)?\s+to\s+bed|turn\s+off\s+the\s+lights?)\b/i },
 ];
 
 const ROUTINE_TIME_MATCHERS: { label: string; pattern: RegExp }[] = [
@@ -333,17 +444,19 @@ const ROUTINE_TIME_MATCHERS: { label: string; pattern: RegExp }[] = [
   { label: 'daily / every day', pattern: /\b(daily|every\s*day|everyday|each\s+day|every\s+morning|routine|schedule)\b/i },
   { label: 'specific clock time', pattern: /\b([1-9]|1[0-2])(:[0-5]\d)?\s*(?:am|pm|a\.m\.|p\.m\.|o'?clock)\b|\bat\s+([1-9]|1[0-2])\b/i },
   { label: 'frequency word', pattern: /\b(always|usually|often|normally|regularly|early)\b/i },
-  { label: 'afternoon / evening / night', pattern: /\b(noon|afternoon|evening|night)\b/i },
+  { label: 'afternoon / evening / night', pattern: /\b(noon|afternoon|evening|night|bedtime)\b/i },
 ];
 
 /**
- * Validates whether a student's written text actually describes a morning / daily routine
+ * Validates whether a student's written text actually describes a daily routine (morning, afternoon, evening, or night)
  * rather than unrelated text or gibberish.
  */
 export function evaluateMorningRoutineSubmission(
   rawText: string,
-  correctedText?: string
+  correctedText?: string,
+  routinePeriod: RoutineTimePeriod = 'morning'
 ): MorningRoutineCheckResult {
+  const periodLabel = ROUTINE_PRESETS[routinePeriod]?.label || 'Daily';
   const combinedText = `${rawText}\n${correctedText ?? ''}`.toLowerCase();
   const tokens = rawText
     .toLowerCase()
@@ -358,7 +471,7 @@ export function evaluateMorningRoutineSubmission(
       confidenceScore: 0,
       detectedActivities: [],
       detectedTimeExpressions: [],
-      reason: 'Submission is too short to describe a morning or daily routine (write at least 4+ sentences).',
+      reason: `Submission is too short to describe a ${periodLabel.toLowerCase()} routine (write at least 4+ sentences).`,
     };
   }
 
@@ -387,8 +500,8 @@ export function evaluateMorningRoutineSubmission(
     .filter((m) => m.pattern.test(combinedText))
     .map((m) => m.label);
 
-  // Core waking/morning routine anchor check so generic essays don't falsely pass
-  const hasCoreAnchor = /\b(wake|wakes|woke|get\s+up|alarm|brush|teeth|bath|bathe|shower|breakfast|morning|routine|daily|every\s*day|everyday)\b/i.test(
+  // Core routine anchor check across morning, afternoon, evening, and night actions
+  const hasCoreAnchor = /\b(wake|wakes|woke|get\s+up|alarm|brush|teeth|bath|bathe|shower|breakfast|lunch|dinner|evening|afternoon|night|bed|sleep|morning|routine|daily|every\s*day|everyday|food|meal|home|college|school|work|exercise|book|table|tea|snack)\b/i.test(
     combinedText
   );
 
@@ -402,12 +515,12 @@ export function evaluateMorningRoutineSubmission(
     : Math.min(35, detectedActivities.length * 10 + detectedTimeExpressions.length * 5);
 
   const reason = isRoutine
-    ? `Verified morning/daily routine containing ${detectedActivities.length} routine activity group(s) and ${detectedTimeExpressions.length} time/frequency cue(s).`
-    : 'Off-topic or missing routine details: could not find clear morning/daily routine actions (e.g. wake up, brush teeth, take a bath/shower, breakfast, go to school/work) and time expressions.';
+    ? `Verified ${periodLabel.toLowerCase()} routine containing ${detectedActivities.length} routine activity group(s) and ${detectedTimeExpressions.length} time/frequency cue(s).`
+    : `Off-topic or missing routine details: could not find clear ${periodLabel.toLowerCase()} routine actions and time expressions.`;
 
   return {
     isRoutine,
-    verdict: isRoutine ? 'Verified Morning Routine' : 'Not a Routine',
+    verdict: isRoutine ? `Verified ${periodLabel} Routine` : 'Not a Routine',
     confidenceScore,
     detectedActivities,
     detectedTimeExpressions,

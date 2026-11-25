@@ -71,12 +71,16 @@ import {
   type PracticeTaskItem,
 } from './debatesDiscussionsB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 
 interface DebatesDiscussionsB2LessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -84,6 +88,7 @@ interface DebatesDiscussionsB2LessonViewProps {
 export function DebatesDiscussionsB2LessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: DebatesDiscussionsB2LessonViewProps) {
@@ -116,6 +121,32 @@ export function DebatesDiscussionsB2LessonView({
   // ── Activity 3: Agree or Disagree Vote State ──
   const [activity3Votes, setActivity3Votes] = useState<Record<number, 'agree' | 'disagree'>>({});
   const [activity3Revealed, setActivity3Revealed] = useState<Record<number, boolean>>({});
+
+  // ── Active Lesson Duration Timer ──
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() =>
+    getActiveLessonDurationSeconds()
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setLiveLessonSeconds(getActiveLessonDurationSeconds());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    (onSaveAndExit || onBackToDashboard)();
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else {
+      (onSaveAndExit || onBackToDashboard)();
+    }
+  };
 
   // ── Activity 4: Problem-Solving Notepad ──
   const [activity4Answers, setActivity4Answers] = useState<Record<number, string>>({});
@@ -333,7 +364,7 @@ export function DebatesDiscussionsB2LessonView({
     <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
       {/* ── TOP STICKY BAR ── */}
       <div className="sticky top-0 z-20 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 backdrop-blur-md shadow-xs">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+        <div className="flex w-full flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -352,7 +383,13 @@ export function DebatesDiscussionsB2LessonView({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Active Lesson Duration */}
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
+
             {/* Speed Control for TTS */}
             <div className="hidden sm:flex items-center gap-1 rounded-lg border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-[11px]">
               <span className="px-1 text-[#73798b] font-medium">Voice Speed:</span>
@@ -387,7 +424,7 @@ export function DebatesDiscussionsB2LessonView({
       </div>
 
       {/* ── MAIN CONTENT CONTAINER ── */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 space-y-8">
+      <div className="w-full px-4 sm:px-6 pt-6 space-y-8">
         {/* ── HEADER BANNER ── */}
         <div className="rounded-2xl border border-[#e2e4ea] bg-gradient-to-br from-white via-[#fbfbfe] to-[#f4f4fd] p-6 sm:p-8 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1717,22 +1754,26 @@ export function DebatesDiscussionsB2LessonView({
           </div>
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle="Debates and Discussions"
-          onCheckPendingTasks={() => {
-            if (!checklistSubmitted) {
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please complete the checklist and click "Submit Practice Checklist".',
-              };
-            }
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {checklistSubmitted && (
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

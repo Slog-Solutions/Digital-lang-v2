@@ -2,24 +2,52 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch, ApiError } from '../../lib/api-client';
 import { useAuthStore } from '../../stores/auth-store';
-import { AlertCircle, Eye, EyeOff, Film, Loader2, Lock, Mic, Radio, User } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Film,
+  Loader2,
+  Lock,
+  Mic,
+  Radio,
+  User,
+} from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-// Vendored (not hot-linked) — the deployment is air-gapped. Recoloured from
-// Storyset's #407BFF to --color-brand-muted; see THIRD-PARTY-NOTICES.md.
-import loginIllustrationUrl from '@/assets/illustrations/mobile-login.svg';
+import voiceSculptureUrl from '@/assets/voice-sculpture.png';
 
 interface LoginResponse {
   accessToken: string;
   user: { id: string; role: 'ADMIN' | 'TEACHER' | 'STUDENT'; fullName: string };
 }
 
-const HIGHLIGHTS = [
-  { icon: Radio, label: 'Live classes' },
-  { icon: Mic, label: 'Pronunciation practice' },
-  { icon: Film, label: 'Class recordings' },
-] as const;
+// 23 waveform bars extracted directly from the Figma design
+const WAVEFORM_BARS = [
+  { h: 8, active: true },
+  { h: 13, active: true },
+  { h: 20, active: true },
+  { h: 11, active: true },
+  { h: 25, active: true },
+  { h: 34, active: true },
+  { h: 19, active: true },
+  { h: 29, active: true },
+  { h: 13, active: true },
+  { h: 21, active: true },
+  { h: 32, active: true },
+  { h: 40, active: true },
+  { h: 24, active: true },
+  { h: 17, active: true },
+  { h: 28, active: false },
+  { h: 38, active: false },
+  { h: 21, active: false },
+  { h: 13, active: false },
+  { h: 25, active: false },
+  { h: 18, active: false },
+  { h: 9, active: false },
+  { h: 14, active: false },
+  { h: 6, active: false },
+];
 
 export function LoginPage() {
   const [serviceNumber, setServiceNumber] = useState('');
@@ -54,151 +82,229 @@ export function LoginPage() {
   }
 
   return (
-    // Locked to the viewport on desktop so the page never scrolls; the
-    // illustration shrinks to fit instead of pushing the panel taller.
-    <div className="grid min-h-dvh bg-canvas text-foreground lg:h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-4 lg:overflow-hidden lg:p-4">
-      {/* ---- Left: sign-in ------------------------------------------- */}
-      <div className="flex min-h-dvh flex-col px-6 sm:px-12 lg:min-h-0">
-        <main className="flex flex-1 items-center py-8">
-          <div className="mx-auto w-full max-w-[400px]">
-            <BrandLogo variant="full" className="mx-auto mb-8 w-48" />
-            <h1 className="text-[28px] font-semibold leading-tight tracking-tight">Sign in to your console</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Enter your service number and password to continue.
-            </p>
+    <div className="flex min-h-dvh w-full bg-[#fdf6e9] text-[#0a3028] overflow-x-hidden lg:h-dvh lg:overflow-hidden lg:p-4 select-none">
+      {/* ── LEFT: SIGN-IN FORM PANEL ───────────────────────────────────── */}
+      <div className="flex w-full lg:w-[480px] xl:w-[530px] 2xl:w-[580px] shrink-0 flex-col justify-between py-6 sm:py-8 lg:py-8 px-6 sm:px-10 lg:pl-20 lg:pr-8 xl:pl-24 xl:pr-10 2xl:pl-28 bg-[#fdf6e9] z-20">
+        {/* Top Brand Logo */}
+        <header className="shrink-0 w-full max-w-[360px] mx-auto lg:mx-0">
+          <BrandLogo variant="full" className="h-10 sm:h-11 w-auto object-contain" />
+        </header>
 
-            <form onSubmit={onSubmit} className="mt-8 space-y-5">
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="serviceNumber">
-                  Service number
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="serviceNumber"
-                    name="username"
-                    autoComplete="username"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    className="h-12 bg-card pl-10 text-[15px] shadow-none"
-                    value={serviceNumber}
-                    onChange={(e) => setServiceNumber(e.target.value)}
-                    placeholder="e.g. TCH-001"
-                    aria-invalid={!!error || undefined}
-                    autoFocus
-                    required
-                  />
-                </div>
+        {/* Central Form Container */}
+        <main className="my-auto py-6 sm:py-8 w-full max-w-[360px] mx-auto lg:mx-0">
+          <span className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#527164]">
+            WELCOME BACK
+          </span>
+          <h1 className="mt-2 text-[28px] sm:text-[30px] font-semibold leading-tight tracking-tight text-[#0a3028]">
+            Sign in to your console
+          </h1>
+          <p className="mt-1.5 text-sm text-[#65766d]">
+            Enter your service number and password to continue.
+          </p>
+
+          <form onSubmit={onSubmit} className="mt-7 space-y-4 sm:space-y-5">
+            {/* Service Number Input */}
+            <div className="space-y-1.5">
+              <label className="block text-[13px] font-medium text-[#244438]" htmlFor="serviceNumber">
+                Service number
+              </label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#66796f]" />
+                <input
+                  id="serviceNumber"
+                  name="username"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  className="h-[48px] w-full rounded-xl border border-[#d7ded5] bg-[#fffcf6] pl-10 pr-4 text-[14px] text-[#0a3028] placeholder-[#7b8980] shadow-2xs transition-all focus:border-[#064e3c] focus:outline-none focus:ring-2 focus:ring-[#064e3c]/20"
+                  value={serviceNumber}
+                  onChange={(e) => setServiceNumber(e.target.value)}
+                  placeholder="e.g. TCH-001"
+                  autoFocus
+                  required
+                />
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="password">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    className="h-12 bg-card pl-10 pr-12 text-[15px] shadow-none"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onKeyDown={trackCapsLock}
-                    onKeyUp={trackCapsLock}
-                    onBlur={() => setCapsLock(false)}
-                    placeholder="Enter your password"
-                    aria-invalid={!!error || undefined}
-                    aria-describedby={capsLock ? 'caps-lock-hint' : undefined}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                {capsLock && (
-                  <p id="caps-lock-hint" className="text-xs font-medium text-status-pending">
-                    Caps Lock is on
-                  </p>
-                )}
+            {/* Password Input */}
+            <div className="space-y-1.5">
+              <label className="block text-[13px] font-medium text-[#244438]" htmlFor="password">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#66796f]" />
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  className="h-[48px] w-full rounded-xl border border-[#d7ded5] bg-[#fffcf6] pl-10 pr-12 text-[14px] text-[#0a3028] placeholder-[#7b8980] shadow-2xs transition-all focus:border-[#064e3c] focus:outline-none focus:ring-2 focus:ring-[#064e3c]/20"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={trackCapsLock}
+                  onKeyUp={trackCapsLock}
+                  onBlur={() => setCapsLock(false)}
+                  placeholder="Enter your password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#66796f] hover:bg-slate-100 hover:text-[#0a3028] transition-colors cursor-pointer"
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
+              {capsLock && (
+                <p className="text-xs font-medium text-amber-600">
+                  Caps Lock is on
+                </p>
+              )}
+            </div>
 
-              <div aria-live="polite">
-                {error && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-control border border-destructive/25 bg-destructive/[0.06] px-3.5 py-3 text-sm text-destructive"
-                  >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
+            {/* Error Message */}
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 animate-in fade-in"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                <span>{error}</span>
               </div>
+            )}
 
-              <Button type="submit" disabled={loading} className="h-12 w-full text-[15px] font-semibold">
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex h-[50px] w-full items-center justify-between rounded-xl bg-[#064e3c] px-6 text-[15px] font-semibold text-[#f5f9e8] shadow-md hover:bg-[#085a45] active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <span className="flex-1 text-center font-medium">
                 {loading ? (
-                  <>
-                    <Loader2 className="animate-spin" />
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#d8eeb2]" />
                     <span>Signing in…</span>
-                  </>
+                  </span>
                 ) : (
                   'Sign in'
                 )}
-              </Button>
-            </form>
+              </span>
+              <ArrowRight className="h-5 w-5 text-[#d8eeb2] shrink-0" />
+            </button>
+          </form>
 
-            <p className="mt-6 text-sm text-muted-foreground">
-              Forgot your password?{' '}
-              <span className="font-medium text-foreground">Contact your lab administrator.</span>
-            </p>
+          {/* Password Assistance */}
+          <div className="mt-5 text-[13px] text-[#6c7c71] space-y-0.5">
+            <p>Forgot your password?</p>
+            <p className="font-semibold text-[#174c3a]">Contact your lab administrator.</p>
           </div>
         </main>
+
+        {/* Brand Footer */}
+        <div className="shrink-0 pt-4 border-t border-[#e0e4d9] max-w-[360px] w-full mx-auto lg:mx-0 flex items-center justify-between text-[11px] text-[#708074]">
+          <span>Digital Language Lab</span>
+          <span>Your learning starts here.</span>
+        </div>
       </div>
 
-      {/* ---- Right: illustration panel (desktop only) ------------------ */}
-      <aside className="relative hidden overflow-hidden rounded-card bg-brand-soft lg:flex lg:flex-col">
-        {/* Soft cream blob behind the artwork, echoing the brand's two colours. */}
+      {/* ── RIGHT: VOICE EXPERIENCE HERO PANEL (DESKTOP ONLY) ─────────── */}
+      <aside className="relative hidden lg:flex flex-1 flex-col justify-between overflow-hidden rounded-r-[24px] bg-[radial-gradient(circle_at_54%_42%,#0e4435_0%,#051d17_70%,#03140f_100%)] py-8 xl:py-10 pr-8 xl:pr-14 pl-28 xl:pl-36 text-white">
+        {/* Extended Fade Overlay: Exact multi-stop curve extracted from Figma design */}
         <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-[34rem] w-[34rem] rounded-full bg-cream/70"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-[34%] min-w-[260px] max-w-[380px] z-10"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(253,246,233,1) 0%, rgba(253,246,233,0.94) 10%, rgba(253,246,233,0.86) 20%, rgba(253,246,233,0.77) 30%, rgba(253,246,233,0.68) 40%, rgba(253,246,233,0.58) 50%, rgba(253,246,233,0.45) 60%, rgba(253,246,233,0.31) 70%, rgba(253,246,233,0.19) 80%, rgba(253,246,233,0.06) 90%, rgba(253,246,233,0) 100%)',
+          }}
         />
 
-        <div className="relative flex min-h-0 flex-1 items-center justify-center px-10 pt-8">
-          <img
-            src={loginIllustrationUrl}
-            alt=""
-            aria-hidden
-            draggable={false}
-            className="h-full max-h-[520px] w-full max-w-[520px] select-none object-contain"
-          />
+        {/* Ambient Orbit Circles & Constellation Stars */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* Orbit 3 (outermost 860px) */}
+          <div className="animate-voice-orbit-cw-slow absolute left-[54%] top-[40%] h-[860px] w-[860px] rounded-full border border-[#91bba0]/10">
+            <div className="absolute left-[14%] top-[18%] h-1.5 w-1.5 rounded-full bg-[#caed9e]/80 shadow-[0_0_10px_#caed9e]" />
+          </div>
+          {/* Orbit 2 (middle 700px) */}
+          <div className="animate-voice-orbit-ccw-mid absolute left-[54%] top-[40%] h-[700px] w-[700px] rounded-full border border-[#91bba0]/15">
+            <div className="absolute right-[4%] top-[45%] h-1.5 w-1.5 rounded-full bg-[#caed9e] shadow-[0_0_12px_#caed9e]" />
+            <div className="absolute left-[18%] bottom-[12%] h-1 w-1 rounded-full bg-[#caed9e]/80 shadow-[0_0_8px_#caed9e]" />
+          </div>
+          {/* Orbit 1 (innermost 540px) */}
+          <div className="animate-voice-orbit-cw-fast absolute left-[54%] top-[40%] h-[540px] w-[540px] rounded-full border border-[#91bba0]/20">
+            <div className="absolute left-[32%] top-[2%] h-1.5 w-1.5 rounded-full bg-[#caed9e] shadow-[0_0_10px_#caed9e]" />
+          </div>
         </div>
 
-        <div className="relative shrink-0 px-12 pb-8">
-          <h2 className="max-w-md text-2xl font-semibold leading-snug tracking-tight text-brand">
-            Every voice in the lab, one console.
+        {/* Eyebrow Tagline */}
+        <div className="relative z-20 flex items-center gap-2 pl-6 xl:pl-12 text-[10px] font-medium tracking-[0.18em] text-[#c9dccb] uppercase">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#caed9e] shadow-[0_0_6px_#caed9e] animate-pulse" />
+          <span>A SPACE FOR EVERY VOICE</span>
+        </div>
+
+        {/* Centerpiece: Generative Voice Sculpture & Floating Voice Card */}
+        <div className="relative z-10 my-auto flex flex-col items-center justify-center pl-4 xl:pl-8">
+          <div className="relative flex items-center justify-center">
+            {/* 3D Generative Voice Sculpture with gentle float & smooth circular rotation */}
+            <div className="animate-voice-float relative z-0">
+              <img
+                src={voiceSculptureUrl}
+                alt="Generative Voice Sculpture"
+                draggable={false}
+                className="animate-voice-sculpture h-[340px] w-[400px] xl:h-[390px] xl:w-[450px] 2xl:h-[430px] 2xl:w-[490px] object-contain drop-shadow-[0_25px_60px_rgba(4,29,23,0.7)] select-none"
+              />
+            </div>
+
+            {/* Floating Voice Card (Positioned over lower-left of 3D sculpture as in Figma) */}
+            <div className="absolute top-[68%] -left-[8%] xl:-left-[6%] z-20 flex flex-col gap-2 rounded-2xl border border-[#bfe6bd]/25 bg-[#163a2e]/90 py-3 px-4 shadow-2xl backdrop-blur-md min-w-[230px]">
+              <div className="text-[11.5px] font-medium text-[#e8f3dd] leading-none">
+                Pronunciation practice
+              </div>
+              {/* Audio Waveform */}
+              <div className="flex items-center gap-[3px] h-[30px]">
+                {WAVEFORM_BARS.map((bar, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      height: `${Math.round(bar.h * 0.72)}px`,
+                      animationDelay: bar.active ? `${i * 90}ms` : undefined,
+                    }}
+                    className={`w-[2.5px] rounded-full transition-all duration-300 ${
+                      bar.active ? 'bg-[#c8e9a7] animate-voice-bar' : 'bg-[#668f78]'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Hero Copy & Highlight Feature Badges */}
+        <div className="relative z-20 mt-auto pl-6 xl:pl-12 space-y-3.5">
+          <h2 className="text-[32px] xl:text-[38px] font-medium leading-[1.14] tracking-tight text-[#f1f6e6] max-w-xl">
+            Every voice in the lab,<br />one console.
           </h2>
-          <p className="mt-2 max-w-md text-sm text-muted-foreground">
+          <p className="text-sm xl:text-[15px] leading-relaxed text-[#b4cabd] max-w-md">
             Run live sessions, assign speaking practice and review every recording from a single place.
           </p>
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {HIGHLIGHTS.map(({ icon: Icon, label }) => (
-              <li
-                key={label}
-                className="inline-flex items-center gap-2 rounded-pill border border-hairline bg-card/70 px-3.5 py-1.5 text-xs font-medium text-brand"
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 text-[11px] text-muted-foreground/80">Illustration by Storyset (storyset.com)</p>
+
+          {/* Feature Badges */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="flex items-center gap-2 rounded-full border border-[#476a54] bg-[#15372c]/90 px-4 py-2 text-[11px] font-medium text-[#d9eacf] shadow-2xs backdrop-blur-xs">
+              <Radio className="h-3.5 w-3.5 text-[#cbe8af]" />
+              <span>Live classes</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-full border border-[#476a54] bg-[#15372c]/90 px-4 py-2 text-[11px] font-medium text-[#d9eacf] shadow-2xs backdrop-blur-xs">
+              <Mic className="h-3.5 w-3.5 text-[#cbe8af]" />
+              <span>Pronunciation practice</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-full border border-[#476a54] bg-[#15372c]/90 px-4 py-2 text-[11px] font-medium text-[#d9eacf] shadow-2xs backdrop-blur-xs">
+              <Film className="h-3.5 w-3.5 text-[#cbe8af]" />
+              <span>Class recordings</span>
+            </div>
+          </div>
         </div>
       </aside>
     </div>

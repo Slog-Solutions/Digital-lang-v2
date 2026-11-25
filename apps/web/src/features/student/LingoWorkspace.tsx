@@ -155,6 +155,9 @@ import { WhatWhoWhereA1LessonView } from './WhatWhoWhereA1LessonView';
 import { YesNoQuestionsA1LessonView } from './YesNoQuestionsA1LessonView';
 import { AskingInfoA1LessonView } from './AskingInfoA1LessonView';
 import { SentenceWritingA1LessonView } from './SentenceWritingA1LessonView';
+import { LetterWritingA1LessonView } from './LetterWritingA1LessonView';
+import { ShortMessagesA1LessonView } from './ShortMessagesA1LessonView';
+import { PersonalDetailsA1LessonView } from './PersonalDetailsA1LessonView';
 import { DemonstrativesA1LessonView } from './DemonstrativesA1LessonView';
 import { ArticlesA1LessonView } from './ArticlesA1LessonView';
 import { FirstConversationsA1LessonView } from './FirstConversationsA1LessonView';
@@ -193,6 +196,9 @@ import { AdvVocabC1LessonView } from './AdvVocabC1LessonView';
 import { MinimalPairsLessonView } from './MinimalPairsLessonView';
 import { WordPhrasalStressLessonView } from './WordPhrasalStressLessonView';
 import { BackChainingLessonView } from './BackChainingLessonView';
+import { IpaPhonemicLessonView } from './IpaPhonemicLessonView';
+import { RhythmJokesLessonView } from './RhythmJokesLessonView';
+import { RhythmPoemsLessonView } from './RhythmPoemsLessonView';
 import { LessonSaveExitFooter, NextLessonButton } from './LessonSaveExitFooter';
 import {
   AttemptHistoryBankView,
@@ -973,10 +979,15 @@ export function LingoWorkspace({
         { pattern: /revision.*assessment/i, spaceId: '03_level_a2_elementary', unitId: 'a2_u08_revision_assessment' },
 
         // Pronunciation Lab
+        { pattern: /ipa|phonemic/i, spaceId: '07_pronunciation_lab', unitId: '07_ipa_alphabet' },
         { pattern: /minimal.*pair/i, spaceId: '07_pronunciation_lab', unitId: '07_minimal_pairs' },
         { pattern: /word.*stress|phrasal.*stress/i, spaceId: '07_pronunciation_lab', unitId: '07_word_stress' },
         { pattern: /back.*chain|chaining/i, spaceId: '07_pronunciation_lab', unitId: '07_back_chaining' },
         { pattern: /pronunciation/i, spaceId: '07_pronunciation_lab', unitId: '07_minimal_pairs' },
+
+        // Rhythm Rain Land
+        { pattern: /joke|jokes/i, spaceId: '08_rhythm_from_rain_land', unitId: '08_jokes' },
+        { pattern: /poem|poems/i, spaceId: '08_rhythm_from_rain_land', unitId: '08_poems' },
 
         // A1 Foundation
         { pattern: /self.*intro/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u06_self_intro' },
@@ -992,6 +1003,9 @@ export function LingoWorkspace({
         { pattern: /wh.*question|what.*who.*where/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u05_what_who_where' },
         { pattern: /yes.*no/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u05_yes_no_questions' },
         { pattern: /asking.*(info|for information)/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u05_asking_info' },
+        { pattern: /letter.*writing|formal.*informal.*letter/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u10_letter_writing' },
+        { pattern: /short.*message|message.*writing/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u10_short_messages' },
+        { pattern: /personal.*detail/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u10_personal_details' },
         { pattern: /sentence.*writing/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u10_sentence_writing' },
         { pattern: /article/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u04_articles' },
         { pattern: /demonstrative|this.*that/i, spaceId: '02_level_a1_foundation', unitId: 'a1_u04_demonstratives' },
@@ -1540,6 +1554,16 @@ export function LingoWorkspace({
     return () => window.removeEventListener('keydown', handleGlobalShortcuts);
   }, []);
 
+  // Revert & remove dark theme overrides: ensure light theme is strictly enforced
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      document.documentElement.classList.remove('dark');
+      try {
+        localStorage.removeItem('lab_student_theme');
+      } catch {}
+    }
+  }, []);
+
   // Selected syllabus module - default to first syllabus space ('pre_a1')
   const [selectedSpaceId, setSelectedSpaceId] = useState<string>(DATABASE_SYLLABUS_SPACES[0].id);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
@@ -1643,6 +1667,60 @@ export function LingoWorkspace({
       activeUnitId?.toLowerCase()?.includes('minimal') ||
       activeLessonTitle?.toLowerCase()?.includes('minimal') ||
       activeUnitTitle?.toLowerCase()?.includes('minimal')
+    )
+  );
+
+  const isIpaAlphabetLesson = Boolean(
+    !isBackChainingLesson &&
+    !isWordPhrasalStressLesson &&
+    !isMinimalPairsLesson &&
+    (
+      currentSpace.id === '07_pronunciation_lab' ||
+      currentSpace.sidebarLabel === 'Pronunciation_Lab' ||
+      currentSpace.slug === 'pronunciation_lab' ||
+      currentSpace.displayName?.toLowerCase()?.includes('pronunciation')
+    ) &&
+    (
+      activeUnitId === '07_ipa_alphabet' ||
+      activeUnitId?.toLowerCase()?.includes('ipa') ||
+      activeLessonTitle?.toLowerCase()?.includes('ipa') ||
+      activeUnitTitle?.toLowerCase()?.includes('ipa') ||
+      activeUnitId?.toLowerCase()?.includes('phonemic') ||
+      activeLessonTitle?.toLowerCase()?.includes('phonemic') ||
+      activeUnitTitle?.toLowerCase()?.includes('phonemic')
+    )
+  );
+
+  const isRhythmJokesLesson = Boolean(
+    (
+      currentSpace.id === '08_rhythm_from_rain_land' ||
+      currentSpace.sidebarLabel === 'Rhythm_Rain_Land' ||
+      currentSpace.slug === 'rhythm_from_rain_land' ||
+      currentSpace.displayName?.toLowerCase()?.includes('rhythm') ||
+      currentSpace.displayName?.toLowerCase()?.includes('rain land')
+    ) &&
+    (
+      activeUnitId === '08_jokes' ||
+      activeUnitId?.toLowerCase()?.includes('joke') ||
+      activeLessonTitle?.toLowerCase()?.includes('joke') ||
+      activeUnitTitle?.toLowerCase()?.includes('joke')
+    )
+  );
+
+  const isRhythmPoemsLesson = Boolean(
+    !isRhythmJokesLesson &&
+    (
+      currentSpace.id === '08_rhythm_from_rain_land' ||
+      currentSpace.sidebarLabel === 'Rhythm_Rain_Land' ||
+      currentSpace.slug === 'rhythm_from_rain_land' ||
+      currentSpace.displayName?.toLowerCase()?.includes('rhythm') ||
+      currentSpace.displayName?.toLowerCase()?.includes('rain land')
+    ) &&
+    (
+      activeUnitId === '08_poems' ||
+      activeUnitId?.toLowerCase()?.includes('poem') ||
+      activeLessonTitle?.toLowerCase()?.includes('poem') ||
+      activeUnitTitle?.toLowerCase()?.includes('poem')
     )
   );
 
@@ -2318,11 +2396,49 @@ export function LingoWorkspace({
         currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
   );
 
+  const isShortMessagesA1Lesson = Boolean(
+    activeUnitId === 'a1_u10_short_messages' ||
+    activeUnitId?.toLowerCase()?.includes('short_messages') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('short message') ||
+      activeLessonTitle?.toLowerCase()?.includes('short_messages') ||
+      activeLessonTitle?.toLowerCase()?.includes('short message writing')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
+  );
+
+  const isLetterWritingA1Lesson = Boolean(
+    activeUnitId === 'a1_u10_letter_writing' ||
+    activeUnitId?.toLowerCase()?.includes('letter_writing') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('letter writing') ||
+      activeLessonTitle?.toLowerCase()?.includes('letter_writing') ||
+      activeLessonTitle?.toLowerCase()?.includes('formal and informal letter')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
+  );
+
   const isSentenceWritingA1Lesson = Boolean(
     activeUnitId === 'a1_u10_sentence_writing' ||
     activeUnitId?.toLowerCase()?.includes('sentence_writing') ||
     ((activeLessonTitle?.toLowerCase()?.includes('sentence writing') ||
       activeLessonTitle?.toLowerCase()?.includes('sentence_writing')) &&
+      (currentSpace.id === '02_level_a1_foundation' ||
+        currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
+        currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
+        currentSpace.displayName?.toLowerCase()?.includes('a1 foundation'))),
+  );
+
+  const isPersonalDetailsA1Lesson = Boolean(
+    activeUnitId === 'a1_u10_personal_details' ||
+    activeUnitId?.toLowerCase()?.includes('personal_details') ||
+    activeUnitId?.toLowerCase()?.includes('personal_detail') ||
+    ((activeLessonTitle?.toLowerCase()?.includes('personal detail') ||
+      activeLessonTitle?.toLowerCase()?.includes('personal details') ||
+      activeLessonTitle?.toLowerCase()?.includes('personal_details') ||
+      activeLessonTitle?.toLowerCase()?.includes('व्यक्तिगत जानकारी')) &&
       (currentSpace.id === '02_level_a1_foundation' ||
         currentSpace.sidebarLabel === 'Level_A1_Foundation' ||
         currentSpace.slug?.toLowerCase()?.includes('a1_foundation') ||
@@ -3014,10 +3130,51 @@ export function LingoWorkspace({
         setActiveUnitId('07_word_stress');
         setActiveLessonTitle('Word And Phrasal Stress');
         setActiveUnitTitle('Word And Phrasal Stress');
+      } else if (
+        unit.id.includes('ipa') ||
+        target.id.includes('ipa') ||
+        unit.name.toLowerCase().includes('ipa') ||
+        target.name.toLowerCase().includes('ipa') ||
+        target.displayName?.toLowerCase()?.includes('ipa') ||
+        unit.id.includes('phonemic') ||
+        target.id.includes('phonemic') ||
+        unit.name.toLowerCase().includes('phonemic') ||
+        target.name.toLowerCase().includes('phonemic')
+      ) {
+        setActiveUnitId('07_ipa_alphabet');
+        setActiveLessonTitle('IPA Phonemic Alphabet');
+        setActiveUnitTitle('IPA Phonemic Alphabet');
       } else {
         setActiveUnitId('07_minimal_pairs');
         setActiveLessonTitle('Minimal Pairs');
         setActiveUnitTitle('Minimal Pairs');
+      }
+    } else if (
+      space.id === '08_rhythm_from_rain_land' ||
+      space.slug === 'rhythm_from_rain_land' ||
+      space.sidebarLabel === 'Rhythm_Rain_Land' ||
+      space.displayName?.toLowerCase()?.includes('rhythm')
+    ) {
+      if (
+        unit.id.includes('joke') ||
+        target.id.includes('joke') ||
+        unit.name.toLowerCase().includes('joke') ||
+        target.name.toLowerCase().includes('joke') ||
+        target.displayName?.toLowerCase()?.includes('joke')
+      ) {
+        setActiveUnitId('08_jokes');
+        setActiveLessonTitle('Jokes');
+        setActiveUnitTitle('Jokes');
+      } else if (
+        unit.id.includes('poem') ||
+        target.id.includes('poem') ||
+        unit.name.toLowerCase().includes('poem') ||
+        target.name.toLowerCase().includes('poem') ||
+        target.displayName?.toLowerCase()?.includes('poem')
+      ) {
+        setActiveUnitId('08_poems');
+        setActiveLessonTitle('Poems');
+        setActiveUnitTitle('Poems');
       }
     } else if (
       space.id === '09_reading_and_listening_lab' ||
@@ -4307,6 +4464,9 @@ export function LingoWorkspace({
       }
 
       if (currentSpace.id === '10_grammar_and_test_bank' && tenseMode === 'quiz') {
+        if (!tenseTimerActive && !isTestSubmitted) {
+          return;
+        }
         const key = e.key.toUpperCase();
         if (['A', 'B', 'C', 'D'].includes(key) && !isTestSubmitted) {
           const letterIdx = ['A', 'B', 'C', 'D'].indexOf(key);
@@ -4503,7 +4663,7 @@ export function LingoWorkspace({
             className="flex h-9 w-9 items-center justify-center -ml-1.5 rounded-lg text-[#73798b] hover:bg-slate-100 hover:text-[#202438] active:scale-95 transition-all cursor-pointer"
             title="Open navigation menu"
           >
-            <Menu className="h-[22px] w-[22px] stroke-[2.2]" />
+            <Menu className="h-[22px] w-[22px] stroke-[2.2] text-[#202438]" />
           </button>
 
           <div className="flex items-center gap-2.5 select-none ml-2.5">
@@ -4528,10 +4688,10 @@ export function LingoWorkspace({
                   }
                 }}
                 aria-label="Notifications"
-                className="relative rounded-full p-2 text-[#73798b] hover:bg-white/80 hover:text-[#202438] transition-colors"
+                className="relative rounded-full p-2 text-[#202438] hover:bg-slate-100 transition-colors"
                 title="Teacher assignments & notifications"
               >
-                <BellIcon className="h-4.5 w-4.5" />
+                <BellIcon className="h-[22px] w-[22px] text-[#202438]" />
                 {unseenAssignedCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5555d9] px-1 text-[10px] font-bold text-white">
                     {unseenAssignedCount}
@@ -4589,10 +4749,10 @@ export function LingoWorkspace({
               type="button"
               onClick={() => setIsHelpModalOpen(true)}
               aria-label="Help & learning support"
-              className="rounded-full p-1.5 text-[#73798b] hover:bg-white/80 hover:text-[#5555d9] transition-colors"
+              className="rounded-full p-1.5 text-[#202438] hover:bg-slate-100 transition-colors"
               title="Help & learning support (Syllabus, Rules & Features)"
             >
-              <QuestionIcon className="h-5.5 w-5.5" />
+              <QuestionIcon className="h-6 w-6 text-[#202438]" />
             </button>
 
             <div className="h-5 w-[1px] bg-[#e7e9ef]" />
@@ -4610,8 +4770,8 @@ export function LingoWorkspace({
                   >
                     <Avatar className="h-9 w-9">
                       <AvatarImage src="" alt={displayStudentId} />
-                      <AvatarFallback className="bg-[#eeedff] text-[#5555d9] font-bold text-xs">
-                        <User className="h-4.5 w-4.5" />
+                      <AvatarFallback className="bg-[#eeedff] text-[#202438] font-bold text-xs">
+                        <User className="h-4.5 w-4.5 text-[#202438]" />
                       </AvatarFallback>
                     </Avatar>
                   </button>
@@ -4707,7 +4867,7 @@ export function LingoWorkspace({
                   {!isExpanded && activeTab === 'dashboard' && (
                     <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
                   )}
-                  <LayoutDashboard className="h-5 w-5" />
+                  <LayoutDashboard className="h-5 w-5 text-[#202438]" />
                 </div>
                 <span
                   className={`truncate text-sm font-semibold transition-all duration-200 ${
@@ -4740,7 +4900,7 @@ export function LingoWorkspace({
                   {!isExpanded && activeTab === 'learning_path' && (
                     <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
                   )}
-                  <Route className="h-5 w-5" />
+                  <Route className="h-5 w-5 text-[#202438]" />
                 </div>
                 <span
                   className={`truncate text-sm font-semibold transition-all duration-200 ${
@@ -4836,23 +4996,15 @@ export function LingoWorkspace({
                           {!isExpanded && isActive && isSpaceOpen && (
                             <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
                           )}
-                          <Icon
-                            className={`h-5 w-5 shrink-0 ${
-                              !isSpaceOpen
-                                ? 'text-slate-400'
-                                : isActive
-                                  ? 'text-[#5555d9]'
-                                  : 'text-[#73798b]'
-                            }`}
-                          />
+                          <Icon className="h-5 w-5 shrink-0 text-[#202438]" />
                           {!isSpaceOpen && (
                             <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-slate-200">
-                              <Lock className="h-2 w-2 text-slate-500" />
+                              <Lock className="h-2 w-2 text-[#202438]" />
                             </span>
                           )}
                           {isSpaceOpen && spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' && (
                             <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-[#eaf5ed]">
-                              <CheckCircle2 className="h-2.5 w-2.5 text-[#31835f]" />
+                              <CheckCircle2 className="h-2.5 w-2.5 text-[#202438]" />
                             </span>
                           )}
                         </div>
@@ -4870,9 +5022,9 @@ export function LingoWorkspace({
                               </span>
                             )}
                             {!isSpaceOpen ? (
-                              <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#202438]" />
                             ) : spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#31835f]" />
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#202438]" />
                             ) : null}
                           </div>
                         </div>
@@ -4893,7 +5045,7 @@ export function LingoWorkspace({
             >
               <div className="w-[262px] rounded-xl border border-[#cbe8d7] bg-[#eaf5ed] p-2.5">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#31835f]">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#202438]" />
                   <span className="truncate">Small steps, big progress.</span>
                 </div>
                 <p className="mt-1 text-[11px] text-[#31835f]/90 leading-snug">
@@ -4909,7 +5061,7 @@ export function LingoWorkspace({
               title="Help & learning support (Syllabus, Rules & Features)"
             >
               <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
-                <QuestionIcon className="h-5 w-5" />
+                <QuestionIcon className="h-5 w-5 text-[#202438]" />
               </div>
               <span
                 className={`truncate text-xs font-medium transition-all duration-200 ${
@@ -6188,6 +6340,22 @@ export function LingoWorkspace({
                                             setActiveLessonTitle('Listening To Simple Spoken English');
                                             setActiveUnitTitle('First Conversations');
                                           } else if (
+                                            child.id === 'a1_u10_short_messages' ||
+                                            child.name?.toLowerCase()?.includes('short_messages') ||
+                                            child.displayName?.toLowerCase()?.includes('short messages')
+                                          ) {
+                                            setActiveUnitId('a1_u10_short_messages');
+                                            setActiveLessonTitle('Short Messages');
+                                            setActiveUnitTitle('Basic Writing');
+                                          } else if (
+                                            child.id === 'a1_u10_letter_writing' ||
+                                            child.name?.toLowerCase()?.includes('letter_writing') ||
+                                            child.displayName?.toLowerCase()?.includes('letter writing')
+                                          ) {
+                                            setActiveUnitId('a1_u10_letter_writing');
+                                            setActiveLessonTitle('Letter Writing Practice');
+                                            setActiveUnitTitle('Basic Writing');
+                                          } else if (
                                             child.id === 'a1_u10_sentence_writing' ||
                                             child.name?.toLowerCase()?.includes('sentence_writing') ||
                                             child.displayName?.toLowerCase()?.includes('sentence writing')
@@ -6617,6 +6785,26 @@ export function LingoWorkspace({
                               setActiveUnitTitle('Intonation');
                               setActiveUnitId('c1_u06_intonation');
                             }
+                            if (
+                              unit.id === '08_jokes' ||
+                              unit.id?.includes('joke') ||
+                              unit.name.toLowerCase().includes('joke') ||
+                              (unit.displayName && unit.displayName.toLowerCase().includes('joke'))
+                            ) {
+                              setActiveLessonTitle('Jokes');
+                              setActiveUnitTitle('Jokes');
+                              setActiveUnitId('08_jokes');
+                            }
+                            if (
+                              unit.id === '08_poems' ||
+                              unit.id?.includes('poem') ||
+                              unit.name.toLowerCase().includes('poem') ||
+                              (unit.displayName && unit.displayName.toLowerCase().includes('poem'))
+                            ) {
+                              setActiveLessonTitle('Poems');
+                              setActiveUnitTitle('Poems');
+                              setActiveUnitId('08_poems');
+                            }
                             if (unit.id === 'b2_u07_debates' || unit.name.toLowerCase().includes('debate') || (unit.displayName && unit.displayName.toLowerCase().includes('debate'))) {
                               setActiveLessonTitle('Debates and Discussions');
                               setActiveUnitTitle('Debates and Discussions');
@@ -6632,7 +6820,15 @@ export function LingoWorkspace({
                               setActiveUnitTitle('Essay Writing');
                               setActiveUnitId('b1_u06_essay_writing');
                             }
-                            if (unit.id === 'b1_u05_reading_comp' || unit.name.toLowerCase().includes('reading_comp') || unit.name.toLowerCase().includes('reading') || (unit.displayName && unit.displayName.toLowerCase().includes('reading'))) {
+                            if (
+                              unit.id === 'b1_u05_reading_comp' ||
+                              (!unit.id?.startsWith('b2_') &&
+                                !unit.id?.startsWith('c1_') &&
+                                !unit.id?.startsWith('a2_') &&
+                                (unit.name.toLowerCase().includes('reading_comp') ||
+                                  (unit.displayName &&
+                                    unit.displayName.toLowerCase().includes('reading comprehension'))))
+                            ) {
                               setActiveLessonTitle('Reading Comprehension');
                               setActiveUnitTitle('Reading Comprehension');
                               setActiveUnitId('b1_u05_reading_comp');
@@ -6751,6 +6947,22 @@ export function LingoWorkspace({
                                 setActiveUnitId('a1_u04_demonstratives');
                                 setActiveLessonTitle('This That These Those');
                                 setActiveUnitTitle('Building First Sentences');
+                              } else if (
+                                unit.id === 'a1_u10_short_messages' ||
+                                unit.name?.toLowerCase()?.includes('short_messages') ||
+                                unit.displayName?.toLowerCase()?.includes('short messages')
+                              ) {
+                                setActiveUnitId('a1_u10_short_messages');
+                                setActiveLessonTitle('Short Messages');
+                                setActiveUnitTitle('Basic Writing');
+                              } else if (
+                                unit.id === 'a1_u10_letter_writing' ||
+                                unit.name?.toLowerCase()?.includes('letter_writing') ||
+                                unit.displayName?.toLowerCase()?.includes('letter writing')
+                              ) {
+                                setActiveUnitId('a1_u10_letter_writing');
+                                setActiveLessonTitle('Letter Writing Practice');
+                                setActiveUnitTitle('Basic Writing');
                               } else if (
                                 unit.id === 'a1_u10_sentence_writing' ||
                                 unit.name?.toLowerCase()?.includes('sentence_writing') ||
@@ -6946,6 +7158,34 @@ export function LingoWorkspace({
                                 setActiveUnitId('07_minimal_pairs');
                                 setActiveLessonTitle('Minimal Pairs');
                                 setActiveUnitTitle('Minimal Pairs');
+                              } else if (unit.id.includes('ipa') || unit.name.toLowerCase().includes('ipa') || (unit.displayName && unit.displayName.toLowerCase().includes('ipa')) || unit.id.includes('phonemic') || unit.name.toLowerCase().includes('phonemic')) {
+                                setActiveUnitId('07_ipa_alphabet');
+                                setActiveLessonTitle('IPA Phonemic Alphabet');
+                                setActiveUnitTitle('IPA Phonemic Alphabet');
+                              }
+                            }
+                            if (
+                              currentSpace.id === '08_rhythm_from_rain_land' ||
+                              currentSpace.sidebarLabel === 'Rhythm_Rain_Land' ||
+                              currentSpace.slug === 'rhythm_from_rain_land' ||
+                              currentSpace.displayName?.toLowerCase()?.includes('rhythm')
+                            ) {
+                              if (
+                                unit.id.includes('joke') ||
+                                unit.name.toLowerCase().includes('joke') ||
+                                (unit.displayName && unit.displayName.toLowerCase().includes('joke'))
+                              ) {
+                                setActiveUnitId('08_jokes');
+                                setActiveLessonTitle('Jokes');
+                                setActiveUnitTitle('Jokes');
+                              } else if (
+                                unit.id.includes('poem') ||
+                                unit.name.toLowerCase().includes('poem') ||
+                                (unit.displayName && unit.displayName.toLowerCase().includes('poem'))
+                              ) {
+                                setActiveUnitId('08_poems');
+                                setActiveLessonTitle('Poems');
+                                setActiveUnitTitle('Poems');
                               }
                             }
                             setActiveTab('lesson');
@@ -7104,6 +7344,92 @@ export function LingoWorkspace({
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
+        ) : isIpaAlphabetLesson ? (
+          /* ── VIEW IPA: PRONUNCIATION LAB - IPA PHONEMIC ALPHABET LESSON ── */
+          <IpaPhonemicLessonView
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                '07_ipa_alphabet',
+                'IPA_Phonemic_Alphabet',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                '07_ipa_alphabet',
+                'IPA_Phonemic_Alphabet',
+                '07_pronunciation_lab',
+                'Pronunciation_Lab'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isRhythmJokesLesson ? (
+          /* ── VIEW RJ: RHYTHM RAIN LAND - JOKES LESSON ── */
+          <RhythmJokesLessonView
+            key={`08_jokes_${lessonResetKey}`}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                '08_jokes',
+                'Jokes',
+                '08_rhythm_from_rain_land',
+                'Rhythm_Rain_Land'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                '08_jokes',
+                'Jokes',
+                '08_rhythm_from_rain_land',
+                'Rhythm_Rain_Land'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isRhythmPoemsLesson ? (
+          /* ── VIEW RP: RHYTHM RAIN LAND - POEMS LESSON ── */
+          <RhythmPoemsLessonView
+            key={`08_poems_${lessonResetKey}`}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                '08_poems',
+                'Poems',
+                '08_rhythm_from_rain_land',
+                'Rhythm_Rain_Land'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                '08_poems',
+                'Poems',
+                '08_rhythm_from_rain_land',
+                'Rhythm_Rain_Land'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
         ) : isB2PresentationLesson ? (
           /* ── VIEW B2: LEVEL B2 UPPER INTERMEDIATE - PRESENTATION LESSON ── */
           <PresentationLessonView
@@ -7114,6 +7440,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b2_u01_presentations', 'Presentations')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b2_u01_presentations',
+                'Presentations',
+                '05_level_b2_upper_intermediate',
+                'Grammer'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7129,6 +7464,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b2_u02_grammar', 'Grammer', 'Grammar')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b2_u02_grammar',
+                'Grammer',
+                '05_level_b2_upper_intermediate',
+                'Authentic_Listening'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7155,6 +7499,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b2_u04_critical_reading', 'Critical_Reading')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b2_u04_critical_reading',
+                'Critical_Reading',
+                '05_level_b2_upper_intermediate',
+                'Formal_Writing'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7168,6 +7521,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b2_u05_formal_writing', 'Formal_Writing')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b2_u05_formal_writing',
+                'Formal_Writing',
+                '05_level_b2_upper_intermediate',
+                'Connected_Speech'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7181,6 +7543,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b2_u06_connected_speech', 'Connected_Speech')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b2_u06_connected_speech',
+                'Connected_Speech',
+                '05_level_b2_upper_intermediate',
+                'Debates_And_Discussions'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7194,6 +7565,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b2_u07_debates', 'Debates_And_Discussions')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b2_u07_debates',
+                'Debates_And_Discussions',
+                '05_level_b2_upper_intermediate',
+                'Assessment'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7285,6 +7665,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b1_u07_stress_rhythm', 'Stress_And_Rhythm')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b1_u07_stress_rhythm',
+                'Stress_And_Rhythm',
+                '04_level_b1_intermediate',
+                'B2_Vocabulary'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7298,6 +7687,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b1_u06_essay_writing', 'Essay_Writing')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b1_u06_essay_writing',
+                'Essay_Writing',
+                '04_level_b1_intermediate',
+                'Stress_And_Rhythm'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7311,6 +7709,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b1_u05_reading_comp', 'Reading_Comprehension')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b1_u05_reading_comp',
+                'Reading_Comprehension',
+                '04_level_b1_intermediate',
+                'Essay_Writing'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7324,6 +7731,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b1_u04_interviews_listening', 'Interviews_And_Listening')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b1_u04_interviews_listening',
+                'Interviews_And_Listening',
+                '04_level_b1_intermediate',
+                'Reading_Comprehension'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7350,6 +7766,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('b1_u01_narration', 'Narration_And_Experiences')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'b1_u01_narration',
+                'Narration_And_Experiences',
+                '04_level_b1_intermediate',
+                'Group_Discussion'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7363,6 +7788,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u07_paragraph_writing', 'Paragraph_Writing')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u07_paragraph_writing',
+                'Paragraph_Writing',
+                '03_level_a2_elementary',
+                'A2_Vocabulary'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7376,6 +7810,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u06_listening_reading', 'Listening_And_Reading')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u06_listening_reading',
+                'Listening_And_Reading',
+                '03_level_a2_elementary',
+                'A2_Vocabulary'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7389,6 +7832,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u05_conversation_roleplay', 'Conversation_And_Roleplay')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u05_conversation_roleplay',
+                'Conversation_And_Roleplay',
+                '03_level_a2_elementary',
+                'A2_Speaking'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7402,6 +7854,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u04_shopping_travel', 'Shopping_And_Travel')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u04_shopping_travel',
+                'Shopping_And_Travel',
+                '03_level_a2_elementary',
+                'A2_Vocabulary'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7415,6 +7876,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u03_describing_people', 'Describing_People_And_Places')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u03_describing_people',
+                'Describing_People_And_Places',
+                '03_level_a2_elementary',
+                'A2_Vocabulary'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7430,6 +7900,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u02_tenses_grammar', 'Tenses_And_Grammar')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u02_tenses_grammar',
+                'Tenses_And_Grammar',
+                '03_level_a2_elementary',
+                'A2_Grammar'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7443,6 +7922,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_verb_and_its_forms', 'Verb_And_Its_Forms')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_verb_and_its_forms',
+                'Verb_And_Its_Forms',
+                '03_level_a2_elementary',
+                'A2_Grammar'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -7534,6 +8022,64 @@ export function LingoWorkspace({
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
+        ) : isShortMessagesA1Lesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - BASIC WRITING - SHORT MESSAGES ── */
+          <ShortMessagesA1LessonView
+            key={`a1_u10_short_messages_${lessonResetKey}`}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                'a1_u10_short_messages',
+                'Short_Messages',
+                '02_level_a1_foundation',
+                'Basic_Writing'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a1_u10_short_messages',
+                'Short_Messages',
+                '02_level_a1_foundation',
+                'Basic_Writing'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
+        ) : isLetterWritingA1Lesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - BASIC WRITING - LETTER WRITING PRACTICE ── */
+          <LetterWritingA1LessonView
+            key={`a1_u10_letter_writing_${lessonResetKey}`}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                'a1_u10_letter_writing',
+                'Letter_Writing_Practice',
+                '02_level_a1_foundation',
+                'Basic_Writing'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a1_u10_letter_writing',
+                'Letter_Writing_Practice',
+                '02_level_a1_foundation',
+                'Basic_Writing'
+              );
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
+          />
         ) : isSentenceWritingA1Lesson ? (
           /* ── VIEW: LEVEL A1 FOUNDATION - BASIC WRITING - SENTENCE WRITING ── */
           <SentenceWritingA1LessonView
@@ -7542,6 +8088,53 @@ export function LingoWorkspace({
             onBackToDashboard={() => {
               stopAudio();
               setActiveTab('dashboard');
+            }}
+            onSubmitScores={({ score, total, errors }) => {
+              const unitId = 'a1_u10_sentence_writing';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Sentence_Writing');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const elapsedSeconds =
+                getActiveLessonDurationSeconds() ||
+                (activeLessonStartedAtRef.current > 0
+                  ? Math.max(1, Math.round((Date.now() - activeLessonStartedAtRef.current) / 1000))
+                  : 300);
+              const formattedDuration = formatDurationCompact(elapsedSeconds);
+
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u10_sentence_writing_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Sentence Writing',
+                topicName: 'Sentence Writing Practice & Assessment',
+                category: 'Basic Writing',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: elapsedSeconds,
+                formattedDuration,
+                paperType: 'comprehension',
+                attemptNumber: 1,
+                errors,
+              };
+              recordStudentAttempt(newRec);
             }}
             onLessonCompleted={({ score, total, errors }) => {
               stopAudio();
@@ -7585,6 +8178,82 @@ export function LingoWorkspace({
               recordStudentAttempt(newRec);
               finishLessonAndNavigate();
             }}
+          />
+        ) : isPersonalDetailsA1Lesson ? (
+          /* ── VIEW: LEVEL A1 FOUNDATION - BASIC WRITING - PERSONAL DETAILS ── */
+          <PersonalDetailsA1LessonView
+            key={`a1_u10_personal_details_${lessonResetKey}`}
+            initialMode={lessonInitialMode}
+            onBackToDashboard={() => {
+              stopAudio();
+              setActiveTab('dashboard');
+            }}
+            onSaveAndExit={() => {
+              pendingNextLessonRef.current = false;
+              markA2LessonDoneAndExit(
+                'a1_u10_personal_details',
+                'Personal_Details',
+                '02_level_a1_foundation',
+                'Basic_Writing'
+              );
+            }}
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a1_u10_personal_details',
+                'Personal_Details',
+                '02_level_a1_foundation',
+                'Basic_Writing'
+              );
+            }}
+            onSubmitScores={({ score, total, answers }) => {
+              const unitId = 'a1_u10_personal_details';
+              setCompletedStories((prev) => {
+                const next = new Set(prev);
+                next.add(unitId);
+                next.add(`lesson_${unitId}`);
+                next.add('Personal_Details');
+                return Array.from(next);
+              });
+
+              const pct = Math.round((score / total) * 100);
+              const grade = pct >= 80 ? 'A (Mastery)' : pct >= 60 ? 'B (Proficient)' : 'C (Developing)';
+              const now = new Date();
+              const elapsedSeconds =
+                getActiveLessonDurationSeconds() ||
+                (activeLessonStartedAtRef.current > 0
+                  ? Math.max(1, Math.round((Date.now() - activeLessonStartedAtRef.current) / 1000))
+                  : 300);
+              const formattedDuration = formatDurationCompact(elapsedSeconds);
+
+              const newRec: StudentAttemptRecord = {
+                attemptId: `a1_u10_personal_details_${Date.now()}`,
+                studentId: displayStudentId,
+                timestamp: now.toISOString(),
+                formattedDate:
+                  now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                  ' ' +
+                  now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                spaceId: '02_level_a1_foundation',
+                spaceName: 'A1 Foundation',
+                unitName: 'Personal Details',
+                topicName: 'Personal Details & Self-Introduction Practice',
+                category: 'Basic Writing',
+                score,
+                total,
+                percentage: pct,
+                grade,
+                difficulty: 'A1 Beginner',
+                cefrLevel: 'A1',
+                timeSpentSeconds: elapsedSeconds,
+                formattedDuration,
+                paperType: 'comprehension',
+                attemptNumber: 1,
+              };
+              recordStudentAttempt(newRec);
+            }}
+            studentId={student.id || student.serviceNumber}
+            studentName={student.fullName}
           />
         ) : isAskingInfoLesson ? (
           /* ── VIEW: LEVEL A1 FOUNDATION - ASKING FOR INFORMATION ── */
@@ -8717,6 +9386,18 @@ export function LingoWorkspace({
               setActiveTab('dashboard');
             }}
             onLessonCompleted={handleA2RevisionCompleted}
+            onSaveAndExit={() =>
+              markA2LessonDoneAndExit('a2_u08_revision_assessment', 'Revision_And_Assessment')
+            }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u08_revision_assessment',
+                'Revision_And_Assessment',
+                '03_level_a2_elementary',
+                'B1_Narration'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
             spaceId="03_level_a2_elementary"
@@ -8736,6 +9417,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('a2_u01_daily_routines', 'Daily_Routines')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'a2_u01_daily_routines',
+                'Daily_Routines',
+                '03_level_a2_elementary',
+                'A2_Vocabulary'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -8748,6 +9438,18 @@ export function LingoWorkspace({
                 setActiveTab('dashboard');
               }}
               onLessonCompleted={handleA2RevisionCompleted}
+              onSaveAndExit={() =>
+                markA2LessonDoneAndExit('a2_u08_revision_assessment', 'Revision_And_Assessment')
+              }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u08_revision_assessment',
+                  'Revision_And_Assessment',
+                  '03_level_a2_elementary',
+                  'B1_Narration'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
               spaceId="03_level_a2_elementary"
@@ -8764,6 +9466,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u07_paragraph_writing', 'Paragraph_Writing')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u07_paragraph_writing',
+                  'Paragraph_Writing',
+                  '03_level_a2_elementary',
+                  'A2_Vocabulary'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8776,6 +9487,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u06_listening_reading', 'Listening_And_Reading')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u06_listening_reading',
+                  'Listening_And_Reading',
+                  '03_level_a2_elementary',
+                  'A2_Vocabulary'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8788,6 +9508,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u05_conversation_roleplay', 'Conversation_And_Roleplay')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u05_conversation_roleplay',
+                  'Conversation_And_Roleplay',
+                  '03_level_a2_elementary',
+                  'A2_Speaking'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8800,6 +9529,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u04_shopping_travel', 'Shopping_And_Travel')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u04_shopping_travel',
+                  'Shopping_And_Travel',
+                  '03_level_a2_elementary',
+                  'A2_Vocabulary'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8812,6 +9550,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u03_describing_people', 'Describing_People_And_Places')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u03_describing_people',
+                  'Describing_People_And_Places',
+                  '03_level_a2_elementary',
+                  'A2_Vocabulary'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8826,6 +9573,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u02_tenses_grammar', 'Tenses_And_Grammar')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u02_tenses_grammar',
+                  'Tenses_And_Grammar',
+                  '03_level_a2_elementary',
+                  'A2_Grammar'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8840,6 +9596,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_u01_daily_routines', 'Daily_Routines')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_u01_daily_routines',
+                  'Daily_Routines',
+                  '03_level_a2_elementary',
+                  'A2_Vocabulary'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8852,6 +9617,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('a2_verb_and_its_forms', 'Verb_And_Its_Forms')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'a2_verb_and_its_forms',
+                  'Verb_And_Its_Forms',
+                  '03_level_a2_elementary',
+                  'A2_Grammar'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8867,6 +9641,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b1_u07_stress_rhythm', 'Stress_And_Rhythm')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b1_u07_stress_rhythm',
+                  'Stress_And_Rhythm',
+                  '04_level_b1_intermediate',
+                  'B2_Vocabulary'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8879,6 +9662,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b1_u06_essay_writing', 'Essay_Writing')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b1_u06_essay_writing',
+                  'Essay_Writing',
+                  '04_level_b1_intermediate',
+                  'Stress_And_Rhythm'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8891,6 +9683,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b1_u05_reading_comp', 'Reading_Comprehension')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b1_u05_reading_comp',
+                  'Reading_Comprehension',
+                  '04_level_b1_intermediate',
+                  'Essay_Writing'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8903,6 +9704,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b1_u04_interviews_listening', 'Interviews_And_Listening')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b1_u04_interviews_listening',
+                  'Interviews_And_Listening',
+                  '04_level_b1_intermediate',
+                  'Reading_Comprehension'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8927,6 +9737,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b1_u01_narration', 'Narration_And_Experiences')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b1_u01_narration',
+                  'Narration_And_Experiences',
+                  '04_level_b1_intermediate',
+                  'Group_Discussion'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8942,6 +9761,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b2_u07_debates', 'Debates_And_Discussions')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b2_u07_debates',
+                  'Debates_And_Discussions',
+                  '05_level_b2_upper_intermediate',
+                  'Assessment'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8954,6 +9782,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b2_u06_connected_speech', 'Connected_Speech')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b2_u06_connected_speech',
+                  'Connected_Speech',
+                  '05_level_b2_upper_intermediate',
+                  'Debates_And_Discussions'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8966,6 +9803,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b2_u05_formal_writing', 'Formal_Writing')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b2_u05_formal_writing',
+                  'Formal_Writing',
+                  '05_level_b2_upper_intermediate',
+                  'Connected_Speech'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -8978,6 +9824,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b2_u04_critical_reading', 'Critical_Reading')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b2_u04_critical_reading',
+                  'Critical_Reading',
+                  '05_level_b2_upper_intermediate',
+                  'Formal_Writing'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -9004,6 +9859,15 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('b2_u02_grammar', 'Grammer', 'Grammar')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'b2_u02_grammar',
+                  'Grammer',
+                  '05_level_b2_upper_intermediate',
+                  'Authentic_Listening'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -9024,6 +9888,17 @@ export function LingoWorkspace({
                   activeUnitId === 'b2_u08_assessment' ? 'Assessment' : 'Presentations'
                 )
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  activeUnitId === 'b2_u08_assessment'
+                    ? 'b2_u08_assessment'
+                    : 'b2_u01_presentations',
+                  activeUnitId === 'b2_u08_assessment' ? 'Assessment' : 'Presentations',
+                  '05_level_b2_upper_intermediate',
+                  'Grammer'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
@@ -10617,8 +11492,8 @@ export function LingoWorkspace({
 
               {/* Timer & Header Action Controls */}
               <div className="flex items-center gap-3">
-                {/* Finish Test Header Button (Active when exam is ongoing) */}
-                {!isTestSubmitted ? (
+                {/* Finish Test Header Button (Active only when exam is ongoing) */}
+                {tenseTimerActive && !isTestSubmitted ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -10634,6 +11509,11 @@ export function LingoWorkspace({
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>Finish Test</span>
                   </button>
+                ) : !isTestSubmitted ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 border border-amber-200">
+                    <Lock className="h-3.5 w-3.5 text-amber-600" />
+                    <span>Test Locked</span>
+                  </span>
                 ) : (
                   <button
                     type="button"
@@ -10695,7 +11575,219 @@ export function LingoWorkspace({
 
             {/* ── SUB-VIEW A: EXAM / REVIEW WORKSPACE ───────────────────────── */}
             {tenseMode === 'quiz' ? (
-              <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+              !tenseTimerActive && !isTestSubmitted ? (
+                /* ── TENSE QUIZ LOCKED INSTRUCTIONS & START SCREEN ── */
+                <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-start py-6 px-4 sm:px-6">
+                  <div className="w-full max-w-4xl rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
+                    {/* Header with lock status */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2e4ef] pb-5">
+                      <div className="flex items-start gap-3.5">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md">
+                          <Lock className="h-6 w-6" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+                              Grammar &amp; Test Bank • Tenses Wise Quizzes
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-black text-amber-800 border border-amber-200">
+                              <Lock className="h-3 w-3 text-amber-600" />
+                              Test Locked (परीक्षा लॉक है)
+                            </span>
+                          </div>
+                          <h2 className="text-xl sm:text-2xl font-black text-[#202438] mt-0.5">
+                            Tense-Wise Comprehensive Assessment
+                          </h2>
+                          <p className="text-xs sm:text-sm font-semibold text-[#5555d9]">
+                            काल-वार व्याकरण प्रश्नोत्तरी (12 Tenses Assessment)
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Prominent Start Button (Top) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTargetEndTime(Date.now() + tenseTimerSeconds * 1000);
+                          setTenseTimerActive(true);
+                        }}
+                        className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 px-6 py-3 text-sm font-black text-white shadow-md shadow-emerald-600/20 transition-all cursor-pointer shrink-0"
+                        title="Click to start 25-minute test"
+                      >
+                        <Play className="h-4 w-4 fill-current" />
+                        <span>Start Test • टेस्ट शुरू करें</span>
+                      </button>
+                    </div>
+
+                    {/* Quick Stats Grid (4 Badges) */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="rounded-2xl border border-indigo-100 bg-[#fbfbff] p-4 text-center space-y-1">
+                        <span className="text-[11px] font-extrabold text-[#5555d9] uppercase tracking-wide block">
+                          Total Questions
+                        </span>
+                        <div className="text-xl sm:text-2xl font-black text-[#202438]">50 MCQs</div>
+                        <span className="text-[11px] text-[#5d6377]">All 12 Tenses Covered</span>
+                      </div>
+
+                      <div className="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 text-center space-y-1">
+                        <span className="text-[11px] font-extrabold text-blue-700 uppercase tracking-wide block">
+                          Time Allowed
+                        </span>
+                        <div className="text-xl sm:text-2xl font-black text-[#202438]">25 Mins</div>
+                        <span className="text-[11px] text-[#5d6377]">Continuous Countdown</span>
+                      </div>
+
+                      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 text-center space-y-1">
+                        <span className="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wide block">
+                          Pass Benchmark
+                        </span>
+                        <div className="text-xl sm:text-2xl font-black text-[#202438]">30 / 50</div>
+                        <span className="text-[11px] text-[#5d6377]">60% Passing Score</span>
+                      </div>
+
+                      <div className="rounded-2xl border border-amber-100 bg-amber-50/40 p-4 text-center space-y-1">
+                        <span className="text-[11px] font-extrabold text-amber-800 uppercase tracking-wide block">
+                          Evaluation
+                        </span>
+                        <div className="text-xl sm:text-2xl font-black text-[#202438]">Instant</div>
+                        <span className="text-[11px] text-[#5d6377]">Score &amp; Explanations</span>
+                      </div>
+                    </div>
+
+                    {/* Instructions Box (Easy, Simple, Short) */}
+                    <div className="rounded-2xl border border-[#e2e4ef] bg-[#f7f8fc] p-5 sm:p-6 space-y-4">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-[#5555d9]" />
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#202438]">
+                          Important Instructions &amp; Rules (महत्वपूर्ण निर्देश एवं नियम)
+                        </h3>
+                      </div>
+
+                      <div className="space-y-3 text-xs sm:text-sm text-[#202438]">
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                            1
+                          </span>
+                          <div>
+                            <p className="font-bold text-[#202438]">
+                              50 Questions on All 12 Tenses (सभी 12 Tenses के प्रश्न)
+                            </p>
+                            <p className="text-xs text-[#5d6377] mt-0.5">
+                              Present, Past, and Future tenses (Simple, Continuous, Perfect, Perfect Continuous).
+                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                                • वर्तमान, भूत और भविष्य काल के सभी 12 रूपों का परीक्षण किया जाएगा।
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                            2
+                          </span>
+                          <div>
+                            <p className="font-bold text-[#202438]">
+                              Select One Option (A, B, C, or D) (एक सही विकल्प चुनें)
+                            </p>
+                            <p className="text-xs text-[#5d6377] mt-0.5">
+                              Read each sentence carefully and select the best answer. You can change your choice anytime before finishing.
+                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                                • प्रत्येक वाक्य को पढ़कर सही विकल्प चुनें। आप सबमिट करने से पहले उत्तर बदल सकते हैं।
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                            3
+                          </span>
+                          <div>
+                            <p className="font-bold text-[#202438]">
+                              25-Minute Countdown Starts on Click (टाइमर शुरू करने के निर्देश)
+                            </p>
+                            <p className="text-xs text-[#5d6377] mt-0.5">
+                              The test remains <strong>locked</strong> until you click the <strong>Start Test</strong> button. Once started, the 25-minute timer cannot be paused.
+                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                                • जब तक आप "Start Test" नहीं दबाते, टेस्ट लॉक रहेगा। शुरू होने पर टाइमर नहीं रुकेगा।
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                            4
+                          </span>
+                          <div>
+                            <p className="font-bold text-[#202438]">
+                              Free Question Navigation (प्रश्नों के बीच नेविगेशन)
+                            </p>
+                            <p className="text-xs text-[#5d6377] mt-0.5">
+                              Use the Question Palette on the right or Next/Previous buttons to move between questions freely.
+                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                                • आप किसी भी प्रश्न (1-50) पर कभी भी जा सकते हैं।
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                            5
+                          </span>
+                          <div>
+                            <p className="font-bold text-[#202438]">
+                              No Negative Marking &amp; Instant Submission (कोई नकारात्मक अंक नहीं)
+                            </p>
+                            <p className="text-xs text-[#5d6377] mt-0.5">
+                              There is no negative marking. Attempt all 50 questions, then click <strong>Finish Test</strong> to see your score and explanations.
+                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                                • कोई निगेटिव मार्किंग नहीं है। सभी 50 प्रश्नों का उत्तर अवश्य दें।
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bottom Action Footer with Start Button */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                      <div className="flex items-center gap-2 text-xs text-[#5d6377]">
+                        <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />
+                        <span>The test is currently locked. Click Start Test when you are ready to begin.</span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopAudio();
+                            setTenseMode('guide');
+                          }}
+                          className="rounded-xl border border-[#e2e4ef] bg-white px-4 py-2.5 text-xs font-bold text-[#202438] hover:bg-[#f7f8fc] transition-all cursor-pointer shadow-xs"
+                        >
+                          Study 12 Tenses Guide
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTargetEndTime(Date.now() + tenseTimerSeconds * 1000);
+                            setTenseTimerActive(true);
+                          }}
+                          className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-2.5 text-xs sm:text-sm font-black text-white hover:from-emerald-700 hover:to-teal-700 active:scale-95 transition-all shadow-md cursor-pointer"
+                        >
+                          <Play className="h-4 w-4 fill-current" />
+                          <span>Start Test (टेस्ट शुरू करें)</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
                 {/* Review Mode Banner (Visible only after test is finished) */}
                 {isTestSubmitted && (
                   <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs shrink-0 shadow-2xs">
@@ -11157,6 +12249,7 @@ export function LingoWorkspace({
                   </div>
                 </div>
               </div>
+              )
             ) : tenseMode === 'guide' ? (
               /* ── SUB-VIEW B: 12 TENSES MASTERCLASS REFERENCE ───────────────────────── */
               <div className="flex-1 min-h-0 flex gap-4 overflow-hidden">

@@ -34,6 +34,7 @@ export interface SentenceWritingCompletionPayload {
 interface SentenceWritingA1LessonViewProps {
   onBackToDashboard: () => void;
   onLessonCompleted?: (payload: SentenceWritingCompletionPayload) => void;
+  onSubmitScores?: (payload: SentenceWritingCompletionPayload) => void;
   initialMode?: 'study' | 'assessment';
 }
 
@@ -81,6 +82,7 @@ function normalizeSentence(val: string | undefined): string {
 export function SentenceWritingA1LessonView({
   onBackToDashboard,
   onLessonCompleted,
+  onSubmitScores,
   initialMode = 'study',
 }: SentenceWritingA1LessonViewProps) {
   const [audioSpeed, setAudioSpeed] = useState<'0.75×' | '1×' | '1.25×'>('1×');
@@ -94,6 +96,7 @@ export function SentenceWritingA1LessonView({
   const [mcqAnswers, setMcqAnswers] = useState<Record<number, 'A' | 'B' | 'C'>>({});
 
   const [submitted, setSubmitted] = useState(false);
+  const [scoreSubmitted, setScoreSubmitted] = useState(false);
 
   useEffect(() => {
     if (initialMode === 'assessment') {
@@ -169,16 +172,10 @@ export function SentenceWritingA1LessonView({
     setOwnSentenceAnswers({});
     setMcqAnswers({});
     setSubmitted(false);
+    setScoreSubmitted(false);
   };
 
-  const handleSubmit = () => {
-    if (totalAttempted < totalQuestions) return;
-    setSubmitted(true);
-  };
-
-  const handleSaveAndExit = () => {
-    if (!submitted) return;
-    stopAudio();
+  const getErrorsList = () => {
     const errors: SentenceWritingCompletionPayload['errors'] = [];
 
     for (const item of ARRANGE_WORDS_ITEMS) {
@@ -213,6 +210,22 @@ export function SentenceWritingA1LessonView({
         });
       }
     }
+    return errors;
+  };
+
+  const handleSubmit = () => {
+    if (totalAttempted < totalQuestions) return;
+    setSubmitted(true);
+    const errors = getErrorsList();
+    if (onSubmitScores) {
+      onSubmitScores({ score: totalScore, total: totalQuestions, errors });
+      setScoreSubmitted(true);
+    }
+  };
+
+  const handleSaveAndExit = () => {
+    stopAudio();
+    const errors = getErrorsList();
 
     if (onLessonCompleted) {
       onLessonCompleted({ score: totalScore, total: totalQuestions, errors });
@@ -716,10 +729,18 @@ export function SentenceWritingA1LessonView({
                     <Award className="h-8 w-8" />
                   </div>
                   <div>
-                    <span className="text-xs font-bold tracking-wider uppercase text-emerald-100">
-                      Lesson Submitted
-                    </span>
-                    <h3 className="text-xl sm:text-2xl font-black">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold tracking-wider uppercase text-emerald-100">
+                        Lesson Submitted
+                      </span>
+                      {scoreSubmitted && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-black text-emerald-100 border border-emerald-300/40">
+                          <CheckCircle2 className="h-3 w-3 text-emerald-200" />
+                          Scores Saved to Scores &amp; Progress
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-black mt-1">
                       Total Score: {totalScore} of {totalQuestions} ({percentage}%)
                     </h3>
                     <p className="text-xs text-emerald-100 mt-0.5">

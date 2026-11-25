@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -33,13 +34,17 @@ import {
   type ReadingPassage,
 } from './listeningReadingData';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 
 interface ListeningReadingLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -47,6 +52,7 @@ interface ListeningReadingLessonViewProps {
 export function ListeningReadingLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: ListeningReadingLessonViewProps) {
@@ -54,6 +60,24 @@ export function ListeningReadingLessonView({
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'foundation' | 'listening' | 'reading'
   >('all');
+
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
 
   // Filter for Questions view
   const [sectionFilter, setSectionFilter] = useState<'all' | 'listening' | 'reading'>('all');
@@ -77,7 +101,34 @@ export function ListeningReadingLessonView({
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [testScore, setTestScore] = useState<number | null>(null);
   const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(49 * 60); // 49 minutes
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [timerStarted, setTimerStarted] = useState(false);
+  const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
+
+  function handleStartQuiz() {
+    setTimerStarted(true);
+    setIsTimerRunning(true);
+  }
+
+  function handleSaveAndQuit() {
+    stopTTSAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopTTSAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
 
   // Stop TTS Audio
   function stopTTSAudio() {
@@ -125,11 +176,12 @@ export function ListeningReadingLessonView({
 
   // Timer countdown
   useEffect(() => {
-    if (!isTimerRunning || isTestSubmitted) return;
+    if (!isTimerRunning || isTestSubmitted || !timerStarted) return;
     const interval = setInterval(() => {
       setTimeRemainingSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
+          setWasAutoSubmitted(true);
           evaluateTest();
           return 0;
         }
@@ -137,7 +189,7 @@ export function ListeningReadingLessonView({
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isTimerRunning, isTestSubmitted]);
+  }, [isTimerRunning, isTestSubmitted, timerStarted]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -162,7 +214,7 @@ export function ListeningReadingLessonView({
   }
 
   function handleSelectAnswer(questionId: number, optionKey: 'A' | 'B' | 'C' | 'D') {
-    if (isTestSubmitted) return;
+    if (isTestSubmitted || !timerStarted) return;
     setSelectedAnswers((prev) => ({
       ...prev,
       [questionId]: optionKey,
@@ -213,7 +265,7 @@ export function ListeningReadingLessonView({
       timeSpentSeconds: 49 * 60 - timeRemainingSeconds || 300,
       paperType: 'standard',
       recommendations: percentage >= 80 ? 'Mastery of A2 listening passages and reading comprehensions.' : 'Listen carefully to conversational clues and key time words.',
-      teacherNotes: `50-question battery completed: ${score}/${total} (${percentage}%). Grade: ${grade}.`,
+      teacherNotes: `50-question battery completed: ${score}/${total} (${percentage}%). Grade: ${grade}.${wasAutoSubmitted ? ' (Auto-submitted: time expired)' : ''}`,
     });
 
     // Telemetry log for teacher report card
@@ -236,7 +288,9 @@ export function ListeningReadingLessonView({
     setIsTestSubmitted(false);
     setTestScore(null);
     setTimeRemainingSeconds(49 * 60);
-    setIsTimerRunning(true);
+    setIsTimerRunning(false);
+    setTimerStarted(false);
+    setWasAutoSubmitted(false);
   }
 
   const answeredCount = Object.keys(selectedAnswers).length;
@@ -246,18 +300,22 @@ export function ListeningReadingLessonView({
       {/* ── HEADER BANNER ── */}
       <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => {
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to dashboard</span>
             </button>
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
             <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
               {LISTENING_READING_DATA.header.badge}
             </span>
@@ -498,33 +556,88 @@ export function ListeningReadingLessonView({
           </div>
 
           {/* 49-minute Timer */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-            <Clock3 className="h-4 w-4" />
-            <span>{formatTimer(timeRemainingSeconds)}</span>
+          <div
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+              timeRemainingSeconds <= 60 && isTimerRunning
+                ? 'border-rose-300 bg-rose-50 text-rose-700 animate-pulse'
+                : 'border-amber-200 bg-amber-50 text-amber-800'
+            }`}
+          >
+            <Clock3
+              className={`h-4 w-4 ${
+                timeRemainingSeconds <= 60 && isTimerRunning ? 'text-rose-600' : 'text-amber-600'
+              }`}
+            />
+            <span>Timer: {formatTimer(timeRemainingSeconds)}</span>
           </div>
 
-          {isTestSubmitted ? (
+          {/* Small Start Timer / Pause / Resume button */}
+          {!isTestSubmitted ? (
+            !timerStarted ? (
+              <button
+                type="button"
+                onClick={handleStartQuiz}
+                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                title="Click to start 49-minute comprehension battery timer"
+              >
+                <Play className="h-3 w-3 fill-current" />
+                <span>Start Timer</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsTimerRunning((r) => !r)}
+                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
+              >
+                {isTimerRunning ? (
+                  <>
+                    <Pause className="h-3 w-3 text-amber-600" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3 w-3 text-emerald-600 fill-current" />
+                    <span>Resume</span>
+                  </>
+                )}
+              </button>
+            )
+          ) : (
             <button
               type="button"
               onClick={handleResetTest}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Retake Test</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowSubmitModal(true)}
-              disabled={answeredCount === 0}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 transition-all shadow-xs"
-            >
-              <Check className="h-4 w-4" />
-              <span>Submit Test</span>
-            </button>
           )}
         </div>
       </div>
+
+      {/* ── LOCKED NOTICE IF NOT STARTED ── */}
+      {!timerStarted && !isTestSubmitted && (
+        <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-xs text-amber-900 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+            <div>
+              <span className="font-bold block text-sm text-[#202438]">Comprehension Battery is Locked</span>
+              <span className="text-[#64748b]">
+                Questions will unlock and the 49-minute timer will begin once you click <strong>Start Timer</strong>.
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleStartQuiz}
+            className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all cursor-pointer shrink-0"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            <span>Start Timer Now</span>
+          </button>
+        </div>
+      )}
 
       {/* ── TEST SCORE SUMMARY (When Submitted) ── */}
       {isTestSubmitted && testScore !== null && (
@@ -727,9 +840,11 @@ export function ListeningReadingLessonView({
                                 <button
                                   key={optKey}
                                   type="button"
-                                  disabled={isTestSubmitted}
+                                  disabled={isTestSubmitted || !timerStarted}
                                   onClick={() => handleSelectAnswer(q.id, optKey)}
-                                  className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs transition-all ${btnStyle}`}
+                                  className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs transition-all ${btnStyle} ${
+                                    !timerStarted && !isTestSubmitted ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                                  }`}
                                 >
                                   <span
                                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold ${
@@ -890,9 +1005,11 @@ export function ListeningReadingLessonView({
                                 <button
                                   key={optKey}
                                   type="button"
-                                  disabled={isTestSubmitted}
+                                  disabled={isTestSubmitted || !timerStarted}
                                   onClick={() => handleSelectAnswer(q.id, optKey)}
-                                  className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs transition-all ${btnStyle}`}
+                                  className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs transition-all ${btnStyle} ${
+                                    !timerStarted && !isTestSubmitted ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                                  }`}
                                 >
                                   <span
                                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold ${
@@ -924,22 +1041,59 @@ export function ListeningReadingLessonView({
         </section>
       )}
 
-      <LessonSaveExitFooter
-        lessonTitle="Listening and Reading"
-        onCheckPendingTasks={() => {
-          if (!isTestSubmitted) {
-            return {
-              hasPending: true,
-              message: 'Task pending of this lesson: Please complete the test and click "Submit Test".',
-            };
-          }
-          return null;
-        }}
-        onSaveAndExit={() => {
-          stopTTSAudio();
-          (onSaveAndExit || onBackToDashboard)();
-        }}
-      />
+      {/* ── BOTTOM ACTIONS (End of Quiz - shown once timer is started or test submitted) ── */}
+      {(timerStarted || isTestSubmitted) && (
+        <div className="mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ef] bg-white p-4 shadow-xs">
+          <span className="text-xs text-slate-500">
+            {!isTestSubmitted
+              ? `${answeredCount} of 50 answered · Ensure questions are answered before submitting.`
+              : `${answeredCount} of 50 answered · Score: ${testScore ?? 0}/50 (${Math.round(((testScore ?? 0) / 50) * 100)}%)`}
+          </span>
+
+          {!isTestSubmitted ? (
+            <button
+              type="button"
+              onClick={() => setShowSubmitModal(true)}
+              disabled={answeredCount === 0}
+              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
+            >
+              <Check className="h-4 w-4" />
+              <span>Submit Test</span>
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleResetTest}
+                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Retake Test</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSaveAndQuit}
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                title="Save progress and return to dashboard"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <span>Save &amp; Quit</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNextLesson}
+                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                title="Mark lesson done and proceed to next lesson"
+              >
+                <span>Next Lesson</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitModal && (

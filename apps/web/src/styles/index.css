@@ -12,20 +12,30 @@
  */
 @theme {
   /* ---- Brand ------------------------------------------------------ */
-  --color-brand: #064E3B;            /* logo green — chrome, primary CTAs */
-  --color-brand-hover: #053D2E;      /* hover/pressed on green fills */
-  --color-brand-muted: #0A6B51;      /* icons + secondary marks on green */
-  --color-brand-ink: #F8E7C9;        /* cream — text/icons ON green */
-  --color-brand-ink-muted: #AFC6B8;  /* de-emphasised text on green */
-  --color-brand-soft: #E7EFEA;       /* green-tinted chip bg on light */
+  --color-brand: #064E3B;
+  /* logo green — chrome, primary CTAs */
+  --color-brand-hover: #053D2E;
+  /* hover/pressed on green fills */
+  --color-brand-muted: #0A6B51;
+  /* icons + secondary marks on green */
+  --color-brand-ink: #F8E7C9;
+  /* cream — text/icons ON green */
+  --color-brand-ink-muted: #AFC6B8;
+  /* de-emphasised text on green */
+  --color-brand-soft: #E7EFEA;
+  /* green-tinted chip bg on light */
 
-  --color-cream: #F8E7C9;            /* logo cream — highlight chips */
-  --color-cream-deep: #F1DCB8;       /* hover on cream fills */
+  --color-cream: #F8E7C9;
+  /* logo cream — highlight chips */
+  --color-cream-deep: #F1DCB8;
+  /* hover on cream fills */
 
   /* ---- Semantic --------------------------------------------------- */
   /* Never pure black or pure white — both are softened toward the brand. */
-  --color-background: #FDF6E9;       /* cream canvas */
-  --color-foreground: #0B2E22;       /* green-black ink */
+  --color-background: #FDF6E9;
+  /* cream canvas */
+  --color-foreground: #0B2E22;
+  /* green-black ink */
   --color-card: #FFFDF8;
   --color-card-foreground: #0B2E22;
   --color-popover: #FFFDF8;
@@ -76,16 +86,19 @@
   --color-surface-light: #FFFDF8;
   --color-surface-light-ink: #0B2E22;
   --color-surface-light-ink-muted: #5C6B63;
-  --color-surface-dark: #064E3B;     /* green is now the "dark" surface */
+  --color-surface-dark: #064E3B;
+  /* green is now the "dark" surface */
   --color-surface-dark-ink: #F8E7C9;
   --color-surface-dark-ink-muted: #AFC6B8;
   --color-hairline: rgba(11, 46, 34, 0.10);
   --color-hairline-on-dark: rgba(248, 231, 201, 0.16);
 
   /* ---- Radii ------------------------------------------------------ */
-  --radius-card: 14px;           /* flat console cards; see DESIGN_SYSTEM.md §5 */
+  --radius-card: 14px;
+  /* flat console cards; see DESIGN_SYSTEM.md §5 */
   --radius-control: 12px;
-  --radius-field: 6px;               /* text fields, selects, textareas — rectangular */
+  --radius-field: 6px;
+  /* text fields, selects, textareas — rectangular */
   --radius-pill: 999px;
 
   /* ---- Spacing ---------------------------------------------------- */
@@ -188,6 +201,7 @@ body {
   from {
     transform: translateX(-100%);
   }
+
   to {
     transform: translateX(0);
   }
@@ -311,4 +325,95 @@ input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--color-foreground);
   caret-color: var(--color-foreground);
   transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+/* Login hero circular voice sculpture & orbital motion */
+@keyframes voice-orbit-cw {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes voice-orbit-ccw {
+  from {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+@keyframes voice-sculpture-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.025);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes voice-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes voice-bar-wave {
+  0%,
+  100% {
+    transform: scaleY(0.85);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scaleY(1.15);
+    opacity: 1;
+  }
+}
+
+.animate-voice-orbit-cw-slow {
+  animation: voice-orbit-cw 80s linear infinite;
+}
+
+.animate-voice-orbit-ccw-mid {
+  animation: voice-orbit-ccw 58s linear infinite;
+}
+
+.animate-voice-orbit-cw-fast {
+  animation: voice-orbit-cw 42s linear infinite;
+}
+
+.animate-voice-sculpture {
+  animation: voice-sculpture-spin 32s linear infinite;
+  will-change: transform;
+}
+
+.animate-voice-float {
+  animation: voice-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-voice-bar {
+  animation: voice-bar-wave 1.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-voice-orbit-cw-slow,
+  .animate-voice-orbit-ccw-mid,
+  .animate-voice-orbit-cw-fast,
+  .animate-voice-sculpture,
+  .animate-voice-float,
+  .animate-voice-bar {
+    animation: none;
+  }
 }

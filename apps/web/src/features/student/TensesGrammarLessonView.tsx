@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useId } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -29,11 +30,11 @@ import {
 } from './tensesGrammarData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import { recordExerciseAttempt, getActiveLessonDurationSeconds, formatDurationCompact } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface TensesGrammarLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
   initialMode?: 'study' | 'assessment';
@@ -42,6 +43,7 @@ interface TensesGrammarLessonViewProps {
 export function TensesGrammarLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
   initialMode,
@@ -80,7 +82,9 @@ export function TensesGrammarLessonView({
 
   // 45-min timer
   const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(45 * 60);
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [timerStarted, setTimerStarted] = useState(false);
+  const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
 
   // Lesson vs Assessment duration tracking
   const lessonOpenedAtRef = useRef<number>(Date.now());
@@ -108,15 +112,6 @@ export function TensesGrammarLessonView({
       }
     };
   }, []);
-
-  // Timer countdown
-  useEffect(() => {
-    if (!isTimerRunning || isTestSubmitted || timeRemainingSeconds <= 0) return;
-    const interval = setInterval(() => {
-      setTimeRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTimerRunning, isTestSubmitted, timeRemainingSeconds]);
 
   function stopAudio() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -159,10 +154,19 @@ export function TensesGrammarLessonView({
   // Handle Answer Selection
   function handleSelectOption(qNumber: number, optionKey: 'A' | 'B' | 'C' | 'D') {
     if (isTestSubmitted) return;
+    if (!timerStarted) {
+      setTimerStarted(true);
+      setIsTimerRunning(true);
+    }
     setSelectedAnswers((prev) => ({
       ...prev,
       [qNumber]: optionKey,
     }));
+  }
+
+  function handleStartTimer() {
+    setTimerStarted(true);
+    setIsTimerRunning(true);
   }
 
   // Calculate & Submit Test
@@ -219,7 +223,7 @@ export function TensesGrammarLessonView({
         .filter((q: TenseQuizQuestion) => selectedAnswers[q.qNumber] !== q.correctAnswer)
         .map((q: TenseQuizQuestion) => q.question),
       recommendations: percentage >= 80 ? 'Exceptional mastery across all 12 tense structures.' : 'Review continuous vs perfect aspects and irregular past forms.',
-      teacherNotes: `Tenses assessment completed: ${correctCount}/${total} (${percentage}%). Grade: ${grade}.`,
+      teacherNotes: `Tenses assessment completed: ${correctCount}/${total} (${percentage}%). Grade: ${grade}.${wasAutoSubmitted ? ' (Auto-submitted: time expired)' : ''}`,
       errors: TENSES_GRAMMAR_CURRICULUM_DATA.quiz
         .filter((q: TenseQuizQuestion) => selectedAnswers[q.qNumber] !== q.correctAnswer)
         .map((q: TenseQuizQuestion) => ({
@@ -241,16 +245,60 @@ export function TensesGrammarLessonView({
       payload: {
         grade,
         module: '03_Level_A2_Elementary',
+        autoSubmitted: wasAutoSubmitted,
       },
     });
   }
+
+  // Timer countdown & auto-submit when time ends
+  useEffect(() => {
+    if (!isTimerRunning || isTestSubmitted) return;
+
+    if (timeRemainingSeconds <= 0) {
+      setWasAutoSubmitted(true);
+      handleSubmitTest();
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setTimeRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isTimerRunning, isTestSubmitted, timeRemainingSeconds]);
 
   function handleResetTest() {
     setSelectedAnswers({});
     setIsTestSubmitted(false);
     setTestResult(null);
     setTimeRemainingSeconds(45 * 60);
-    setIsTimerRunning(true);
+    setIsTimerRunning(false);
+    setTimerStarted(false);
+    setWasAutoSubmitted(false);
+  }
+
+  function handleSaveAndQuit() {
+    stopAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
   }
 
   // Format timer string
@@ -279,22 +327,10 @@ export function TensesGrammarLessonView({
           <button
             type="button"
             onClick={onBackToDashboard}
-            className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs"
+            className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4 text-[#5555d9]" />
             <span>Back to dashboard</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              stopAudio();
-              (onSaveAndExit || onBackToDashboard)();
-            }}
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-2xs cursor-pointer"
-            title="Save progress and recorded duration, then return to dashboard"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>Save &amp; Quit</span>
           </button>
           <span className="hidden sm:inline-block h-4 w-[1px] bg-[#e7e9ef]" />
           <div className="flex items-center gap-2">
@@ -306,7 +342,7 @@ export function TensesGrammarLessonView({
             </span>
           </div>
           {liveLessonSeconds > 0 && (
-            <div className="hidden md:flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-900">
+            <div className="flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-900 shadow-2xs">
               <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
@@ -660,31 +696,62 @@ export function TensesGrammarLessonView({
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Countdown timer */}
-              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">
-                <Clock3 className="h-4 w-4 text-amber-600" />
+              <div
+                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-2xs ${
+                  timeRemainingSeconds <= 120 && isTimerRunning
+                    ? 'border-rose-300 bg-rose-50 text-rose-900 animate-pulse'
+                    : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                <Clock3
+                  className={`h-4 w-4 ${
+                    timeRemainingSeconds <= 120 && isTimerRunning ? 'text-rose-600' : 'text-amber-600'
+                  }`}
+                />
                 <span>Timer: {formatTime(timeRemainingSeconds)}</span>
               </div>
 
-              {/* Action buttons */}
+              {/* Small Start Timer button side of timer */}
               {!isTestSubmitted ? (
-                <button
-                  type="button"
-                  onClick={() => setShowSubmitModal(true)}
-                  disabled={answeredCount === 0}
-                  className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-50 transition-all"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>Submit Test ({answeredCount}/60)</span>
-                </button>
+                !timerStarted ? (
+                  <button
+                    type="button"
+                    onClick={handleStartTimer}
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                    title="Click to start 45-minute countdown timer"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    <span>Start Timer</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsTimerRunning((r) => !r)}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                    title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
+                  >
+                    {isTimerRunning ? (
+                      <>
+                        <Pause className="h-3 w-3 text-amber-600" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3 w-3 text-emerald-600 fill-current" />
+                        <span>Resume</span>
+                      </>
+                    )}
+                  </button>
+                )
               ) : (
                 <button
                   type="button"
                   onClick={handleResetTest}
-                  className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-slate-50 px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-all shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-all shadow-2xs cursor-pointer"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3 w-3" />
                   <span>Retake Test</span>
                 </button>
               )}
@@ -693,7 +760,14 @@ export function TensesGrammarLessonView({
 
           {/* Result Card if Submitted */}
           {isTestSubmitted && testResult && (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="space-y-3">
+              {wasAutoSubmitted && (
+                <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 shadow-2xs">
+                  <Clock3 className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>Time Ended! The test was automatically submitted with your answered questions.</span>
+                </div>
+              )}
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="space-y-1 text-center md:text-left">
                 <div className="flex items-center justify-center md:justify-start gap-2">
                   <Award className="h-5 w-5 text-emerald-600" />
@@ -709,7 +783,7 @@ export function TensesGrammarLessonView({
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="rounded-xl bg-white px-4 py-2 text-center border border-emerald-200 shadow-2xs">
                   <span className="text-[10px] font-bold uppercase text-[#73798b] block">Accuracy</span>
                   <span className="text-lg font-black text-[#5555d9]">{testResult.percentage}%</span>
@@ -718,7 +792,28 @@ export function TensesGrammarLessonView({
                   <span className="text-[10px] font-bold uppercase text-[#73798b] block">Correct</span>
                   <span className="text-lg font-black text-emerald-600">{testResult.score}/60</span>
                 </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveAndQuit}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                    title="Save progress and return to dashboard"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <span>Save &amp; Quit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextLesson}
+                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                    title="Mark lesson done and proceed to next lesson"
+                  >
+                    <span>Next Lesson</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
+            </div>
             </div>
           )}
 
@@ -845,42 +940,60 @@ export function TensesGrammarLessonView({
           </div>
 
           {/* Bottom Submit Action */}
-          {!isTestSubmitted && (
-            <div className="flex items-center justify-between pt-4 border-t border-[#f0f1f5]">
-              <div className="text-xs font-semibold text-[#73798b]">
-                {answeredCount} of {TENSES_GRAMMAR_CURRICULUM_DATA.quiz.length} answered
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#f0f1f5]">
+            <div className="text-xs font-semibold text-[#73798b]">
+              {!isTestSubmitted ? (
+                `${answeredCount} of ${TENSES_GRAMMAR_CURRICULUM_DATA.quiz.length} answered`
+              ) : (
+                `${answeredCount} of ${TENSES_GRAMMAR_CURRICULUM_DATA.quiz.length} answered · Score: ${testResult?.score ?? 0}/${testResult?.total ?? 60} (${testResult?.percentage ?? 0}%)`
+              )}
+            </div>
+
+            {!isTestSubmitted ? (
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(true)}
                 disabled={answeredCount === 0}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-50 transition-all"
+                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-50 transition-all cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Submit & View Results</span>
+                <span>Submit &amp; View Results</span>
               </button>
-            </div>
-          )}
+            ) : (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleResetTest}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Retake test</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveAndQuit}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  title="Save progress and return to dashboard"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Save &amp; Quit</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextLesson}
+                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                  title="Mark lesson done and proceed to next lesson"
+                >
+                  <span>Next Lesson</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
         </section>
       )}
-
-      <LessonSaveExitFooter
-        lessonTitle="Tenses and Grammar"
-        buttonLabel="Save & Quit"
-        onCheckPendingTasks={() => {
-          if (!isTestSubmitted) {
-            return {
-              hasPending: true,
-              message: 'Task pending of this lesson: Please complete the test and click "Submit & View Results".',
-            };
-          }
-          return null;
-        }}
-        onSaveAndExit={() => {
-          stopAudio();
-          (onSaveAndExit || onBackToDashboard)();
-        }}
-      />
 
       {/* ── CONFIRMATION MODAL ── */}
       {showSubmitModal && (

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -44,12 +45,20 @@ import {
   type PresentationTopicOption,
 } from './presentationB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
-import { recordExerciseAttempt } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+  buildWrittenSubmissionDetails,
+  type ExerciseAttemptError,
+  type WrittenTaskSubmissionDetails,
+} from './resultTracker';
+import type { GrammarIssue } from './grammarCheckerEngine';
 
 interface PresentationLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   lessonTitle?: string;
   studentId?: string;
   studentName?: string;
@@ -58,6 +67,7 @@ interface PresentationLessonViewProps {
 export function PresentationLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   lessonTitle = 'Presentations',
   studentId,
   studentName,
@@ -97,8 +107,56 @@ export function PresentationLessonView({
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
   const [hasSubmittedPresentation, setHasSubmittedPresentation] = useState<boolean>(false);
+  const [ex4Evaluation, setEx4Evaluation] = useState<{
+    totalScore: number;
+    structureScore: number;
+    relevanceScore: number;
+    grammarScore: number;
+    relevanceStatus: 'Relevant Presentation' | 'Partially Relevant' | 'Not Relevant to Presentation';
+    grammarAccuracy: number;
+    grammarIssues: GrammarIssue[];
+    correctedText: string;
+    mistakes: string[];
+    writtenSubmission: WrittenTaskSubmissionDetails;
+    errors: ExerciseAttemptError[];
+  } | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const combinedRecordedRef = useRef<boolean>(false);
+
+  // ── Active Lesson Duration Timer ──
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() =>
+    getActiveLessonDurationSeconds()
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setLiveLessonSeconds(getActiveLessonDurationSeconds());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const allFourExercisesCompleted =
+    ex1Submitted &&
+    ex2Submitted &&
+    PRESENTATION_B2_DATA.exercise3Translations.every((item) =>
+      Boolean(revealedTranslations[item.id])
+    ) &&
+    hasSubmittedPresentation;
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    (onSaveAndExit || onBackToDashboard)();
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else {
+      (onSaveAndExit || onBackToDashboard)();
+    }
+  };
 
   // ── Speech Synthesis Helper ──
   const stopAudio = () => {
@@ -205,39 +263,11 @@ export function PresentationLessonView({
   };
 
   const handleSubmitEx1 = () => {
+    setEx1Submitted(true);
+
     let score = 0;
     PRESENTATION_B2_DATA.exercise1MCQs.forEach((q) => {
       if (ex1Answers[q.id] === q.correctKey) score++;
-    });
-    setEx1Submitted(true);
-
-    const total = PRESENTATION_B2_DATA.exercise1MCQs.length;
-    const pct = Math.round((score / total) * 100);
-    recordExerciseAttempt({
-      spaceId: '05_level_b2_upper_intermediate',
-      spaceName: 'Level B2 Upper Intermediate',
-      unitName: 'Presentations',
-      topicName: 'Presentation Phrases & Fill-in-the-Blanks',
-      category: 'Presentation Skills',
-      score,
-      total,
-      percentage: pct,
-      difficulty: 'B2 Upper-Intermediate',
-      cefrLevel: 'B2',
-      timeSpentSeconds: 90,
-      weakAreas: PRESENTATION_B2_DATA.exercise1MCQs
-        .filter((q) => ex1Answers[q.id] !== q.correctKey)
-        .map((q) => q.sentencePrompt),
-      recommendations: pct >= 80 ? 'Mastery of presentation delivery language verified.' : 'Review transition signals and hook phrases.',
-      teacherNotes: `Exercise 1 completed: ${score}/${total} (${pct}%).`,
-      errors: PRESENTATION_B2_DATA.exercise1MCQs
-        .filter((q) => ex1Answers[q.id] !== q.correctKey)
-        .map((q) => ({
-          prompt: q.sentencePrompt,
-          given: ex1Answers[q.id] || 'Not answered',
-          correct: q.correctKey,
-          explanation: q.explanation,
-        })),
     });
 
     try {
@@ -263,6 +293,7 @@ export function PresentationLessonView({
   const handleResetEx1 = () => {
     setEx1Answers({});
     setEx1Submitted(false);
+    combinedRecordedRef.current = false;
   };
 
   const ex1Score = useMemo(() => {
@@ -271,6 +302,8 @@ export function PresentationLessonView({
   }, [ex1Submitted, ex1Answers]);
 
   // ── Exercise 2 Handlers (Arrange sentences) ──
+  const ex2TargetOrder = [2, 3, 4, 5, 1];
+
   const handleToggleSentenceInArrangement = (id: number) => {
     if (ex2Submitted) return;
     setArrangedOrder((prev) => {
@@ -282,46 +315,30 @@ export function PresentationLessonView({
     });
   };
 
+  const ex2Score = useMemo(() => {
+    if (!ex2Submitted) return 0;
+    return ex2TargetOrder.filter((targetId, idx) => arrangedOrder[idx] === targetId).length;
+  }, [ex2Submitted, arrangedOrder]);
+
   const handleSubmitEx2 = () => {
-    // Correct order: 2, 3, 4, 5, 1
-    const targetOrder = [2, 3, 4, 5, 1];
-    const isCorrect =
-      arrangedOrder.length === targetOrder.length &&
-      arrangedOrder.every((val, idx) => val === targetOrder[idx]);
+    // Correct order: 2, 3, 4, 5, 1 (1 mark per correctly placed sentence, total 5)
+    const matchedCount = ex2TargetOrder.filter((val, idx) => arrangedOrder[idx] === val).length;
+    const isCorrect = matchedCount === ex2TargetOrder.length;
 
     setEx2IsCorrect(isCorrect);
     setEx2Submitted(true);
-
-    const score = isCorrect ? 5 : arrangedOrder.length > 0 ? 2 : 0;
-    const total = 5;
-    const pct = isCorrect ? 100 : 40;
-    recordExerciseAttempt({
-      spaceId: '05_level_b2_upper_intermediate',
-      spaceName: 'Level B2 Upper Intermediate',
-      unitName: 'Presentations',
-      topicName: 'Presentation Structure Sequencing Exercise',
-      category: 'Presentation Skills',
-      score,
-      total,
-      percentage: pct,
-      difficulty: 'B2 Upper-Intermediate',
-      cefrLevel: 'B2',
-      timeSpentSeconds: 60,
-      weakAreas: !isCorrect ? ['Presentation introduction sequencing (Hook → Intro → Purpose → Overview)'] : [],
-      recommendations: isCorrect ? 'Perfect structure sequencing.' : 'Remember: Hook first, followed by Self-Introduction and Objective.',
-      teacherNotes: `Sequencing exercise completed: ${score}/${total} (${pct}%).`,
-    });
 
     try {
       studentTelemetry.log({
         kind: 'TEST_FINISH',
         title: 'Presentation Skills: Exercise 2 Sentence Sequencing',
         category: 'Presentation Skills',
-        score: isCorrect ? 5 : 2,
+        score: matchedCount,
         total: 5,
-        percentage: isCorrect ? 100 : 40,
+        percentage: Math.round((matchedCount / 5) * 100),
         payload: {
           isCorrect,
+          score: matchedCount,
           userOrder: arrangedOrder,
           studentId: studentId || 'anonymous',
           studentName: studentName || 'Student',
@@ -336,6 +353,7 @@ export function PresentationLessonView({
     setArrangedOrder([]);
     setEx2Submitted(false);
     setEx2IsCorrect(false);
+    combinedRecordedRef.current = false;
   };
 
   // ── Exercise 3 Handlers (Translation reveal) ──
@@ -372,40 +390,197 @@ export function PresentationLessonView({
     setIsRecording(false);
   };
 
+  const evaluatePresentationStudio = () => {
+    const currentTopic =
+      PRESENTATION_B2_DATA.exercise4Topics.find((t) => t.id === selectedTopicId) ||
+      PRESENTATION_B2_DATA.exercise4Topics[0];
+
+    const sections = [
+      { label: '1. Greeting', text: greetingText.trim() },
+      { label: '2. Self & Topic Introduction', text: introText.trim() },
+      { label: '3. Main Points', text: mainPointsText.trim() },
+      { label: '4. Real-life Example', text: exampleText.trim() },
+      { label: '5. Conclusion & Thank You', text: conclusionText.trim() },
+    ];
+
+    const combinedText = sections
+      .map((s) => s.text)
+      .filter(Boolean)
+      .join('\n');
+
+    const words = combinedText
+      .toLowerCase()
+      .replace(/[^a-z0-9\s']/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const hasGibberish =
+      words.length > 0 &&
+      (words.some((w) => /(.)\1{3,}/.test(w)) ||
+        words.filter((w) => w.length >= 4 && !/[aeiouy]/i.test(w)).length > Math.max(1, words.length * 0.25));
+
+    const mistakes: string[] = [];
+
+    // 1. Structure & Stage Completeness (Max 3 marks)
+    const countWords = (str: string) =>
+      str
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+
+    const greetingWords = countWords(greetingText);
+    const introWords = countWords(introText);
+    const mainWords = countWords(mainPointsText);
+    const exampleWords = countWords(exampleText);
+    const conclusionWords = countWords(conclusionText);
+
+    let completedStages = 0;
+    if (greetingWords >= 2) completedStages += 1;
+    else mistakes.push('Greeting is missing or too short (expected an audience greeting like "Good morning, everyone.").');
+
+    if (introWords >= 4) completedStages += 1;
+    else mistakes.push('Self & Topic Introduction is missing or too brief (introduce yourself and your topic).');
+
+    if (mainWords >= 10) completedStages += 1;
+    else mistakes.push('Main Points section is too short (include at least 2-3 clear sentences explaining your topic).');
+
+    if (exampleWords >= 4) completedStages += 1;
+    else mistakes.push('Real-life Example is missing or too brief (add a concrete example).');
+
+    if (conclusionWords >= 3) completedStages += 1;
+    else mistakes.push('Conclusion & Thank You is missing or too brief (summarize and thank the audience).');
+
+    const structureScore =
+      words.length < 6 || hasGibberish
+        ? 0
+        : Number(((completedStages / 5) * 3).toFixed(1));
+
+    // 2. Presentation & Topic Relevance (Max 4 marks)
+    const topicKeywordMap: Record<number, string[]> = {
+      1: ['daily', 'routine', 'morning', 'wake', 'study', 'college', 'school', 'exercise', 'evening', 'night', 'sleep', 'schedule', 'time', 'habit'],
+      2: ['college', 'campus', 'teacher', 'professor', 'student', 'library', 'classroom', 'lab', 'friend', 'study', 'education', 'subject', 'exam', 'learn'],
+      3: ['teacher', 'sir', 'madam', 'inspire', 'teach', 'explain', 'kind', 'knowledge', 'student', 'class', 'subject', 'help', 'respect', 'learn'],
+      4: ['education', 'learn', 'knowledge', 'skill', 'career', 'school', 'college', 'future', 'society', 'success', 'literacy', 'grow', 'study'],
+      5: ['social', 'media', 'platform', 'connect', 'share', 'information', 'news', 'privacy', 'addiction', 'distraction', 'online', 'internet', 'benefit', 'disadvantage'],
+      6: ['communication', 'speak', 'listen', 'express', 'confidence', 'body', 'language', 'team', 'career', 'interview', 'clear', 'audience', 'skill'],
+      7: ['artificial', 'intelligence', 'ai', 'machine', 'automation', 'data', 'technology', 'job', 'risk', 'privacy', 'benefit', 'future', 'smart'],
+      8: ['technology', 'job', 'work', 'future', 'automation', 'digital', 'skill', 'remote', 'career', 'industry', 'software', 'computer', 'adapt'],
+    };
+
+    const titleKeywords = currentTopic.titleEnglish
+      .toLowerCase()
+      .replace(/[^a-z\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !['with', 'from', 'your', 'about', 'importance'].includes(w));
+    const expectedTopicKeywords = Array.from(
+      new Set([...(topicKeywordMap[currentTopic.id] || []), ...titleKeywords])
+    );
+
+    const lowerCombined = combinedText.toLowerCase();
+    const greetingValid = /\b(good\s+(morning|afternoon|evening)|hello|hi|respected|everyone|friends|teachers|audience|ladies|gentlemen)\b/i.test(greetingText);
+    const introValid = /\b(my name|i am|i'm|today|talk about|speak about|present|presentation|topic)\b/i.test(introText);
+    const mainValid = mainWords >= 10 && /\b(first|second|third|another|next|moreover|important|point|because|also|helps|makes|gives|is|are)\b/i.test(mainPointsText);
+    const exampleValid = exampleWords >= 4 && /\b(example|instance|such as|like|consider|real|imagine|suppose|student|person|people|daily|life)\b/i.test(exampleText);
+    const conclusionValid = /\b(conclude|conclusion|summary|summarize|finally|thank|thanks|attention|listening|end)\b/i.test(conclusionText);
+
+    const presentationStageMatches = [greetingValid, introValid, mainValid, exampleValid, conclusionValid].filter(Boolean).length;
+    const topicHits = expectedTopicKeywords.filter((kw) => lowerCombined.includes(kw));
+
+    if (greetingWords >= 2 && !greetingValid) {
+      mistakes.push('Greeting does not sound like a formal/courteous presentation greeting (e.g., "Good morning, respected teachers and friends.").');
+    }
+    if (introWords >= 4 && !introValid) {
+      mistakes.push('Introduction should clearly state your name and presentation topic (e.g., "My name is... Today I am going to talk about...").');
+    }
+    if (exampleWords >= 4 && !exampleValid) {
+      mistakes.push('Example section should clearly introduce a real-life example (e.g., "For example, consider...").');
+    }
+    if (conclusionWords >= 3 && !conclusionValid) {
+      mistakes.push('Conclusion should wrap up the presentation and thank the audience.');
+    }
+    if (words.length >= 10 && topicHits.length === 0) {
+      mistakes.push(`Sentences do not appear relevant to the selected topic "${currentTopic.titleEnglish}".`);
+    }
+
+    let relevanceScore = 0;
+    if (words.length >= 12 && !hasGibberish) {
+      const stagePart = (presentationStageMatches / 5) * 2.5;
+      const topicPart = topicHits.length >= 3 ? 1.5 : topicHits.length >= 1 ? 0.8 : 0;
+      relevanceScore = Math.min(4, Number((stagePart + topicPart).toFixed(1)));
+    } else if (hasGibberish) {
+      mistakes.push('Submitted text appears to contain meaningless or non-sentence words.');
+    }
+
+    const relevanceStatus: 'Relevant Presentation' | 'Partially Relevant' | 'Not Relevant to Presentation' =
+      relevanceScore >= 3
+        ? 'Relevant Presentation'
+        : relevanceScore >= 1.5
+          ? 'Partially Relevant'
+          : 'Not Relevant to Presentation';
+
+    // 3. Grammar, Spelling & Mechanics (Max 3 marks)
+    const writtenDetails = buildWrittenSubmissionDetails({
+      taskType: 'B2 Presentation Studio',
+      prompt: `Prepare a 5-part presentation on: ${currentTopic.titleEnglish}`,
+      submittedText: combinedText || 'No presentation text provided.',
+      rubricBreakdown: [
+        { label: 'Structure & 5 Stages', score: Math.round(structureScore), maxScore: 3 },
+        { label: 'Presentation & Topic Relevance', score: Math.round(relevanceScore), maxScore: 4 },
+      ],
+      extraImprovements: mistakes,
+    });
+
+    const grammarReport = writtenDetails.report;
+    let grammarScore = 0;
+    if (words.length >= 10 && !hasGibberish) {
+      const rawGrammar = (grammarReport.accuracyPercentage / 100) * 3;
+      const issuePenalty = Math.min(1.5, grammarReport.issues.length * 0.2);
+      grammarScore = Math.max(0, Number(Math.max(0, rawGrammar - issuePenalty * 0.4).toFixed(1)));
+    }
+
+    const totalScore = Math.min(
+      10,
+      Math.max(0, Math.round(structureScore + relevanceScore + grammarScore))
+    );
+
+    return {
+      totalScore,
+      structureScore: Math.round(structureScore * 10) / 10,
+      relevanceScore: Math.round(relevanceScore * 10) / 10,
+      grammarScore: Math.round(grammarScore * 10) / 10,
+      relevanceStatus,
+      grammarAccuracy: words.length < 6 || hasGibberish ? 0 : grammarReport.accuracyPercentage,
+      grammarIssues: grammarReport.issues,
+      correctedText: grammarReport.correctedText,
+      mistakes,
+      writtenSubmission: writtenDetails.writtenSubmission,
+      errors: writtenDetails.errors,
+      totalWords: words.length,
+      topicTitle: currentTopic.titleEnglish,
+    };
+  };
+
   const handleSubmitPresentation = () => {
     stopRecording();
+    const evaluation = evaluatePresentationStudio();
+    setEx4Evaluation(evaluation);
     setHasSubmittedPresentation(true);
-
-    const totalWords = [greetingText, introText, mainPointsText, exampleText, conclusionText]
-      .join(' ')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean).length;
-
-    // Evaluate delivery score out of 25
-    let score = 15;
-    if (greetingText.trim().length > 10) score += 2;
-    if (introText.trim().length > 20) score += 2;
-    if (mainPointsText.trim().length > 40) score += 3;
-    if (exampleText.trim().length > 20) score += 2;
-    if (conclusionText.trim().length > 15) score += 1;
-    score = Math.min(25, score);
 
     try {
       studentTelemetry.log({
         kind: 'TEST_FINISH',
-        title: `Presentation Studio Delivery: ${
-          PRESENTATION_B2_DATA.exercise4Topics.find((t) => t.id === selectedTopicId)?.titleEnglish
-        }`,
+        title: `Presentation Studio Delivery: ${evaluation.topicTitle}`,
         category: 'Presentation Skills',
-        score,
-        total: 25,
-        percentage: Math.round((score / 25) * 100),
+        score: evaluation.totalScore,
+        total: 10,
+        percentage: Math.round((evaluation.totalScore / 10) * 100),
         payload: {
-          score,
-          totalWords,
+          score: evaluation.totalScore,
+          totalWords: evaluation.totalWords,
           recordingSeconds,
           topicId: selectedTopicId,
+          relevanceStatus: evaluation.relevanceStatus,
+          grammarAccuracy: evaluation.grammarAccuracy,
           studentId: studentId || 'anonymous',
           studentName: studentName || 'Student',
         },
@@ -424,7 +599,112 @@ export function PresentationLessonView({
     setConclusionText('');
     setRecordingSeconds(0);
     setHasSubmittedPresentation(false);
+    setEx4Evaluation(null);
+    combinedRecordedRef.current = false;
   };
+
+  const handleSubmitAllExercises = () => {
+    handleSubmitEx1();
+    handleSubmitEx2();
+    handleSubmitPresentation();
+  };
+
+  const handleResetAllExercises = () => {
+    handleResetEx1();
+    handleResetEx2();
+    handleResetPresentation();
+  };
+
+  const ex1ReadyCount = Object.keys(ex1Answers).length;
+  const ex1TotalCount = PRESENTATION_B2_DATA.exercise1MCQs.length;
+  const ex2ReadyCount = arrangedOrder.length;
+  const ex3RevealedCount = PRESENTATION_B2_DATA.exercise3Translations.filter((item) =>
+    Boolean(revealedTranslations[item.id])
+  ).length;
+  const ex3TotalCount = PRESENTATION_B2_DATA.exercise3Translations.length;
+  const canSubmitAllExercises =
+    ex1ReadyCount === ex1TotalCount &&
+    ex2ReadyCount === 5 &&
+    ex3RevealedCount === ex3TotalCount;
+
+  useEffect(() => {
+    if (!ex1Submitted || !ex2Submitted || !hasSubmittedPresentation || !ex4Evaluation) return;
+    if (combinedRecordedRef.current) return;
+    combinedRecordedRef.current = true;
+
+    const combinedScore = ex1Score + ex2Score + ex4Evaluation.totalScore;
+    const combinedTotal = 20;
+    const combinedPct = Math.round((combinedScore / combinedTotal) * 100);
+
+    const ex1Errors: ExerciseAttemptError[] = PRESENTATION_B2_DATA.exercise1MCQs
+      .filter((q) => ex1Answers[q.id] !== q.correctKey)
+      .map((q) => ({
+        prompt: `Ex 1 Q${q.questionNumber}: ${q.sentencePrompt}`,
+        given: ex1Answers[q.id] || 'Not answered',
+        correct: q.correctKey,
+        section: 'Exercise 1: Fill in the Blanks',
+        explanation: q.explanation,
+      }));
+
+    const ex2Errors: ExerciseAttemptError[] = ex2TargetOrder
+      .map((targetId, idx) => {
+        if (arrangedOrder[idx] === targetId) return null;
+        const givenItem = PRESENTATION_B2_DATA.exercise2Sentences.find((s) => s.id === arrangedOrder[idx]);
+        const expectedItem = PRESENTATION_B2_DATA.exercise2Sentences.find((s) => s.id === targetId);
+        return {
+          prompt: `Ex 2 Position #${idx + 1}`,
+          given: givenItem?.text || 'Not placed',
+          correct: expectedItem?.text || '',
+          section: 'Exercise 2: Sequence Arrangement',
+          explanation: `Position ${idx + 1} should be "${expectedItem?.text}".`,
+        };
+      })
+      .filter(Boolean) as ExerciseAttemptError[];
+
+    const ex4RelevanceErrors: ExerciseAttemptError[] = ex4Evaluation.mistakes.map((m, idx) => ({
+      prompt: `Ex 4 Presentation Check #${idx + 1}`,
+      given: 'Submitted presentation text',
+      correct: 'Follow 5-part presentation structure & topic relevance',
+      section: 'Exercise 4: Presentation Studio',
+      explanation: m,
+    }));
+
+    recordExerciseAttempt({
+      spaceId: '05_level_b2_upper_intermediate',
+      spaceName: 'Level B2 Upper Intermediate',
+      unitName: 'Presentations',
+      topicName: 'Presentations (Combined: Ex 1 + Ex 2 + Ex 4)',
+      category: 'Presentation Skills',
+      score: combinedScore,
+      total: combinedTotal,
+      percentage: combinedPct,
+      difficulty: 'B2 Upper-Intermediate',
+      cefrLevel: 'B2',
+      timeSpentSeconds: liveLessonSeconds,
+      weakAreas: [
+        ...(ex1Score < 5 ? [`Exercise 1 Fill in the Blanks (${ex1Score}/5)`] : []),
+        ...(ex2Score < 5 ? [`Exercise 2 Sequencing (${ex2Score}/5)`] : []),
+        ...ex4Evaluation.mistakes.slice(0, 4),
+      ],
+      recommendations:
+        combinedPct >= 80
+          ? 'Strong combined performance across presentation phrases, sequencing, and structured delivery.'
+          : 'Review presentation transitions, logical sequencing, and grammar accuracy in your 5-part delivery.',
+      teacherNotes: `Combined Presentations Result: ${combinedScore}/${combinedTotal} (${combinedPct}%) — Ex 1: ${ex1Score}/5, Ex 2: ${ex2Score}/5, Ex 4: ${ex4Evaluation.totalScore}/10 (${ex4Evaluation.relevanceStatus}, Grammar ${ex4Evaluation.grammarAccuracy}%).`,
+      errors: [...ex1Errors, ...ex2Errors, ...ex4RelevanceErrors, ...ex4Evaluation.errors],
+      writtenSubmission: ex4Evaluation.writtenSubmission,
+    });
+  }, [
+    ex1Submitted,
+    ex2Submitted,
+    hasSubmittedPresentation,
+    ex4Evaluation,
+    ex1Score,
+    ex2Score,
+    ex1Answers,
+    arrangedOrder,
+    liveLessonSeconds,
+  ]);
 
   const selectedTopic =
     PRESENTATION_B2_DATA.exercise4Topics.find((t) => t.id === selectedTopicId) ||
@@ -464,6 +744,12 @@ export function PresentationLessonView({
 
         {/* Right side controls */}
         <div className="flex items-center gap-3">
+          {/* Active lesson duration */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1.5 text-xs font-bold text-[#202438]">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           {/* Audio speed toggle */}
           <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
             <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
@@ -1139,23 +1425,19 @@ export function PresentationLessonView({
               })}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#e2e4ea]">
-              {ex1Submitted ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e2e4ea]">
+              <span className="text-[11px] font-medium text-[#73798b]">
+                {ex1Submitted
+                  ? `Submitted (${ex1Score} / ${ex1TotalCount} marks)`
+                  : `Answered ${ex1ReadyCount} / ${ex1TotalCount} — submit all 4 exercises together in Exercise 4.`}
+              </span>
+              {!ex1Submitted && ex1ReadyCount > 0 && (
                 <button
                   type="button"
                   onClick={handleResetEx1}
-                  className="rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                  className="rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
                 >
-                  Retake Exercise 1
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={Object.keys(ex1Answers).length < PRESENTATION_B2_DATA.exercise1MCQs.length}
-                  onClick={handleSubmitEx1}
-                  className="rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
-                >
-                  Submit Exercise 1 Answers
+                  Clear Selection
                 </button>
               )}
             </div>
@@ -1178,10 +1460,12 @@ export function PresentationLessonView({
                   className={`rounded-xl px-3 py-1 text-xs font-bold border ${
                     ex2IsCorrect
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                      : ex2Score >= 3
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : 'bg-red-50 text-red-800 border-red-200'
                   }`}
                 >
-                  {ex2IsCorrect ? 'Perfect Sequence! (100%)' : 'Sequence needs adjustment'}
+                  Score: {ex2Score} / 5 {ex2IsCorrect ? '• Perfect Sequence!' : '• 1 mark per correct position'}
                 </div>
               )}
             </div>
@@ -1233,13 +1517,33 @@ export function PresentationLessonView({
                 <ol className="space-y-1.5 text-xs text-[#202438]">
                   {arrangedOrder.map((id, idx) => {
                     const item = PRESENTATION_B2_DATA.exercise2Sentences.find((s) => s.id === id);
+                    const isPosCorrect = ex2Submitted && id === ex2TargetOrder[idx];
                     return (
-                      <li key={id} className="flex items-center gap-2 font-medium">
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#5555d9]/20 text-[10px] font-bold text-[#5555d9]">
+                      <li key={id} className="flex flex-wrap items-center gap-2 font-medium">
+                        <span
+                          className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
+                            ex2Submitted
+                              ? isPosCorrect
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-red-100 text-red-700'
+                              : 'bg-[#5555d9]/20 text-[#5555d9]'
+                          }`}
+                        >
                           {idx + 1}
                         </span>
                         <span>"{item?.text}"</span>
                         <span className="text-[10px] text-[#73798b]">({item?.labelHindi})</span>
+                        {ex2Submitted && (
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              isPosCorrect
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-red-50 text-red-700'
+                            }`}
+                          >
+                            {isPosCorrect ? '✓ +1 mark' : `✗ Expected #${item?.correctOrder}`}
+                          </span>
+                        )}
                       </li>
                     );
                   })}
@@ -1247,23 +1551,19 @@ export function PresentationLessonView({
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#e2e4ea]">
-              {ex2Submitted ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e2e4ea]">
+              <span className="text-[11px] font-medium text-[#73798b]">
+                {ex2Submitted
+                  ? `Submitted (${ex2Score} / 5 marks)`
+                  : `Selected ${ex2ReadyCount} / 5 — submit all 4 exercises together in Exercise 4.`}
+              </span>
+              {!ex2Submitted && ex2ReadyCount > 0 && (
                 <button
                   type="button"
                   onClick={handleResetEx2}
-                  className="rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                  className="rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
                 >
-                  Reset Sequence
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={arrangedOrder.length !== 5}
-                  onClick={handleSubmitEx2}
-                  className="rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
-                >
-                  Verify Order
+                  Clear Sequence
                 </button>
               )}
             </div>
@@ -1341,7 +1641,7 @@ export function PresentationLessonView({
                   Exercise 4: Prepare Your Own Presentation (अपना प्रेजेंटेशन तैयार करें)
                 </h4>
                 <p className="text-xs text-[#73798b]">
-                  Choose a topic, structure your 5 sections, and deliver it via speech or text for assessment (Max 25 Marks).
+                  Choose a topic, structure your 5 sections, and deliver it via speech or text for assessment (Max 10 Marks).
                 </p>
               </div>
 
@@ -1486,57 +1786,227 @@ export function PresentationLessonView({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                {!hasSubmittedPresentation && (
+                  <span className="text-[11px] font-medium text-[#73798b]">
+                    Ex 1: {ex1ReadyCount}/{ex1TotalCount} • Ex 2: {ex2ReadyCount}/5 • Ex 3: {ex3RevealedCount}/{ex3TotalCount}
+                  </span>
+                )}
                 {hasSubmittedPresentation ? (
                   <button
                     type="button"
-                    onClick={handleResetPresentation}
+                    onClick={handleResetAllExercises}
                     className="rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
                   >
-                    Reset Studio
+                    Retake All Exercises
                   </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={handleSubmitPresentation}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                    disabled={!canSubmitAllExercises}
+                    onClick={handleSubmitAllExercises}
+                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
-                    <span>Submit Presentation Delivery</span>
+                    <span>Submit All 4 Exercises</span>
                   </button>
                 )}
               </div>
             </div>
 
             {/* Submission Report Card */}
-            {hasSubmittedPresentation && (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-3">
-                <div className="flex items-center justify-between">
+            {hasSubmittedPresentation && ex4Evaluation && (
+              <div
+                className={`rounded-2xl border p-5 space-y-4 ${
+                  ex4Evaluation.totalScore >= 7
+                    ? 'border-emerald-200 bg-emerald-50/50'
+                    : ex4Evaluation.totalScore >= 4
+                      ? 'border-amber-200 bg-amber-50/50'
+                      : 'border-red-200 bg-red-50/50'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Award className="h-5 w-5 text-emerald-600" />
-                    <h5 className="text-sm font-bold text-emerald-950">
-                      Presentation Evaluation: 23 / 25 Marks (Grade A)
+                    <Award
+                      className={`h-5 w-5 ${
+                        ex4Evaluation.totalScore >= 7
+                          ? 'text-emerald-600'
+                          : ex4Evaluation.totalScore >= 4
+                            ? 'text-amber-600'
+                            : 'text-red-600'
+                      }`}
+                    />
+                    <h5 className="text-sm font-bold text-[#202438]">
+                      Presentation Evaluation: {ex4Evaluation.totalScore} / 10 Marks
                     </h5>
                   </div>
-                  <span className="text-xs font-bold text-emerald-800">
-                    Topic: {selectedTopic.titleEnglish}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        ex4Evaluation.relevanceStatus === 'Relevant Presentation'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : ex4Evaluation.relevanceStatus === 'Partially Relevant'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-red-100 text-red-800'
+                      }`}
+                    >
+                      {ex4Evaluation.relevanceStatus}
+                    </span>
+                    <span className="text-xs font-bold text-[#50576b]">
+                      Topic: {selectedTopic.titleEnglish}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="rounded-xl border border-[#e2e4ea] bg-white p-3">
+                    <span className="text-[11px] font-bold text-[#73798b] block">
+                      5-Stage Structure
+                    </span>
+                    <span className="text-sm font-black text-[#202438]">
+                      {ex4Evaluation.structureScore} / 3
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-[#e2e4ea] bg-white p-3">
+                    <span className="text-[11px] font-bold text-[#73798b] block">
+                      Presentation & Topic Relevance
+                    </span>
+                    <span className="text-sm font-black text-[#202438]">
+                      {ex4Evaluation.relevanceScore} / 4
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-[#e2e4ea] bg-white p-3">
+                    <span className="text-[11px] font-bold text-[#73798b] block">
+                      Grammar & Accuracy ({ex4Evaluation.grammarAccuracy}%)
+                    </span>
+                    <span className="text-sm font-black text-[#202438]">
+                      {ex4Evaluation.grammarScore} / 3
+                    </span>
+                  </div>
+                </div>
+
+                {ex4Evaluation.mistakes.length > 0 && (
+                  <div className="rounded-xl border border-amber-200 bg-white p-3.5 space-y-1.5">
+                    <h6 className="text-xs font-bold text-amber-900">
+                      Presentation & Relevance Mistakes ({ex4Evaluation.mistakes.length})
+                    </h6>
+                    <ul className="list-disc pl-4 space-y-1 text-xs text-[#50576b]">
+                      {ex4Evaluation.mistakes.map((m, idx) => (
+                        <li key={idx}>{m}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-[#e2e4ea] bg-white p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h6 className="text-xs font-bold text-[#202438]">
+                      Grammar & Spelling Check ({ex4Evaluation.grammarIssues.length} issue
+                      {ex4Evaluation.grammarIssues.length === 1 ? '' : 's'})
+                    </h6>
+                    <span className="text-[11px] font-bold text-[#5555d9]">
+                      Accuracy: {ex4Evaluation.grammarAccuracy}%
+                    </span>
+                  </div>
+                  {ex4Evaluation.grammarIssues.length === 0 ? (
+                    <p className="text-xs text-emerald-700 font-medium">
+                      No grammar or spelling mistakes detected in your presentation.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                      {ex4Evaluation.grammarIssues.map((iss) => (
+                        <div
+                          key={iss.id}
+                          className="rounded-lg border border-red-100 bg-red-50/40 p-2.5 text-xs space-y-1"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-red-900">{iss.title}</span>
+                            <span className="rounded bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-red-700 border border-red-200">
+                              {iss.type}
+                            </span>
+                          </div>
+                          {iss.originalText && (
+                            <p className="text-[11px] text-[#50576b]">
+                              <span className="line-through text-red-700 mr-2">
+                                {iss.originalText}
+                              </span>
+                              {iss.suggestedReplacement && (
+                                <span className="font-bold text-emerald-700">
+                                  → {iss.suggestedReplacement}
+                                </span>
+                              )}
+                            </p>
+                          )}
+                          <p className="text-[11px] text-[#50576b]">{iss.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Combined Result Card (Ex 1 + Ex 2 + Ex 4 = 20 Marks) */}
+            {ex1Submitted && ex2Submitted && hasSubmittedPresentation && ex4Evaluation && (
+              <div className="rounded-2xl border border-[#5555d9]/30 bg-indigo-50/60 p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 text-[#5555d9]" />
+                    <h5 className="text-sm font-black text-[#202438]">
+                      Combined Presentations Result (Saved to Score & Progress)
+                    </h5>
+                  </div>
+                  <span className="rounded-xl bg-[#5555d9] px-3 py-1 text-xs font-black text-white">
+                    Total: {ex1Score + ex2Score + ex4Evaluation.totalScore} / 20 (
+                    {Math.round(((ex1Score + ex2Score + ex4Evaluation.totalScore) / 20) * 100)}%)
                   </span>
                 </div>
-                <p className="text-xs text-emerald-900 leading-relaxed">
-                  Congratulations! You effectively incorporated all five mandatory presentation stages: an audience greeting, personal/topic introduction, three structured body insights, an authentic real-life example, and a courteous sign-off.
-                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
+                    <span className="text-[#50576b] font-medium">Exercise 1 (MCQs)</span>
+                    <span className="font-black text-[#202438]">{ex1Score} / 5</span>
+                  </div>
+                  <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
+                    <span className="text-[#50576b] font-medium">Exercise 2 (Sequence)</span>
+                    <span className="font-black text-[#202438]">{ex2Score} / 5</span>
+                  </div>
+                  <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
+                    <span className="text-[#50576b] font-medium">Exercise 4 (Presentation)</span>
+                    <span className="font-black text-[#202438]">{ex4Evaluation.totalScore} / 10</span>
+                  </div>
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle={lessonTitle}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {!allFourExercisesCompleted ? (
+          <div className="mt-8 flex items-center justify-center border-t border-[#e2e4ea] pt-5 pb-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-800 animate-pulse">
+              <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
+              <span>Note: Complete all 4 exercises to proceed to the next lesson.</span>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save & Quit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

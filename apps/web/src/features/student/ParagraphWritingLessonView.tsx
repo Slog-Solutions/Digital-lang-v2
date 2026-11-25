@@ -44,12 +44,14 @@ import {
   buildWrittenSubmissionDetails,
   openGrammarAttemptHistory,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface ParagraphWritingLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -57,6 +59,7 @@ interface ParagraphWritingLessonViewProps {
 export function ParagraphWritingLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: ParagraphWritingLessonViewProps) {
@@ -64,6 +67,44 @@ export function ParagraphWritingLessonView({
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'concepts' | 'rules' | 'connectors' | 'examples' | 'practice_tasks' | 'writing_test'
   >('all');
+
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  function handleSaveAndQuit() {
+    stopAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
 
   // Audio / Speech Synthesis state
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -373,7 +414,12 @@ export function ParagraphWritingLessonView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
+
             {/* Audio Speed Selector */}
             <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-0.5 text-xs font-bold text-[#454954]">
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
@@ -1396,6 +1442,30 @@ export function ParagraphWritingLessonView({
                     </>
                   )}
                 </button>
+
+                {evaluationResult && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSaveAndQuit}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      title="Save progress and return to dashboard"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Save &amp; Quit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleNextLesson}
+                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      title="Mark lesson done and proceed to next lesson"
+                    >
+                      <span>Next Lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1671,22 +1741,30 @@ export function ParagraphWritingLessonView({
           </section>
         )}
 
-        <LessonSaveExitFooter
-          lessonTitle="Paragraph Writing"
-          onCheckPendingTasks={() => {
-            if (studentParagraph.trim().length > 0 && !evaluationResult) {
-              return {
-                hasPending: true,
-                message: 'Task pending of this lesson: Please click "Submit & Evaluate Paragraph".',
-              };
-            }
-            return null;
-          }}
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {/* ── END OF PAGE ACTIONS (Shown after paragraph is submitted & evaluated) ── */}
+        {evaluationResult && (
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              title="Save progress and return to dashboard"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              title="Mark lesson done and proceed to next lesson"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );

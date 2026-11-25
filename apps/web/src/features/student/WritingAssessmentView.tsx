@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   PenTool,
   CheckCircle2,
   Clock,
+  Clock3,
   Check,
   Send,
   Eye,
@@ -27,6 +29,7 @@ import {
   FileCheck2,
   Wand2,
   History,
+  Lock,
 } from 'lucide-react';
 import {
   WRITING_ASSESSMENT_TASKS,
@@ -41,12 +44,15 @@ import {
   buildWrittenSubmissionDetails,
   openGrammarAttemptHistory,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface WritingAssessmentViewProps {
   onBackToDashboard: () => void;
   onLessonCompleted?: (score: number, total: number) => void;
+  onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
   spaceId?: string;
@@ -58,6 +64,8 @@ interface WritingAssessmentViewProps {
 export function WritingAssessmentView({
   onBackToDashboard,
   onLessonCompleted,
+  onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
   spaceId = '10_grammar_and_test_bank',
@@ -143,6 +151,24 @@ export function WritingAssessmentView({
   );
   const [task10EmailBody, setTask10EmailBody] = useState<string>('');
 
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
   // Submission tracking
   const [submittedTasks, setSubmittedTasks] = useState<Record<number, boolean>>({});
   const [isAssessmentFinished, setIsAssessmentFinished] = useState<boolean>(false);
@@ -154,6 +180,30 @@ export function WritingAssessmentView({
     spaceId === '10_grammar_and_test_bank'
       ? 'lingo_writing_assessment_drafts'
       : `lingo_writing_assessment_drafts_${spaceId}_${studentId || 'default'}`;
+
+  // Sequential task unlock tracking: Tasks open one by one (start with only Task 1 unlocked)
+  const [maxUnlockedTaskIdx, setMaxUnlockedTaskIdx] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(draftStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.unlockVersion === 2 && typeof parsed.maxUnlockedTaskIdx === 'number') {
+          return Math.max(0, Math.min(WRITING_ASSESSMENT_TASKS.length - 1, parsed.maxUnlockedTaskIdx));
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return 0;
+  });
+
+  const isTaskUnlocked = (idx: number): boolean => {
+    if (idx === 0) return true;
+    if (idx <= maxUnlockedTaskIdx) return true;
+    const prevTask = WRITING_ASSESSMENT_TASKS[idx - 1];
+    if (!prevTask) return false;
+    return Boolean(submittedTasks[prevTask.id]);
+  };
 
   // Load drafts from localStorage on mount
   useEffect(() => {
@@ -174,7 +224,12 @@ export function WritingAssessmentView({
         if (parsed.task9Text) setTask9Text(parsed.task9Text);
         if (parsed.task10Resume) setTask10Resume(parsed.task10Resume);
         if (parsed.task10EmailBody) setTask10EmailBody(parsed.task10EmailBody);
-        if (parsed.submittedTasks) setSubmittedTasks(parsed.submittedTasks);
+        if (parsed.unlockVersion === 2) {
+          if (parsed.submittedTasks) setSubmittedTasks(parsed.submittedTasks);
+          if (typeof parsed.maxUnlockedTaskIdx === 'number') {
+            setMaxUnlockedTaskIdx(Math.max(0, Math.min(WRITING_ASSESSMENT_TASKS.length - 1, parsed.maxUnlockedTaskIdx)));
+          }
+        }
       }
     } catch {
       // ignore parse errors
@@ -185,6 +240,7 @@ export function WritingAssessmentView({
   const saveDrafts = () => {
     try {
       const data = {
+        unlockVersion: 2,
         task1Sentences,
         task2Text,
         task3Text,
@@ -199,6 +255,7 @@ export function WritingAssessmentView({
         task10Resume,
         task10EmailBody,
         submittedTasks,
+        maxUnlockedTaskIdx,
       };
       localStorage.setItem(draftStorageKey, JSON.stringify(data));
     } catch {
@@ -223,6 +280,7 @@ export function WritingAssessmentView({
     task10Resume,
     task10EmailBody,
     submittedTasks,
+    maxUnlockedTaskIdx,
   ]);
 
   // Clean speech synthesis
@@ -308,6 +366,8 @@ export function WritingAssessmentView({
         return false;
     }
   };
+
+  const totalActiveTasks = WRITING_ASSESSMENT_TASKS.length;
 
   const totalCompletedTasks = useMemo(() => {
     return WRITING_ASSESSMENT_TASKS.filter((t) => isTaskCompleted(t.id)).length;
@@ -424,6 +484,10 @@ export function WritingAssessmentView({
       return;
     }
     setSubmittedTasks((prev) => ({ ...prev, [taskId]: true }));
+    const taskIdx = WRITING_ASSESSMENT_TASKS.findIndex((t) => t.id === taskId);
+    if (taskIdx >= 0 && taskIdx < WRITING_ASSESSMENT_TASKS.length - 1) {
+      setMaxUnlockedTaskIdx((prev) => Math.max(prev, taskIdx + 1));
+    }
     saveDrafts();
     if (recordWrittenTaskAttempt(taskId)) {
       const tTitle = WRITING_ASSESSMENT_TASKS.find((t) => t.id === taskId)?.title || `Task ${taskId}`;
@@ -443,6 +507,10 @@ export function WritingAssessmentView({
 
   // Switch task
   const handleSelectTask = (idx: number) => {
+    if (!isTaskUnlocked(idx)) {
+      alert(`Task ${idx + 1} is locked! Complete Task ${idx} to unlock it.`);
+      return;
+    }
     stopAudio();
     setSelectedTaskIdx(idx);
     setShowTasksOverview(false);
@@ -480,7 +548,27 @@ export function WritingAssessmentView({
         recordWrittenTaskAttempt(task.id);
       }
     }
-    if (onLessonCompleted) {
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else if (onLessonCompleted) {
+      onLessonCompleted(Math.max(totalCompletedTasks * 10, 80), 100);
+    } else {
+      onBackToDashboard();
+    }
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    for (const task of WRITING_ASSESSMENT_TASKS) {
+      if (getTaskContent(task.id).trim().length > 0) {
+        recordWrittenTaskAttempt(task.id);
+      }
+    }
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else if (onLessonCompleted) {
       onLessonCompleted(Math.max(totalCompletedTasks * 10, 80), 100);
     } else {
       onBackToDashboard();
@@ -667,6 +755,11 @@ export function WritingAssessmentView({
 
         {/* Header Right Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           <button
             type="button"
             onClick={() => handleCheckGrammar()}
@@ -697,27 +790,30 @@ export function WritingAssessmentView({
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e2e5ec] bg-white text-xs font-bold text-[#3d4255]">
             <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
             <span>
-              Completed: {totalCompletedTasks} / 10
+              Completed: {totalCompletedTasks} / {totalActiveTasks}
             </span>
           </div>
 
-          {!isAssessmentFinished ? (
+          {/* Show Submit Assessment ONLY when 10th task (Professional Writing) opens! */}
+          {selectedTaskIdx === 9 && !isAssessmentFinished && (
             <button
               type="button"
               onClick={handleFinishAssessment}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] active:scale-95 transition-all shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] active:scale-95 transition-all shadow-xs cursor-pointer animate-in fade-in duration-200"
             >
               <Send className="h-3.5 w-3.5" />
               <span>Submit Assessment</span>
             </button>
-          ) : (
+          )}
+
+          {isAssessmentFinished && (
             <button
               type="button"
               onClick={handleSaveAndQuit}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer"
             >
               <Check className="h-4 w-4" />
-              <span>Save & Quit (मार्क डन)</span>
+              <span>Save & Quit</span>
             </button>
           )}
         </div>
@@ -733,19 +829,28 @@ export function WritingAssessmentView({
         {WRITING_ASSESSMENT_TASKS.map((task, idx) => {
           const isSelected = !showTasksOverview && idx === selectedTaskIdx;
           const completed = isTaskCompleted(task.id);
+          const unlocked = isTaskUnlocked(idx);
 
           return (
             <button
               key={task.id}
               type="button"
+              disabled={!unlocked}
               onClick={() => handleSelectTask(idx)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border cursor-pointer ${
-                isSelected
-                  ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                  : 'bg-[#f8f9fb] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff] hover:text-[#5555d9]'
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border ${
+                !unlocked
+                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                  : isSelected
+                  ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs cursor-pointer'
+                  : 'bg-[#f8f9fb] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff] hover:text-[#5555d9] cursor-pointer'
               }`}
-              title={`Task ${task.taskNumber}: ${task.title} (${task.hindiTitle})`}
+              title={
+                !unlocked
+                  ? `Task ${task.taskNumber} is locked. Complete Task ${task.taskNumber - 1} to unlock.`
+                  : `Task ${task.taskNumber}: ${task.title} (${task.hindiTitle})`
+              }
             >
+              {!unlocked && <Lock className="h-3 w-3 text-slate-400 shrink-0" />}
               <span>{task.taskNumber}. {task.title.split(' ')[0]}</span>
               {completed && (
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
@@ -786,12 +891,12 @@ export function WritingAssessmentView({
           <div className="bg-gradient-to-r from-[#eeedff] via-white to-emerald-50 border border-[#d8d6fc] rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-4">
               <div className="h-14 w-14 rounded-2xl bg-[#5555d9] text-white flex items-center justify-center font-black text-2xl shadow-md">
-                {totalCompletedTasks * 10}%
+                {Math.round((totalCompletedTasks / Math.max(1, totalActiveTasks)) * 100)}%
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-base sm:text-lg font-black text-[#111322]">
-                    Writing Portfolio Completed: {totalCompletedTasks} / 10 Tasks
+                    Writing Portfolio Completed: {totalCompletedTasks} / {totalActiveTasks} Tasks
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-black border bg-emerald-100 text-emerald-800 border-emerald-300">
                     Grade: A (Comprehensive)
@@ -848,7 +953,7 @@ export function WritingAssessmentView({
                 </p>
               </div>
               <span className="text-xs font-bold text-[#5555d9] bg-[#eeedff] px-3 py-1 rounded-lg">
-                Completed: {totalCompletedTasks} / 10
+                Completed: {totalCompletedTasks} / {totalActiveTasks}
               </span>
             </div>
 
@@ -856,17 +961,23 @@ export function WritingAssessmentView({
               {WRITING_ASSESSMENT_TASKS.map((task, idx) => {
                 const completed = isTaskCompleted(task.id);
                 const isCurrent = idx === selectedTaskIdx;
+                const unlocked = isTaskUnlocked(idx);
 
                 return (
                   <div
                     key={task.id}
-                    onClick={() => handleSelectTask(idx)}
-                    className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 hover:shadow-md ${
-                      isCurrent
-                        ? 'border-[#5555d9] bg-gradient-to-br from-white to-[#f4f3ff] ring-2 ring-[#5555d9]/30'
+                    onClick={() => {
+                      if (!unlocked) return;
+                      handleSelectTask(idx);
+                    }}
+                    className={`p-5 rounded-2xl border transition-all flex flex-col justify-between gap-4 ${
+                      !unlocked
+                        ? 'border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed select-none'
+                        : isCurrent
+                        ? 'border-[#5555d9] bg-gradient-to-br from-white to-[#f4f3ff] ring-2 ring-[#5555d9]/30 hover:shadow-md cursor-pointer'
                         : completed
-                        ? 'border-emerald-200 bg-white hover:border-emerald-300'
-                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]'
+                        ? 'border-emerald-200 bg-white hover:border-emerald-300 hover:shadow-md cursor-pointer'
+                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9] hover:shadow-md cursor-pointer'
                     }`}
                   >
                     <div className="space-y-2">
@@ -876,10 +987,14 @@ export function WritingAssessmentView({
                         </span>
                         <span
                           className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                            completed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                            !unlocked
+                              ? 'bg-slate-200 text-slate-600'
+                              : completed
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {completed ? '✓ Completed' : 'Pending'}
+                          {!unlocked ? '🔒 Locked' : completed ? '✓ Completed' : 'Pending'}
                         </span>
                       </div>
 
@@ -896,10 +1011,13 @@ export function WritingAssessmentView({
                       </span>
                       <button
                         type="button"
-                        className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline cursor-pointer"
+                        disabled={!unlocked}
+                        className={`flex items-center gap-1 text-xs font-bold ${
+                          unlocked ? 'text-[#5555d9] hover:underline cursor-pointer' : 'text-slate-400 cursor-not-allowed'
+                        }`}
                       >
-                        <span>Open Task</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <span>{unlocked ? 'Open Task' : 'Locked 🔒'}</span>
+                        {unlocked && <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
                     </div>
                   </div>
@@ -1979,10 +2097,17 @@ export function WritingAssessmentView({
                   <button
                     type="button"
                     onClick={() => {
-                      if (getTaskContent(activeTask.id).trim()) {
+                      const content = getTaskContent(activeTask.id).trim();
+                      if (!content && !submittedTasks[activeTask.id]) {
+                        alert(`Please write your response for Task ${activeTask.taskNumber} before proceeding to the next task.`);
+                        return;
+                      }
+                      if (content && !submittedTasks[activeTask.id]) {
                         handleMarkTaskComplete(activeTask.id);
                       }
-                      handleSelectTask(selectedTaskIdx + 1);
+                      const nextIdx = selectedTaskIdx + 1;
+                      setMaxUnlockedTaskIdx((prev) => Math.max(prev, nextIdx));
+                      handleSelectTask(nextIdx);
                     }}
                     className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
                   >
@@ -1993,10 +2118,10 @@ export function WritingAssessmentView({
                   <button
                     type="button"
                     onClick={handleFinishAssessment}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-all shadow-xs cursor-pointer"
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
                   >
-                    <span>Finish All 10 Tasks</span>
-                    <Check className="h-4 w-4" />
+                    <Send className="h-4 w-4" />
+                    <span>Submit Assessment</span>
                   </button>
                 )}
               </div>
@@ -2004,21 +2129,29 @@ export function WritingAssessmentView({
           </div>
         )}
 
-        {spaceId === '03_level_a2_elementary' && (
-          <LessonSaveExitFooter
-            lessonTitle="Revision & Assessment"
-            onCheckPendingTasks={() => {
-              const activeText = getTaskContent(activeTask.id).trim();
-              if (activeText.length > 0 && !submittedTasks[activeTask.id]) {
-                return {
-                  hasPending: true,
-                  message: `Task pending of this lesson: Please click "Save & Submit Task ${activeTask.taskNumber}".`,
-                };
-              }
-              return null;
-            }}
-            onSaveAndExit={handleSaveAndQuit}
-          />
+        {/* ── END OF PAGE ACTIONS (Shown after assessment is submitted) ── */}
+        {isAssessmentFinished && (
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              title="Save progress and return to dashboard"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save &amp; Quit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              title="Mark lesson done and proceed to next lesson"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         )}
       </div>
 

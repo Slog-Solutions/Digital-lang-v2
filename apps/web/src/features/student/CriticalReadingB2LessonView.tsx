@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -46,12 +47,14 @@ import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 
 interface CriticalReadingB2LessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -59,6 +62,7 @@ interface CriticalReadingB2LessonViewProps {
 export function CriticalReadingB2LessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: CriticalReadingB2LessonViewProps) {
@@ -81,6 +85,18 @@ export function CriticalReadingB2LessonView({
   const [quizAnswers, setQuizAnswers] = useState<Record<string, Record<number, 'A' | 'B' | 'C' | 'D'>>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<Record<string, boolean>>({});
 
+  // ── Active Lesson Duration Timer ──
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() =>
+    getActiveLessonDurationSeconds()
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setLiveLessonSeconds(getActiveLessonDurationSeconds());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
   // ── Section 8: Classroom Activity Form State ──
   const [activityInputs, setActivityInputs] = useState<Record<number, string>>({
     1: '',
@@ -100,6 +116,22 @@ export function CriticalReadingB2LessonView({
       CRITICAL_READING_B2_DATA.passages[0]
     );
   }, [activePassageId]);
+
+  const hasSubmittedSection6 = Object.values(quizSubmitted).some(Boolean);
+
+  const handleSaveAndQuit = () => {
+    stopAudio();
+    (onSaveAndExit || onBackToDashboard)();
+  };
+
+  const handleNextLesson = () => {
+    stopAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else {
+      (onSaveAndExit || onBackToDashboard)();
+    }
+  };
 
   // ── Speech Synthesis Controller ──
   const stopAudio = () => {
@@ -398,7 +430,13 @@ export function CriticalReadingB2LessonView({
         </div>
 
         {/* Right side controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Active Lesson Duration */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
+            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
+
           {/* Voice speed selector */}
           <div className="flex items-center gap-1 bg-[#f1f3f7] rounded-lg p-0.5 text-[11px] font-medium text-[#50576b]">
             <span className="px-1 text-[10px] text-[#73798b]">Speech:</span>
@@ -431,7 +469,7 @@ export function CriticalReadingB2LessonView({
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-6 py-6 space-y-8">
+      <div className="w-full px-6 py-6 space-y-8">
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
         <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-xs">
           <div className="flex items-center justify-between border-b border-[#e2e4ea] bg-[#fafbfd] px-5 py-3.5">
@@ -1065,44 +1103,6 @@ export function CriticalReadingB2LessonView({
           </div>
         </div>
 
-        {/* ── SECTION 7: ANSWER KEY (उत्तर) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-4">
-          <div className="border-b border-[#f1f3f7] pb-3">
-            <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
-              SECTION 7
-            </span>
-            <h2 className="text-lg font-bold text-[#202438] mt-1">
-              Answer Key (उत्तर तालिका)
-            </h2>
-            <p className="text-xs text-[#73798b]">
-              Quick cross-reference key for all 3 practice reading tiers.
-            </p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#f1f3f7] text-[#50576b] border-b border-[#e2e4ea]">
-                  <th className="px-4 py-2.5 font-bold">Passage Level (स्तर)</th>
-                  <th className="px-4 py-2.5 font-bold">Official Answers (उत्तर)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
-                {CRITICAL_READING_B2_DATA.answerKeySummary.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-[#fafbfe]">
-                    <td className="px-4 py-2.5 font-bold text-[#202438]">
-                      {item.level} Level
-                    </td>
-                    <td className="px-4 py-2.5 font-mono font-semibold text-[#5555d9]">
-                      {item.answers}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
         {/* ── SECTION 8: CLASSROOM ACTIVITY: THINK, QUESTION AND EXPLAIN ── */}
         <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
           <div className="border-b border-[#f1f3f7] pb-4">
@@ -1186,13 +1186,26 @@ export function CriticalReadingB2LessonView({
           </div>
         </div>
 
-        <LessonSaveExitFooter
-          lessonTitle="Critical Reading"
-          onSaveAndExit={() => {
-            stopAudio();
-            (onSaveAndExit || onBackToDashboard)();
-          }}
-        />
+        {hasSubmittedSection6 && (
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+            <button
+              type="button"
+              onClick={handleSaveAndQuit}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Save & Quit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextLesson}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            >
+              <span>Next Lesson</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

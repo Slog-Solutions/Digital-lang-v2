@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useId } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Play,
   Pause,
   RotateCcw,
@@ -43,13 +44,15 @@ import {
   buildWrittenSubmissionDetails,
   openGrammarAttemptHistory,
   recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
 } from './resultTracker';
-import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 
 interface DescribingPeoplePlacesLessonViewProps {
   onBackToDashboard: () => void;
   onSaveAndExit?: () => void;
+  onNextLesson?: () => void;
   studentId?: string;
   studentName?: string;
 }
@@ -57,11 +60,30 @@ interface DescribingPeoplePlacesLessonViewProps {
 export function DescribingPeoplePlacesLessonView({
   onBackToDashboard,
   onSaveAndExit,
+  onNextLesson,
   studentId,
   studentName,
 }: DescribingPeoplePlacesLessonViewProps) {
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'all' | 'video' | 'people' | 'places' | 'structures' | 'writing' | 'quiz'>('all');
+
+  // Active lesson duration tracking
+  const lessonOpenedAtRef = useRef<number>(Date.now());
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
+    const active = getActiveLessonDurationSeconds();
+    return active > 0 ? active : 1;
+  });
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const active = getActiveLessonDurationSeconds();
+      if (active > 0) {
+        setLiveLessonSeconds(active);
+      } else {
+        setLiveLessonSeconds(Math.max(1, Math.round((Date.now() - lessonOpenedAtRef.current) / 1000)));
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
 
   // Audio / Speech Synthesis state
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -97,7 +119,14 @@ export function DescribingPeoplePlacesLessonView({
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [quizScore, setQuizScore] = useState<number | null>(null);
   const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(10 * 60); // 10 minutes
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [timerStarted, setTimerStarted] = useState(false);
+  const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
+
+  function handleStartQuiz() {
+    setTimerStarted(true);
+    setIsTimerRunning(true);
+  }
 
   // Filter for Vocab lists
   const [vocabSearch, setVocabSearch] = useState('');
@@ -144,22 +173,6 @@ export function DescribingPeoplePlacesLessonView({
     window.speechSynthesis.speak(utterance);
   }
 
-  // Timer countdown
-  useEffect(() => {
-    if (!isTimerRunning || isQuizSubmitted) return;
-    const interval = setInterval(() => {
-      setTimeRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          handleQuizSubmitAuto();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTimerRunning, isQuizSubmitted]);
-
   // Clean up audio on unmount
   useEffect(() => {
     return () => {
@@ -176,7 +189,7 @@ export function DescribingPeoplePlacesLessonView({
   }
 
   function handleSelectAnswer(questionId: number, optionKey: 'A' | 'B' | 'C' | 'D') {
-    if (isQuizSubmitted) return;
+    if (isQuizSubmitted || !timerStarted) return;
     setSelectedAnswers((prev) => ({
       ...prev,
       [questionId]: optionKey,
@@ -220,7 +233,7 @@ export function DescribingPeoplePlacesLessonView({
         .filter((q) => selectedAnswers[q.id] !== q.correctAnswer)
         .map((q) => q.question),
       recommendations: percentage >= 80 ? 'Mastery of appearance, personality, and location descriptors.' : 'Review adjective orders and place prepositions.',
-      teacherNotes: `Describing people & places quiz completed: ${score}/${total} (${percentage}%). Grade: ${grade}.`,
+      teacherNotes: `Describing people & places quiz completed: ${score}/${total} (${percentage}%). Grade: ${grade}.${wasAutoSubmitted ? ' (Auto-submitted: time expired)' : ''}`,
       errors: DESCRIBING_PEOPLE_PLACES_DATA.quiz.questions
         .filter((q) => selectedAnswers[q.id] !== q.correctAnswer)
         .map((q) => ({
@@ -242,16 +255,62 @@ export function DescribingPeoplePlacesLessonView({
       payload: {
         grade,
         module: '03_Level_A2_Elementary',
+        autoSubmitted: wasAutoSubmitted,
       },
     });
   }
+
+  // Timer countdown and auto-submit
+  useEffect(() => {
+    if (!isTimerRunning || isQuizSubmitted) return;
+
+    if (timeRemainingSeconds <= 0) {
+      setWasAutoSubmitted(true);
+      evaluateQuiz();
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setTimeRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          setWasAutoSubmitted(true);
+          evaluateQuiz();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isTimerRunning, isQuizSubmitted, timeRemainingSeconds]);
 
   function handleResetQuiz() {
     setSelectedAnswers({});
     setIsQuizSubmitted(false);
     setQuizScore(null);
     setTimeRemainingSeconds(10 * 60);
-    setIsTimerRunning(true);
+    setIsTimerRunning(false);
+    setTimerStarted(false);
+    setWasAutoSubmitted(false);
+  }
+
+  function handleSaveAndQuit() {
+    stopTTSAudio();
+    if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
+  }
+
+  function handleNextLesson() {
+    stopTTSAudio();
+    if (onNextLesson) {
+      onNextLesson();
+    } else if (onSaveAndExit) {
+      onSaveAndExit();
+    } else {
+      onBackToDashboard();
+    }
   }
 
   function handleSaveSelfDescription() {
@@ -339,18 +398,22 @@ export function DescribingPeoplePlacesLessonView({
       {/* ── HEADER BANNER ── */}
       <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => {
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to dashboard</span>
             </button>
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
+              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+            </div>
             <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
               {DESCRIBING_PEOPLE_PLACES_DATA.header.badge}
             </span>
@@ -1181,23 +1244,65 @@ export function DescribingPeoplePlacesLessonView({
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Progress Count */}
               <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438]">
                 <span>{answeredCount} / {DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions} answered</span>
               </div>
 
               {/* Timer */}
-              <div className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-                <Clock3 className="h-4 w-4" />
-                <span>{formatTimer(timeRemainingSeconds)}</span>
+              <div
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-2xs ${
+                  timeRemainingSeconds <= 60 && isTimerRunning
+                    ? 'border-rose-300 bg-rose-50 text-rose-900 animate-pulse'
+                    : 'border-amber-200 bg-amber-50 text-amber-800'
+                }`}
+              >
+                <Clock3
+                  className={`h-4 w-4 ${
+                    timeRemainingSeconds <= 60 && isTimerRunning ? 'text-rose-600' : 'text-amber-600'
+                  }`}
+                />
+                <span>Timer: {formatTimer(timeRemainingSeconds)}</span>
               </div>
 
-              {isQuizSubmitted && (
+              {/* Small Start Test / Pause / Resume button */}
+              {!isQuizSubmitted ? (
+                !timerStarted ? (
+                  <button
+                    type="button"
+                    onClick={handleStartQuiz}
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                    title="Click to start 10-minute MCQ test"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    <span>Start Test</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsTimerRunning((r) => !r)}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                    title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
+                  >
+                    {isTimerRunning ? (
+                      <>
+                        <Pause className="h-3 w-3 text-amber-600" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3 w-3 text-emerald-600 fill-current" />
+                        <span>Resume</span>
+                      </>
+                    )}
+                  </button>
+                )
+              ) : (
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake</span>
@@ -1220,7 +1325,7 @@ export function DescribingPeoplePlacesLessonView({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6">
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                   <div className="text-center">
                     <span className="text-[10px] uppercase font-bold text-slate-500">Score</span>
                     <p className="text-xl font-black text-[#5555d9]">
@@ -1239,8 +1344,51 @@ export function DescribingPeoplePlacesLessonView({
                       {quizScore >= 6 ? 'Passed' : 'Needs Review'}
                     </p>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSaveAndQuit}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      title="Save progress and return to dashboard"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <span>Save &amp; Quit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextLesson}
+                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      title="Mark lesson done and proceed to next lesson"
+                    >
+                      <span>Next Lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Locked Notice if not started */}
+          {!timerStarted && !isQuizSubmitted && (
+            <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-xs text-amber-900 shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+                <div>
+                  <span className="font-bold block text-sm text-[#202438]">Test is Locked</span>
+                  <span className="text-[#64748b]">
+                    Questions will unlock and the 10-minute timer will begin once you click <strong>Start Test</strong>.
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleStartQuiz}
+                className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition-all cursor-pointer shrink-0"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                <span>Start Test Now</span>
+              </button>
             </div>
           )}
 
@@ -1300,7 +1448,9 @@ export function DescribingPeoplePlacesLessonView({
                       const isOptionCorrect = q.correctAnswer === optKey;
 
                       let btnStyle = 'border-[#e7e9ef] bg-white hover:bg-slate-50 text-[#202438]';
-                      if (isQuizSubmitted) {
+                      if (!timerStarted && !isQuizSubmitted) {
+                        btnStyle = 'border-slate-200 bg-slate-50/70 text-slate-400 cursor-not-allowed opacity-75';
+                      } else if (isQuizSubmitted) {
                         if (isOptionCorrect) {
                           btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
                         } else if (isOptionSelected && !isOptionCorrect) {
@@ -1316,7 +1466,7 @@ export function DescribingPeoplePlacesLessonView({
                         <button
                           key={optKey}
                           type="button"
-                          disabled={isQuizSubmitted}
+                          disabled={!timerStarted || isQuizSubmitted}
                           onClick={() => handleSelectAnswer(q.id, optKey)}
                           className={`flex items-center gap-3 rounded-xl border p-3 text-left text-xs transition-all ${btnStyle}`}
                         >
@@ -1347,50 +1497,80 @@ export function DescribingPeoplePlacesLessonView({
             })}
           </div>
 
-          {/* Submit Test Button */}
-          {!isQuizSubmitted && (
-            <div className="mt-6 flex items-center justify-between border-t border-[#f0f1f6] pt-4">
-              <span className="text-xs text-slate-500">
-                Ensure all questions are answered before submitting.
-              </span>
+          {/* Bottom Actions */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
+            <span className="text-xs text-slate-500">
+              {!isQuizSubmitted ? (
+                !timerStarted ? (
+                  'Test not started · Click "Start Test" above to begin the 10-minute assessment.'
+                ) : (
+                  `${answeredCount} of ${DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions} answered · Ensure all questions are answered before submitting.`
+                )
+              ) : (
+                `${answeredCount} of ${DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions} answered · Score: ${quizScore ?? 0}/${DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions} (${Math.round(((quizScore ?? 0) / DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions) * 100)}%)`
+              )}
+            </span>
+
+            {!isQuizSubmitted ? (
               <button
                 type="button"
-                onClick={() => setShowSubmitModal(true)}
-                disabled={answeredCount === 0}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs"
+                onClick={() => {
+                  if (!timerStarted) {
+                    handleStartQuiz();
+                  } else {
+                    setShowSubmitModal(true);
+                  }
+                }}
+                disabled={timerStarted && answeredCount === 0}
+                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
               >
-                <Check className="h-4 w-4" />
-                <span>Submit Test</span>
+                {!timerStarted ? (
+                  <>
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>Start Test</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span>Submit Test</span>
+                  </>
+                )}
               </button>
-            </div>
-          )}
+            ) : (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleResetQuiz}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Retake test</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveAndQuit}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  title="Save progress and return to dashboard"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Save &amp; Quit</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextLesson}
+                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                  title="Mark lesson done and proceed to next lesson"
+                >
+                  <span>Next Lesson</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
         </section>
       )}
-
-      <LessonSaveExitFooter
-        lessonTitle="Describing People and Places"
-        onCheckPendingTasks={() => {
-          if (!isQuizSubmitted) {
-            return {
-              hasPending: true,
-              message: 'Task pending of this lesson: Please complete the Practice Test and click "Submit Test".',
-              targetElement: document.getElementById('section-describing-test'),
-            };
-          }
-          if (selfDescriptionText.trim().length > 0 && !isSelfDescriptionSubmitted) {
-            return {
-              hasPending: true,
-              message: 'Task pending of this lesson: Please click "Submit Description" to save your practice writing.',
-              targetElement: document.getElementById('section-describe-yourself'),
-            };
-          }
-          return null;
-        }}
-        onSaveAndExit={() => {
-          stopTTSAudio();
-          (onSaveAndExit || onBackToDashboard)();
-        }}
-      />
 
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitModal && (
