@@ -55,27 +55,31 @@ import {
   Square,
   CheckSquare,
 } from 'lucide-react';
-import {
-  DEBATES_DISCUSSIONS_B2_DATA,
-  type DebateVsDiscussionComparison,
-  type EssentialSkillItem,
-  type DebateSentenceItem,
-  type DiscussionSentenceItem,
-  type DebateStageItem,
-  type SampleDebateTurn,
-  type GDRoleItem,
-  type SampleGDTurn,
-  type TopicItem,
-  type AgreeDisagreeStatement,
-  type EvaluationCriterion,
-  type PracticeTaskItem,
-} from './debatesDiscussionsB2Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b2_u07_debates).
+// Original import, kept for reference:
+// import {
+//   DEBATES_DISCUSSIONS_B2_DATA,
+//   type DebateVsDiscussionComparison,
+//   type EssentialSkillItem,
+//   type DebateSentenceItem,
+//   type DiscussionSentenceItem,
+//   type DebateStageItem,
+//   type SampleDebateTurn,
+//   type GDRoleItem,
+//   type SampleGDTurn,
+//   type TopicItem,
+//   type AgreeDisagreeStatement,
+//   type EvaluationCriterion,
+//   type PracticeTaskItem,
+// } from './debatesDiscussionsB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { DebateVsDiscussionComparison, EssentialSkillItem, DebateSentenceItem, DiscussionSentenceItem, DebateStageItem, SampleDebateTurn, GDRoleItem, SampleGDTurn, TopicItem, AgreeDisagreeStatement, EvaluationCriterion, PracticeTaskItem, DebatesDiscussionsB2DataContent } from './content/types/debatesDiscussionsB2Data';
 
 interface DebatesDiscussionsB2LessonViewProps {
   onBackToDashboard: () => void;
@@ -85,13 +89,15 @@ interface DebatesDiscussionsB2LessonViewProps {
   studentName?: string;
 }
 
-export function DebatesDiscussionsB2LessonView({
+function DebatesDiscussionsB2LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: DebatesDiscussionsB2LessonViewProps) {
+  content,
+}: DebatesDiscussionsB2LessonViewProps & { content: DebatesDiscussionsB2LessonViewBlocks }) {
+  const { DEBATES_DISCUSSIONS_B2_DATA } = content;
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -361,38 +367,38 @@ export function DebatesDiscussionsB2LessonView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <div className="sticky top-0 z-20 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 backdrop-blur-md shadow-xs">
+      <div className="sticky top-0 z-20 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 backdrop-blur-md shadow-xs">
         <div className="flex w-full flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackToDashboard}
-              className="flex items-center gap-1.5 rounded-lg border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#50576b] transition-all hover:bg-[#f1f3f7] hover:text-[#202438] cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted transition-all hover:bg-student-canvas hover:text-student-ink cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Dashboard</span>
             </button>
-            <div className="h-4 w-px bg-[#e2e4ea]" />
-            <span className="rounded-full bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+            <div className="h-4 w-px bg-student-border" />
+            <span className="rounded-full bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
               {DEBATES_DISCUSSIONS_B2_DATA.level}
             </span>
-            <span className="text-sm font-bold text-[#202438]">
+            <span className="text-sm font-bold text-student-ink">
               {DEBATES_DISCUSSIONS_B2_DATA.title}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Active Lesson Duration */}
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1 text-xs font-bold text-student-ink">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
 
             {/* Speed Control for TTS */}
-            <div className="hidden sm:flex items-center gap-1 rounded-lg border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-[11px]">
-              <span className="px-1 text-[#73798b] font-medium">Voice Speed:</span>
+            <div className="hidden sm:flex items-center gap-1 rounded-lg border border-student-border bg-student-canvas p-1 text-[11px]">
+              <span className="px-1 text-student-muted font-medium">Voice Speed:</span>
               {[0.75, 1.0, 1.25].map((rate) => (
                 <button
                   key={rate}
@@ -400,8 +406,8 @@ export function DebatesDiscussionsB2LessonView({
                   onClick={() => setSpeechRate(rate)}
                   className={`rounded px-1.5 py-0.5 font-bold transition-all cursor-pointer ${
                     speechRate === rate
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#50576b] hover:bg-white'
+                      ? 'bg-student-primary text-white shadow-xs'
+                      : 'text-student-muted hover:bg-white'
                   }`}
                 >
                   {rate}×
@@ -426,24 +432,24 @@ export function DebatesDiscussionsB2LessonView({
       {/* ── MAIN CONTENT CONTAINER ── */}
       <div className="w-full px-4 sm:px-6 pt-6 space-y-8">
         {/* ── HEADER BANNER ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-gradient-to-br from-white via-[#fbfbfe] to-[#f4f4fd] p-6 sm:p-8 shadow-xs">
+        <div className="rounded-2xl border border-student-border bg-gradient-to-br from-white via-student-canvas to-[#f4f4fd] p-6 sm:p-8 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-3xl">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9] px-2.5 py-1 text-xs font-extrabold text-white">
+                <span className="rounded-md bg-student-primary px-2.5 py-1 text-xs font-extrabold text-white">
                   UNIT 07
                 </span>
-                <span className="text-xs font-bold text-[#5555d9] uppercase tracking-wider">
+                <span className="text-xs font-bold text-student-primary uppercase tracking-wider">
                   CEFR B2 Rhetoric & Public Discourse
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#202438] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-student-ink tracking-tight">
                 {DEBATES_DISCUSSIONS_B2_DATA.title}
-                <span className="ml-3 text-lg sm:text-xl font-bold text-[#5555d9]">
+                <span className="ml-3 text-lg sm:text-xl font-bold text-student-primary">
                   ({DEBATES_DISCUSSIONS_B2_DATA.hindiTitle})
                 </span>
               </h1>
-              <p className="text-sm text-[#50576b] leading-relaxed">
+              <p className="text-sm text-student-muted leading-relaxed">
                 {DEBATES_DISCUSSIONS_B2_DATA.subheading}
               </p>
             </div>
@@ -456,7 +462,7 @@ export function DebatesDiscussionsB2LessonView({
                     'A debate is a formal discussion in which two sides express opposite opinions with facts. A discussion is a collaborative conversation to understand different viewpoints and find solutions.'
                   )
                 }
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] transition-colors cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-colors cursor-pointer"
               >
                 <Volume2 className="h-4 w-4" />
                 <span>Audio Intro</span>
@@ -466,22 +472,22 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 0: MASTERCLASS VIDEO CARD ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-student-border pb-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5555d9]/10 text-[#5555d9]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-primary/10 text-student-primary">
                 <VideoIcon className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-[#202438]">
+                <h2 className="text-lg font-bold text-student-ink">
                   {DEBATES_DISCUSSIONS_B2_DATA.video.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {DEBATES_DISCUSSIONS_B2_DATA.video.hindiTitle} · {DEBATES_DISCUSSIONS_B2_DATA.video.durationText}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-[11px] font-bold text-indigo-700">
+            <span className="rounded-full bg-student-soft border border-student-primary/25 px-3 py-1 text-[11px] font-bold text-student-primary">
               {DEBATES_DISCUSSIONS_B2_DATA.video.tag}
             </span>
           </div>
@@ -533,7 +539,7 @@ export function DebatesDiscussionsB2LessonView({
                   max="100"
                   value={videoProgress}
                   onChange={handleSeekVideo}
-                  className="w-full h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                  className="w-full h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
                 />
 
                 <div className="flex items-center justify-between text-white">
@@ -565,7 +571,7 @@ export function DebatesDiscussionsB2LessonView({
                         onClick={() => handleChangePlaybackRate(rate)}
                         className={`px-1.5 py-0.5 text-[10px] rounded font-bold transition-all cursor-pointer ${
                           videoPlaybackRate === rate
-                            ? 'bg-[#5555d9] text-white'
+                            ? 'bg-student-primary text-white'
                             : 'bg-black/50 text-white/70 hover:bg-black/80'
                         }`}
                       >
@@ -577,7 +583,7 @@ export function DebatesDiscussionsB2LessonView({
               </div>
             </div>
           </div>
-          <p className="text-xs text-[#73798b] leading-relaxed">
+          <p className="text-xs text-student-muted leading-relaxed">
             {DEBATES_DISCUSSIONS_B2_DATA.video.description}
           </p>
         </div>
@@ -585,21 +591,21 @@ export function DebatesDiscussionsB2LessonView({
         {/* ── SECTION 1 & 2: WHAT IS A DEBATE & WHAT IS A DISCUSSION? ── */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* SECTION 1: WHAT IS A DEBATE? */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5 flex flex-col justify-between">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+              <div className="flex items-center justify-between border-b border-student-border pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                  <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[11px] font-bold text-student-primary">
                     SECTION 1
                   </span>
-                  <h2 className="text-lg font-bold text-[#202438]">
+                  <h2 className="text-lg font-bold text-student-ink">
                     1. What is a Debate? (वाद-विवाद क्या है?)
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => speakText(DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.english)}
-                  className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                  className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                   title="Listen"
                 >
                   <Volume2 className="h-4 w-4" />
@@ -607,25 +613,25 @@ export function DebatesDiscussionsB2LessonView({
               </div>
 
               <div className="space-y-2 text-xs leading-relaxed">
-                <p className="text-[#202438] font-medium">
+                <p className="text-student-ink font-medium">
                   {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.english}
                 </p>
-                <p className="text-[#5555d9] font-medium pt-1 border-t border-[#f1f3f7]">
+                <p className="text-student-primary font-medium pt-1 border-t border-student-border">
                   {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.hindi}
                 </p>
               </div>
             </div>
 
             {/* Example Card */}
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2 text-xs">
-              <span className="font-bold text-indigo-900 flex items-center gap-1.5">
-                <Scale className="h-4 w-4 text-[#5555d9]" />
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-4 space-y-2 text-xs">
+              <span className="font-bold text-student-primary flex items-center gap-1.5">
+                <Scale className="h-4 w-4 text-student-primary" />
                 <span>Example Debate Topic:</span>
               </span>
-              <p className="font-bold text-[#202438]">
+              <p className="font-bold text-student-ink">
                 {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.exampleTopic.topicEnglish}
               </p>
-              <p className="text-[#73798b] text-[11px]">
+              <p className="text-student-muted text-[11px]">
                 {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.exampleTopic.topicHindi}
               </p>
 
@@ -638,7 +644,7 @@ export function DebatesDiscussionsB2LessonView({
                     <p className="font-semibold text-emerald-950">
                       {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.exampleTopic.forEnglish}
                     </p>
-                    <p className="text-[#73798b]">
+                    <p className="text-student-muted">
                       {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.exampleTopic.forHindi}
                     </p>
                   </div>
@@ -652,7 +658,7 @@ export function DebatesDiscussionsB2LessonView({
                     <p className="font-semibold text-rose-950">
                       {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.exampleTopic.againstEnglish}
                     </p>
-                    <p className="text-[#73798b]">
+                    <p className="text-student-muted">
                       {DEBATES_DISCUSSIONS_B2_DATA.debateDefinition.exampleTopic.againstHindi}
                     </p>
                   </div>
@@ -662,21 +668,21 @@ export function DebatesDiscussionsB2LessonView({
           </div>
 
           {/* SECTION 2: WHAT IS A DISCUSSION? */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5 flex flex-col justify-between">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+              <div className="flex items-center justify-between border-b border-student-border pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                  <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[11px] font-bold text-student-primary">
                     SECTION 2
                   </span>
-                  <h2 className="text-lg font-bold text-[#202438]">
+                  <h2 className="text-lg font-bold text-student-ink">
                     2. What is a Discussion? (चर्चा क्या है?)
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => speakText(DEBATES_DISCUSSIONS_B2_DATA.discussionDefinition.english)}
-                  className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                  className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                   title="Listen"
                 >
                   <Volume2 className="h-4 w-4" />
@@ -684,10 +690,10 @@ export function DebatesDiscussionsB2LessonView({
               </div>
 
               <div className="space-y-2 text-xs leading-relaxed">
-                <p className="text-[#202438] font-medium">
+                <p className="text-student-ink font-medium">
                   {DEBATES_DISCUSSIONS_B2_DATA.discussionDefinition.english}
                 </p>
-                <p className="text-[#5555d9] font-medium pt-1 border-t border-[#f1f3f7]">
+                <p className="text-student-primary font-medium pt-1 border-t border-student-border">
                   {DEBATES_DISCUSSIONS_B2_DATA.discussionDefinition.hindi}
                 </p>
               </div>
@@ -699,20 +705,20 @@ export function DebatesDiscussionsB2LessonView({
                 <Users className="h-4 w-4 text-amber-700" />
                 <span>Example Discussion Topic:</span>
               </span>
-              <p className="font-bold text-[#202438]">
+              <p className="font-bold text-student-ink">
                 {DEBATES_DISCUSSIONS_B2_DATA.discussionDefinition.exampleTopic.topicEnglish}
               </p>
-              <p className="text-[#73798b] text-[11px]">
+              <p className="text-student-muted text-[11px]">
                 {DEBATES_DISCUSSIONS_B2_DATA.discussionDefinition.exampleTopic.topicHindi}
               </p>
 
               <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {DEBATES_DISCUSSIONS_B2_DATA.discussionDefinition.exampleTopic.discussionPoints.map((pt) => (
                   <div key={pt.id} className="bg-white rounded-lg p-2 border border-amber-200/70 text-[11px]">
-                    <p className="font-bold text-[#202438]">
+                    <p className="font-bold text-student-ink">
                       • {pt.english}
                     </p>
-                    <p className="text-[#73798b]">
+                    <p className="text-student-muted">
                       {pt.hindi}
                     </p>
                   </div>
@@ -723,45 +729,45 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 3: DIFFERENCE BETWEEN DEBATE AND DISCUSSION ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 3
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 3. Difference Between Debate and Discussion (वाद-विवाद और चर्चा में अंतर)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Comparison across purpose, team structure, rule compliance, and participant dynamics.
             </p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f8f9fb] border-b border-[#e2e4ea] text-[#50576b] uppercase text-[11px]">
+              <thead className="bg-student-canvas border-b border-student-border text-student-muted uppercase text-[11px]">
                 <tr>
                   <th className="py-3 px-4 font-bold">Parameter</th>
                   <th className="py-3 px-4 font-bold text-rose-700 bg-rose-50/50">Debate (वाद-विवाद)</th>
-                  <th className="py-3 px-4 font-bold text-indigo-700 bg-indigo-50/50">Discussion (चर्चा)</th>
+                  <th className="py-3 px-4 font-bold text-student-primary bg-student-soft/50">Discussion (चर्चा)</th>
                   <th className="py-3 px-4 font-bold text-right">Listen</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
+              <tbody className="divide-y divide-student-border">
                 {DEBATES_DISCUSSIONS_B2_DATA.comparison.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#fbfbfe] transition-colors">
-                    <td className="py-3 px-4 font-bold text-[#202438]">
+                  <tr key={row.id} className="hover:bg-student-canvas transition-colors">
+                    <td className="py-3 px-4 font-bold text-student-ink">
                       <p>{row.parameterEnglish}</p>
-                      <p className="text-[10px] text-[#73798b] font-normal">{row.parameterHindi}</p>
+                      <p className="text-[10px] text-student-muted font-normal">{row.parameterHindi}</p>
                     </td>
-                    <td className="py-3 px-4 text-[#202438] bg-rose-50/20">
+                    <td className="py-3 px-4 text-student-ink bg-rose-50/20">
                       <p className="font-semibold">{row.debateEnglish}</p>
-                      <p className="text-[#73798b] text-[11px]">{row.debateHindi}</p>
+                      <p className="text-student-muted text-[11px]">{row.debateHindi}</p>
                     </td>
-                    <td className="py-3 px-4 text-[#202438] bg-indigo-50/20">
+                    <td className="py-3 px-4 text-student-ink bg-student-soft/20">
                       <p className="font-semibold">{row.discussionEnglish}</p>
-                      <p className="text-[#73798b] text-[11px]">{row.discussionHindi}</p>
+                      <p className="text-student-muted text-[11px]">{row.discussionHindi}</p>
                     </td>
                     <td className="py-3 px-4 text-right">
                       <button
@@ -771,7 +777,7 @@ export function DebatesDiscussionsB2LessonView({
                             `In debate: ${row.debateEnglish}. In discussion: ${row.discussionEnglish}`
                           )
                         }
-                        className="rounded-lg border border-[#e2e4ea] bg-white p-1.5 text-[#50576b] hover:border-[#5555d9] hover:text-[#5555d9] transition-colors cursor-pointer"
+                        className="rounded-lg border border-student-border bg-white p-1.5 text-student-muted hover:border-student-primary hover:text-student-primary transition-colors cursor-pointer"
                         title="Listen"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -785,17 +791,17 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 4: 6 IMPORTANT SKILLS REQUIRED ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 4
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 4. Important Skills Required for Debates and Discussions (6 महत्वपूर्ण कौशल)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Essential behavioral and cognitive capabilities for effective debate and collaborative discussion.
             </p>
           </div>
@@ -804,11 +810,11 @@ export function DebatesDiscussionsB2LessonView({
             {DEBATES_DISCUSSIONS_B2_DATA.skills.map((skill) => (
               <div
                 key={skill.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 flex flex-col justify-between space-y-3 hover:border-[#5555d9]/40 hover:bg-white transition-all shadow-xs"
+                className="rounded-xl border border-student-border bg-student-canvas p-5 flex flex-col justify-between space-y-3 hover:border-student-primary/40 hover:bg-white transition-all shadow-xs"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5555d9]/10 text-xs font-bold text-[#5555d9]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-primary/10 text-xs font-bold text-student-primary">
                       0{skill.id}
                     </span>
                     <button
@@ -820,32 +826,32 @@ export function DebatesDiscussionsB2LessonView({
                           }`
                         )
                       }
-                      className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                      className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                       title="Listen"
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>
                   </div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {skill.nameEnglish}
                   </h3>
-                  <p className="text-xs font-bold text-[#5555d9]">
+                  <p className="text-xs font-bold text-student-primary">
                     {skill.nameHindi}
                   </p>
-                  <p className="text-xs text-[#50576b] leading-relaxed">
+                  <p className="text-xs text-student-muted leading-relaxed">
                     {skill.explanationEnglish}
                   </p>
-                  <p className="text-xs text-[#73798b] italic">
+                  <p className="text-xs text-student-muted italic">
                     {skill.explanationHindi}
                   </p>
                 </div>
 
                 {skill.exampleSentenceEnglish && (
-                  <div className="rounded-lg bg-white border border-[#e2e4ea] p-2.5 text-xs space-y-0.5">
-                    <p className="font-mono font-bold text-indigo-700">
+                  <div className="rounded-lg bg-white border border-student-border p-2.5 text-xs space-y-0.5">
+                    <p className="font-mono font-bold text-student-primary">
                       "{skill.exampleSentenceEnglish}"
                     </p>
-                    <p className="text-[#73798b] text-[11px]">
+                    <p className="text-student-muted text-[11px]">
                       {skill.exampleSentenceHindi}
                     </p>
                   </div>
@@ -858,42 +864,42 @@ export function DebatesDiscussionsB2LessonView({
         {/* ── SECTION 5 & 6: USEFUL SENTENCES (DEBATES & DISCUSSIONS) ── */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* SECTION 5: USEFUL DEBATE SENTENCES (14) */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-student-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 5
                 </span>
-                <h2 className="text-base font-bold text-[#202438]">
+                <h2 className="text-base font-bold text-student-ink">
                   5. Useful English Sentences for Debates (14)
                 </h2>
               </div>
-              <span className="text-[11px] text-[#73798b]">वाद-विवाद वाक्य</span>
+              <span className="text-[11px] text-student-muted">वाद-विवाद वाक्य</span>
             </div>
 
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#f8f9fb] border-b border-[#e2e4ea] text-[#50576b] uppercase text-[10px] sticky top-0">
+                <thead className="bg-student-canvas border-b border-student-border text-student-muted uppercase text-[10px] sticky top-0">
                   <tr>
                     <th className="py-2.5 px-3">English Sentence</th>
                     <th className="py-2.5 px-3">हिंदी अर्थ</th>
                     <th className="py-2.5 px-3 text-right">Audio</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f1f3f7]">
+                <tbody className="divide-y divide-student-border">
                   {DEBATES_DISCUSSIONS_B2_DATA.debateSentences.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#fbfbfe] transition-colors">
-                      <td className="py-2.5 px-3 font-semibold text-[#202438]">
+                    <tr key={item.id} className="hover:bg-student-canvas transition-colors">
+                      <td className="py-2.5 px-3 font-semibold text-student-ink">
                         {item.sentenceEnglish}
                       </td>
-                      <td className="py-2.5 px-3 font-medium text-[#50576b]">
+                      <td className="py-2.5 px-3 font-medium text-student-muted">
                         {item.sentenceHindi}
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         <button
                           type="button"
                           onClick={() => speakText(item.sentenceEnglish)}
-                          className="rounded-md border border-[#e2e4ea] bg-white p-1 text-[#50576b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                          className="rounded-md border border-student-border bg-white p-1 text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                         >
                           <Volume2 className="h-3 w-3" />
                         </button>
@@ -906,42 +912,42 @@ export function DebatesDiscussionsB2LessonView({
           </div>
 
           {/* SECTION 6: USEFUL DISCUSSION SENTENCES (12) */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-student-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 6
                 </span>
-                <h2 className="text-base font-bold text-[#202438]">
+                <h2 className="text-base font-bold text-student-ink">
                   6. Useful English Sentences for Discussions (12)
                 </h2>
               </div>
-              <span className="text-[11px] text-[#73798b]">चर्चा वाक्य</span>
+              <span className="text-[11px] text-student-muted">चर्चा वाक्य</span>
             </div>
 
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#f8f9fb] border-b border-[#e2e4ea] text-[#50576b] uppercase text-[10px] sticky top-0">
+                <thead className="bg-student-canvas border-b border-student-border text-student-muted uppercase text-[10px] sticky top-0">
                   <tr>
                     <th className="py-2.5 px-3">English Sentence</th>
                     <th className="py-2.5 px-3">हिंदी अर्थ</th>
                     <th className="py-2.5 px-3 text-right">Audio</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f1f3f7]">
+                <tbody className="divide-y divide-student-border">
                   {DEBATES_DISCUSSIONS_B2_DATA.discussionSentences.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#fbfbfe] transition-colors">
-                      <td className="py-2.5 px-3 font-semibold text-[#202438]">
+                    <tr key={item.id} className="hover:bg-student-canvas transition-colors">
+                      <td className="py-2.5 px-3 font-semibold text-student-ink">
                         {item.sentenceEnglish}
                       </td>
-                      <td className="py-2.5 px-3 font-medium text-[#50576b]">
+                      <td className="py-2.5 px-3 font-medium text-student-muted">
                         {item.sentenceHindi}
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         <button
                           type="button"
                           onClick={() => speakText(item.sentenceEnglish)}
-                          className="rounded-md border border-[#e2e4ea] bg-white p-1 text-[#50576b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                          className="rounded-md border border-student-border bg-white p-1 text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                         >
                           <Volume2 className="h-3 w-3" />
                         </button>
@@ -955,17 +961,17 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 7: HOW TO CONDUCT A DEBATE (5 STAGES) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 7
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 7. How to Conduct a Debate (Debate के 5 चरण)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               The 5 chronological phases of a formal Parliamentary or Lincoln-Douglas style debate.
             </p>
           </div>
@@ -974,11 +980,11 @@ export function DebatesDiscussionsB2LessonView({
             {DEBATES_DISCUSSIONS_B2_DATA.debateStages.map((stage) => (
               <div
                 key={stage.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 flex flex-col justify-between space-y-2 hover:border-[#5555d9]/40 hover:bg-white transition-all shadow-xs"
+                className="rounded-xl border border-student-border bg-student-canvas p-4 flex flex-col justify-between space-y-2 hover:border-student-primary/40 hover:bg-white transition-all shadow-xs"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="rounded bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                       STAGE {stage.stageNumber}
                     </span>
                     <button
@@ -988,27 +994,27 @@ export function DebatesDiscussionsB2LessonView({
                           `${stage.titleEnglish}. ${stage.descriptionEnglish}`
                         )
                       }
-                      className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                      className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <h3 className="text-sm font-bold text-[#202438]">
+                  <h3 className="text-sm font-bold text-student-ink">
                     {stage.titleEnglish}
                   </h3>
-                  <p className="text-xs font-bold text-[#5555d9]">
+                  <p className="text-xs font-bold text-student-primary">
                     {stage.titleHindi}
                   </p>
-                  <p className="text-xs text-[#50576b] leading-relaxed">
+                  <p className="text-xs text-student-muted leading-relaxed">
                     {stage.descriptionEnglish}
                   </p>
-                  <p className="text-[11px] text-[#73798b] italic">
+                  <p className="text-[11px] text-student-muted italic">
                     {stage.descriptionHindi}
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-[#e2e4ea] text-[10px] text-[#73798b]">
-                  <span className="font-bold text-[#202438]">Key phrase: </span>
+                <div className="pt-2 border-t border-student-border text-[10px] text-student-muted">
+                  <span className="font-bold text-student-ink">Key phrase: </span>
                   {stage.keyPhrases[0]}
                 </div>
               </div>
@@ -1017,18 +1023,18 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 8: SAMPLE DEBATE WITH ENGLISH AND HINDI ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4 flex items-center justify-between flex-wrap gap-2">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4 flex items-center justify-between flex-wrap gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 8
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   8. Sample Debate with English and Hindi (नमूना वाद-विवाद)
                 </h2>
               </div>
-              <p className="text-xs text-[#50576b] mt-1 font-semibold">
+              <p className="text-xs text-student-muted mt-1 font-semibold">
                 Topic: "{DEBATES_DISCUSSIONS_B2_DATA.sampleDebate.topicEnglish}" (
                 {DEBATES_DISCUSSIONS_B2_DATA.sampleDebate.topicHindi})
               </p>
@@ -1042,7 +1048,7 @@ export function DebatesDiscussionsB2LessonView({
                     .join(' ')
                 )
               }
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-colors cursor-pointer"
             >
               <Volume2 className="h-4 w-4" />
               <span>Listen Full Debate</span>
@@ -1053,7 +1059,7 @@ export function DebatesDiscussionsB2LessonView({
             {DEBATES_DISCUSSIONS_B2_DATA.sampleDebate.turns.map((turn) => (
               <div
                 key={turn.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4.5 space-y-3"
+                className="rounded-xl border border-student-border bg-student-canvas p-4.5 space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -1066,7 +1072,7 @@ export function DebatesDiscussionsB2LessonView({
                   <button
                     type="button"
                     onClick={() => speakText(turn.speechEnglish)}
-                    className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                    className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                     title="Listen"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -1074,10 +1080,10 @@ export function DebatesDiscussionsB2LessonView({
                 </div>
 
                 <div className="space-y-1.5 text-xs">
-                  <p className="text-sm font-medium text-[#202438] leading-relaxed">
+                  <p className="text-sm font-medium text-student-ink leading-relaxed">
                     {turn.speechEnglish}
                   </p>
-                  <p className="text-xs text-[#5555d9] font-medium leading-relaxed pt-1 border-t border-[#f1f3f7]">
+                  <p className="text-xs text-student-primary font-medium leading-relaxed pt-1 border-t border-student-border">
                     हिंदी: {turn.speechHindi}
                   </p>
                 </div>
@@ -1087,17 +1093,17 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 9: HOW TO CONDUCT A GROUP DISCUSSION (GD) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 9
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 9. How to Conduct a Group Discussion (GD) (समूह चर्चा कैसे आयोजित करें)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               {DEBATES_DISCUSSIONS_B2_DATA.groupDiscussionGuide.definitionEnglish} (
               {DEBATES_DISCUSSIONS_B2_DATA.groupDiscussionGuide.definitionHindi})
             </p>
@@ -1105,24 +1111,24 @@ export function DebatesDiscussionsB2LessonView({
 
           {/* GD Roles Table */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-[#202438]">
+            <h3 className="text-sm font-bold text-student-ink">
               5 Essential Roles in a Group Discussion (भूमिकाएँ और जिम्मेदारियाँ):
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               {DEBATES_DISCUSSIONS_B2_DATA.groupDiscussionGuide.roles.map((r) => (
                 <div
                   key={r.id}
-                  className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-3.5 space-y-1.5 flex flex-col justify-between"
+                  className="rounded-xl border border-student-border bg-student-canvas p-3.5 space-y-1.5 flex flex-col justify-between"
                 >
                   <div className="space-y-1">
-                    <span className="rounded bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                    <span className="rounded bg-student-soft border border-student-primary/25 px-2 py-0.5 text-[10px] font-bold text-student-primary">
                       {r.roleEnglish}
                     </span>
-                    <h4 className="text-xs font-bold text-[#202438]">{r.roleHindi}</h4>
-                    <p className="text-[11px] text-[#50576b]">{r.responsibilityEnglish}</p>
-                    <p className="text-[10px] text-[#73798b] italic">{r.responsibilityHindi}</p>
+                    <h4 className="text-xs font-bold text-student-ink">{r.roleHindi}</h4>
+                    <p className="text-[11px] text-student-muted">{r.responsibilityEnglish}</p>
+                    <p className="text-[10px] text-student-muted italic">{r.responsibilityHindi}</p>
                   </div>
-                  <p className="text-[10px] font-mono text-[#5555d9] pt-1 border-t border-[#f1f3f7]">
+                  <p className="text-[10px] font-mono text-student-primary pt-1 border-t border-student-border">
                     "{r.starterPhrase}"
                   </p>
                 </div>
@@ -1131,11 +1137,11 @@ export function DebatesDiscussionsB2LessonView({
           </div>
 
           {/* Sample GD Script */}
-          <div className="space-y-3 pt-3 border-t border-[#f1f3f7]">
+          <div className="space-y-3 pt-3 border-t border-student-border">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h3 className="text-sm font-bold text-[#202438]">
+              <h3 className="text-sm font-bold text-student-ink">
                 Sample Group Discussion Transcript:
-                <span className="ml-2 font-normal text-xs text-[#5555d9]">
+                <span className="ml-2 font-normal text-xs text-student-primary">
                   "{DEBATES_DISCUSSIONS_B2_DATA.groupDiscussionGuide.sampleGD.topicEnglish}"
                 </span>
               </h3>
@@ -1148,7 +1154,7 @@ export function DebatesDiscussionsB2LessonView({
                       .join(' ')
                   )
                 }
-                className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline cursor-pointer"
+                className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline cursor-pointer"
               >
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Listen GD</span>
@@ -1159,22 +1165,22 @@ export function DebatesDiscussionsB2LessonView({
               {DEBATES_DISCUSSIONS_B2_DATA.groupDiscussionGuide.sampleGD.turns.map((turn) => (
                 <div
                   key={turn.id}
-                  className="rounded-xl border border-[#e2e4ea] bg-white p-4 space-y-2 text-xs"
+                  className="rounded-xl border border-student-border bg-white p-4 space-y-2 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#5555d9]">
+                    <span className="font-bold text-student-primary">
                       {turn.speaker}
                     </span>
                     <button
                       type="button"
                       onClick={() => speakText(turn.speechEnglish)}
-                      className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                      className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <p className="text-sm text-[#202438]">{turn.speechEnglish}</p>
-                  <p className="text-xs text-[#73798b]">हिंदी: {turn.speechHindi}</p>
+                  <p className="text-sm text-student-ink">{turn.speechEnglish}</p>
+                  <p className="text-xs text-student-muted">हिंदी: {turn.speechHindi}</p>
                 </div>
               ))}
             </div>
@@ -1182,24 +1188,24 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 10: IMPORTANT DEBATE AND GD TOPICS (24) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4 flex items-center justify-between flex-wrap gap-3">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4 flex items-center justify-between flex-wrap gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 10
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   10. Important Debate and Group Discussion Topics (24 विषय)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {DEBATES_DISCUSSIONS_B2_DATA.topics.instructionHindi}
               </p>
             </div>
 
             {/* Filter Pills */}
-            <div className="flex items-center gap-1 rounded-xl bg-[#f1f3f7] p-1 text-xs font-semibold">
+            <div className="flex items-center gap-1 rounded-xl bg-student-canvas p-1 text-xs font-semibold">
               {(['all', 'Easy', 'Medium', 'Hard'] as const).map((lvl) => (
                 <button
                   key={lvl}
@@ -1207,8 +1213,8 @@ export function DebatesDiscussionsB2LessonView({
                   onClick={() => setActiveTopicsLevel(lvl)}
                   className={`rounded-lg px-3 py-1 transition-all cursor-pointer ${
                     activeTopicsLevel === lvl
-                      ? 'bg-white text-[#5555d9] shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-white text-student-primary shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   {lvl === 'all' ? 'All (24)' : lvl}
@@ -1221,7 +1227,7 @@ export function DebatesDiscussionsB2LessonView({
             {filteredTopics.map((topic) => (
               <div
                 key={topic.id}
-                className="group rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 flex flex-col justify-between space-y-2 hover:border-[#5555d9]/40 hover:bg-white transition-all shadow-xs"
+                className="group rounded-xl border border-student-border bg-student-canvas p-4 flex flex-col justify-between space-y-2 hover:border-student-primary/40 hover:bg-white transition-all shadow-xs"
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -1239,13 +1245,13 @@ export function DebatesDiscussionsB2LessonView({
                     <button
                       type="button"
                       onClick={() => speakText(topic.titleEnglish)}
-                      className="text-[#73798b] group-hover:text-[#5555d9] transition-colors cursor-pointer"
+                      className="text-student-muted group-hover:text-student-primary transition-colors cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <h3 className="text-xs font-bold text-[#202438]">{topic.titleEnglish}</h3>
-                  <p className="text-[11px] text-[#73798b]">{topic.titleHindi}</p>
+                  <h3 className="text-xs font-bold text-student-ink">{topic.titleEnglish}</h3>
+                  <p className="text-[11px] text-student-muted">{topic.titleHindi}</p>
                 </div>
               </div>
             ))}
@@ -1253,26 +1259,26 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 11: CLASSROOM ACTIVITIES AND PRACTICE ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4 flex items-center justify-between flex-wrap gap-3">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4 flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 11
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 11. Classroom Activities and Practice (कक्षा गतिविधियाँ)
               </h2>
             </div>
 
             {/* Activity Switcher */}
-            <div className="flex items-center gap-1 rounded-xl bg-[#f1f3f7] p-1 text-xs font-semibold">
+            <div className="flex items-center gap-1 rounded-xl bg-student-canvas p-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveActivityTab('act1')}
                 className={`rounded-lg px-2.5 py-1 transition-all cursor-pointer ${
                   activeActivityTab === 'act1'
-                    ? 'bg-white text-[#5555d9] shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-white text-student-primary shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 Act 1: 1-Min Debate
@@ -1282,8 +1288,8 @@ export function DebatesDiscussionsB2LessonView({
                 onClick={() => setActiveActivityTab('act2')}
                 className={`rounded-lg px-2.5 py-1 transition-all cursor-pointer ${
                   activeActivityTab === 'act2'
-                    ? 'bg-white text-[#5555d9] shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-white text-student-primary shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 Act 2: Think-Pair-Share
@@ -1293,8 +1299,8 @@ export function DebatesDiscussionsB2LessonView({
                 onClick={() => setActiveActivityTab('act3')}
                 className={`rounded-lg px-2.5 py-1 transition-all cursor-pointer ${
                   activeActivityTab === 'act3'
-                    ? 'bg-white text-[#5555d9] shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-white text-student-primary shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 Act 3: Agree / Disagree
@@ -1304,8 +1310,8 @@ export function DebatesDiscussionsB2LessonView({
                 onClick={() => setActiveActivityTab('act4')}
                 className={`rounded-lg px-2.5 py-1 transition-all cursor-pointer ${
                   activeActivityTab === 'act4'
-                    ? 'bg-white text-[#5555d9] shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-white text-student-primary shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 Act 4: Problem-Solving
@@ -1318,18 +1324,18 @@ export function DebatesDiscussionsB2LessonView({
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act1.titleEnglish}
                   </h3>
-                  <p className="text-xs text-[#50576b]">
+                  <p className="text-xs text-student-muted">
                     {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act1.titleHindi}
                   </p>
                 </div>
 
                 {/* Countdown Timer Widget */}
-                <div className="flex items-center gap-3 bg-[#f8f9fb] border border-[#e2e4ea] rounded-xl px-4 py-2">
-                  <Clock3 className="h-4 w-4 text-[#5555d9]" />
-                  <span className="font-mono text-base font-extrabold text-[#202438]">
+                <div className="flex items-center gap-3 bg-student-canvas border border-student-border rounded-xl px-4 py-2">
+                  <Clock3 className="h-4 w-4 text-student-primary" />
+                  <span className="font-mono text-base font-extrabold text-student-ink">
                     {timerSeconds > 0 ? `${timerSeconds}s` : '60s'}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -1337,7 +1343,7 @@ export function DebatesDiscussionsB2LessonView({
                       <button
                         type="button"
                         onClick={() => startTimer(60)}
-                        className="rounded-lg bg-[#5555d9] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#4343b2] cursor-pointer"
+                        className="rounded-lg bg-student-primary px-2.5 py-1 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer"
                       >
                         Start 60s
                       </button>
@@ -1353,7 +1359,7 @@ export function DebatesDiscussionsB2LessonView({
                     <button
                       type="button"
                       onClick={resetTimer}
-                      className="rounded-lg border border-[#e2e4ea] bg-white px-2 py-1 text-xs text-[#50576b] hover:text-[#202438] cursor-pointer"
+                      className="rounded-lg border border-student-border bg-white px-2 py-1 text-xs text-student-muted hover:text-student-ink cursor-pointer"
                     >
                       Reset
                     </button>
@@ -1362,17 +1368,17 @@ export function DebatesDiscussionsB2LessonView({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="rounded-xl border border-indigo-100 bg-indigo-50/30 p-4 space-y-2">
-                  <span className="font-bold text-indigo-900">Instructions:</span>
-                  <ul className="list-disc list-inside space-y-1 text-[#202438]">
+                <div className="rounded-xl border border-student-primary/25 bg-student-soft/30 p-4 space-y-2">
+                  <span className="font-bold text-student-primary">Instructions:</span>
+                  <ul className="list-disc list-inside space-y-1 text-student-ink">
                     {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act1.instructionsEnglish.map((ins, i) => (
                       <li key={i}>{ins}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 space-y-2">
-                  <span className="font-bold text-[#50576b]">हिंदी निर्देश:</span>
-                  <ul className="list-disc list-inside space-y-1 text-[#73798b]">
+                <div className="rounded-xl border border-student-border bg-student-canvas p-4 space-y-2">
+                  <span className="font-bold text-student-muted">हिंदी निर्देश:</span>
+                  <ul className="list-disc list-inside space-y-1 text-student-muted">
                     {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act1.instructionsHindi.map((ins, i) => (
                       <li key={i}>{ins}</li>
                     ))}
@@ -1387,24 +1393,24 @@ export function DebatesDiscussionsB2LessonView({
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act2.titleEnglish}
                   </h3>
-                  <p className="text-xs text-[#50576b]">
+                  <p className="text-xs text-student-muted">
                     {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act2.titleHindi}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 bg-[#f8f9fb] border border-[#e2e4ea] rounded-xl px-4 py-2">
-                  <Clock3 className="h-4 w-4 text-[#5555d9]" />
-                  <span className="font-mono text-base font-extrabold text-[#202438]">
+                <div className="flex items-center gap-3 bg-student-canvas border border-student-border rounded-xl px-4 py-2">
+                  <Clock3 className="h-4 w-4 text-student-primary" />
+                  <span className="font-mono text-base font-extrabold text-student-ink">
                     {timerSeconds > 0 ? `${timerSeconds}s` : '120s'}
                   </span>
                   {!isTimerRunning ? (
                     <button
                       type="button"
                       onClick={() => startTimer(120)}
-                      className="rounded-lg bg-[#5555d9] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#4343b2] cursor-pointer"
+                      className="rounded-lg bg-student-primary px-2.5 py-1 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer"
                     >
                       Start 2 Mins
                     </button>
@@ -1422,12 +1428,12 @@ export function DebatesDiscussionsB2LessonView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act2.stepsEnglish.map((step, i) => (
-                  <div key={i} className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-3.5 space-y-1">
-                    <span className="rounded bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                  <div key={i} className="rounded-xl border border-student-border bg-student-canvas p-3.5 space-y-1">
+                    <span className="rounded bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                       STEP {i + 1}
                     </span>
-                    <p className="font-bold text-[#202438]">{step}</p>
-                    <p className="text-[#73798b] text-[11px]">
+                    <p className="font-bold text-student-ink">{step}</p>
+                    <p className="text-student-muted text-[11px]">
                       {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act2.stepsHindi[i]}
                     </p>
                   </div>
@@ -1440,10 +1446,10 @@ export function DebatesDiscussionsB2LessonView({
           {activeActivityTab === 'act3' && (
             <div className="space-y-4">
               <div>
-                <h3 className="text-base font-bold text-[#202438]">
+                <h3 className="text-base font-bold text-student-ink">
                   {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act3.titleEnglish}
                 </h3>
-                <p className="text-xs text-[#50576b]">
+                <p className="text-xs text-student-muted">
                   {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act3.instructionHindi}
                 </p>
               </div>
@@ -1456,14 +1462,14 @@ export function DebatesDiscussionsB2LessonView({
                   return (
                     <div
                       key={stmt.id}
-                      className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4.5 space-y-3 text-xs"
+                      className="rounded-xl border border-student-border bg-student-canvas p-4.5 space-y-3 text-xs"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                          <p className="text-sm font-bold text-[#202438]">
+                          <p className="text-sm font-bold text-student-ink">
                             "{stmt.statementEnglish}"
                           </p>
-                          <p className="text-xs text-[#5555d9]">
+                          <p className="text-xs text-student-primary">
                             {stmt.statementHindi}
                           </p>
                         </div>
@@ -1478,7 +1484,7 @@ export function DebatesDiscussionsB2LessonView({
                             className={`rounded-lg px-3 py-1 font-bold text-xs transition-all cursor-pointer ${
                               currentVote === 'agree'
                                 ? 'bg-emerald-600 text-white shadow-xs'
-                                : 'bg-white border border-[#e2e4ea] text-[#50576b] hover:border-emerald-500'
+                                : 'bg-white border border-student-border text-student-muted hover:border-emerald-500'
                             }`}
                           >
                             I Agree
@@ -1491,7 +1497,7 @@ export function DebatesDiscussionsB2LessonView({
                             className={`rounded-lg px-3 py-1 font-bold text-xs transition-all cursor-pointer ${
                               currentVote === 'disagree'
                                 ? 'bg-rose-600 text-white shadow-xs'
-                                : 'bg-white border border-[#e2e4ea] text-[#50576b] hover:border-rose-500'
+                                : 'bg-white border border-student-border text-student-muted hover:border-rose-500'
                             }`}
                           >
                             I Disagree
@@ -1504,7 +1510,7 @@ export function DebatesDiscussionsB2LessonView({
                                 [stmt.id]: !prev[stmt.id],
                               }))
                             }
-                            className="text-[#5555d9] hover:underline cursor-pointer ml-2"
+                            className="text-student-primary hover:underline cursor-pointer ml-2"
                           >
                             {isRevealed ? 'Hide Model Arguments' : 'Show Arguments'}
                           </button>
@@ -1512,7 +1518,7 @@ export function DebatesDiscussionsB2LessonView({
                       </div>
 
                       {isRevealed && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#e2e4ea]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-student-border">
                           <div className="bg-emerald-50/60 border border-emerald-200 rounded-lg p-2.5">
                             <span className="font-bold text-emerald-900 block mb-1">
                               Arguments in Favour (समर्थन में तर्क):
@@ -1548,12 +1554,12 @@ export function DebatesDiscussionsB2LessonView({
 
               <div className="space-y-3">
                 {DEBATES_DISCUSSIONS_B2_DATA.classroomActivities.act4.questions.map((q) => (
-                  <div key={q.id} className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 space-y-2 text-xs">
+                  <div key={q.id} className="rounded-xl border border-student-border bg-student-canvas p-4 space-y-2 text-xs">
                     <div>
-                      <p className="font-bold text-[#202438]">
+                      <p className="font-bold text-student-ink">
                         Q{q.id}: {q.qEnglish}
                       </p>
-                      <p className="text-[#73798b]">{q.qHindi}</p>
+                      <p className="text-student-muted">{q.qHindi}</p>
                     </div>
                     <input
                       type="text"
@@ -1562,7 +1568,7 @@ export function DebatesDiscussionsB2LessonView({
                         setActivity4Answers((prev) => ({ ...prev, [q.id]: e.target.value }))
                       }
                       placeholder="Type your proposed solution or opinion here..."
-                      className="w-full rounded-lg border border-[#e2e4ea] bg-white px-3 py-2 text-xs text-[#202438] focus:border-[#5555d9] focus:outline-none"
+                      className="w-full rounded-lg border border-student-border bg-white px-3 py-2 text-xs text-student-ink focus:border-student-primary focus:outline-none"
                     />
                   </div>
                 ))}
@@ -1572,33 +1578,33 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 12: EVALUATION CRITERIA FOR TEACHERS (100 MARKS) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4 flex items-center justify-between flex-wrap gap-3">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4 flex items-center justify-between flex-wrap gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 12
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   12. Evaluation Criteria for Teachers (मूल्यांकन मानदंड)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Rubric for evaluating debates and group discussions in English Language Lab.
               </p>
             </div>
 
             {/* Total Rubric Score Widget */}
-            <div className="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2">
-              <Calculator className="h-4 w-4 text-[#5555d9]" />
-              <span className="text-xs font-bold text-[#5555d9]">Total Score:</span>
-              <span className="text-base font-extrabold text-[#202438]">{totalRubricScore} / 100</span>
+            <div className="flex items-center gap-2 bg-student-soft border border-student-primary/25 rounded-xl px-4 py-2">
+              <Calculator className="h-4 w-4 text-student-primary" />
+              <span className="text-xs font-bold text-student-primary">Total Score:</span>
+              <span className="text-base font-extrabold text-student-ink">{totalRubricScore} / 100</span>
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f8f9fb] border-b border-[#e2e4ea] text-[#50576b] uppercase text-[10px]">
+              <thead className="bg-student-canvas border-b border-student-border text-student-muted uppercase text-[10px]">
                 <tr>
                   <th className="py-2.5 px-3">Parameter</th>
                   <th className="py-2.5 px-3">What to Evaluate</th>
@@ -1606,17 +1612,17 @@ export function DebatesDiscussionsB2LessonView({
                   <th className="py-2.5 px-3 text-right">Marks (0-10)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
+              <tbody className="divide-y divide-student-border">
                 {DEBATES_DISCUSSIONS_B2_DATA.evaluationCriteria.map((crit) => (
-                  <tr key={crit.id} className="hover:bg-[#fbfbfe] transition-colors">
-                    <td className="py-2.5 px-3 font-bold text-[#202438]">
+                  <tr key={crit.id} className="hover:bg-student-canvas transition-colors">
+                    <td className="py-2.5 px-3 font-bold text-student-ink">
                       {crit.parameter}
-                      <span className="block text-[10px] text-[#73798b] font-normal">
+                      <span className="block text-[10px] text-student-muted font-normal">
                         {crit.parameterHindi}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-[#50576b]">{crit.whatToEvaluate}</td>
-                    <td className="py-2.5 px-3 text-[#73798b]">{crit.whatToEvaluateHindi}</td>
+                    <td className="py-2.5 px-3 text-student-muted">{crit.whatToEvaluate}</td>
+                    <td className="py-2.5 px-3 text-student-muted">{crit.whatToEvaluateHindi}</td>
                     <td className="py-2.5 px-3 text-right">
                       <input
                         type="number"
@@ -1626,7 +1632,7 @@ export function DebatesDiscussionsB2LessonView({
                         onChange={(e) =>
                           handleRubricScoreChange(crit.id, parseInt(e.target.value) || 0)
                         }
-                        className="w-14 rounded-md border border-[#e2e4ea] px-2 py-1 text-center font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none"
+                        className="w-14 rounded-md border border-student-border px-2 py-1 text-center font-bold text-student-ink focus:border-student-primary focus:outline-none"
                       />
                     </td>
                   </tr>
@@ -1637,18 +1643,18 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {/* ── SECTION 13: FINAL STUDENT PRACTICE TEST (5 TASKS) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4 flex items-center justify-between flex-wrap gap-2">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4 flex items-center justify-between flex-wrap gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 13
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   {DEBATES_DISCUSSIONS_B2_DATA.practiceChecklist.titleEnglish}
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {DEBATES_DISCUSSIONS_B2_DATA.practiceChecklist.subtitle}
               </p>
             </div>
@@ -1671,7 +1677,7 @@ export function DebatesDiscussionsB2LessonView({
                   className={`rounded-xl border p-5 space-y-3 transition-all ${
                     isDone
                       ? 'border-emerald-200 bg-emerald-50/20'
-                      : 'border-[#e2e4ea] bg-[#f8f9fb]'
+                      : 'border-student-border bg-student-canvas'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1679,34 +1685,34 @@ export function DebatesDiscussionsB2LessonView({
                       <button
                         type="button"
                         onClick={() => toggleTaskCompleted(task.id)}
-                        className="text-[#5555d9] hover:text-[#4343b2] transition-colors cursor-pointer"
+                        className="text-student-primary hover:text-student-primary-hover transition-colors cursor-pointer"
                       >
                         {isDone ? (
                           <CheckSquare className="h-5 w-5 text-emerald-600" />
                         ) : (
-                          <Square className="h-5 w-5 text-[#73798b]" />
+                          <Square className="h-5 w-5 text-student-muted" />
                         )}
                       </button>
                       <div>
-                        <h3 className="text-sm font-bold text-[#202438]">
+                        <h3 className="text-sm font-bold text-student-ink">
                           {task.titleEnglish}
                         </h3>
-                        <p className="text-xs font-semibold text-[#5555d9]">
+                        <p className="text-xs font-semibold text-student-primary">
                           {task.titleHindi}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                      <span className="rounded bg-student-soft border border-student-primary/25 px-2 py-0.5 text-[10px] font-bold text-student-primary">
                         Suggested time: {task.suggestedMinutes} mins
                       </span>
                     </div>
                   </div>
 
-                  <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 text-xs space-y-1">
-                    <p className="text-[#202438] font-medium">{task.promptEnglish}</p>
-                    <p className="text-[#73798b]">{task.promptHindi}</p>
+                  <div className="rounded-lg bg-white border border-student-border p-3 text-xs space-y-1">
+                    <p className="text-student-ink font-medium">{task.promptEnglish}</p>
+                    <p className="text-student-muted">{task.promptHindi}</p>
                   </div>
 
                   {/* Student Speech Notes or Recording Input */}
@@ -1717,7 +1723,7 @@ export function DebatesDiscussionsB2LessonView({
                       setTaskResponses((prev) => ({ ...prev, [task.id]: e.target.value }))
                     }
                     placeholder="Write your speaking outline, arguments, or notes for this task..."
-                    className="w-full rounded-lg border border-[#e2e4ea] bg-white px-3 py-2 text-xs text-[#202438] focus:border-[#5555d9] focus:outline-none"
+                    className="w-full rounded-lg border border-student-border bg-white px-3 py-2 text-xs text-student-ink focus:border-student-primary focus:outline-none"
                   />
                 </div>
               );
@@ -1744,7 +1750,7 @@ export function DebatesDiscussionsB2LessonView({
               type="button"
               onClick={handleSubmitChecklist}
               disabled={checklistSubmitted}
-              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 transition-colors cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-50 transition-colors cursor-pointer"
             >
               <CheckCheck className="h-4 w-4" />
               <span>
@@ -1755,11 +1761,11 @@ export function DebatesDiscussionsB2LessonView({
         </div>
 
         {checklistSubmitted && (
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-student-border pt-5 pb-4">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink shadow-card hover:border-student-primary hover:text-student-primary transition-all cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               <span>Save &amp; Quit</span>
@@ -1767,7 +1773,7 @@ export function DebatesDiscussionsB2LessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
             >
               <span>Next Lesson</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -1779,3 +1785,14 @@ export function DebatesDiscussionsB2LessonView({
   );
 }
 
+
+type DebatesDiscussionsB2LessonViewBlocks = DebatesDiscussionsB2DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function DebatesDiscussionsB2LessonView(props: DebatesDiscussionsB2LessonViewProps) {
+  return (
+    <LessonContentGate<DebatesDiscussionsB2LessonViewBlocks> lessonKey="b2_u07_debates">
+      {(content) => <DebatesDiscussionsB2LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

@@ -1,9 +1,12 @@
+import type { TenseQuizQuestion } from './content/types/syllabus-data';
 /**
  * 100% Offline Procedural Grammar Combinatorial Engine for Unlimited Tense-Wise Quizzes
  * Synthesizes fresh, grammatically validated 50-question exam papers with 0ms latency.
  */
 
-import type { TenseQuizQuestion } from './syllabus-data';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import type { TenseQuizQuestion } from './syllabus-data';
 
 // ── Types & Interfaces ─────────────────────────────────────────────────────────
 

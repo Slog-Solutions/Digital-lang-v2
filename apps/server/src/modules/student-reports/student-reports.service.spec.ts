@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { UserRole } from '@lab/shared';
 import { StudentReportsService } from './student-reports.service';
 import type { PrismaService } from '../../prisma/prisma.service';
@@ -322,6 +322,14 @@ describe('StudentReportsService.studentReport', () => {
   });
 
   it('includes teacher prompt and topic instructions on report.assignments', async () => {
+    // The assignment below is due 2026-11-15. Pin "now" to a moment before that, so the
+    // expected PENDING status does not turn into OVERDUE once the real date passes it.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-13T09:00:00Z'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
     const assignmentRow = {
       id: 'assign-1',
       createdAt: new Date('2026-11-12T10:30:00Z'),

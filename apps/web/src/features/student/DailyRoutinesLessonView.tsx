@@ -33,16 +33,18 @@ import {
   ChevronRight,
   History,
 } from 'lucide-react';
-import {
-  DAILY_ROUTINES_DATA,
-  ROUTINE_PRESETS,
-  evaluateMorningRoutineSubmission,
-  type DailyRoutineActivity,
-  type MorningRoutineCheckResult,
-  type RoutineTimePeriod,
-  type TimeExpressionItem,
-  type WordBankCategory,
-} from './dailyRoutinesData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a2_u01_daily_routines).
+// Original import, kept for reference:
+// import {
+//   DAILY_ROUTINES_DATA,
+//   ROUTINE_PRESETS,
+//   evaluateMorningRoutineSubmission,
+//   type DailyRoutineActivity,
+//   type MorningRoutineCheckResult,
+//   type RoutineTimePeriod,
+//   type TimeExpressionItem,
+//   type WordBankCategory,
+// } from './dailyRoutinesData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import { evaluateEnglishText } from './grammarCheckerEngine';
 import {
@@ -54,6 +56,9 @@ import {
   type ExerciseAttemptError,
   type WrittenTaskIssueSummary,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import { evaluateMorningRoutineSubmission } from './content/scoring/dailyRoutines';
+import type { DailyRoutineActivity, MorningRoutineCheckResult, RoutineTimePeriod, TimeExpressionItem, WordBankCategory, DailyRoutinesDataContent } from './content/types/dailyRoutinesData';
 
 interface DailyRoutinesLessonViewProps {
   onBackToDashboard: () => void;
@@ -64,14 +69,16 @@ interface DailyRoutinesLessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function DailyRoutinesLessonView({
+function DailyRoutinesLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
   initialMode = 'study',
-}: DailyRoutinesLessonViewProps) {
+  content,
+}: DailyRoutinesLessonViewProps & { content: DailyRoutinesLessonViewBlocks }) {
+  const { DAILY_ROUTINES_DATA, ROUTINE_PRESETS } = content;
   // Navigation tabs
   const [activeSection, setActiveSection] = useState<'all' | 'video' | 'vocab' | 'passage' | 'morning' | 'writing'>(
     initialMode === 'assessment' ? 'writing' : 'all'
@@ -250,7 +257,7 @@ export function DailyRoutinesLessonView({
 
     // 1. Run English grammar/spell check & validate routine
     const prelimReport = evaluateEnglishText(writtenText);
-    const routineCheck = evaluateMorningRoutineSubmission(writtenText, prelimReport.correctedText, selectedRoutinePeriod);
+    const routineCheck = evaluateMorningRoutineSubmission(writtenText, prelimReport.correctedText, selectedRoutinePeriod, ROUTINE_PRESETS);
 
     // 2. Compute 20-mark rubric breakdown
     const rawRoutineScore = routineCheck.isRoutine
@@ -424,7 +431,7 @@ export function DailyRoutinesLessonView({
   const totalVocabCount = DAILY_ROUTINES_DATA.section1.activities.length;
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6 h-full bg-[#f8f9fb]">
+    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6 h-full bg-student-canvas">
       {/* ── TOP HEADER / NAVIGATION BAR ── */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2">
@@ -434,15 +441,15 @@ export function DailyRoutinesLessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors shadow-card cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4 text-[#5555d9]" />
+            <ArrowLeft className="h-4 w-4 text-student-primary" />
             <span>Back to dashboard</span>
           </button>
           <button
             type="button"
             onClick={handleSaveAndQuit}
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-card cursor-pointer"
             title="Save progress and return to dashboard"
           >
             <CheckCircle2 className="h-4 w-4" />
@@ -452,8 +459,8 @@ export function DailyRoutinesLessonView({
 
         <div className="flex items-center gap-2">
           {/* Audio speed pill */}
-          <div className="flex items-center gap-1 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#73798b] shadow-2xs">
-            <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted shadow-card">
+            <Volume2 className="h-3.5 w-3.5 text-student-primary" />
             <span className="text-[11px]">Speech:</span>
             <button
               type="button"
@@ -462,7 +469,7 @@ export function DailyRoutinesLessonView({
                 const next = speeds[(speeds.indexOf(audioSpeed) + 1) % speeds.length];
                 setAudioSpeed(next);
               }}
-              className="text-[11px] font-bold text-[#5555d9] hover:underline cursor-pointer"
+              className="text-[11px] font-bold text-student-primary hover:underline cursor-pointer"
               title="Click to toggle speech rate"
             >
               {audioSpeed}
@@ -486,26 +493,26 @@ export function DailyRoutinesLessonView({
           </div>
 
           {/* Active Lesson Duration Timer */}
-          <div className="flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-900 shadow-2xs">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-900 shadow-card">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
         </div>
       </div>
 
       {/* ── LESSON BANNER & OBJECTIVES ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#5555d9]">
+              <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-student-primary">
                 {DAILY_ROUTINES_DATA.header.badge}
               </span>
               <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">
                 CEFR A2
               </span>
             </div>
-            <h1 className="text-2xl font-black text-[#202438]">
+            <h1 className="text-2xl font-black text-student-ink">
               {DAILY_ROUTINES_DATA.header.displayName}
             </h1>
           </div>
@@ -514,9 +521,9 @@ export function DailyRoutinesLessonView({
             <button
               type="button"
               onClick={() => playAudio(DAILY_ROUTINES_DATA.learningObjectives, 'learning_objectives')}
-              className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-colors shadow-2xs"
+              className="flex items-center gap-2 rounded-xl border border-student-border bg-slate-50 px-3.5 py-2 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors shadow-card"
             >
-              <Volume2 className={`h-4 w-4 ${activeAudioId === 'learning_objectives' ? 'text-emerald-600 animate-pulse' : 'text-[#5555d9]'}`} />
+              <Volume2 className={`h-4 w-4 ${activeAudioId === 'learning_objectives' ? 'text-emerald-600 animate-pulse' : 'text-student-primary'}`} />
               <span>Listen Objectives</span>
             </button>
           </div>
@@ -524,11 +531,11 @@ export function DailyRoutinesLessonView({
 
         {/* Learning Objectives box */}
         <div className="rounded-xl bg-[#f5f6ff] border border-[#e0e2fb] p-4 flex items-start gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5555d9] text-white shrink-0 shadow-2xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-primary text-white shrink-0 shadow-card">
             <Sparkles className="h-4 w-4" />
           </div>
-          <div className="space-y-0.5 text-xs text-[#202438]">
-            <span className="font-bold text-[#5555d9] block">Lesson Objectives:</span>
+          <div className="space-y-0.5 text-xs text-student-ink">
+            <span className="font-bold text-student-primary block">Lesson Objectives:</span>
             <p className="leading-relaxed text-[#404456]">
               {DAILY_ROUTINES_DATA.learningObjectives}
             </p>
@@ -536,8 +543,8 @@ export function DailyRoutinesLessonView({
         </div>
 
         {/* Section Jump Tabs */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#f0f1f5]">
-          <span className="text-[11px] font-bold text-[#73798b] mr-1">Jump to:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-student-border">
+          <span className="text-[11px] font-bold text-student-muted mr-1">Jump to:</span>
           {[
             { id: 'all', label: 'All Content' },
             { id: 'video', label: 'Video Masterclass' },
@@ -552,8 +559,8 @@ export function DailyRoutinesLessonView({
               onClick={() => setActiveSection(tab.id as any)}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                 activeSection === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
               }`}
             >
               {tab.label}
@@ -564,22 +571,22 @@ export function DailyRoutinesLessonView({
 
       {/* ── VIDEO MASTERCLASS SECTION ── */}
       {(activeSection === 'all' || activeSection === 'video') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 border border-rose-200 shrink-0">
                 <VideoIcon className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-[#202438]">
+                <h2 className="text-lg font-bold text-student-ink">
                   {DAILY_ROUTINES_DATA.video.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {DAILY_ROUTINES_DATA.video.description}
                 </p>
               </div>
             </div>
-            <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-mono font-medium text-[#73798b] border border-slate-200">
+            <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-mono font-medium text-student-muted border border-slate-200">
               {DAILY_ROUTINES_DATA.video.filename}
             </span>
           </div>
@@ -617,7 +624,7 @@ export function DailyRoutinesLessonView({
                       setVideoError(false);
                       if (videoRef.current) videoRef.current.load();
                     }}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Retry Video Stream</span>
@@ -639,24 +646,24 @@ export function DailyRoutinesLessonView({
 
       {/* ── SECTION 1: LEARN DAILY ROUTINE VOCABULARY (12 ACTIONS) ── */}
       {(activeSection === 'all' || activeSection === 'vocab') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
                   1
                 </span>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {DAILY_ROUTINES_DATA.section1.title}
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {DAILY_ROUTINES_DATA.section1.subtitle}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[#73798b]">
+              <span className="text-xs font-semibold text-student-muted">
                 {learnedCount} of {DAILY_ROUTINES_DATA.section1.activities.length} checked
               </span>
             </div>
@@ -670,17 +677,17 @@ export function DailyRoutinesLessonView({
               return (
                 <div
                   key={act.id}
-                  className={`group relative flex flex-col justify-between rounded-2xl border bg-white p-3.5 transition-all shadow-2xs hover:shadow-md ${
+                  className={`group relative flex flex-col justify-between rounded-2xl border bg-white p-3.5 transition-all shadow-card hover:shadow-md ${
                     isPlaying
-                      ? 'border-[#5555d9] ring-2 ring-[#5555d9]/30 bg-[#f8f9ff]'
+                      ? 'border-student-primary ring-2 ring-student-primary/30 bg-[#f8f9ff]'
                       : isLearned
                       ? 'border-emerald-300 bg-emerald-50/20'
-                      : 'border-[#e7e9ef] hover:border-[#5555d9]/60'
+                      : 'border-student-border hover:border-student-primary/60'
                   }`}
                 >
                   <div className="space-y-3">
                     {/* Image Container with Fallback */}
-                    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-100 border border-[#f0f1f5]">
+                    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-100 border border-student-border">
                       <img
                         src={act.imageUrl}
                         alt={act.alt}
@@ -699,7 +706,7 @@ export function DailyRoutinesLessonView({
                         }}
                       />
                       {/* Top emoji pill */}
-                      <div className="absolute top-2 left-2 rounded-lg bg-white/95 backdrop-blur-xs px-2 py-0.5 text-xs font-bold shadow-2xs flex items-center gap-1 text-[#202438]">
+                      <div className="absolute top-2 left-2 rounded-lg bg-white/95 backdrop-blur-xs px-2 py-0.5 text-xs font-bold shadow-card flex items-center gap-1 text-student-ink">
                         <span>{act.icon}</span>
                         <span className="text-[11px] font-semibold">{act.title}</span>
                       </div>
@@ -708,7 +715,7 @@ export function DailyRoutinesLessonView({
                       <button
                         type="button"
                         onClick={() => toggleVocabLearned(act.id)}
-                        className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-lg shadow-2xs transition-all ${
+                        className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-lg shadow-card transition-all ${
                           isLearned
                             ? 'bg-emerald-600 text-white'
                             : 'bg-white/90 text-slate-400 hover:text-emerald-600 hover:bg-white'
@@ -722,26 +729,26 @@ export function DailyRoutinesLessonView({
                     {/* Content */}
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-bold text-[#202438]">
+                        <h3 className="text-sm font-bold text-student-ink">
                           {act.title}
                         </h3>
                         <span className="text-base">{act.icon}</span>
                       </div>
-                      <p className="text-xs font-semibold text-[#5555d9] bg-[#eeedff]/60 px-2.5 py-1.5 rounded-lg border border-[#e3e4fa]">
+                      <p className="text-xs font-semibold text-student-primary bg-student-soft/60 px-2.5 py-1.5 rounded-lg border border-[#e3e4fa]">
                         "{act.sentence}"
                       </p>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-3 mt-2 flex items-center justify-between border-t border-[#f0f1f5]">
+                  <div className="pt-3 mt-2 flex items-center justify-between border-t border-student-border">
                     <button
                       type="button"
                       onClick={() => playAudio(act.sentence, act.id)}
                       className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all ${
                         isPlaying
-                          ? 'bg-[#5555d9] text-white shadow-2xs animate-pulse'
-                          : 'bg-slate-100 text-[#202438] hover:bg-[#eeedff] hover:text-[#5555d9]'
+                          ? 'bg-student-primary text-white shadow-card animate-pulse'
+                          : 'bg-slate-100 text-student-ink hover:bg-student-soft hover:text-student-primary'
                       }`}
                     >
                       <Volume2 className="h-3.5 w-3.5" />
@@ -752,7 +759,7 @@ export function DailyRoutinesLessonView({
                       type="button"
                       onClick={() => toggleVocabLearned(act.id)}
                       className={`text-[11px] font-bold transition-colors ${
-                        isLearned ? 'text-emerald-600' : 'text-[#73798b] hover:text-[#202438]'
+                        isLearned ? 'text-emerald-600' : 'text-student-muted hover:text-student-ink'
                       }`}
                     >
                       {isLearned ? '✓ Learned' : '+ Learn'}
@@ -767,29 +774,29 @@ export function DailyRoutinesLessonView({
 
       {/* ── SECTION 2: A TYPICAL DAILY ROUTINE PASSAGE & TIME EXPRESSIONS ── */}
       {(activeSection === 'all' || activeSection === 'passage') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
                 2
               </span>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {DAILY_ROUTINES_DATA.section2.title}
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               {DAILY_ROUTINES_DATA.section2.instruction}
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left side: The Passage Card */}
-            <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-[#fafbff] p-5 space-y-4">
+            <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-student-border bg-student-canvas p-5 space-y-4">
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
+                <div className="flex items-center justify-between border-b border-student-border pb-3">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[#5555d9]" />
-                    <h3 className="text-sm font-bold text-[#202438]">
+                    <BookOpen className="h-4 w-4 text-student-primary" />
+                    <h3 className="text-sm font-bold text-student-ink">
                       {DAILY_ROUTINES_DATA.section2.passageTitle}
                     </h3>
                   </div>
@@ -798,8 +805,8 @@ export function DailyRoutinesLessonView({
                     onClick={() => playAudio(DAILY_ROUTINES_DATA.section2.passageText, 'routine_passage')}
                     className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
                       activeAudioId === 'routine_passage'
-                        ? 'bg-emerald-600 text-white shadow-2xs animate-pulse'
-                        : 'bg-[#5555d9] text-white hover:bg-[#4343c4] shadow-2xs'
+                        ? 'bg-emerald-600 text-white shadow-card animate-pulse'
+                        : 'bg-student-primary text-white hover:bg-student-primary-hover shadow-card'
                     }`}
                   >
                     <Volume2 className="h-3.5 w-3.5" />
@@ -807,15 +814,15 @@ export function DailyRoutinesLessonView({
                   </button>
                 </div>
 
-                <div className="rounded-xl bg-white p-4 border border-[#e7e9ef] shadow-2xs">
-                  <p className="text-sm text-[#202438] leading-relaxed font-normal select-text">
+                <div className="rounded-xl bg-white p-4 border border-student-border shadow-card">
+                  <p className="text-sm text-student-ink leading-relaxed font-normal select-text">
                     I wake up at 6 o'clock in the morning.{' '}
-                    <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded">First,</span> I brush my teeth and wash my face.{' '}
-                    <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded">Then,</span> I take a shower and get dressed. I have breakfast at 8 o'clock.{' '}
-                    <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded">After breakfast,</span> I go to college and attend my classes. I have lunch in the afternoon.{' '}
-                    <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded">In the evening,</span> I play games or go for a walk. I have dinner with my family.{' '}
-                    <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded">Before going to bed,</span> I read a book.{' '}
-                    <span className="font-bold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded">Finally,</span> I go to sleep at 10 o'clock.
+                    <span className="font-bold text-student-primary bg-student-soft px-1.5 py-0.5 rounded">First,</span> I brush my teeth and wash my face.{' '}
+                    <span className="font-bold text-student-primary bg-student-soft px-1.5 py-0.5 rounded">Then,</span> I take a shower and get dressed. I have breakfast at 8 o'clock.{' '}
+                    <span className="font-bold text-student-primary bg-student-soft px-1.5 py-0.5 rounded">After breakfast,</span> I go to college and attend my classes. I have lunch in the afternoon.{' '}
+                    <span className="font-bold text-student-primary bg-student-soft px-1.5 py-0.5 rounded">In the evening,</span> I play games or go for a walk. I have dinner with my family.{' '}
+                    <span className="font-bold text-student-primary bg-student-soft px-1.5 py-0.5 rounded">Before going to bed,</span> I read a book.{' '}
+                    <span className="font-bold text-student-primary bg-student-soft px-1.5 py-0.5 rounded">Finally,</span> I go to sleep at 10 o'clock.
                   </p>
                 </div>
               </div>
@@ -829,10 +836,10 @@ export function DailyRoutinesLessonView({
             </div>
 
             {/* Right side: Useful Time Expressions */}
-            <div className="lg:col-span-5 rounded-2xl border border-[#e7e9ef] bg-white p-5 space-y-3">
-              <div className="flex items-center gap-2 border-b border-[#f0f1f5] pb-2.5">
-                <Clock3 className="h-4 w-4 text-[#5555d9]" />
-                <h3 className="text-sm font-bold text-[#202438]">
+            <div className="lg:col-span-5 rounded-2xl border border-student-border bg-white p-5 space-y-3">
+              <div className="flex items-center gap-2 border-b border-student-border pb-2.5">
+                <Clock3 className="h-4 w-4 text-student-primary" />
+                <h3 className="text-sm font-bold text-student-ink">
                   {DAILY_ROUTINES_DATA.section2.timeExpressionsTitle}
                 </h3>
               </div>
@@ -841,13 +848,13 @@ export function DailyRoutinesLessonView({
                 {DAILY_ROUTINES_DATA.section2.timeExpressions.map((te, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded-xl border border-[#f0f1f5] bg-slate-50/70 p-2.5 hover:bg-white hover:border-[#5555d9]/40 hover:shadow-2xs transition-all"
+                    className="flex items-center justify-between rounded-xl border border-student-border bg-slate-50/70 p-2.5 hover:bg-white hover:border-student-primary/40 hover:shadow-card transition-all"
                   >
                     <div className="space-y-0.5 pr-2">
-                      <span className="inline-block rounded bg-[#eeedff] px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                      <span className="inline-block rounded bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                         {te.expression}
                       </span>
-                      <p className="text-xs text-[#202438] italic font-medium">
+                      <p className="text-xs text-student-ink italic font-medium">
                         "{te.example}"
                       </p>
                     </div>
@@ -857,8 +864,8 @@ export function DailyRoutinesLessonView({
                       onClick={() => playAudio(te.example, `te_${idx}`)}
                       className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-all shrink-0 ${
                         activeAudioId === `te_${idx}`
-                          ? 'bg-[#5555d9] text-white border-[#5555d9] animate-pulse'
-                          : 'border-slate-200 bg-white text-[#73798b] hover:text-[#5555d9] hover:border-[#5555d9]'
+                          ? 'bg-student-primary text-white border-student-primary animate-pulse'
+                          : 'border-slate-200 bg-white text-student-muted hover:text-student-primary hover:border-student-primary'
                       }`}
                       title={`Listen: "${te.example}"`}
                     >
@@ -874,17 +881,17 @@ export function DailyRoutinesLessonView({
 
       {/* ── SECTION 3: MORNING ROUTINE (6 STEP-BY-STEP ACTIONS) ── */}
       {(activeSection === 'all' || activeSection === 'morning') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
                 3
               </span>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {DAILY_ROUTINES_DATA.section3.title}
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               {DAILY_ROUTINES_DATA.section3.subtitle}
             </p>
           </div>
@@ -896,23 +903,23 @@ export function DailyRoutinesLessonView({
               return (
                 <div
                   key={act.id}
-                  className={`group relative flex flex-col justify-between rounded-2xl border bg-white p-3 transition-all shadow-2xs hover:shadow-md ${
+                  className={`group relative flex flex-col justify-between rounded-2xl border bg-white p-3 transition-all shadow-card hover:shadow-md ${
                     isPlaying
-                      ? 'border-[#5555d9] ring-2 ring-[#5555d9]/30 bg-[#f8f9ff]'
-                      : 'border-[#e7e9ef] hover:border-[#5555d9]/60'
+                      ? 'border-student-primary ring-2 ring-student-primary/30 bg-[#f8f9ff]'
+                      : 'border-student-border hover:border-student-primary/60'
                   }`}
                 >
                   <div className="space-y-2.5">
                     {/* Step number badge */}
                     <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-[#5555d9] px-2 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
+                      <span className="rounded-full bg-student-primary px-2 py-0.5 text-[10px] font-extrabold text-white shadow-card">
                         Step {index + 1}
                       </span>
                       <span className="text-base">{act.icon}</span>
                     </div>
 
                     {/* Image */}
-                    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100 border border-[#f0f1f5]">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100 border border-student-border">
                       <img
                         src={act.imageUrl}
                         alt={act.alt}
@@ -933,24 +940,24 @@ export function DailyRoutinesLessonView({
 
                     {/* Title & sentence */}
                     <div>
-                      <h4 className="text-xs font-bold text-[#202438] line-clamp-1">
+                      <h4 className="text-xs font-bold text-student-ink line-clamp-1">
                         {act.title}
                       </h4>
-                      <p className="text-[11px] font-semibold text-[#5555d9] mt-0.5">
+                      <p className="text-[11px] font-semibold text-student-primary mt-0.5">
                         "{act.sentence}"
                       </p>
                     </div>
                   </div>
 
                   {/* Audio button */}
-                  <div className="pt-2 mt-2 border-t border-[#f0f1f5]">
+                  <div className="pt-2 mt-2 border-t border-student-border">
                     <button
                       type="button"
                       onClick={() => playAudio(act.sentence, act.id)}
                       className={`w-full flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-bold transition-all ${
                         isPlaying
-                          ? 'bg-[#5555d9] text-white shadow-2xs animate-pulse'
-                          : 'bg-slate-100 text-[#202438] hover:bg-[#eeedff] hover:text-[#5555d9]'
+                          ? 'bg-student-primary text-white shadow-card animate-pulse'
+                          : 'bg-slate-100 text-student-ink hover:bg-student-soft hover:text-student-primary'
                       }`}
                     >
                       <Volume2 className="h-3.5 w-3.5" />
@@ -966,33 +973,33 @@ export function DailyRoutinesLessonView({
 
       {/* ── SECTION 4: WRITE YOUR ROUTINE EXERCISE ── */}
       {(activeSection === 'all' || activeSection === 'writing') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
                   4
                 </span>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {currentPreset.title}
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {currentPreset.subtitle}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Routine Dropdown (Morning, Afternoon, Evening, Night) */}
-              <div className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 shadow-2xs">
-                <span className="text-xs font-bold text-[#4343c4]">Routine:</span>
+              <div className="flex items-center gap-1.5 rounded-xl border border-student-primary/25 bg-student-soft/70 px-3 py-1.5 shadow-card">
+                <span className="text-xs font-bold text-student-primary-hover">Routine:</span>
                 <select
                   value={selectedRoutinePeriod}
                   onChange={(e) => {
                     setSelectedRoutinePeriod(e.target.value as RoutineTimePeriod);
                     setIsSubmitted(false);
                   }}
-                  className="bg-transparent text-xs font-extrabold text-[#5555d9] border-none outline-none cursor-pointer pr-1"
+                  className="bg-transparent text-xs font-extrabold text-student-primary border-none outline-none cursor-pointer pr-1"
                 >
                   <option value="morning">🌅 Morning Routine</option>
                   <option value="afternoon">☀️ Afternoon Routine</option>
@@ -1004,30 +1011,30 @@ export function DailyRoutinesLessonView({
               <button
                 type="button"
                 onClick={() => setShowSample(!showSample)}
-                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-colors shadow-2xs cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-student-border bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors shadow-card cursor-pointer"
               >
-                {showSample ? <EyeOff className="h-3.5 w-3.5 text-[#5555d9]" /> : <Eye className="h-3.5 w-3.5 text-[#5555d9]" />}
+                {showSample ? <EyeOff className="h-3.5 w-3.5 text-student-primary" /> : <Eye className="h-3.5 w-3.5 text-student-primary" />}
                 <span>{showSample ? 'Hide Sample' : 'View Sample'}</span>
               </button>
             </div>
           </div>
 
           {/* Prompt card */}
-          <div className="rounded-xl bg-[#fafbff] border border-[#dcdcfa] p-4 flex items-start gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5555d9] text-white shrink-0 shadow-2xs">
+          <div className="rounded-xl bg-student-canvas border border-[#dcdcfa] p-4 flex items-start gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-primary text-white shrink-0 shadow-card">
               <PenTool className="h-4 w-4" />
             </div>
             <div className="space-y-1 text-xs">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-[#5555d9]">{currentPreset.label} Writing Prompt:</span>
-                <span className="rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-extrabold text-[#4343c4]">
+                <span className="font-bold text-student-primary">{currentPreset.label} Writing Prompt:</span>
+                <span className="rounded bg-student-soft px-2 py-0.5 text-[10px] font-extrabold text-student-primary-hover">
                   {currentPreset.emoji} {currentPreset.label}
                 </span>
               </div>
-              <p className="text-[#202438] leading-relaxed">
+              <p className="text-student-ink leading-relaxed">
                 {currentPreset.prompt}
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-1 text-[#73798b] font-medium">
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-student-muted font-medium">
                 <span>🎯 Goal: 30–150 words</span>
                 <span>•</span>
                 <span>📝 Recommended: 4+ sentences</span>
@@ -1057,26 +1064,26 @@ export function DailyRoutinesLessonView({
                   Copy sample
                 </button>
               </div>
-              <p className="text-xs text-[#202438] italic leading-relaxed bg-white/70 p-3 rounded-lg border border-amber-100">
+              <p className="text-xs text-student-ink italic leading-relaxed bg-white/70 p-3 rounded-lg border border-amber-100">
                 "{currentPreset.sampleRoutine}"
               </p>
             </div>
           )}
 
           {/* Word Bank Chips */}
-          <div className="space-y-3 rounded-xl border border-[#e7e9ef] bg-[#fcfdff] p-4">
+          <div className="space-y-3 rounded-xl border border-student-border bg-[#fcfdff] p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#202438]">
+              <span className="text-xs font-bold text-student-ink">
                 Interactive Word Bank for {currentPreset.label} Routine (Click to insert)
               </span>
-              <span className="text-[11px] text-[#73798b]">
+              <span className="text-[11px] text-student-muted">
                 Click words to add
               </span>
             </div>
 
             {currentPreset.wordBank.map((cat, idx) => (
               <div key={idx} className="space-y-1.5">
-                <span className="text-[11px] font-bold text-[#73798b] flex items-center gap-1">
+                <span className="text-[11px] font-bold text-student-muted flex items-center gap-1">
                   <span>{cat.icon}</span>
                   <span>{cat.category}:</span>
                 </span>
@@ -1086,7 +1093,7 @@ export function DailyRoutinesLessonView({
                       key={itemIdx}
                       type="button"
                       onClick={() => insertWordBankItem(item)}
-                      className="rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-semibold text-[#202438] hover:border-[#5555d9] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all shadow-2xs cursor-pointer"
+                      className="rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-semibold text-student-ink hover:border-student-primary hover:bg-student-soft hover:text-student-primary transition-all shadow-card cursor-pointer"
                     >
                       {item}
                     </button>
@@ -1108,7 +1115,7 @@ export function DailyRoutinesLessonView({
                 }}
                 rows={6}
                 placeholder={currentPreset.placeholder}
-                className="w-full rounded-2xl border border-[#e7e9ef] p-4 text-sm text-[#202438] placeholder-slate-400 focus:border-[#5555d9] focus:outline-hidden focus:ring-2 focus:ring-[#5555d9]/20 transition-all font-sans leading-relaxed"
+                className="w-full rounded-2xl border border-student-border p-4 text-sm text-student-ink placeholder-slate-400 focus:border-student-primary focus:outline-hidden focus:ring-2 focus:ring-student-primary/20 transition-all font-sans leading-relaxed"
               />
             </div>
 
@@ -1116,14 +1123,14 @@ export function DailyRoutinesLessonView({
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-[#73798b]">Words:</span>
+                  <span className="font-semibold text-student-muted">Words:</span>
                   <span
                     className={`font-bold px-2 py-0.5 rounded ${
                       wordCount >= 30 && wordCount <= 150
                         ? 'bg-emerald-100 text-emerald-800'
                         : wordCount > 150
                         ? 'bg-amber-100 text-amber-800'
-                        : 'bg-slate-100 text-[#73798b]'
+                        : 'bg-slate-100 text-student-muted'
                     }`}
                   >
                     {wordCount} / 30–150
@@ -1131,8 +1138,8 @@ export function DailyRoutinesLessonView({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-[#73798b]">Sentences:</span>
-                  <span className="font-bold text-[#202438]">{sentenceCount}</span>
+                  <span className="font-semibold text-student-muted">Sentences:</span>
+                  <span className="font-bold text-student-ink">{sentenceCount}</span>
                 </div>
               </div>
 
@@ -1143,7 +1150,7 @@ export function DailyRoutinesLessonView({
                     setWrittenText('');
                     setIsSubmitted(false);
                   }}
-                  className="rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Clear
                 </button>
@@ -1151,9 +1158,9 @@ export function DailyRoutinesLessonView({
                   type="button"
                   onClick={() => playAudio(writtenText, 'student_writing')}
                   disabled={!writtenText.trim()}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+                  <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                   <span>Listen to My Text</span>
                 </button>
                 <button
@@ -1161,7 +1168,7 @@ export function DailyRoutinesLessonView({
                   onClick={handleSubmitWriting}
                   disabled={wordCount === 0}
                   data-task-submitted={isSubmitted ? 'true' : undefined}
-                  className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-40 shadow-xs transition-all cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white hover:bg-student-primary-hover disabled:opacity-40 shadow-xs transition-all cursor-pointer"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{isSubmitted ? 'Update Routine' : 'Submit Routine'}</span>
@@ -1172,7 +1179,7 @@ export function DailyRoutinesLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndQuit}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                       title="Save progress and return to dashboard"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1182,7 +1189,7 @@ export function DailyRoutinesLessonView({
                     <button
                       type="button"
                       onClick={handleNextLesson}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                       title="Mark lesson done and proceed to next lesson"
                     >
                       <span>Next Lesson</span>
@@ -1226,7 +1233,7 @@ export function DailyRoutinesLessonView({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-md px-2.5 py-0.5 text-xs font-bold shadow-2xs border ${
+                      className={`rounded-md px-2.5 py-0.5 text-xs font-bold shadow-card border ${
                         submissionFeedback.routineCheck.isRoutine
                           ? 'bg-white border-emerald-200 text-emerald-800'
                           : 'bg-white border-rose-200 text-rose-700'
@@ -1234,11 +1241,11 @@ export function DailyRoutinesLessonView({
                     >
                       Score: {submissionFeedback.score}/{submissionFeedback.total} ({submissionFeedback.percentage}%)
                     </span>
-                    <span className="rounded-md bg-white border border-slate-200 px-2.5 py-0.5 text-xs font-bold text-[#202438] shadow-2xs">
+                    <span className="rounded-md bg-white border border-slate-200 px-2.5 py-0.5 text-xs font-bold text-student-ink shadow-card">
                       Accuracy: {submissionFeedback.grammarAccuracy}%
                     </span>
                     <span
-                      className={`rounded-md px-2.5 py-0.5 text-xs font-bold text-white shadow-2xs ${
+                      className={`rounded-md px-2.5 py-0.5 text-xs font-bold text-white shadow-card ${
                         submissionFeedback.routineCheck.isRoutine ? 'bg-emerald-600' : 'bg-rose-600'
                       }`}
                     >
@@ -1254,7 +1261,7 @@ export function DailyRoutinesLessonView({
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#202438] flex items-center gap-1.5">
+                    <span className="font-bold text-student-ink flex items-center gap-1.5">
                       {submissionFeedback.routineCheck.isRoutine ? (
                         <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                       ) : (
@@ -1262,7 +1269,7 @@ export function DailyRoutinesLessonView({
                       )}
                       Routine Check Verdict: {submissionFeedback.routineCheck.verdict}
                     </span>
-                    <span className="font-semibold text-[#64748b]">
+                    <span className="font-semibold text-student-muted">
                       Routine Confidence: {submissionFeedback.routineCheck.confidenceScore}%
                     </span>
                   </div>
@@ -1283,11 +1290,11 @@ export function DailyRoutinesLessonView({
 
                   {submissionFeedback.routineCheck.detectedTimeExpressions.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="font-semibold text-[#5555d9]">Time / frequency cues:</span>
+                      <span className="font-semibold text-student-primary">Time / frequency cues:</span>
                       {submissionFeedback.routineCheck.detectedTimeExpressions.map((cue) => (
                         <span
                           key={cue}
-                          className="rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-semibold text-[#4343c4]"
+                          className="rounded-md bg-student-soft border border-student-primary/25 px-2 py-0.5 text-[11px] font-semibold text-student-primary-hover"
                         >
                           {cue}
                         </span>
@@ -1298,25 +1305,25 @@ export function DailyRoutinesLessonView({
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                   <div className="rounded-xl bg-white p-3 border border-slate-200/80">
-                    <span className="text-[#73798b] block font-medium">Total Score</span>
-                    <span className="text-base font-extrabold text-[#202438]">
+                    <span className="text-student-muted block font-medium">Total Score</span>
+                    <span className="text-base font-extrabold text-student-ink">
                       {submissionFeedback.score} / {submissionFeedback.total}
                     </span>
                   </div>
                   <div className="rounded-xl bg-white p-3 border border-slate-200/80">
-                    <span className="text-[#73798b] block font-medium">Total Words</span>
-                    <span className="text-base font-extrabold text-[#202438]">
+                    <span className="text-student-muted block font-medium">Total Words</span>
+                    <span className="text-base font-extrabold text-student-ink">
                       {submissionFeedback.wordCount} words
                     </span>
                   </div>
                   <div className="rounded-xl bg-white p-3 border border-slate-200/80">
-                    <span className="text-[#73798b] block font-medium">Sentences Formed</span>
-                    <span className="text-base font-extrabold text-[#202438]">
+                    <span className="text-student-muted block font-medium">Sentences Formed</span>
+                    <span className="text-base font-extrabold text-student-ink">
                       {submissionFeedback.sentenceCount} sentences
                     </span>
                   </div>
                   <div className="rounded-xl bg-white p-3 border border-slate-200/80">
-                    <span className="text-[#73798b] block font-medium">Errors Found</span>
+                    <span className="text-student-muted block font-medium">Errors Found</span>
                     <span
                       className={`text-base font-extrabold ${
                         submissionFeedback.issueCount === 0 ? 'text-emerald-700' : 'text-rose-600'
@@ -1339,7 +1346,7 @@ export function DailyRoutinesLessonView({
                 {/* Grammar, Spelling & Task Errors List */}
                 <div className="rounded-xl bg-white border border-slate-200 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h5 className="text-xs font-bold uppercase tracking-wider text-[#202438] flex items-center gap-1.5">
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-student-ink flex items-center gap-1.5">
                       {submissionFeedback.issues.length > 0 ? (
                         <AlertTriangle className="h-4 w-4 text-amber-500" />
                       ) : (
@@ -1348,7 +1355,7 @@ export function DailyRoutinesLessonView({
                       Grammar & Routine Check Report ({submissionFeedback.issues.length}{' '}
                       {submissionFeedback.issues.length === 1 ? 'issue' : 'issues'})
                     </h5>
-                    <span className="text-[11px] font-medium text-[#73798b]">
+                    <span className="text-[11px] font-medium text-student-muted">
                       Recorded in Grammar & Test Bank → Attempt History
                     </span>
                   </div>
@@ -1365,7 +1372,7 @@ export function DailyRoutinesLessonView({
                           className="rounded-lg border border-amber-200/80 bg-amber-50/40 px-3 py-2 text-xs space-y-1"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="font-bold text-[#202438]">
+                            <span className="font-bold text-student-ink">
                               {idx + 1}. {issue.ruleName}
                             </span>
                             <span className="rounded bg-white border border-amber-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
@@ -1376,7 +1383,7 @@ export function DailyRoutinesLessonView({
                             <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-rose-700 line-through">
                               {issue.original}
                             </span>
-                            <span className="text-[#73798b] font-bold">→</span>
+                            <span className="text-student-muted font-bold">→</span>
                             <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-emerald-800 font-semibold">
                               {issue.suggestion}
                             </span>
@@ -1389,11 +1396,11 @@ export function DailyRoutinesLessonView({
 
                   {submissionFeedback.correctedText.trim() !== writtenText.trim() && (
                     <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                      <span className="text-[11px] font-bold text-[#4343c4] flex items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-student-primary-hover flex items-center gap-1.5">
                         <Wrench className="h-3.5 w-3.5" />
                         Auto-Corrected Version
                       </span>
-                      <p className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-xs text-[#202438] leading-relaxed whitespace-pre-wrap">
+                      <p className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-xs text-student-ink leading-relaxed whitespace-pre-wrap">
                         {submissionFeedback.correctedText}
                       </p>
                     </div>
@@ -1411,7 +1418,7 @@ export function DailyRoutinesLessonView({
                         stopAudio();
                         openGrammarAttemptHistory();
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-card cursor-pointer"
                     >
                       <History className="h-3.5 w-3.5" />
                       <span>View in Attempt History</span>
@@ -1420,7 +1427,7 @@ export function DailyRoutinesLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndQuit}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                       title="Save progress and return to dashboard"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1430,7 +1437,7 @@ export function DailyRoutinesLessonView({
                     <button
                       type="button"
                       onClick={handleNextLesson}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                       title="Mark lesson done and proceed to next lesson"
                     >
                       <span>Next Lesson</span>
@@ -1447,3 +1454,14 @@ export function DailyRoutinesLessonView({
   );
 }
 
+
+type DailyRoutinesLessonViewBlocks = DailyRoutinesDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function DailyRoutinesLessonView(props: DailyRoutinesLessonViewProps) {
+  return (
+    <LessonContentGate<DailyRoutinesLessonViewBlocks> lessonKey="a2_u01_daily_routines">
+      {(content) => <DailyRoutinesLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

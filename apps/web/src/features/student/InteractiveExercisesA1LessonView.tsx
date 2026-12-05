@@ -16,12 +16,16 @@ import {
   Gamepad2,
   ArrowRight,
 } from 'lucide-react';
-import {
-  INTERACTIVE_EXERCISES_VIDEO,
-  WORD_BUILDER_PUZZLES,
-  TIMED_SPELLING_QUESTIONS,
-  type WordBuilderPuzzleItem,
-} from './interactiveExercisesA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { WordBuilderPuzzleItem, InteractiveExercisesA1DataContent } from './content/types/interactiveExercisesA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u02_interactive_exercises).
+// Original import, kept for reference:
+// import {
+//   INTERACTIVE_EXERCISES_VIDEO,
+//   WORD_BUILDER_PUZZLES,
+//   TIMED_SPELLING_QUESTIONS,
+//   type WordBuilderPuzzleItem,
+// } from './interactiveExercisesA1Data';
 
 interface InteractiveExercisesA1LessonViewProps {
   onBackToDashboard: () => void;
@@ -31,13 +35,15 @@ interface InteractiveExercisesA1LessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function InteractiveExercisesA1LessonView({
+function InteractiveExercisesA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   studentId,
   studentName,
   initialMode = 'study',
-}: InteractiveExercisesA1LessonViewProps) {
+  content,
+}: InteractiveExercisesA1LessonViewProps & { content: InteractiveExercisesA1LessonViewBlocks }) {
+  const { INTERACTIVE_EXERCISES_VIDEO, WORD_BUILDER_PUZZLES, TIMED_SPELLING_QUESTIONS } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'all' | 'video' | 'puzzles' | 'spelling_race'>(
     initialMode === 'assessment' ? 'puzzles' : 'all'
@@ -236,7 +242,7 @@ export function InteractiveExercisesA1LessonView({
   return (
     <main className="flex-1 overflow-y-auto bg-[#f8fafc] pb-24">
       {/* ── STICKY TOP HEADER BAR ── */}
-      <header className="sticky top-0 z-20 border-b border-[#e7e9ef] bg-white/95 px-4 py-3 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-20 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-3 backdrop-blur-md shadow-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -245,21 +251,21 @@ export function InteractiveExercisesA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Dashboard</span>
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                   A1 Foundation · Unit 2
                 </span>
-                <span className="text-xs text-[#73798b]">Phonic And First words</span>
+                <span className="text-xs text-student-muted">Phonic And First words</span>
               </div>
-              <h1 className="text-base font-bold text-[#202438] sm:text-lg flex items-center gap-2">
+              <h1 className="text-base font-bold text-student-ink sm:text-lg flex items-center gap-2">
                 <span>Interactive Exercises</span>
-                <span className="text-xs font-normal text-[#73798b]">
+                <span className="text-xs font-normal text-student-muted">
                   (Word Builder &amp; Timed Spelling Race · शब्द पहेली और स्पेलिंग रेस)
                 </span>
               </h1>
@@ -268,9 +274,9 @@ export function InteractiveExercisesA1LessonView({
 
           {/* Audio TTS Speed Controls */}
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-1 rounded-xl border border-[#e7e9ef] bg-slate-50 px-2 py-1 text-xs">
-              <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
-              <span className="text-[11px] font-medium text-[#73798b]">Voice Speed:</span>
+            <div className="hidden sm:flex items-center gap-1 rounded-xl border border-student-border bg-slate-50 px-2 py-1 text-xs">
+              <Volume2 className="h-3.5 w-3.5 text-student-primary" />
+              <span className="text-[11px] font-medium text-student-muted">Voice Speed:</span>
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                 <button
                   key={spd}
@@ -278,8 +284,8 @@ export function InteractiveExercisesA1LessonView({
                   onClick={() => setAudioSpeed(spd)}
                   className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-all cursor-pointer ${
                     audioSpeed === spd
-                      ? 'bg-[#5555d9] text-white'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-student-primary text-white'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   {spd}
@@ -295,7 +301,7 @@ export function InteractiveExercisesA1LessonView({
                   'header_title'
                 )
               }
-              className="flex items-center gap-1 rounded-xl border border-[#e7e9ef] bg-white px-2.5 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-2.5 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all shadow-card cursor-pointer"
               title="Pronounce lesson title"
             >
               <Volume2 className="h-4 w-4" />
@@ -318,8 +324,8 @@ export function InteractiveExercisesA1LessonView({
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`shrink-0 rounded-lg px-3 py-1 font-semibold transition-all cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] border border-[#e7e9ef] hover:bg-slate-50 hover:text-[#202438]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted border border-student-border hover:bg-slate-50 hover:text-student-ink'
               }`}
             >
               {tab.label}
@@ -365,17 +371,17 @@ export function InteractiveExercisesA1LessonView({
 
         {/* ── SECTION 0: MASTERCLASS VIDEO PLACEHOLDER ── */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs">
-            <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#f1f3f7] pb-3">
+          <section className="rounded-2xl border border-student-border bg-white p-5 shadow-xs">
+            <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-student-border pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <VideoIcon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {INTERACTIVE_EXERCISES_VIDEO.title}
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     {INTERACTIVE_EXERCISES_VIDEO.hindiTitle} · Duration: {INTERACTIVE_EXERCISES_VIDEO.duration}
                   </p>
                 </div>
@@ -383,7 +389,7 @@ export function InteractiveExercisesA1LessonView({
 
               {/* Video Speed Selector */}
               <div className="flex items-center gap-1 text-xs">
-                <span className="text-[11px] font-medium text-[#73798b]">Speed:</span>
+                <span className="text-[11px] font-medium text-student-muted">Speed:</span>
                 {[0.75, 1, 1.25, 1.5, 2].map((spd) => (
                   <button
                     key={spd}
@@ -391,8 +397,8 @@ export function InteractiveExercisesA1LessonView({
                     onClick={() => handleVideoSpeedChange(spd)}
                     className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-all cursor-pointer ${
                       videoPlaybackRate === spd
-                        ? 'bg-[#5555d9] text-white'
-                        : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                        ? 'bg-student-primary text-white'
+                        : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                     }`}
                   >
                     {spd}×
@@ -444,17 +450,17 @@ export function InteractiveExercisesA1LessonView({
 
         {/* ── SECTION 1: WORD BUILDER PUZZLE (शब्द बनाने की पहेली) ── */}
         {(activeTab === 'all' || activeTab === 'puzzles') && (
-          <section id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs space-y-6">
-            <div className="border-b border-[#f1f3f7] pb-4">
+          <section id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+            <div className="border-b border-student-border pb-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9] font-black text-sm">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary font-black text-sm">
                   1
                 </span>
                 <div>
-                  <h3 className="text-lg font-black text-[#202438]">
+                  <h3 className="text-lg font-black text-student-ink">
                     Word Builder Puzzle (शब्द बनाने की पहेली)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Rearrange jumbled letters into meaningful English words.
                   </p>
                 </div>
@@ -465,7 +471,7 @@ export function InteractiveExercisesA1LessonView({
                 <h4 className="text-xs font-bold text-amber-900 uppercase tracking-wider mb-2">
                   How to Play (कैसे खेलें?):
                 </h4>
-                <ul className="space-y-1 text-xs text-[#202438]">
+                <ul className="space-y-1 text-xs text-student-ink">
                   <li className="flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
                     <span>Look at the jumbled letters. (दिए गए उलझे हुए अक्षरों को देखें।)</span>
@@ -485,7 +491,7 @@ export function InteractiveExercisesA1LessonView({
                 </ul>
 
                 {/* Example Walkthrough */}
-                <div className="mt-3 flex items-center gap-3 rounded-lg bg-white p-3 border border-amber-200/80 shadow-2xs">
+                <div className="mt-3 flex items-center gap-3 rounded-lg bg-white p-3 border border-amber-200/80 shadow-card">
                   <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
                     Example
                   </span>
@@ -493,15 +499,15 @@ export function InteractiveExercisesA1LessonView({
                     {['P', 'P', 'A', 'L', 'E'].map((l, i) => (
                       <span
                         key={i}
-                        className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-100 text-xs font-black text-[#202438] border border-slate-200"
+                        className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-100 text-xs font-black text-student-ink border border-slate-200"
                       >
                         {l}
                       </span>
                     ))}
                   </div>
                   <ArrowRight className="h-4 w-4 text-amber-600" />
-                  <span className="text-sm font-black text-[#5555d9]">APPLE</span>
-                  <span className="text-xs font-semibold text-[#73798b]">(सेब)</span>
+                  <span className="text-sm font-black text-student-primary">APPLE</span>
+                  <span className="text-xs font-semibold text-student-muted">(सेब)</span>
                 </div>
               </div>
             </div>
@@ -509,10 +515,10 @@ export function InteractiveExercisesA1LessonView({
             {/* 20 Puzzles Grid */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[#202438] uppercase tracking-wider">
+                <span className="text-xs font-black text-student-ink uppercase tracking-wider">
                   Puzzle Challenge – Build the Word (20 Puzzles):
                 </span>
-                <span className="text-xs text-[#73798b] font-medium">
+                <span className="text-xs text-student-muted font-medium">
                   {Object.keys(puzzleAnswers).length} of {WORD_BUILDER_PUZZLES.length} solved
                 </span>
               </div>
@@ -530,17 +536,17 @@ export function InteractiveExercisesA1LessonView({
                           ? isCorrect
                             ? 'border-emerald-300 bg-emerald-50/30'
                             : 'border-rose-300 bg-rose-50/30'
-                          : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/30'
+                          : 'border-student-border bg-white hover:border-student-primary/30'
                       }`}
                     >
                       <div>
                         {/* Header: Puzzle No & Meaning */}
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-[#5555d9]">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-student-primary">
                             Puzzle {puzzle.id}
                           </span>
-                          <span className="text-xs font-semibold text-[#73798b]">
-                            Meaning: <strong className="text-[#202438]">{puzzle.hindiMeaning}</strong>
+                          <span className="text-xs font-semibold text-student-muted">
+                            Meaning: <strong className="text-student-ink">{puzzle.hindiMeaning}</strong>
                           </span>
                         </div>
 
@@ -549,7 +555,7 @@ export function InteractiveExercisesA1LessonView({
                           {puzzle.letters.map((letter, idx) => (
                             <span
                               key={idx}
-                              className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-b from-white to-slate-100 text-sm font-black text-[#202438] border border-slate-300 shadow-2xs"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-b from-white to-slate-100 text-sm font-black text-student-ink border border-slate-300 shadow-card"
                             >
                               {letter}
                             </span>
@@ -564,7 +570,7 @@ export function InteractiveExercisesA1LessonView({
                           const isThisCorrect = opt === puzzle.correctWord;
 
                           let btnStyle =
-                            'border-[#e7e9ef] bg-slate-50 text-[#202438] hover:bg-[#eeedff] hover:text-[#5555d9]';
+                            'border-student-border bg-slate-50 text-student-ink hover:bg-student-soft hover:text-student-primary';
 
                           if (puzzlesChecked) {
                             if (isThisCorrect) {
@@ -578,7 +584,7 @@ export function InteractiveExercisesA1LessonView({
                             }
                           } else if (isThisSelected) {
                             btnStyle =
-                              'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold ring-2 ring-[#5555d9]/30';
+                              'border-student-primary bg-student-soft text-student-primary font-bold ring-2 ring-student-primary/30';
                           }
 
                           return (
@@ -596,11 +602,11 @@ export function InteractiveExercisesA1LessonView({
                       </div>
 
                       {/* Audio Button */}
-                      <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#73798b]">
+                      <div className="mt-2.5 flex items-center justify-between text-[11px] text-student-muted">
                         <button
                           type="button"
                           onClick={() => speakText(puzzle.correctWord, `puzzle_word_${puzzle.id}`)}
-                          className="flex items-center gap-1 text-[#5555d9] hover:underline cursor-pointer"
+                          className="flex items-center gap-1 text-student-primary hover:underline cursor-pointer"
                         >
                           <Volume2 className="h-3 w-3" />
                           <span>Pronounce Word</span>
@@ -623,17 +629,17 @@ export function InteractiveExercisesA1LessonView({
 
         {/* ── SECTION 2: TIMED SPELLING CHALLENGE (समय सीमा में स्पेलिंग लिखना) ── */}
         {(activeTab === 'all' || activeTab === 'spelling_race') && (
-          <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs space-y-6">
-            <div className="border-b border-[#f1f3f7] pb-4">
+          <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+            <div className="border-b border-student-border pb-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9] font-black text-sm">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary font-black text-sm">
                   2
                 </span>
                 <div>
-                  <h3 className="text-lg font-black text-[#202438]">
+                  <h3 className="text-lg font-black text-student-ink">
                     Timed Spelling Challenge (समय सीमा में स्पेलिंग लिखना)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Fast-paced spelling race: spell 10 English words within 60 seconds!
                   </p>
                 </div>
@@ -644,20 +650,20 @@ export function InteractiveExercisesA1LessonView({
                 <h4 className="text-xs font-bold text-sky-900 uppercase tracking-wider mb-2">
                   How to Play (कैसे खेलें?):
                 </h4>
-                <ol className="space-y-1 text-xs text-[#202438] list-decimal list-inside">
+                <ol className="space-y-1 text-xs text-student-ink list-decimal list-inside">
                   <li>Look at the Hindi meaning or picture. (चित्र या हिंदी अर्थ देखें।)</li>
                   <li>Type the correct English spelling. (सही अंग्रेज़ी स्पेलिंग लिखें।)</li>
                   <li>Complete all questions before the timer ends. (समय समाप्त होने से पहले सभी प्रश्न पूरे करें।)</li>
                   <li>Earn points for correct spelling. (हर सही स्पेलिंग पर अंक प्राप्त करें।)</li>
                 </ol>
 
-                <div className="mt-3 flex items-center gap-3 rounded-lg bg-white p-3 border border-sky-200/80 shadow-2xs">
+                <div className="mt-3 flex items-center gap-3 rounded-lg bg-white p-3 border border-sky-200/80 shadow-card">
                   <span className="rounded-md bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-800">
                     Example
                   </span>
-                  <span className="text-xs text-[#73798b]">Hindi Meaning: <strong>हाथी</strong></span>
+                  <span className="text-xs text-student-muted">Hindi Meaning: <strong>हाथी</strong></span>
                   <ArrowRight className="h-4 w-4 text-sky-600" />
-                  <span className="text-xs font-black text-[#5555d9]">Correct Spelling: ELEPHANT</span>
+                  <span className="text-xs font-black text-student-primary">Correct Spelling: ELEPHANT</span>
                 </div>
                 <p className="mt-2 text-[11px] font-bold text-sky-800">
                   ⚡ Remember: Correct spelling + speed = more points!
@@ -666,28 +672,28 @@ export function InteractiveExercisesA1LessonView({
             </div>
 
             {/* 60-Second Spelling Race Arena */}
-            <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-gradient-to-b from-[#eeedff]/20 to-white p-6 text-center shadow-xs">
+            <div className="rounded-2xl border-2 border-student-primary/30 bg-gradient-to-b from-student-soft/20 to-white p-6 text-center shadow-xs">
               {!raceStarted ? (
                 /* Ready State */
                 <div className="space-y-4 py-6">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eeedff] text-[#5555d9] shadow-sm">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-student-soft text-student-primary shadow-sm">
                     <Timer className="h-8 w-8" />
                   </div>
                   <div>
-                    <h4 className="text-xl font-black text-[#202438]">Ready to Race?</h4>
-                    <p className="mt-1 text-xs text-[#73798b]">
+                    <h4 className="text-xl font-black text-student-ink">Ready to Race?</h4>
+                    <p className="mt-1 text-xs text-student-muted">
                       You have <strong>60 seconds</strong> to spell 10 words correctly.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={startSpellingRace}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#5555d9] px-7 py-3 text-sm font-bold text-white hover:bg-[#4343c4] transition-all shadow-md cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-student-primary px-7 py-3 text-sm font-bold text-white hover:bg-student-primary-hover transition-all shadow-md cursor-pointer"
                   >
                     <Play className="h-4 w-4 fill-white" />
                     <span>Start Challenge (रेस शुरू करें)</span>
                   </button>
-                  <p className="text-[11px] text-[#73798b]">
+                  <p className="text-[11px] text-student-muted">
                     The challenge timer starts when you press Start. Submit each answer to move to the next word.
                   </p>
                 </div>
@@ -697,10 +703,10 @@ export function InteractiveExercisesA1LessonView({
                   {/* Top Race Stats Bar */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-3">
-                      <span className="rounded-lg bg-[#eeedff] px-2.5 py-1 text-xs font-black text-[#5555d9]">
+                      <span className="rounded-lg bg-student-soft px-2.5 py-1 text-xs font-black text-student-primary">
                         Question {currentRaceIdx + 1} / {TIMED_SPELLING_QUESTIONS.length}
                       </span>
-                      <span className="text-xs font-semibold text-[#73798b]">
+                      <span className="text-xs font-semibold text-student-muted">
                         Score: <strong>{calculateSpellingScore()}</strong>
                       </span>
                     </div>
@@ -722,17 +728,17 @@ export function InteractiveExercisesA1LessonView({
 
                   {/* Question Prompt Card */}
                   {TIMED_SPELLING_QUESTIONS[currentRaceIdx] && (
-                    <div className="rounded-xl border border-[#e7e9ef] bg-white p-5 shadow-2xs space-y-4">
+                    <div className="rounded-xl border border-student-border bg-white p-5 shadow-card space-y-4">
                       <div className="flex items-center gap-4">
                         <span className="text-5xl">
                           {TIMED_SPELLING_QUESTIONS[currentRaceIdx].pictureEmoji}
                         </span>
                         <div>
-                          <span className="text-xs text-[#73798b] font-medium">Hindi Meaning:</span>
-                          <h4 className="text-2xl font-black text-[#202438]">
+                          <span className="text-xs text-student-muted font-medium">Hindi Meaning:</span>
+                          <h4 className="text-2xl font-black text-student-ink">
                             {TIMED_SPELLING_QUESTIONS[currentRaceIdx].hindiMeaning}
                           </h4>
-                          <span className="text-xs text-[#5555d9] font-semibold">
+                          <span className="text-xs text-student-primary font-semibold">
                             Hint: {TIMED_SPELLING_QUESTIONS[currentRaceIdx].hint}
                           </span>
                         </div>
@@ -753,12 +759,12 @@ export function InteractiveExercisesA1LessonView({
                             value={currentTypedWord}
                             onChange={(e) => setCurrentTypedWord(e.target.value.toUpperCase())}
                             placeholder="Type English spelling here…"
-                            className="flex-1 rounded-xl border-2 border-[#5555d9] bg-slate-50 px-4 py-2.5 text-base font-black uppercase tracking-wider text-[#202438] outline-none focus:bg-white"
+                            className="flex-1 rounded-xl border-2 border-student-primary bg-slate-50 px-4 py-2.5 text-base font-black uppercase tracking-wider text-student-ink outline-none focus:bg-white"
                           />
                           <button
                             type="submit"
                             disabled={!currentTypedWord.trim()}
-                            className="rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-md cursor-pointer disabled:opacity-50"
+                            className="rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-md cursor-pointer disabled:opacity-50"
                           >
                             Submit &amp; Next →
                           </button>
@@ -774,10 +780,10 @@ export function InteractiveExercisesA1LessonView({
                     <Award className="h-7 w-7" />
                   </div>
                   <div>
-                    <h4 className="text-xl font-black text-[#202438]">
+                    <h4 className="text-xl font-black text-student-ink">
                       Race Finished! You Scored {calculateSpellingScore()} / {TIMED_SPELLING_QUESTIONS.length}
                     </h4>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Time remaining: {timeLeft}s · Great job racing against the clock!
                     </p>
                   </div>
@@ -796,7 +802,7 @@ export function InteractiveExercisesA1LessonView({
                         >
                           <div className="flex items-center gap-2">
                             <span>{q.pictureEmoji}</span>
-                            <span className="font-semibold text-[#202438]">{q.hindiMeaning}</span>
+                            <span className="font-semibold text-student-ink">{q.hindiMeaning}</span>
                           </div>
                           <div>
                             <span className={`font-bold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}`}>
@@ -817,7 +823,7 @@ export function InteractiveExercisesA1LessonView({
                     <button
                       type="button"
                       onClick={startSpellingRace}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer shadow-card"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Try Race Again</span>
@@ -825,7 +831,7 @@ export function InteractiveExercisesA1LessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndExit}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#31835f] px-5 py-2 text-xs font-bold text-white hover:bg-[#276e4f] transition-all shadow-sm cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white hover:bg-student-primary transition-all shadow-sm cursor-pointer"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Save &amp; Quit (मार्क डन)</span>
@@ -837,7 +843,7 @@ export function InteractiveExercisesA1LessonView({
             </div>
 
             {/* ── FINAL SUBMISSION & SAVE & EXIT SECTION ── */}
-            <div className="border-t border-[#f1f3f7] pt-5">
+            <div className="border-t border-student-border pt-5">
               {overallSubmitted && (
                 <div className="mb-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 p-5 text-white shadow-md">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -871,7 +877,7 @@ export function InteractiveExercisesA1LessonView({
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-[#73798b]">
+                <div className="text-xs text-student-muted">
                   Puzzles: {calculatePuzzleScore()}/20 · Spelling Race: {calculateSpellingScore()}/10
                 </div>
 
@@ -880,7 +886,7 @@ export function InteractiveExercisesA1LessonView({
                     <button
                       type="button"
                       onClick={handleResetAll}
-                      className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Reset All</span>
@@ -891,7 +897,7 @@ export function InteractiveExercisesA1LessonView({
                     <button
                       type="button"
                       onClick={handleSubmitOverall}
-                      className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-md cursor-pointer"
+                      className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-md cursor-pointer"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Submit</span>
@@ -901,7 +907,7 @@ export function InteractiveExercisesA1LessonView({
                       <button
                         type="button"
                         onClick={handleSaveAndExit}
-                        className="flex items-center gap-2 rounded-xl bg-[#31835f] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-all shadow-md cursor-pointer"
+                        className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary transition-all shadow-md cursor-pointer"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>Save &amp; Quit</span>
@@ -916,5 +922,16 @@ export function InteractiveExercisesA1LessonView({
         )}
       </div>
     </main>
+  );
+}
+
+type InteractiveExercisesA1LessonViewBlocks = InteractiveExercisesA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function InteractiveExercisesA1LessonView(props: InteractiveExercisesA1LessonViewProps) {
+  return (
+    <LessonContentGate<InteractiveExercisesA1LessonViewBlocks> lessonKey="a1_u02_interactive_exercises">
+      {(content) => <InteractiveExercisesA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

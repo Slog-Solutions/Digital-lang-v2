@@ -25,7 +25,7 @@ export function BreadcrumbList({
     <ol
       data-slot="breadcrumb-list"
       className={cn(
-        'flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#73798b] sm:gap-2',
+        'flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground sm:gap-2',
         className
       )}
       {...props}
@@ -61,7 +61,7 @@ export function BreadcrumbLink({
   if (render) {
     const renderProps = render.props;
     return React.cloneElement(render, {
-      className: cn('transition-colors hover:text-[#5555d9] cursor-pointer text-left', className, renderProps?.className),
+      className: cn('transition-colors hover:text-brand cursor-pointer text-left', className, renderProps?.className),
       onClick: (e: React.MouseEvent) => {
         renderProps?.onClick?.(e);
         onClick?.(e as React.MouseEvent<HTMLButtonElement>);
@@ -77,7 +77,7 @@ export function BreadcrumbLink({
       type={!asChild ? 'button' : undefined}
       data-slot="breadcrumb-link"
       onClick={onClick}
-      className={cn('transition-colors hover:text-[#5555d9] cursor-pointer text-left', className)}
+      className={cn('transition-colors hover:text-brand cursor-pointer text-left', className)}
       {...props}
     />
   );
@@ -101,8 +101,8 @@ export function BreadcrumbPage({
       aria-current="page"
       onClick={onClick}
       className={cn(
-        'font-bold text-[#202438] truncate',
-        onClick && 'cursor-pointer hover:text-[#5555d9] transition-colors',
+        'font-bold text-foreground truncate',
+        onClick && 'cursor-pointer hover:text-brand transition-colors',
         className
       )}
       {...props}
@@ -120,7 +120,7 @@ export function BreadcrumbSeparator({
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn('text-[#8c93a8] select-none shrink-0 flex items-center', className)}
+      className={cn('text-muted-foreground select-none shrink-0 flex items-center', className)}
       {...props}
     >
       {children ?? <ChevronRight className="h-3.5 w-3.5" />}
@@ -137,7 +137,7 @@ export function BreadcrumbEllipsis({
       data-slot="breadcrumb-ellipsis"
       role="presentation"
       aria-hidden="true"
-      className={cn('flex h-5 w-5 items-center justify-center rounded text-[#73798b] hover:bg-slate-100 hover:text-[#202438] cursor-pointer', className)}
+      className={cn('flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground cursor-pointer', className)}
       {...props}
     >
       <MoreHorizontal className="h-3.5 w-3.5" />

@@ -1,9 +1,13 @@
-import {
-  DATABASE_SYLLABUS_SPACES,
-  PRE_A1_STORIES,
-  type SyllabusNodeItem,
-  type SyllabusSpace,
-} from './syllabus-data';
+import { DATABASE_SYLLABUS_SPACES, PRE_A1_STORIES } from './content/english-lab-content';
+import type { SyllabusNodeItem, SyllabusSpace } from './content/types/syllabus-data';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import {
+//   DATABASE_SYLLABUS_SPACES,
+//   PRE_A1_STORIES,
+//   type SyllabusNodeItem,
+//   type SyllabusSpace,
+// } from './syllabus-data';
 
 export interface ProgressAttemptLike {
   attemptId: string;
@@ -23,9 +27,14 @@ export interface ProgressAttemptLike {
 
 export const UNLOCK_ALL_SYLLABUS = true;
 
-export const ALWAYS_UNLOCKED_SPACE_IDS = new Set(
-  DATABASE_SYLLABUS_SPACES.map((s) => s.id)
-);
+// The syllabus now loads from the server after this module loads, so the set
+// is read at call time instead of being built once. Original:
+// export const ALWAYS_UNLOCKED_SPACE_IDS = new Set(
+//   DATABASE_SYLLABUS_SPACES.map((s) => s.id)
+// );
+export const ALWAYS_UNLOCKED_SPACE_IDS: Pick<ReadonlySet<string>, 'has'> = {
+  has: (id: string) => DATABASE_SYLLABUS_SPACES.some((s) => s.id === id),
+};
 
 export function matchesSyllabusSpace(
   attempt: ProgressAttemptLike,

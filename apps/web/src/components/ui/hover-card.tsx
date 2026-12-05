@@ -244,7 +244,7 @@ export function HoverCardContent({
         ctx.closeWithDelay(150);
       }}
       className={cn(
-        'absolute top-full z-50 rounded-2xl border border-[#e7e9ef] bg-white p-4 text-[#202438] shadow-xl outline-none transition-all',
+        'absolute top-full z-50 rounded-card border border-border bg-card p-4 text-foreground shadow-xl outline-none transition-all',
         alignClass,
         className
       )}

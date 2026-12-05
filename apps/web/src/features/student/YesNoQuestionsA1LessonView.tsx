@@ -13,13 +13,17 @@ import {
   RotateCcw,
   Volume2,
 } from 'lucide-react';
-import {
-  HELPING_VERBS_TABLE,
-  SHORT_ANSWER_TABLE,
-  YES_NO_INTRO_EXAMPLES,
-  YES_NO_MCQS,
-  YES_NO_STRUCTURE_SECTIONS,
-} from './yesNoQuestionsA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { YesNoQuestionsA1DataContent } from './content/types/yesNoQuestionsA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u05_yes_no_questions).
+// Original import, kept for reference:
+// import {
+//   HELPING_VERBS_TABLE,
+//   SHORT_ANSWER_TABLE,
+//   YES_NO_INTRO_EXAMPLES,
+//   YES_NO_MCQS,
+//   YES_NO_STRUCTURE_SECTIONS,
+// } from './yesNoQuestionsA1Data';
 
 export interface YesNoQuestionsCompletionPayload {
   score: number;
@@ -33,11 +37,13 @@ interface YesNoQuestionsA1LessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function YesNoQuestionsA1LessonView({
+function YesNoQuestionsA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   initialMode = 'study',
-}: YesNoQuestionsA1LessonViewProps) {
+  content,
+}: YesNoQuestionsA1LessonViewProps & { content: YesNoQuestionsA1LessonViewBlocks }) {
+  const { HELPING_VERBS_TABLE, SHORT_ANSWER_TABLE, YES_NO_INTRO_EXAMPLES, YES_NO_MCQS, YES_NO_STRUCTURE_SECTIONS } = content;
   const [audioSpeed, setAudioSpeed] = useState<'0.75×' | '1×' | '1.25×'>('1×');
   const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>({});
@@ -130,7 +136,7 @@ export function YesNoQuestionsA1LessonView({
     <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         {/* ── HEADER BAR ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ef] bg-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-student-border bg-white px-5 py-4 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -138,16 +144,16 @@ export function YesNoQuestionsA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#3b4154] hover:bg-slate-100 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-slate-50 px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Dashboard</span>
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#5555d9]">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-student-primary">
                 <span>Level A1 Foundation · Questions And Answers</span>
               </div>
-              <h1 className="truncate text-base font-extrabold text-[#202438] sm:text-xl">
+              <h1 className="truncate text-base font-extrabold text-student-ink sm:text-xl">
                 Yes/No Questions in English (हाँ / नहीं वाले प्रश्न)
               </h1>
             </div>
@@ -155,7 +161,7 @@ export function YesNoQuestionsA1LessonView({
 
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">Audio</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-student-muted">Audio</span>
               {(['0.75×', '1×', '1.25×'] as const).map((sp) => (
                 <button
                   key={sp}
@@ -163,39 +169,39 @@ export function YesNoQuestionsA1LessonView({
                   onClick={() => setAudioSpeed(sp)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
                     audioSpeed === sp
-                      ? 'bg-[#5555d9] text-white'
-                      : 'border border-[#e2e4ea] bg-slate-50 text-[#5a6072] hover:bg-slate-100'
+                      ? 'bg-student-primary text-white'
+                      : 'border border-student-border bg-slate-50 text-student-muted hover:bg-slate-100'
                   }`}
                 >
                   {sp}
                 </button>
               ))}
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9] tabular-nums">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary tabular-nums">
               {totalAttempted}/{totalQuestions}
             </span>
           </div>
         </div>
 
         {/* ── INSTRUCTIONS BOX ── */}
-        <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs space-y-3">
+        <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#202438] text-white text-xs font-black">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-student-ink text-white text-xs font-black">
                 i
               </span>
-              <h2 className="text-sm font-black uppercase tracking-wider text-[#202438]">
+              <h2 className="text-sm font-black uppercase tracking-wider text-student-ink">
                 Instructions (महत्वपूर्ण निर्देश)
               </h2>
             </div>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-[#3b4154]">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-student-ink">
               Read before starting (शुरू करने से पहले पढ़ें)
             </span>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-[#202438]">
+          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-student-ink">
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 1
               </span>
               <p className="font-medium leading-relaxed">
@@ -203,7 +209,7 @@ export function YesNoQuestionsA1LessonView({
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 2
               </span>
               <p className="font-medium leading-relaxed">
@@ -214,27 +220,27 @@ export function YesNoQuestionsA1LessonView({
         </div>
 
         {/* ── 1. WHAT ARE YES/NO QUESTIONS? ── */}
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary">
               <HelpCircle className="h-4 w-4" />
             </div>
-            <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+            <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
               1. What are Yes/No Questions?
             </h2>
           </div>
 
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-1.5 text-sm">
-            <p className="font-semibold text-[#202438]">
+          <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-4 space-y-1.5 text-sm">
+            <p className="font-semibold text-student-ink">
               Yes/No questions are questions whose answers are usually Yes or No.
             </p>
-            <p className="font-medium text-[#5555d9]">
+            <p className="font-medium text-student-primary">
               Yes/No Questions वे सवाल होते हैं जिनका जवाब हम आमतौर पर हाँ (Yes) या नहीं (No) में देते हैं।
             </p>
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples:</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted">Examples:</h3>
             <div className="grid gap-2.5 sm:grid-cols-2">
               {YES_NO_INTRO_EXAMPLES.map((ex, idx) => {
                 const k = `intro-ex-${idx}`;
@@ -246,15 +252,15 @@ export function YesNoQuestionsA1LessonView({
                     onClick={() => speakText(ex.en, k)}
                     className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-all cursor-pointer ${
                       active
-                        ? 'border-[#5555d9] bg-[#eeedff]'
-                        : 'border-slate-200 bg-slate-50/50 hover:bg-[#eeedff]/40'
+                        ? 'border-student-primary bg-student-soft'
+                        : 'border-slate-200 bg-slate-50/50 hover:bg-student-soft/40'
                     }`}
                   >
                     <div className="text-xs sm:text-sm">
-                      <p className="font-bold text-[#202438]">{ex.en}</p>
-                      <p className="text-[#5a6072] mt-0.5">– {ex.hi}</p>
+                      <p className="font-bold text-student-ink">{ex.en}</p>
+                      <p className="text-student-muted mt-0.5">– {ex.hi}</p>
                     </div>
-                    <Volume2 className={`h-4 w-4 shrink-0 mt-0.5 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                    <Volume2 className={`h-4 w-4 shrink-0 mt-0.5 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                   </button>
                 );
               })}
@@ -263,22 +269,22 @@ export function YesNoQuestionsA1LessonView({
         </section>
 
         {/* ── 2. HOW TO MAKE YES/NO QUESTIONS? ── */}
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary">
               <Layers className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+              <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
                 2. How to Make Yes/No Questions?
               </h2>
-              <p className="text-xs text-[#73798b]">We generally start these questions with helping verbs.</p>
+              <p className="text-xs text-student-muted">We generally start these questions with helping verbs.</p>
             </div>
           </div>
 
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Helping Verb</th>
                   <th className="px-4 py-2.5">Hindi Meaning</th>
@@ -287,8 +293,8 @@ export function YesNoQuestionsA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {HELPING_VERBS_TABLE.map((row) => (
                   <tr key={row.verb} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2 font-extrabold text-[#5555d9]">{row.verb}</td>
-                    <td className="px-4 py-2 font-medium text-[#202438]">{row.hindi}</td>
+                    <td className="px-4 py-2 font-extrabold text-student-primary">{row.verb}</td>
+                    <td className="px-4 py-2 font-medium text-student-ink">{row.hindi}</td>
                   </tr>
                 ))}
               </tbody>
@@ -300,24 +306,24 @@ export function YesNoQuestionsA1LessonView({
         {YES_NO_STRUCTURE_SECTIONS.map((sec) => (
           <section
             key={sec.number}
-            className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4"
+            className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4"
           >
             <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
                 {sec.number}
               </div>
-              <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+              <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
                 {sec.number}. {sec.title}
               </h2>
             </div>
 
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 px-4 py-3 text-xs sm:text-sm">
-              <span className="font-extrabold text-[#5555d9]">Structure: </span>
-              <span className="font-bold text-[#202438]">{sec.structure}</span>
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 px-4 py-3 text-xs sm:text-sm">
+              <span className="font-extrabold text-student-primary">Structure: </span>
+              <span className="font-bold text-student-ink">{sec.structure}</span>
             </div>
 
             {sec.notes && sec.notes.length > 0 && (
-              <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm font-medium text-[#3b4154]">
+              <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm font-medium text-student-ink">
                 {sec.notes.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
@@ -325,7 +331,7 @@ export function YesNoQuestionsA1LessonView({
             )}
 
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples:</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted">Examples:</h3>
               <div className="grid gap-2 sm:grid-cols-2">
                 {sec.examples.map((ex, idx) => {
                   const k = `sec-${sec.number}-ex-${idx}`;
@@ -337,17 +343,17 @@ export function YesNoQuestionsA1LessonView({
                       onClick={() => speakText(ex.en, k)}
                       className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-all cursor-pointer ${
                         active
-                          ? 'border-[#5555d9] bg-[#eeedff]'
-                          : 'border-slate-200 bg-slate-50/50 hover:bg-[#eeedff]/40'
+                          ? 'border-student-primary bg-student-soft'
+                          : 'border-slate-200 bg-slate-50/50 hover:bg-student-soft/40'
                       }`}
                     >
                       <div className="text-xs sm:text-sm">
-                        <p className="font-bold text-[#202438]">
+                        <p className="font-bold text-student-ink">
                           {idx + 1}. {ex.en}
                         </p>
-                        <p className="text-[#5a6072] mt-0.5">– {ex.hi}</p>
+                        <p className="text-student-muted mt-0.5">– {ex.hi}</p>
                       </div>
-                      <Volume2 className={`h-4 w-4 shrink-0 mt-0.5 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                      <Volume2 className={`h-4 w-4 shrink-0 mt-0.5 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                     </button>
                   );
                 })}
@@ -357,19 +363,19 @@ export function YesNoQuestionsA1LessonView({
         ))}
 
         {/* ── 7. HOW TO ANSWER YES/NO QUESTIONS? ── */}
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
               7
             </div>
-            <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+            <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
               7. How to Answer Yes/No Questions?
             </h2>
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Question</th>
                   <th className="px-4 py-2.5">Yes Answer</th>
@@ -379,7 +385,7 @@ export function YesNoQuestionsA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {SHORT_ANSWER_TABLE.map((row) => (
                   <tr key={row.question} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5 font-bold text-[#202438]">{row.question}</td>
+                    <td className="px-4 py-2.5 font-bold text-student-ink">{row.question}</td>
                     <td className="px-4 py-2.5 font-semibold text-emerald-700">{row.yesAnswer}</td>
                     <td className="px-4 py-2.5 font-semibold text-rose-700">{row.noAnswer}</td>
                   </tr>
@@ -390,17 +396,17 @@ export function YesNoQuestionsA1LessonView({
         </section>
 
         {/* ── PRACTICE TEST – YES/NO QUESTIONS (20 MCQs) ── */}
-        <section id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <section id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                 <BookOpen className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+                <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
                   Practice Test – Yes/No Questions
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   20 MCQs · Beginner Level · Choose the correct option ({totalAttempted}/{totalQuestions} answered)
                 </p>
               </div>
@@ -423,7 +429,7 @@ export function YesNoQuestionsA1LessonView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#202438]">
+                    <p className="text-sm font-bold text-student-ink">
                       {q.id}. {q.question}
                     </p>
                     {submitted && (
@@ -453,13 +459,13 @@ export function YesNoQuestionsA1LessonView({
                               : showWrong
                                 ? 'border-rose-500 bg-rose-100 text-rose-900'
                                 : active
-                                  ? 'border-[#5555d9] bg-[#eeedff] text-[#202438] ring-1 ring-[#5555d9]'
-                                  : 'border-slate-200 bg-white text-[#3b4154] hover:border-slate-300'
+                                  ? 'border-student-primary bg-student-soft text-student-ink ring-1 ring-student-primary'
+                                  : 'border-slate-200 bg-white text-student-ink hover:border-slate-300'
                           }`}
                         >
                           <span
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${
-                              active ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                              active ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             {active ? <Check className="h-3 w-3" /> : opt.id}
@@ -479,13 +485,13 @@ export function YesNoQuestionsA1LessonView({
 
         {/* ── SUBMIT GATE / RESULT BANNER + ANSWER KEY + SAVE & EXIT ── */}
         {!submitted ? (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#202438]">
-                <ListChecks className="h-4 w-4 text-[#5555d9]" />
+              <div className="flex items-center gap-2 text-sm font-extrabold text-student-ink">
+                <ListChecks className="h-4 w-4 text-student-primary" />
                 <span>Attempt All 20 MCQs to Submit</span>
               </div>
-              <p className="text-xs text-[#5a6072]">
+              <p className="text-xs text-student-muted">
                 {totalAttempted === totalQuestions
                   ? 'All 20 questions answered! Click Submit to see your score and unlock Save & Exit.'
                   : `${totalQuestions - totalAttempted} question(s) remaining.`}
@@ -495,7 +501,7 @@ export function YesNoQuestionsA1LessonView({
               type="button"
               disabled={totalAttempted < totalQuestions}
               onClick={handleSubmit}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] px-6 py-3 text-sm font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-student-primary px-6 py-3 text-sm font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Submit Practice Test ({totalAttempted}/{totalQuestions})</span>
@@ -503,7 +509,7 @@ export function YesNoQuestionsA1LessonView({
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white">
@@ -543,17 +549,17 @@ export function YesNoQuestionsA1LessonView({
               </div>
             </div>
 
-            <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-3">
+            <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-3">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                   <KeyRound className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">Answer Key</h2>
-                  <p className="text-xs text-[#73798b]">Revealed after submitting all 20 MCQs</p>
+                  <h2 className="text-base font-extrabold text-student-ink sm:text-lg">Answer Key</h2>
+                  <p className="text-xs text-student-muted">Revealed after submitting all 20 MCQs</p>
                 </div>
               </div>
-              <p className="text-xs sm:text-sm font-bold text-[#0c7a59]">
+              <p className="text-xs sm:text-sm font-bold text-student-primary">
                 {YES_NO_MCQS.map((q) => `${q.id}-${q.correctOption}`).join(', ')}.
               </p>
             </section>
@@ -564,3 +570,14 @@ export function YesNoQuestionsA1LessonView({
   );
 }
 
+
+type YesNoQuestionsA1LessonViewBlocks = YesNoQuestionsA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function YesNoQuestionsA1LessonView(props: YesNoQuestionsA1LessonViewProps) {
+  return (
+    <LessonContentGate<YesNoQuestionsA1LessonViewBlocks> lessonKey="a1_u05_yes_no_questions">
+      {(content) => <YesNoQuestionsA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

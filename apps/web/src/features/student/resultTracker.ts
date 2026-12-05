@@ -24,7 +24,10 @@ export interface WrittenTaskRubricItem {
 
 export interface RoutineValidationSummary {
   isRoutine: boolean;
-  verdict: 'Verified Morning Routine' | 'Not a Routine';
+  // Was: verdict: 'Verified Morning Routine' | 'Not a Routine';
+  // The routine checker also writes other periods, e.g. 'Verified Daily Routine'. The server
+  // turns any verdict into one of those two values when it builds a student report.
+  verdict: string;
   confidenceScore: number;
   detectedActivities: string[];
   detectedTimeExpressions: string[];

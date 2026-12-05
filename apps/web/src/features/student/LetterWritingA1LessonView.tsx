@@ -29,6 +29,8 @@ import {
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 import languageLabImg from '../../assets/language-lab.jpg';
+import { LessonContentGate } from './content/LessonContentGate';
+import { withIcons } from './content/lesson-icons';
 
 export interface LetterWritingA1LessonViewProps {
   onBackToDashboard: () => void;
@@ -39,337 +41,52 @@ export interface LetterWritingA1LessonViewProps {
 }
 
 // ── DATA: FORMAL LETTER EXAMPLES ──
-const FORMAL_LETTER_EXAMPLES = [
-  { en: 'Application for sick leave', hi: 'बीमारी के कारण छुट्टी के लिए आवेदन', icon: FileText },
-  { en: 'Letter to the Principal', hi: 'प्रधानाचार्य को पत्र', icon: GraduationCap },
-  { en: 'Complaint Letter', hi: 'शिकायत पत्र', icon: AlertCircle },
-  { en: 'Job Application', hi: 'नौकरी के लिए आवेदन', icon: Briefcase },
-  { en: 'Request Letter', hi: 'अनुरोध पत्र', icon: Mail },
-  { en: 'Letter to the Manager', hi: 'मैनेजर को पत्र', icon: Building },
-];
+// FORMAL_LETTER_EXAMPLES: lesson content, now loaded from the database (block "FORMAL_LETTER_EXAMPLES").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
 // ── DATA: FORMAL LETTER 8-STEP FORMAT ──
-const FORMAL_FORMAT_STEPS = [
-  {
-    step: 1,
-    titleEn: "Sender's Address",
-    titleHi: 'प्रेषक का पता',
-    descEn: 'Address of the person writing the letter.',
-    descHi: 'पत्र लिखने वाले का पता।',
-    example: 'Rahul Sharma\nDehradun, Uttarakhand',
-  },
-  {
-    step: 2,
-    titleEn: 'Date',
-    titleHi: 'दिनांक',
-    descEn: 'Date of writing the letter.',
-    descHi: 'पत्र लिखने की तारीख।',
-    example: '23 November 2026',
-  },
-  {
-    step: 3,
-    titleEn: "Receiver's Address",
-    titleHi: 'प्राप्तकर्ता का पता',
-    descEn: 'Name/designation and address of the recipient.',
-    descHi: 'जिसे पत्र लिखा जा रहा है उसका पद और पता।',
-    example: 'To,\nThe Principal,\nABC College, Dehradun',
-  },
-  {
-    step: 4,
-    titleEn: 'Subject',
-    titleHi: 'विषय',
-    descEn: 'The main purpose of writing the letter.',
-    descHi: 'पत्र लिखने का मुख्य उद्देश्य।',
-    example: 'Subject: Application for Sick Leave',
-  },
-  {
-    step: 5,
-    titleEn: 'Salutation',
-    titleHi: 'संबोधन',
-    descEn: 'Respected Sir/Madam,',
-    descHi: 'महोदय / महोदया,',
-    example: 'Respected Sir/Madam,',
-  },
-  {
-    step: 6,
-    titleEn: 'Body of the Letter',
-    titleHi: 'पत्र का मुख्य भाग',
-    descEn: '• Introduction\n• Main purpose\n• Request or conclusion',
-    descHi: '• परिचय\n• मुख्य विषय\n• अनुरोध या निष्कर्ष',
-    example:
-      'I am a student of your college. I am suffering from fever and am unable to attend classes.\n\nTherefore, I kindly request you to grant me leave for two days, from 24 November to 25 November 2026.\n\nI shall be grateful for your consideration.',
-  },
-  {
-    step: 7,
-    titleEn: 'Complimentary Closing',
-    titleHi: 'समापन',
-    descEn: 'Yours faithfully / Yours sincerely',
-    descHi: 'सधन्यवाद / भवदीय',
-    example: 'Yours faithfully,',
-  },
-  {
-    step: 8,
-    titleEn: 'Name and Signature',
-    titleHi: 'नाम एवं हस्ताक्षर',
-    descEn: 'Your name and signature.',
-    descHi: 'आपका नाम और हस्ताक्षर।',
-    example: 'Rahul Sharma\nClass: MCA',
-  },
-];
+// FORMAL_FORMAT_STEPS: lesson content, now loaded from the database (block "FORMAL_FORMAT_STEPS").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
 // ── DATA: INFORMAL LETTER EXAMPLES ──
-const INFORMAL_LETTER_EXAMPLES = [
-  { en: 'Letter to a friend', hi: 'मित्र को पत्र', icon: Users },
-  { en: 'Letter to parents', hi: 'माता-पिता को पत्र', icon: Heart },
-  { en: 'Letter to a brother or sister', hi: 'भाई या बहन को पत्र', icon: Users },
-  { en: 'Invitation Letter', hi: 'निमंत्रण पत्र', icon: Mail },
-  { en: 'Thank You Letter', hi: 'धन्यवाद पत्र', icon: CheckCircle2 },
-  { en: 'Letter describing a holiday', hi: 'छुट्टियों का वर्णन करने वाला पत्र', icon: Send },
-];
+// INFORMAL_LETTER_EXAMPLES: lesson content, now loaded from the database (block "INFORMAL_LETTER_EXAMPLES").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
 // ── DATA: INFORMAL LETTER 6-STEP FORMAT ──
-const INFORMAL_FORMAT_STEPS = [
-  {
-    step: 1,
-    titleEn: "Sender's Address",
-    titleHi: 'प्रेषक का पता',
-    descEn: 'Address of the person writing.',
-    descHi: 'पत्र लिखने वाले का पता।',
-    example: 'Rahul Sharma\nDehradun, Uttarakhand',
-  },
-  {
-    step: 2,
-    titleEn: 'Date',
-    titleHi: 'दिनांक',
-    descEn: 'Date of writing the letter.',
-    descHi: 'पत्र लिखने की तारीख।',
-    example: '23 November 2026',
-  },
-  {
-    step: 3,
-    titleEn: 'Salutation',
-    titleHi: 'संबोधन',
-    descEn: 'Dear Rahul / Dear Friend / Dear Brother,',
-    descHi: 'प्रिय मित्र / प्रिय भाई / प्रिय बहन,',
-    example: 'Dear Amit,',
-  },
-  {
-    step: 4,
-    titleEn: 'Body of the Letter',
-    titleHi: 'पत्र का मुख्य भाग',
-    descEn: '• Opening greetings\n• Main message\n• Personal thoughts and feelings',
-    descHi: '• कुशलक्षेम पूछना\n• मुख्य विषय\n• भावनाओं एवं विचारों को व्यक्त करना',
-    example:
-      'I hope you are doing well. I am also fine here.\n\nI am writing this letter to tell you about my college. My college has a beautiful campus, a good library, and well-equipped computer laboratories. The teachers are very helpful and supportive.\n\nI have made many new friends, and I enjoy participating in different activities. College life is a wonderful experience for me.\n\nI hope you will visit my college soon. Give my regards to your parents.',
-  },
-  {
-    step: 5,
-    titleEn: 'Complimentary Closing',
-    titleHi: 'समापन',
-    descEn: 'Yours lovingly / Your friend / With love',
-    descHi: 'तुम्हारा मित्र / तुम्हारा प्रिय / स्नेह सहित',
-    example: 'Your loving friend,',
-  },
-  {
-    step: 6,
-    titleEn: 'Name',
-    titleHi: 'नाम',
-    descEn: 'Your first name.',
-    descHi: 'आपका नाम।',
-    example: 'Rahul',
-  },
-];
+// INFORMAL_FORMAT_STEPS: lesson content, now loaded from the database (block "INFORMAL_FORMAT_STEPS").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
 // ── DATA: SAMPLE LETTERS ──
-const SAMPLE_FORMAL_LETTER = {
-  titleEn: 'Example 1: Application for Sick Leave',
-  titleHi: 'उदाहरण 1: बीमारी के कारण अवकाश हेतु आवेदन',
-  en: `Rahul Sharma
-Dehradun, Uttarakhand
+// SAMPLE_FORMAL_LETTER: lesson content, now loaded from the database (block "SAMPLE_FORMAL_LETTER").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
-23 November 2026
-
-To,
-The Principal,
-ABC College, Dehradun
-
-Subject: Application for Sick Leave
-
-Respected Sir/Madam,
-
-I am a student of your college. I am suffering from fever and am unable to attend classes.
-
-Therefore, I kindly request you to grant me leave for two days, from 24 November to 25 November 2026.
-
-I shall be grateful for your consideration.
-
-Yours faithfully,
-Rahul Sharma
-Class: MCA`,
-  hi: `राहुल शर्मा
-देहरादून, उत्तराखंड
-
-दिनांक: 23 नवंबर 2026
-
-सेवा में,
-प्रधानाचार्य महोदय,
-एबीसी कॉलेज, देहरादून।
-
-विषय: बीमारी के कारण अवकाश हेतु आवेदन।
-
-महोदय,
-
-सविनय निवेदन है कि मैं आपके महाविद्यालय का विद्यार्थी हूँ। मुझे बुखार है, जिसके कारण मैं कक्षा में उपस्थित होने में असमर्थ हूँ।
-
-अतः आपसे विनम्र अनुरोध है कि कृपया मुझे 24 नवंबर से 25 नवंबर 2026 तक दो दिनों का अवकाश प्रदान करने की कृपा करें।
-
-इसके लिए मैं आपका आभारी रहूँगा।
-
-धन्यवाद।
-
-भवदीय,
-राहुल शर्मा
-कक्षा: एमसीए`,
-};
-
-const SAMPLE_INFORMAL_LETTER = {
-  titleEn: 'Example 2: Letter to a Friend About Your College',
-  titleHi: 'उदाहरण 2: मित्र को कॉलेज के बारे में पत्र',
-  en: `Rahul Sharma
-Dehradun, Uttarakhand
-
-23 November 2026
-
-Dear Amit,
-
-I hope you are doing well. I am also fine here.
-
-I am writing this letter to tell you about my college. My college has a beautiful campus, a good library, and well-equipped computer laboratories. The teachers are very helpful and supportive.
-
-I have made many new friends, and I enjoy participating in different activities. College life is a wonderful experience for me.
-
-I hope you will visit my college soon. Give my regards to your parents.
-
-Your loving friend,
-Rahul`,
-  hi: `राहुल शर्मा
-देहरादून, उत्तराखंड
-
-दिनांक: 23 नवंबर 2026
-
-प्रिय अमित,
-
-सप्रेम नमस्कार!
-
-आशा करता हूँ कि तुम स्वस्थ और खुश होगे। मैं भी यहाँ कुशल हूँ।
-
-मैं तुम्हें अपने कॉलेज के बारे में बताने के लिए यह पत्र लिख रहा हूँ। मेरा कॉलेज बहुत सुंदर है। यहाँ एक अच्छा पुस्तकालय और आधुनिक कंप्यूटर प्रयोगशालाएँ हैं। हमारे शिक्षक बहुत सहयोगी और मददगार हैं।
-
-मेरे कई नए मित्र बन गए हैं और मुझे विभिन्न गतिविधियों में भाग लेना अच्छा लगता है। कॉलेज का जीवन मेरे लिए एक बहुत अच्छा अनुभव है।
-
-आशा है कि तुम जल्द ही मेरे कॉलेज आओगे। अपने माता-पिता को मेरा प्रणाम कहना।
-
-तुम्हारा प्रिय मित्र,
-राहुल`,
-};
+// SAMPLE_INFORMAL_LETTER: lesson content, now loaded from the database (block "SAMPLE_INFORMAL_LETTER").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
 // ── DATA: DIFFERENCE TABLE ──
-const DIFFERENCE_ROWS = [
-  {
-    basisEn: 'Purpose',
-    basisHi: 'उद्देश्य',
-    formalEn: 'Official work',
-    formalHi: 'आधिकारिक कार्य',
-    informalEn: 'Personal communication',
-    informalHi: 'व्यक्तिगत बातचीत',
-  },
-  {
-    basisEn: 'Language',
-    basisHi: 'भाषा',
-    formalEn: 'Professional',
-    formalHi: 'औपचारिक',
-    informalEn: 'Friendly',
-    informalHi: 'सरल और आत्मीय',
-  },
-  {
-    basisEn: 'Written to',
-    basisHi: 'किसे लिखते हैं',
-    formalEn: 'Principal, Manager, Officer',
-    formalHi: 'अधिकारी, प्रधानाचार्य',
-    informalEn: 'Friends, Family',
-    informalHi: 'मित्र, परिवार',
-  },
-  {
-    basisEn: 'Tone',
-    basisHi: 'शैली',
-    formalEn: 'Respectful',
-    formalHi: 'सम्मानजनक',
-    informalEn: 'Casual and friendly',
-    informalHi: 'मित्रतापूर्ण',
-  },
-  {
-    basisEn: 'Subject',
-    basisHi: 'विषय',
-    formalEn: 'Usually required',
-    formalHi: 'सामान्यतः आवश्यक',
-    informalEn: 'Usually not required',
-    informalHi: 'सामान्यतः आवश्यक नहीं',
-  },
-];
+// DIFFERENCE_ROWS: lesson content, now loaded from the database (block "DIFFERENCE_ROWS").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
 // ── DATA: VOCABULARY LIST ──
-const VOCABULARY_ITEMS = [
-  { en: 'Respected Sir', hi: 'आदरणीय महोदय', note: 'Formal greeting for authority / शिक्षक या अधिकारी हेतु' },
-  { en: 'Dear Friend', hi: 'प्रिय मित्र', note: 'Informal greeting for a friend / मित्र हेतु आत्मीय संबोधन' },
-  { en: 'Subject', hi: 'विषय', note: 'Summary purpose line / पत्र का मुख्य उद्देश्य' },
-  { en: 'Kindly', hi: 'कृपया', note: 'Polite formal word for please / विनम्र निवेदन' },
-  { en: 'Request', hi: 'अनुरोध', note: 'Asking politely for action / विनम्र विनती' },
-  { en: 'Permission', hi: 'अनुमति', note: 'Official consent / आधिकारिक आज्ञा' },
-  { en: 'Leave', hi: 'अवकाश', note: 'Formal time off / काम या कक्षा से छुट्टी' },
-  { en: 'Sincerely', hi: 'भवदीय / सादर', note: 'Professional formal closing / औपचारिक समापन' },
-  { en: 'Yours faithfully', hi: 'आपका विश्वासी', note: 'Formal sign-off when name is unknown / आधिकारिक अंत' },
-  { en: 'Yours lovingly', hi: 'तुम्हारा प्रिय', note: 'Warm informal sign-off / आत्मीय समापन' },
-  { en: 'Gratitude', hi: 'आभार', note: 'Thankfulness and appreciation / कृतज्ञता' },
-  { en: 'Consideration', hi: 'विचार / ध्यान', note: 'Thoughtful attention to request / ध्यान देना' },
-  { en: 'Inform', hi: 'सूचित करना', note: 'To give facts or notice / जानकारी देना' },
-  { en: 'Invitation', hi: 'निमंत्रण', note: 'Request to attend or join / बुलावा' },
-];
+// VOCABULARY_ITEMS: lesson content, now loaded from the database (block "VOCABULARY_ITEMS").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
 // ── DATA: QUICK KNOWLEDGE CHECK ──
-const QUIZ_QUESTIONS = [
-  {
-    id: 1,
-    questionEn: 'Which line is mandatory in a Formal Letter to indicate its purpose?',
-    questionHi: 'औपचारिक पत्र में उसका उद्देश्य बताने के लिए कौन सी पंक्ति अनिवार्य होती है?',
-    options: ['Subject (विषय)', 'Yours lovingly (तुम्हारा प्रिय)', 'Dear Friend (प्रिय मित्र)', 'Casual emoji'],
-    correctIndex: 0,
-    explanation: 'A Subject line (विषय) is essential in formal letters so the official recipient immediately knows the exact purpose.',
-  },
-  {
-    id: 2,
-    questionEn: 'What is the appropriate complimentary closing for a formal letter to your Principal?',
-    questionHi: 'प्रधानाचार्य को लिखे जाने वाले औपचारिक पत्र का उपयुक्त समापन क्या है?',
-    options: ['With lots of love', 'Yours faithfully / Yours sincerely', 'See ya later', 'Best buddy'],
-    correctIndex: 1,
-    explanation: 'Professional complimentary closings like "Yours faithfully" or "Yours sincerely" (भवदीय / आपका विश्वासी) preserve respectful protocol.',
-  },
-  {
-    id: 3,
-    questionEn: 'An informal letter is primarily written to:',
-    questionHi: 'अनौपचारिक पत्र मुख्यतः किसे लिखा जाता है?',
-    options: ['Bank Manager or Police Officer', 'Municipal Commissioner', 'Friends, family members, or relatives', 'Company HR Department'],
-    correctIndex: 2,
-    explanation: 'Informal letters are written in a personal, affectionate tone to friends, parents, siblings, and relatives.',
-  },
-];
+// QUIZ_QUESTIONS: lesson content, now loaded from the database (block "QUIZ_QUESTIONS").
+// The original constant is kept on this computer in content-source/LetterWritingA1LessonView.content.ts (not in git).
 
-export function LetterWritingA1LessonView({
+function LetterWritingA1LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: LetterWritingA1LessonViewProps) {
+  content,
+}: LetterWritingA1LessonViewProps & { content: LetterWritingA1LessonViewBlocks }) {
+  const { FORMAL_FORMAT_STEPS, INFORMAL_FORMAT_STEPS, SAMPLE_FORMAL_LETTER, SAMPLE_INFORMAL_LETTER, DIFFERENCE_ROWS, VOCABULARY_ITEMS, QUIZ_QUESTIONS } = content;
+  // Icons are stored by name in the database; turn them back into icon components.
+  const FORMAL_LETTER_EXAMPLES = useMemo(() => withIcons(content.FORMAL_LETTER_EXAMPLES), [content.FORMAL_LETTER_EXAMPLES]);
+  const INFORMAL_LETTER_EXAMPLES = useMemo(() => withIcons(content.INFORMAL_LETTER_EXAMPLES), [content.INFORMAL_LETTER_EXAMPLES]);
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -471,29 +188,29 @@ export function LetterWritingA1LessonView({
   }, [selectedAnswers]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f7f8fc] pb-16 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-16 text-student-ink">
       {/* ── STICKY TOP NAVIGATION BAR ── */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#e2e4ef] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-8 shadow-xs">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-3 backdrop-blur-md sm:px-8 shadow-xs">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBackToDashboard}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e2e4ef] bg-white text-[#5d6377] transition-all hover:border-[#5555d9] hover:text-[#5555d9] active:scale-95 cursor-pointer shadow-xs"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-student-border bg-white text-student-muted transition-all hover:border-student-primary hover:text-student-primary active:scale-95 cursor-pointer shadow-xs"
             title="Back to Dashboard"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-md bg-[#eeedff] px-2 py-0.5 text-[11px] font-extrabold text-[#5555d9]">
+              <span className="inline-flex items-center gap-1 rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-extrabold text-student-primary">
                 <BookOpen className="h-3 w-3" />
                 Level A1 Foundation
               </span>
-              <span className="text-xs text-[#8c92a4] font-medium hidden sm:inline">
+              <span className="text-xs text-student-muted font-medium hidden sm:inline">
                 • Basic Writing
               </span>
             </div>
-            <h1 className="text-sm sm:text-base font-extrabold text-[#202438] leading-tight">
+            <h1 className="text-sm sm:text-base font-extrabold text-student-ink leading-tight">
               Formal and Informal Letter Writing (औपचारिक एवं अनौपचारिक पत्र लेखन)
             </h1>
           </div>
@@ -501,16 +218,16 @@ export function LetterWritingA1LessonView({
 
         <div className="flex items-center gap-3">
           {/* Study Timer Badge */}
-          <div className="flex items-center gap-1.5 rounded-lg border border-[#e2e4ef] bg-[#f7f8fc] px-3 py-1.5 text-xs font-semibold text-[#5d6377]">
+          <div className="flex items-center gap-1.5 rounded-lg border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-semibold text-student-muted">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>Study Time:</span>
-            <span className="font-mono font-bold text-[#202438]">{formattedStudyTime}</span>
+            <span className="font-mono font-bold text-student-ink">{formattedStudyTime}</span>
           </div>
 
           <button
             type="button"
             onClick={onSaveAndExit}
-            className="rounded-xl border border-[#e2e4ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#5d6377] hover:border-emerald-500 hover:text-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer"
+            className="rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-muted hover:border-emerald-500 hover:text-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer"
           >
             Save & Exit
           </button>
@@ -520,7 +237,7 @@ export function LetterWritingA1LessonView({
       {/* ── MAIN CONTENT CONTAINER ── */}
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-8">
         {/* ── 1. MASTERCLASS VIDEO SESSION ── */}
-        <section className="overflow-hidden rounded-3xl border border-[#e2e4ef] bg-white shadow-sm transition-all hover:shadow-md">
+        <section className="overflow-hidden rounded-3xl border border-student-border bg-white shadow-sm transition-all hover:shadow-md">
           <div className="flex flex-col lg:flex-row items-stretch">
             {/* Left: Video Area */}
             <div className="relative flex-1 bg-black min-h-[300px] sm:min-h-[360px] flex items-center justify-center overflow-hidden group">
@@ -560,7 +277,7 @@ export function LetterWritingA1LessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-[#5555d9] shadow-2xl backdrop-blur-md transition-all hover:scale-110 active:scale-95 hover:bg-white cursor-pointer"
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-student-primary shadow-2xl backdrop-blur-md transition-all hover:scale-110 active:scale-95 hover:bg-white cursor-pointer"
                   title={isVideoPlaying ? 'Pause Masterclass' : 'Play Masterclass'}
                 >
                   {isVideoPlaying ? (
@@ -583,7 +300,7 @@ export function LetterWritingA1LessonView({
                         onClick={() => handleVideoSpeedChange(speed)}
                         className={`rounded-md px-2 py-0.5 text-xs font-bold transition-all ${
                           activeSpeed === speed
-                            ? 'bg-[#5555d9] text-white shadow-xs'
+                            ? 'bg-student-primary text-white shadow-xs'
                             : 'bg-white/20 text-white/80 hover:bg-white/30'
                         }`}
                       >
@@ -600,38 +317,38 @@ export function LetterWritingA1LessonView({
             </div>
 
             {/* Right: Masterclass Overview & Key Highlights */}
-            <div className="w-full lg:w-84 border-t lg:border-t-0 lg:border-l border-[#e2e4ef] p-6 flex flex-col justify-between bg-gradient-to-b from-white to-[#f7f8fc]">
+            <div className="w-full lg:w-84 border-t lg:border-t-0 lg:border-l border-student-border p-6 flex flex-col justify-between bg-gradient-to-b from-white to-student-canvas">
               <div>
-                <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold text-[#5555d9] mb-2">
+                <span className="inline-block rounded-full bg-student-soft px-3 py-1 text-xs font-extrabold text-student-primary mb-2">
                   Lesson Overview • पाठ विवरण
                 </span>
-                <h2 className="text-lg font-black text-[#202438] mb-2">
+                <h2 className="text-lg font-black text-student-ink mb-2">
                   Formal & Informal Letter Writing
                 </h2>
-                <p className="text-xs text-[#5d6377] leading-relaxed mb-4">
+                <p className="text-xs text-student-muted leading-relaxed mb-4">
                   Learn how to write professional formal letters (sick leave, principal applications) and warm informal letters to friends and relatives in both English and Hindi.
                 </p>
 
                 <div className="space-y-2.5">
-                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-[#e2e4ef] shadow-xs">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-student-border shadow-xs">
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
                       <FileText className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#202438]">8-Step Formal Structure</h4>
-                      <p className="text-[11px] text-[#5d6377]">
+                      <h4 className="text-xs font-bold text-student-ink">8-Step Formal Structure</h4>
+                      <p className="text-[11px] text-student-muted">
                         Sender, Date, Receiver, Subject, Salutation, Body, Closing, Signature.
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-[#e2e4ef] shadow-xs">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-[#5555d9]">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-student-border shadow-xs">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                       <Heart className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#202438]">6-Step Informal Structure</h4>
-                      <p className="text-[11px] text-[#5d6377]">
+                      <h4 className="text-xs font-bold text-student-ink">6-Step Informal Structure</h4>
+                      <p className="text-[11px] text-student-muted">
                         Personal greetings, body, affectionate closings for friends & family.
                       </p>
                     </div>
@@ -639,25 +356,25 @@ export function LetterWritingA1LessonView({
                 </div>
               </div>
 
-              <div className="mt-4 pt-4 border-t border-[#e2e4ef] flex items-center justify-between text-xs text-[#5d6377]">
-                <span>CEFR Level: <strong className="text-[#202438]">A1 Foundation</strong></span>
-                <span>Category: <strong className="text-[#202438]">Writing Skill</strong></span>
+              <div className="mt-4 pt-4 border-t border-student-border flex items-center justify-between text-xs text-student-muted">
+                <span>CEFR Level: <strong className="text-student-ink">A1 Foundation</strong></span>
+                <span>Category: <strong className="text-student-ink">Writing Skill</strong></span>
               </div>
             </div>
           </div>
         </section>
 
         {/* ── 2. INTRODUCTION SECTION ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs">
           <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#5555d9] to-indigo-500 text-white shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-student-primary to-student-primary text-white shadow-md">
               <Mail className="h-5 w-5" />
             </div>
             <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
                 Introduction • परिचय
               </span>
-              <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+              <h2 className="text-lg sm:text-xl font-black text-student-ink">
                 What is Letter Writing? (पत्र लेखन क्या है?)
               </h2>
             </div>
@@ -665,9 +382,9 @@ export function LetterWritingA1LessonView({
 
           {/* Bilingual Definition Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <div className="rounded-2xl border border-indigo-100 bg-[#fbfbff] p-5">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-canvas p-5">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-extrabold text-[#5555d9] uppercase tracking-wide">
+                <span className="text-xs font-extrabold text-student-primary uppercase tracking-wide">
                   English Definition
                 </span>
                 <button
@@ -677,14 +394,14 @@ export function LetterWritingA1LessonView({
                       'Letter writing is a way of communicating our thoughts, information, requests, or feelings to another person through written words.'
                     )
                   }
-                  className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#5555d9] border border-indigo-200 hover:bg-[#eeedff] transition-colors cursor-pointer"
+                  className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-student-primary border border-student-primary/25 hover:bg-student-soft transition-colors cursor-pointer"
                   title="Listen definition"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>Listen</span>
                 </button>
               </div>
-              <p className="text-sm font-medium text-[#202438] leading-relaxed">
+              <p className="text-sm font-medium text-student-ink leading-relaxed">
                 “Letter writing is a way of communicating our thoughts, information, requests, or feelings to another person through written words.”
               </p>
             </div>
@@ -693,15 +410,15 @@ export function LetterWritingA1LessonView({
               <span className="text-xs font-extrabold text-amber-700 uppercase tracking-wide block mb-2">
                 हिंदी में व्याख्या
               </span>
-              <p className="text-sm font-medium text-[#202438] leading-relaxed">
+              <p className="text-sm font-medium text-student-ink leading-relaxed">
                 “पत्र लेखन एक ऐसा माध्यम है जिसके द्वारा हम अपने विचार, जानकारी, अनुरोध और भावनाओं को लिखित रूप में दूसरे व्यक्ति तक पहुँचाते हैं।”
               </p>
             </div>
           </div>
 
           {/* Two Main Types Banner */}
-          <div className="rounded-2xl border border-[#e2e4ef] bg-[#f7f8fc] p-5">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5d6377] mb-3">
+          <div className="rounded-2xl border border-student-border bg-student-canvas p-5">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-student-muted mb-3">
               There are two main types of letters (पत्र मुख्यतः दो प्रकार के होते हैं):
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -710,8 +427,8 @@ export function LetterWritingA1LessonView({
                   1
                 </div>
                 <div>
-                  <h4 className="text-sm font-extrabold text-[#202438]">Formal Letter</h4>
-                  <p className="text-xs text-[#5d6377]">औपचारिक पत्र (Official & Professional)</p>
+                  <h4 className="text-sm font-extrabold text-student-ink">Formal Letter</h4>
+                  <p className="text-xs text-student-muted">औपचारिक पत्र (Official & Professional)</p>
                 </div>
               </div>
 
@@ -720,8 +437,8 @@ export function LetterWritingA1LessonView({
                   2
                 </div>
                 <div>
-                  <h4 className="text-sm font-extrabold text-[#202438]">Informal Letter</h4>
-                  <p className="text-xs text-[#5d6377]">अनौपचारिक पत्र (Friends & Family)</p>
+                  <h4 className="text-sm font-extrabold text-student-ink">Informal Letter</h4>
+                  <p className="text-xs text-student-muted">अनौपचारिक पत्र (Friends & Family)</p>
                 </div>
               </div>
             </div>
@@ -729,8 +446,8 @@ export function LetterWritingA1LessonView({
         </section>
 
         {/* ── 3. SECTION 1: FORMAL LETTER ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white font-black text-lg shadow-md">
                 1
@@ -739,7 +456,7 @@ export function LetterWritingA1LessonView({
                 <span className="text-xs font-extrabold text-blue-600 uppercase tracking-wide">
                   Section 1 • भाग 1
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Formal Letter (औपचारिक पत्र)
                 </h2>
               </div>
@@ -771,16 +488,16 @@ export function LetterWritingA1LessonView({
                   <span>Listen</span>
                 </button>
               </div>
-              <p className="text-sm text-[#202438] leading-relaxed">
+              <p className="text-sm text-student-ink leading-relaxed">
                 A formal letter is written for official or professional purposes. It is generally written to people with whom we have a professional or official relationship.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#e2e4ef] bg-[#f7f8fc] p-5">
-              <h3 className="text-xs font-extrabold text-[#5d6377] uppercase tracking-wide mb-2">
+            <div className="rounded-2xl border border-student-border bg-student-canvas p-5">
+              <h3 className="text-xs font-extrabold text-student-muted uppercase tracking-wide mb-2">
                 Hindi Explanation (हिंदी में व्याख्या)
               </h3>
-              <p className="text-sm text-[#202438] leading-relaxed">
+              <p className="text-sm text-student-ink leading-relaxed">
                 औपचारिक पत्र किसी सरकारी अधिकारी, प्रधानाचार्य, प्रबंधक, शिक्षक या किसी संस्था को आधिकारिक कार्य के लिए लिखा जाता है। इसकी भाषा विनम्र, स्पष्ट और सम्मानजनक होती है।
               </p>
             </div>
@@ -788,7 +505,7 @@ export function LetterWritingA1LessonView({
 
           {/* Examples of Formal Letters */}
           <div>
-            <h3 className="text-sm font-extrabold text-[#202438] mb-3 flex items-center gap-2">
+            <h3 className="text-sm font-extrabold text-student-ink mb-3 flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-blue-600" />
               Examples of Formal Letters (औपचारिक पत्र के उदाहरण):
             </h3>
@@ -798,14 +515,14 @@ export function LetterWritingA1LessonView({
                 return (
                   <div
                     key={idx}
-                    className="flex items-start gap-3 rounded-2xl border border-[#e2e4ef] bg-white p-4 hover:border-blue-300 hover:shadow-xs transition-all"
+                    className="flex items-start gap-3 rounded-2xl border border-student-border bg-white p-4 hover:border-blue-300 hover:shadow-xs transition-all"
                   >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 mt-0.5">
                       <IconComponent className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-extrabold text-[#202438]">{item.en}</h4>
-                      <p className="text-xs text-[#5d6377] mt-0.5">{item.hi}</p>
+                      <h4 className="text-xs font-extrabold text-student-ink">{item.en}</h4>
+                      <p className="text-xs text-student-muted mt-0.5">{item.hi}</p>
                     </div>
                   </div>
                 );
@@ -817,10 +534,10 @@ export function LetterWritingA1LessonView({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-[#202438]">
+                <h3 className="text-sm sm:text-base font-extrabold text-student-ink">
                   Format of a Formal Letter (औपचारिक पत्र का प्रारूप)
                 </h3>
-                <p className="text-xs text-[#5d6377]">
+                <p className="text-xs text-student-muted">
                   Standard 8-step structure followed in academic and professional correspondence.
                 </p>
               </div>
@@ -833,7 +550,7 @@ export function LetterWritingA1LessonView({
               {FORMAL_FORMAT_STEPS.map((step) => (
                 <div
                   key={step.step}
-                  className="rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-4 hover:border-blue-300 transition-all space-y-2"
+                  className="rounded-2xl border border-student-border bg-student-canvas p-4 hover:border-blue-300 transition-all space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-600 text-white text-xs font-black">
@@ -842,12 +559,12 @@ export function LetterWritingA1LessonView({
                     <span className="text-xs font-bold text-blue-600">{step.titleHi}</span>
                   </div>
                   <div>
-                    <h4 className="text-xs font-extrabold text-[#202438]">{step.titleEn}</h4>
-                    <p className="text-[11px] text-[#5d6377] mt-0.5 whitespace-pre-line">
+                    <h4 className="text-xs font-extrabold text-student-ink">{step.titleEn}</h4>
+                    <p className="text-[11px] text-student-muted mt-0.5 whitespace-pre-line">
                       {step.descEn} • {step.descHi}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-white p-2.5 border border-[#e2e4ef] text-[11px] font-mono text-[#202438] whitespace-pre-line">
+                  <div className="rounded-xl bg-white p-2.5 border border-student-border text-[11px] font-mono text-student-ink whitespace-pre-line">
                     {step.example}
                   </div>
                 </div>
@@ -862,22 +579,22 @@ export function LetterWritingA1LessonView({
                 <span className="text-xs font-extrabold text-blue-700 uppercase tracking-wide">
                   Model Application • आदर्श पत्र
                 </span>
-                <h3 className="text-base sm:text-lg font-black text-[#202438]">
+                <h3 className="text-base sm:text-lg font-black text-student-ink">
                   {SAMPLE_FORMAL_LETTER.titleEn}
                 </h3>
-                <p className="text-xs text-[#5d6377]">{SAMPLE_FORMAL_LETTER.titleHi}</p>
+                <p className="text-xs text-student-muted">{SAMPLE_FORMAL_LETTER.titleHi}</p>
               </div>
 
               {/* Language Switch Tabs & Copy */}
               <div className="flex items-center gap-2">
-                <div className="flex rounded-xl bg-white p-1 border border-[#e2e4ef] shadow-xs">
+                <div className="flex rounded-xl bg-white p-1 border border-student-border shadow-xs">
                   <button
                     type="button"
                     onClick={() => setFormalLetterLang('both')}
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                       formalLetterLang === 'both'
                         ? 'bg-blue-600 text-white'
-                        : 'text-[#5d6377] hover:text-[#202438]'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     Both (दोनों)
@@ -888,7 +605,7 @@ export function LetterWritingA1LessonView({
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                       formalLetterLang === 'en'
                         ? 'bg-blue-600 text-white'
-                        : 'text-[#5d6377] hover:text-[#202438]'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     English
@@ -899,7 +616,7 @@ export function LetterWritingA1LessonView({
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                       formalLetterLang === 'hi'
                         ? 'bg-blue-600 text-white'
-                        : 'text-[#5d6377] hover:text-[#202438]'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     हिंदी
@@ -914,7 +631,7 @@ export function LetterWritingA1LessonView({
                       'formal_letter'
                     )
                   }
-                  className="flex items-center gap-1 rounded-xl border border-[#e2e4ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5d6377] hover:border-blue-500 hover:text-blue-700 active:scale-95 transition-all shadow-xs cursor-pointer"
+                  className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-muted hover:border-blue-500 hover:text-blue-700 active:scale-95 transition-all shadow-xs cursor-pointer"
                   title="Copy Sick Leave Letter"
                 >
                   {copiedKey === 'formal_letter' ? (
@@ -937,7 +654,7 @@ export function LetterWritingA1LessonView({
               {(formalLetterLang === 'both' || formalLetterLang === 'en') && (
                 <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-xs flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between border-b border-[#e2e4ef] pb-3 mb-4">
+                    <div className="flex items-center justify-between border-b border-student-border pb-3 mb-4">
                       <span className="text-xs font-extrabold text-blue-700 uppercase tracking-wide">
                         English Letter (Sick Leave Application)
                       </span>
@@ -951,7 +668,7 @@ export function LetterWritingA1LessonView({
                         <span>Listen Aloud</span>
                       </button>
                     </div>
-                    <pre className="text-xs font-mono text-[#202438] whitespace-pre-wrap leading-relaxed">
+                    <pre className="text-xs font-mono text-student-ink whitespace-pre-wrap leading-relaxed">
                       {SAMPLE_FORMAL_LETTER.en}
                     </pre>
                   </div>
@@ -961,13 +678,13 @@ export function LetterWritingA1LessonView({
               {(formalLetterLang === 'both' || formalLetterLang === 'hi') && (
                 <div className="rounded-2xl border border-amber-200 bg-white p-6 shadow-xs flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between border-b border-[#e2e4ef] pb-3 mb-4">
+                    <div className="flex items-center justify-between border-b border-student-border pb-3 mb-4">
                       <span className="text-xs font-extrabold text-amber-700 uppercase tracking-wide">
                         हिंदी पत्र (बीमारी के कारण अवकाश हेतु आवेदन)
                       </span>
-                      <span className="text-xs text-[#8c92a4]">मानक प्रारूप</span>
+                      <span className="text-xs text-student-muted">मानक प्रारूप</span>
                     </div>
-                    <pre className="text-xs font-sans text-[#202438] whitespace-pre-wrap leading-relaxed font-medium">
+                    <pre className="text-xs font-sans text-student-ink whitespace-pre-wrap leading-relaxed font-medium">
                       {SAMPLE_FORMAL_LETTER.hi}
                     </pre>
                   </div>
@@ -978,8 +695,8 @@ export function LetterWritingA1LessonView({
         </section>
 
         {/* ── 4. SECTION 2: INFORMAL LETTER ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-600 text-white font-black text-lg shadow-md">
                 2
@@ -988,7 +705,7 @@ export function LetterWritingA1LessonView({
                 <span className="text-xs font-extrabold text-emerald-600 uppercase tracking-wide">
                   Section 2 • भाग 2
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Informal Letter (अनौपचारिक पत्र)
                 </h2>
               </div>
@@ -1020,16 +737,16 @@ export function LetterWritingA1LessonView({
                   <span>Listen</span>
                 </button>
               </div>
-              <p className="text-sm text-[#202438] leading-relaxed">
+              <p className="text-sm text-student-ink leading-relaxed">
                 An informal letter is written to family members, friends, relatives, or people we know personally. It is written in a friendly and personal style.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#e2e4ef] bg-[#f7f8fc] p-5">
-              <h3 className="text-xs font-extrabold text-[#5d6377] uppercase tracking-wide mb-2">
+            <div className="rounded-2xl border border-student-border bg-student-canvas p-5">
+              <h3 className="text-xs font-extrabold text-student-muted uppercase tracking-wide mb-2">
                 Hindi Explanation (हिंदी में व्याख्या)
               </h3>
-              <p className="text-sm text-[#202438] leading-relaxed">
+              <p className="text-sm text-student-ink leading-relaxed">
                 अनौपचारिक पत्र अपने मित्रों, माता-पिता, भाई-बहन, रिश्तेदारों या परिचितों को लिखा जाता है। इसकी भाषा सरल, आत्मीय और बातचीत जैसी होती है।
               </p>
             </div>
@@ -1037,7 +754,7 @@ export function LetterWritingA1LessonView({
 
           {/* Examples of Informal Letters */}
           <div>
-            <h3 className="text-sm font-extrabold text-[#202438] mb-3 flex items-center gap-2">
+            <h3 className="text-sm font-extrabold text-student-ink mb-3 flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-emerald-600" />
               Examples of Informal Letters (अनौपचारिक पत्र के उदाहरण):
             </h3>
@@ -1047,14 +764,14 @@ export function LetterWritingA1LessonView({
                 return (
                   <div
                     key={idx}
-                    className="flex items-start gap-3 rounded-2xl border border-[#e2e4ef] bg-white p-4 hover:border-emerald-300 hover:shadow-xs transition-all"
+                    className="flex items-start gap-3 rounded-2xl border border-student-border bg-white p-4 hover:border-emerald-300 hover:shadow-xs transition-all"
                   >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 mt-0.5">
                       <IconComponent className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-extrabold text-[#202438]">{item.en}</h4>
-                      <p className="text-xs text-[#5d6377] mt-0.5">{item.hi}</p>
+                      <h4 className="text-xs font-extrabold text-student-ink">{item.en}</h4>
+                      <p className="text-xs text-student-muted mt-0.5">{item.hi}</p>
                     </div>
                   </div>
                 );
@@ -1066,10 +783,10 @@ export function LetterWritingA1LessonView({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-[#202438]">
+                <h3 className="text-sm sm:text-base font-extrabold text-student-ink">
                   Format of an Informal Letter (अनौपचारिक पत्र का प्रारूप)
                 </h3>
-                <p className="text-xs text-[#5d6377]">
+                <p className="text-xs text-student-muted">
                   Clean 6-step layout designed for personal warmth and natural communication.
                 </p>
               </div>
@@ -1082,7 +799,7 @@ export function LetterWritingA1LessonView({
               {INFORMAL_FORMAT_STEPS.map((step) => (
                 <div
                   key={step.step}
-                  className="rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-4 hover:border-emerald-300 transition-all space-y-2"
+                  className="rounded-2xl border border-student-border bg-student-canvas p-4 hover:border-emerald-300 transition-all space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-emerald-600 text-white text-xs font-black">
@@ -1091,12 +808,12 @@ export function LetterWritingA1LessonView({
                     <span className="text-xs font-bold text-emerald-600">{step.titleHi}</span>
                   </div>
                   <div>
-                    <h4 className="text-xs font-extrabold text-[#202438]">{step.titleEn}</h4>
-                    <p className="text-[11px] text-[#5d6377] mt-0.5 whitespace-pre-line">
+                    <h4 className="text-xs font-extrabold text-student-ink">{step.titleEn}</h4>
+                    <p className="text-[11px] text-student-muted mt-0.5 whitespace-pre-line">
                       {step.descEn} • {step.descHi}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-white p-2.5 border border-[#e2e4ef] text-[11px] font-mono text-[#202438] whitespace-pre-line">
+                  <div className="rounded-xl bg-white p-2.5 border border-student-border text-[11px] font-mono text-student-ink whitespace-pre-line">
                     {step.example}
                   </div>
                 </div>
@@ -1111,22 +828,22 @@ export function LetterWritingA1LessonView({
                 <span className="text-xs font-extrabold text-emerald-700 uppercase tracking-wide">
                   Model Informal Letter • आदर्श अनौपचारिक पत्र
                 </span>
-                <h3 className="text-base sm:text-lg font-black text-[#202438]">
+                <h3 className="text-base sm:text-lg font-black text-student-ink">
                   {SAMPLE_INFORMAL_LETTER.titleEn}
                 </h3>
-                <p className="text-xs text-[#5d6377]">{SAMPLE_INFORMAL_LETTER.titleHi}</p>
+                <p className="text-xs text-student-muted">{SAMPLE_INFORMAL_LETTER.titleHi}</p>
               </div>
 
               {/* Language Switch Tabs & Copy */}
               <div className="flex items-center gap-2">
-                <div className="flex rounded-xl bg-white p-1 border border-[#e2e4ef] shadow-xs">
+                <div className="flex rounded-xl bg-white p-1 border border-student-border shadow-xs">
                   <button
                     type="button"
                     onClick={() => setInformalLetterLang('both')}
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                       informalLetterLang === 'both'
                         ? 'bg-emerald-600 text-white'
-                        : 'text-[#5d6377] hover:text-[#202438]'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     Both (दोनों)
@@ -1137,7 +854,7 @@ export function LetterWritingA1LessonView({
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                       informalLetterLang === 'en'
                         ? 'bg-emerald-600 text-white'
-                        : 'text-[#5d6377] hover:text-[#202438]'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     English
@@ -1148,7 +865,7 @@ export function LetterWritingA1LessonView({
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                       informalLetterLang === 'hi'
                         ? 'bg-emerald-600 text-white'
-                        : 'text-[#5d6377] hover:text-[#202438]'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     हिंदी
@@ -1163,7 +880,7 @@ export function LetterWritingA1LessonView({
                       'informal_letter'
                     )
                   }
-                  className="flex items-center gap-1 rounded-xl border border-[#e2e4ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5d6377] hover:border-emerald-500 hover:text-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer"
+                  className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-muted hover:border-emerald-500 hover:text-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer"
                   title="Copy Informal Letter"
                 >
                   {copiedKey === 'informal_letter' ? (
@@ -1186,7 +903,7 @@ export function LetterWritingA1LessonView({
               {(informalLetterLang === 'both' || informalLetterLang === 'en') && (
                 <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between border-b border-[#e2e4ef] pb-3 mb-4">
+                    <div className="flex items-center justify-between border-b border-student-border pb-3 mb-4">
                       <span className="text-xs font-extrabold text-emerald-700 uppercase tracking-wide">
                         English Letter (Friend / College Experience)
                       </span>
@@ -1200,7 +917,7 @@ export function LetterWritingA1LessonView({
                         <span>Listen Aloud</span>
                       </button>
                     </div>
-                    <pre className="text-xs font-mono text-[#202438] whitespace-pre-wrap leading-relaxed">
+                    <pre className="text-xs font-mono text-student-ink whitespace-pre-wrap leading-relaxed">
                       {SAMPLE_INFORMAL_LETTER.en}
                     </pre>
                   </div>
@@ -1210,13 +927,13 @@ export function LetterWritingA1LessonView({
               {(informalLetterLang === 'both' || informalLetterLang === 'hi') && (
                 <div className="rounded-2xl border border-amber-200 bg-white p-6 shadow-xs flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between border-b border-[#e2e4ef] pb-3 mb-4">
+                    <div className="flex items-center justify-between border-b border-student-border pb-3 mb-4">
                       <span className="text-xs font-extrabold text-amber-700 uppercase tracking-wide">
                         हिंदी पत्र (मित्र को कॉलेज के बारे में पत्र)
                       </span>
-                      <span className="text-xs text-[#8c92a4]">आत्मीय प्रारूप</span>
+                      <span className="text-xs text-student-muted">आत्मीय प्रारूप</span>
                     </div>
-                    <pre className="text-xs font-sans text-[#202438] whitespace-pre-wrap leading-relaxed font-medium">
+                    <pre className="text-xs font-sans text-student-ink whitespace-pre-wrap leading-relaxed font-medium">
                       {SAMPLE_INFORMAL_LETTER.hi}
                     </pre>
                   </div>
@@ -1227,24 +944,24 @@ export function LetterWritingA1LessonView({
         </section>
 
         {/* ── 5. SECTION 3: DIFFERENCE BETWEEN FORMAL & INFORMAL ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex items-center gap-3 border-b border-[#e2e4ef] pb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#5555d9] to-indigo-600 text-white font-black text-lg shadow-md">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex items-center gap-3 border-b border-student-border pb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-student-primary to-student-primary text-white font-black text-lg shadow-md">
               3
             </div>
             <div>
-              <span className="text-xs font-extrabold text-[#5555d9] uppercase tracking-wide">
+              <span className="text-xs font-extrabold text-student-primary uppercase tracking-wide">
                 Comparison • तुलनात्मक अध्ययन
               </span>
-              <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+              <h2 className="text-lg sm:text-xl font-black text-student-ink">
                 Difference Between Formal and Informal Letters (औपचारिक और अनौपचारिक पत्र में अंतर)
               </h2>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-[#e2e4ef]">
+          <div className="overflow-x-auto rounded-2xl border border-student-border">
             <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-[#f0f2fa] border-b border-[#e2e4ef] text-[#202438]">
+              <thead className="bg-[#f0f2fa] border-b border-student-border text-student-ink">
                 <tr>
                   <th className="py-3 px-4 font-black">
                     Basis (आधार)
@@ -1257,12 +974,12 @@ export function LetterWritingA1LessonView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e2e4ef] bg-white">
+              <tbody className="divide-y divide-student-border bg-white">
                 {DIFFERENCE_ROWS.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-[#fbfbff] transition-colors">
-                    <td className="py-3 px-4 font-extrabold text-[#202438]">
+                  <tr key={idx} className="hover:bg-student-canvas transition-colors">
+                    <td className="py-3 px-4 font-extrabold text-student-ink">
                       <div>{row.basisEn}</div>
-                      <div className="text-xs text-[#5d6377] font-normal">{row.basisHi}</div>
+                      <div className="text-xs text-student-muted font-normal">{row.basisHi}</div>
                     </td>
                     <td className="py-3 px-4 font-semibold text-blue-900 bg-blue-50/20">
                       <div>{row.formalEn}</div>
@@ -1280,8 +997,8 @@ export function LetterWritingA1LessonView({
         </section>
 
         {/* ── 6. SECTION 4: IMPORTANT VOCABULARY ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500 text-white font-black text-lg shadow-md">
                 4
@@ -1290,7 +1007,7 @@ export function LetterWritingA1LessonView({
                 <span className="text-xs font-extrabold text-amber-700 uppercase tracking-wide">
                   Key Vocabulary • महत्वपूर्ण शब्दावली
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Important Words & Phrases (पत्र लेखन के महत्वपूर्ण शब्द)
                 </h2>
               </div>
@@ -1298,13 +1015,13 @@ export function LetterWritingA1LessonView({
 
             {/* Quick search filter */}
             <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8c92a4]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-student-muted" />
               <input
                 type="text"
                 value={vocabSearch}
                 onChange={(e) => setVocabSearch(e.target.value)}
                 placeholder="Search vocabulary..."
-                className="w-full rounded-xl border border-[#e2e4ef] bg-[#f7f8fc] pl-9 pr-3 py-1.5 text-xs font-medium text-[#202438] focus:border-[#5555d9] focus:outline-none"
+                className="w-full rounded-xl border border-student-border bg-student-canvas pl-9 pr-3 py-1.5 text-xs font-medium text-student-ink focus:border-student-primary focus:outline-none"
               />
             </div>
           </div>
@@ -1313,15 +1030,15 @@ export function LetterWritingA1LessonView({
             {filteredVocab.map((item, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-3.5 hover:border-[#5555d9] hover:bg-white hover:shadow-xs transition-all"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-student-border bg-student-canvas p-3.5 hover:border-student-primary hover:bg-white hover:shadow-xs transition-all"
               >
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-mono font-bold text-[#8c92a4]">#{idx + 1}</span>
-                    <h4 className="text-sm font-extrabold text-[#202438]">{item.en}</h4>
+                    <span className="text-xs font-mono font-bold text-student-muted">#{idx + 1}</span>
+                    <h4 className="text-sm font-extrabold text-student-ink">{item.en}</h4>
                   </div>
-                  <p className="text-xs font-bold text-[#5555d9] mt-0.5">{item.hi}</p>
-                  <p className="text-[11px] text-[#8c92a4] mt-0.5">{item.note}</p>
+                  <p className="text-xs font-bold text-student-primary mt-0.5">{item.hi}</p>
+                  <p className="text-[11px] text-student-muted mt-0.5">{item.note}</p>
                 </div>
 
                 <button
@@ -1329,8 +1046,8 @@ export function LetterWritingA1LessonView({
                   onClick={() => speakText(item.en)}
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-all cursor-pointer ${
                     activeSpeakingText === item.en
-                      ? 'border-[#5555d9] bg-[#5555d9] text-white scale-105'
-                      : 'border-[#e2e4ef] bg-white text-[#5d6377] hover:border-[#5555d9] hover:text-[#5555d9]'
+                      ? 'border-student-primary bg-student-primary text-white scale-105'
+                      : 'border-student-border bg-white text-student-muted hover:border-student-primary hover:text-student-primary'
                   }`}
                   title={`Listen pronunciation of "${item.en}"`}
                 >
@@ -1342,17 +1059,17 @@ export function LetterWritingA1LessonView({
         </section>
 
         {/* ── 7. SECTION 5: QUICK KNOWLEDGE CHECK (INTERACTIVE QUIZ) ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white font-black text-lg shadow-md">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-student-primary text-white font-black text-lg shadow-md">
                 5
               </div>
               <div>
-                <span className="text-xs font-extrabold text-indigo-600 uppercase tracking-wide">
+                <span className="text-xs font-extrabold text-student-primary uppercase tracking-wide">
                   Quick Check • अभ्यास एवं स्व-मूल्यांकन
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Format & Rules Quiz (प्रश्नोत्तरी)
                 </h2>
               </div>
@@ -1369,14 +1086,14 @@ export function LetterWritingA1LessonView({
                     setSelectedAnswers({});
                     setShowQuizResults(false);
                   }}
-                  className="flex items-center gap-1 rounded-xl border border-[#e2e4ef] bg-white px-2.5 py-1.5 text-xs font-bold text-[#5d6377] hover:bg-[#f7f8fc] cursor-pointer"
+                  className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-2.5 py-1.5 text-xs font-bold text-student-muted hover:bg-student-canvas cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retry</span>
                 </button>
               </div>
             ) : (
-              <span className="text-xs text-[#5d6377] font-medium">
+              <span className="text-xs text-student-muted font-medium">
                 Answer all 3 questions to verify your understanding.
               </span>
             )}
@@ -1388,12 +1105,12 @@ export function LetterWritingA1LessonView({
               return (
                 <div
                   key={q.id}
-                  className="rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-4 sm:p-5 space-y-3"
+                  className="rounded-2xl border border-student-border bg-student-canvas p-4 sm:p-5 space-y-3"
                 >
                   <div>
-                    <span className="text-xs font-bold text-indigo-600">Question {qIndex + 1} of 3</span>
-                    <h3 className="text-sm font-extrabold text-[#202438]">{q.questionEn}</h3>
-                    <p className="text-xs text-[#5d6377] mt-0.5">{q.questionHi}</p>
+                    <span className="text-xs font-bold text-student-primary">Question {qIndex + 1} of 3</span>
+                    <h3 className="text-sm font-extrabold text-student-ink">{q.questionEn}</h3>
+                    <p className="text-xs text-student-muted mt-0.5">{q.questionHi}</p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1402,7 +1119,7 @@ export function LetterWritingA1LessonView({
                       const isCorrect = optIdx === q.correctIndex;
 
                       let btnStyle =
-                        'border-[#e2e4ef] bg-white text-[#202438] hover:border-indigo-300';
+                        'border-student-border bg-white text-student-ink hover:border-student-primary';
                       if (showQuizResults) {
                         if (isCorrect) {
                           btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -1410,7 +1127,7 @@ export function LetterWritingA1LessonView({
                           btnStyle = 'border-rose-400 bg-rose-50 text-rose-900 line-through';
                         }
                       } else if (isSelected) {
-                        btnStyle = 'border-indigo-600 bg-indigo-50 text-indigo-900 font-bold';
+                        btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold';
                       }
 
                       return (
@@ -1433,8 +1150,8 @@ export function LetterWritingA1LessonView({
                   </div>
 
                   {showQuizResults && (
-                    <div className="rounded-xl bg-white p-3 border border-[#e2e4ef] text-xs text-[#5d6377] leading-relaxed">
-                      <strong className="text-[#202438]">Explanation: </strong>
+                    <div className="rounded-xl bg-white p-3 border border-student-border text-xs text-student-muted leading-relaxed">
+                      <strong className="text-student-ink">Explanation: </strong>
                       {q.explanation}
                     </div>
                   )}
@@ -1451,8 +1168,8 @@ export function LetterWritingA1LessonView({
                 onClick={() => setShowQuizResults(true)}
                 className={`rounded-xl px-5 py-2.5 text-xs font-black transition-all ${
                   Object.keys(selectedAnswers).length === QUIZ_QUESTIONS.length
-                    ? 'bg-indigo-600 text-white shadow-md hover:bg-indigo-700 cursor-pointer'
-                    : 'bg-[#e2e4ef] text-[#8c92a4] cursor-not-allowed'
+                    ? 'bg-student-primary text-white shadow-md hover:bg-student-primary-hover cursor-pointer'
+                    : 'bg-student-border text-student-muted cursor-not-allowed'
                 }`}
               >
                 Check Answers
@@ -1479,5 +1196,16 @@ export function LetterWritingA1LessonView({
         />
       </main>
     </div>
+  );
+}
+
+type LetterWritingA1LessonViewBlocks = { FORMAL_LETTER_EXAMPLES: { en: string; hi: string; icon: string; }[] } & { FORMAL_FORMAT_STEPS: { step: number; titleEn: string; titleHi: string; descEn: string; descHi: string; example: string; }[] } & { INFORMAL_LETTER_EXAMPLES: { en: string; hi: string; icon: string; }[] } & { INFORMAL_FORMAT_STEPS: { step: number; titleEn: string; titleHi: string; descEn: string; descHi: string; example: string; }[] } & { SAMPLE_FORMAL_LETTER: { titleEn: string; titleHi: string; en: string; hi: string; } } & { SAMPLE_INFORMAL_LETTER: { titleEn: string; titleHi: string; en: string; hi: string; } } & { DIFFERENCE_ROWS: { basisEn: string; basisHi: string; formalEn: string; formalHi: string; informalEn: string; informalHi: string; }[] } & { VOCABULARY_ITEMS: { en: string; hi: string; note: string; }[] } & { QUIZ_QUESTIONS: { id: number; questionEn: string; questionHi: string; options: string[]; correctIndex: number; explanation: string; }[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function LetterWritingA1LessonView(props: LetterWritingA1LessonViewProps) {
+  return (
+    <LessonContentGate<LetterWritingA1LessonViewBlocks> lessonKey="a1_u10_letter_writing">
+      {(content) => <LetterWritingA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

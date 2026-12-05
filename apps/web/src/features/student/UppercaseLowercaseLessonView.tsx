@@ -21,12 +21,16 @@ import {
   Maximize2,
   Sliders,
 } from 'lucide-react';
-import {
-  ALPHABET_DATA,
-  UPPERCASE_LOWERCASE_MASTERCLASS_VIDEO,
-  type AlphabetLetterItem,
-} from './uppercaseLowercaseData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u01_uppercase_lowercase).
+// Original import, kept for reference:
+// import {
+//   ALPHABET_DATA,
+//   UPPERCASE_LOWERCASE_MASTERCLASS_VIDEO,
+//   type AlphabetLetterItem,
+// } from './uppercaseLowercaseData';
 import { studentTelemetry } from '../../lib/student-telemetry';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { AlphabetLetterItem, UppercaseLowercaseDataContent } from './content/types/uppercaseLowercaseData';
 
 interface UppercaseLowercaseLessonViewProps {
   onBackToDashboard: () => void;
@@ -36,13 +40,15 @@ interface UppercaseLowercaseLessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function UppercaseLowercaseLessonView({
+function UppercaseLowercaseLessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   studentId,
   studentName,
   initialMode = 'study',
-}: UppercaseLowercaseLessonViewProps) {
+  content,
+}: UppercaseLowercaseLessonViewProps & { content: UppercaseLowercaseLessonViewBlocks }) {
+  const { ALPHABET_DATA, UPPERCASE_LOWERCASE_MASTERCLASS_VIDEO } = content;
   // Navigation / section tab
   const [activeTab, setActiveTab] = useState<'all' | 'video' | 'intro' | 'alphabet' | 'examples' | 'quiz'>(
     initialMode === 'assessment' ? 'quiz' : 'all'
@@ -146,38 +152,7 @@ export function UppercaseLowercaseLessonView({
   });
 
   // 5 Quick Practice Questions
-  const QUICK_QUESTIONS = [
-    {
-      id: 1,
-      q: 'Which one is the small letter (छोटा अक्षर) for "G"?',
-      options: ['j', 'g', 'q', 'y'],
-      correct: 'g',
-    },
-    {
-      id: 2,
-      q: 'Which word starts with letter "E e"?',
-      options: ['Cat', 'Ball', 'Elephant', 'Horse'],
-      correct: 'Elephant',
-    },
-    {
-      id: 3,
-      q: 'What is the correct Hindi pronunciation (उच्चारण) of letter "W"?',
-      options: ['वी', 'डब्ल्यू', 'एक्स', 'यू'],
-      correct: 'डब्ल्यू',
-    },
-    {
-      id: 4,
-      q: 'Which letter comes immediately after "M m"?',
-      options: ['L l', 'O o', 'N n', 'P p'],
-      correct: 'N n',
-    },
-    {
-      id: 5,
-      q: 'Which one is the capital form of letter "r"?',
-      options: ['P', 'B', 'R', 'K'],
-      correct: 'R',
-    },
-  ];
+  const QUICK_QUESTIONS = content.QUICK_QUESTIONS /* lesson content from the database; original in content-source/UppercaseLowercaseLessonView.content.ts */;
 
   const handleQuizSubmit = () => {
     stopAudio();
@@ -213,7 +188,7 @@ export function UppercaseLowercaseLessonView({
   };
 
   return (
-    <main className="flex-1 overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-4 h-full bg-[#fdf6e7]">
+    <main className="flex-1 overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-4 h-full bg-student-canvas">
       {/* ── TOP SUBHEADER ── */}
       <div className="flex items-center justify-between shrink-0">
         <button
@@ -222,14 +197,14 @@ export function UppercaseLowercaseLessonView({
             stopAudio();
             onBackToDashboard();
           }}
-          className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors cursor-pointer"
+          className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to dashboard</span>
         </button>
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs">
-            <span className="text-[#73798b] font-medium">Audio Speed:</span>
+          <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs">
+            <span className="text-student-muted font-medium">Audio Speed:</span>
             {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
               <button
                 key={spd}
@@ -237,8 +212,8 @@ export function UppercaseLowercaseLessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-all ${
                   audioSpeed === spd
-                    ? 'bg-[#5555d9] text-white'
-                    : 'text-[#73798b] hover:bg-slate-100'
+                    ? 'bg-student-primary text-white'
+                    : 'text-student-muted hover:bg-slate-100'
                 }`}
               >
                 {spd}
@@ -255,7 +230,7 @@ export function UppercaseLowercaseLessonView({
                 onBackToDashboard();
               }
             }}
-            className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer shadow-card"
           >
             <span>Save & exit</span>
           </button>
@@ -263,17 +238,17 @@ export function UppercaseLowercaseLessonView({
       </div>
 
       {/* ── LESSON BANNER ── */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#e7e9ef] bg-white px-5 py-3.5 shadow-2xs shrink-0">
+      <div className="flex items-center justify-between rounded-2xl border border-student-border bg-white px-5 py-3.5 shadow-card shrink-0">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
+            <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-bold text-student-primary">
               A1 · FOUNDATION
             </span>
-            <span className="text-xs font-medium text-[#73798b]">
+            <span className="text-xs font-medium text-student-muted">
               Unit 01 · Alphabet & Basic Sounds
             </span>
           </div>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#202438]">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-student-ink">
             English Alphabet (A–Z) — Uppercase and Lowercase (बड़े और छोटे अक्षर)
           </h1>
         </div>
@@ -287,7 +262,7 @@ export function UppercaseLowercaseLessonView({
       </div>
 
       {/* ── SECTION NAVIGATION TABS ── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-[#e7e9ef]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-student-border">
         {[
           { id: 'all', label: 'All Sections' },
           { id: 'video', label: '1. Masterclass Video', icon: VideoIcon },
@@ -305,8 +280,8 @@ export function UppercaseLowercaseLessonView({
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] border border-[#e7e9ef] hover:border-[#5555d9]/40 hover:text-[#202438]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted border border-student-border hover:border-student-primary/40 hover:text-student-ink'
               }`}
             >
               {Icon && <Icon className="h-3.5 w-3.5" />}
@@ -322,21 +297,21 @@ export function UppercaseLowercaseLessonView({
             VIDEO MASTERCLASS PLACEHOLDER & PLAYER
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3 flex-wrap gap-2">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-card space-y-4">
+            <div className="flex items-center justify-between border-b border-student-border pb-3 flex-wrap gap-2">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700 uppercase tracking-wide">
                     VIDEO MASTERCLASS
                   </span>
-                  <span className="text-xs text-[#73798b] font-medium">
+                  <span className="text-xs text-student-muted font-medium">
                     {UPPERCASE_LOWERCASE_MASTERCLASS_VIDEO.duration} • 1080p HD
                   </span>
                 </div>
-                <h2 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h2 className="text-base sm:text-lg font-bold text-student-ink">
                   {UPPERCASE_LOWERCASE_MASTERCLASS_VIDEO.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {UPPERCASE_LOWERCASE_MASTERCLASS_VIDEO.description}
                 </p>
               </div>
@@ -350,8 +325,8 @@ export function UppercaseLowercaseLessonView({
                     onClick={() => handleSpeedChange(speed)}
                     className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-all ${
                       videoPlaybackRate === speed
-                        ? 'bg-white text-[#5555d9] shadow-xs'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-primary shadow-xs'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     {speed}×
@@ -391,21 +366,21 @@ export function UppercaseLowercaseLessonView({
 
               {/* Video Takeaway Highlights */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">1. Letter Shapes</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">1. Letter Shapes</span>
+                  <p className="text-student-muted text-[11px]">
                     Learn stroke orders for tall capital letters (A–Z) and rounded small letters (a–z).
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">2. Hindi Pronunciation</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">2. Hindi Pronunciation</span>
+                  <p className="text-student-muted text-[11px]">
                     Master exact phonetic sounds with Hindi equivalents (जैसे B = बी, C = सी, W = डब्ल्यू).
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">3. Vocabulary Examples</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">3. Vocabulary Examples</span>
+                  <p className="text-student-muted text-[11px]">
                     Memorize everyday words with pictures and bilingual meanings from Apple to Zebra.
                   </p>
                 </div>
@@ -418,45 +393,45 @@ export function UppercaseLowercaseLessonView({
             SECTION 1: INTRODUCTION TO THE ENGLISH ALPHABET
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'intro') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-5">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-5">
+            <div className="flex items-center justify-between border-b border-student-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   1
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h3 className="text-base sm:text-lg font-bold text-student-ink">
                   Introduction to the English Alphabet (अंग्रेज़ी वर्णमाला का परिचय)
                 </h3>
               </div>
-              <span className="text-xs font-semibold text-[#5555d9] bg-[#eeedff] px-2.5 py-1 rounded-md">
+              <span className="text-xs font-semibold text-student-primary bg-student-soft px-2.5 py-1 rounded-md">
                 26 Letters (26 अक्षर)
               </span>
             </div>
 
-            <p className="text-sm text-[#202438] leading-relaxed">
-              The English alphabet has <strong className="text-[#5555d9]">26 letters</strong>. Each letter has two forms:
+            <p className="text-sm text-student-ink leading-relaxed">
+              The English alphabet has <strong className="text-student-primary">26 letters</strong>. Each letter has two forms:
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Capital Letters Card */}
-              <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-gradient-to-br from-[#eeedff]/40 via-white to-white p-5 space-y-3 shadow-2xs">
+              <div className="rounded-2xl border-2 border-student-primary/30 bg-gradient-to-br from-student-soft/40 via-white to-white p-5 space-y-3 shadow-card">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#5555d9] text-sm font-black text-white">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-student-primary text-sm font-black text-white">
                       A
                     </span>
                     <div>
-                      <h4 className="text-sm font-bold text-[#202438]">Capital Letters (बड़े अक्षर)</h4>
-                      <p className="text-[11px] text-[#73798b]">Also known as Uppercase Letters</p>
+                      <h4 className="text-sm font-bold text-student-ink">Capital Letters (बड़े अक्षर)</h4>
+                      <p className="text-[11px] text-student-muted">Also known as Uppercase Letters</p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-bold text-[#5555d9] bg-white px-2 py-0.5 rounded-md border border-[#5555d9]/20">
+                  <span className="text-[11px] font-bold text-student-primary bg-white px-2 py-0.5 rounded-md border border-student-primary/20">
                     A, B, C, D...
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-white border border-[#e7e9ef] p-3 space-y-2">
-                  <p className="text-xs text-[#202438] leading-relaxed">
+                <div className="rounded-xl bg-white border border-student-border p-3 space-y-2">
+                  <p className="text-xs text-student-ink leading-relaxed">
                     <strong>उपयोग (Usage):</strong> वाक्य के पहले अक्षर (Beginning of a sentence) और विशेष नामों (Names of people, places, days, months) में हमेशा <strong>Capital Letters</strong> का प्रयोग होता है।
                   </p>
                   <div className="flex flex-wrap gap-1 pt-1">
@@ -467,8 +442,8 @@ export function UppercaseLowercaseLessonView({
                         onClick={() => playSpeech(char, `cap_${char}`)}
                         className={`h-7 w-7 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center ${
                           playingAudioKey === `cap_${char}`
-                            ? 'bg-[#5555d9] text-white scale-110 shadow-xs ring-2 ring-[#5555d9]/30'
-                            : 'bg-slate-50 text-[#5555d9] border border-[#e7e9ef] hover:bg-[#eeedff]'
+                            ? 'bg-student-primary text-white scale-110 shadow-xs ring-2 ring-student-primary/30'
+                            : 'bg-slate-50 text-student-primary border border-student-border hover:bg-student-soft'
                         }`}
                         title={`Listen to letter ${char}`}
                       >
@@ -480,15 +455,15 @@ export function UppercaseLowercaseLessonView({
               </div>
 
               {/* Small Letters Card */}
-              <div className="rounded-2xl border-2 border-emerald-500/30 bg-gradient-to-br from-emerald-50/40 via-white to-white p-5 space-y-3 shadow-2xs">
+              <div className="rounded-2xl border-2 border-emerald-500/30 bg-gradient-to-br from-emerald-50/40 via-white to-white p-5 space-y-3 shadow-card">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-600 text-sm font-black text-white">
                       a
                     </span>
                     <div>
-                      <h4 className="text-sm font-bold text-[#202438]">Small Letters (छोटे अक्षर)</h4>
-                      <p className="text-[11px] text-[#73798b]">Also known as Lowercase Letters</p>
+                      <h4 className="text-sm font-bold text-student-ink">Small Letters (छोटे अक्षर)</h4>
+                      <p className="text-[11px] text-student-muted">Also known as Lowercase Letters</p>
                     </div>
                   </div>
                   <span className="text-[11px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-500/20">
@@ -496,8 +471,8 @@ export function UppercaseLowercaseLessonView({
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-white border border-[#e7e9ef] p-3 space-y-2">
-                  <p className="text-xs text-[#202438] leading-relaxed">
+                <div className="rounded-xl bg-white border border-student-border p-3 space-y-2">
+                  <p className="text-xs text-student-ink leading-relaxed">
                     <strong>उपयोग (Usage):</strong> अंग्रेज़ी में अधिकांश शब्द और वाक्य <strong>Small Letters</strong> में लिखे जाते हैं, केवल विशेष स्थानों पर ही बड़े अक्षर आते हैं।
                   </p>
                   <div className="flex flex-wrap gap-1 pt-1">
@@ -509,7 +484,7 @@ export function UppercaseLowercaseLessonView({
                         className={`h-7 w-7 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center ${
                           playingAudioKey === `sml_${char}`
                             ? 'bg-emerald-600 text-white scale-110 shadow-xs ring-2 ring-emerald-600/30'
-                            : 'bg-slate-50 text-emerald-700 border border-[#e7e9ef] hover:bg-emerald-50'
+                            : 'bg-slate-50 text-emerald-700 border border-student-border hover:bg-emerald-50'
                         }`}
                         title={`Listen to letter ${char}`}
                       >
@@ -528,7 +503,7 @@ export function UppercaseLowercaseLessonView({
                   Did you know? (स्वर और व्यंजन का विभाजन)
                 </span>
                 <p className="text-xs text-amber-800">
-                  कुल 26 अक्षरों में से <strong>5 Vowels (स्वर)</strong> हैं: <span className="font-bold text-[#5555d9]">A, E, I, O, U</span> तथा शेष <strong>21 Consonants (व्यंजन)</strong> हैं।
+                  कुल 26 अक्षरों में से <strong>5 Vowels (स्वर)</strong> हैं: <span className="font-bold text-student-primary">A, E, I, O, U</span> तथा शेष <strong>21 Consonants (व्यंजन)</strong> हैं।
                 </p>
               </div>
               <button
@@ -547,17 +522,17 @@ export function UppercaseLowercaseLessonView({
             SECTION 2: COMPLETE ENGLISH ALPHABET TABLE (A–Z)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'alphabet') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#e7e9ef] pb-3 gap-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-student-border pb-3 gap-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   2
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     Complete English Alphabet (सम्पूर्ण अंग्रेज़ी वर्णमाला)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     No. • Capital • Small • Pronunciation (उच्चारण)
                   </p>
                 </div>
@@ -565,22 +540,22 @@ export function UppercaseLowercaseLessonView({
 
               {/* Search Bar */}
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#73798b]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-student-muted" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search letter / उच्चारण..."
-                  className="w-full rounded-xl border border-[#e7e9ef] pl-8 pr-3 py-1.5 text-xs text-[#202438] placeholder:text-[#73798b] focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-xl border border-student-border pl-8 pr-3 py-1.5 text-xs text-student-ink placeholder:text-student-muted focus:border-student-primary focus:outline-none"
                 />
               </div>
             </div>
 
             {/* 26-Letter Table */}
-            <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+            <div className="overflow-x-auto rounded-xl border border-student-border">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-[#e7e9ef] text-[#73798b] font-bold uppercase text-[11px]">
+                  <tr className="bg-slate-50 border-b border-student-border text-student-muted font-bold uppercase text-[11px]">
                     <th className="py-2.5 px-4 w-14 text-center">No.</th>
                     <th className="py-2.5 px-4 w-24">Capital</th>
                     <th className="py-2.5 px-4 w-24">Small</th>
@@ -588,28 +563,28 @@ export function UppercaseLowercaseLessonView({
                     <th className="py-2.5 px-4 text-center w-28">Audio</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e7e9ef]">
+                <tbody className="divide-y divide-student-border">
                   {filteredAlphabet.map((row) => {
                     const isAudioActive = playingAudioKey === `row_${row.num}`;
                     return (
                       <tr
                         key={row.num}
-                        className="hover:bg-[#eeedff]/20 transition-colors group"
+                        className="hover:bg-student-soft/20 transition-colors group"
                       >
-                        <td className="py-2.5 px-4 text-center font-bold text-[#73798b]">
+                        <td className="py-2.5 px-4 text-center font-bold text-student-muted">
                           {row.num}
                         </td>
                         <td className="py-2.5 px-4">
-                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#eeedff] text-base font-black text-[#5555d9] shadow-2xs">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-base font-black text-student-primary shadow-card">
                             {row.capital}
                           </span>
                         </td>
                         <td className="py-2.5 px-4">
-                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-base font-black text-emerald-700 shadow-2xs border border-emerald-200/60">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-base font-black text-emerald-700 shadow-card border border-emerald-200/60">
                             {row.small}
                           </span>
                         </td>
-                        <td className="py-2.5 px-6 font-bold text-sm text-[#202438]">
+                        <td className="py-2.5 px-6 font-bold text-sm text-student-ink">
                           {row.pronunciation}
                         </td>
                         <td className="py-2.5 px-4 text-center">
@@ -618,8 +593,8 @@ export function UppercaseLowercaseLessonView({
                             onClick={() => playSpeech(`${row.capital}`, `row_${row.num}`)}
                             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                               isAudioActive
-                                ? 'bg-[#5555d9] text-white shadow-xs'
-                                : 'bg-slate-100 text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                ? 'bg-student-primary text-white shadow-xs'
+                                : 'bg-slate-100 text-student-primary hover:bg-student-primary hover:text-white'
                             }`}
                             title={`Listen pronunciation of ${row.capital}`}
                           >
@@ -640,17 +615,17 @@ export function UppercaseLowercaseLessonView({
             SECTION 3: ALPHABET WITH EXAMPLES (APPLE TO ZEBRA)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'examples') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#e7e9ef] pb-3 gap-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-student-border pb-3 gap-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   3
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     Alphabet with Examples (उदाहरण सहित वर्णमाला)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Letter • Word • Hindi Meaning (Apple to Zebra)
                   </p>
                 </div>
@@ -664,8 +639,8 @@ export function UppercaseLowercaseLessonView({
                     onClick={() => setExamplesViewMode('grid')}
                     className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                       examplesViewMode === 'grid'
-                        ? 'bg-white text-[#5555d9] shadow-xs'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-primary shadow-xs'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     <Grid className="h-3.5 w-3.5" />
@@ -676,8 +651,8 @@ export function UppercaseLowercaseLessonView({
                     onClick={() => setExamplesViewMode('table')}
                     className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                       examplesViewMode === 'table'
-                        ? 'bg-white text-[#5555d9] shadow-xs'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-primary shadow-xs'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     <List className="h-3.5 w-3.5" />
@@ -695,25 +670,25 @@ export function UppercaseLowercaseLessonView({
                   return (
                     <div
                       key={item.num}
-                      className="rounded-2xl border border-[#e7e9ef] bg-white p-4 hover:border-[#5555d9]/60 hover:shadow-xs transition-all flex flex-col justify-between group space-y-3"
+                      className="rounded-2xl border border-student-border bg-white p-4 hover:border-student-primary/60 hover:shadow-xs transition-all flex flex-col justify-between group space-y-3"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-baseline gap-1.5">
-                          <span className="text-2xl font-black text-[#5555d9]">
+                          <span className="text-2xl font-black text-student-primary">
                             {item.capital}
                           </span>
                           <span className="text-xl font-bold text-emerald-600">
                             {item.small}
                           </span>
                         </div>
-                        <span className="text-[11px] font-bold text-[#73798b] bg-slate-100 px-2 py-0.5 rounded-md">
+                        <span className="text-[11px] font-bold text-student-muted bg-slate-100 px-2 py-0.5 rounded-md">
                           #{item.num}
                         </span>
                       </div>
 
-                      <div className="rounded-xl bg-slate-50 border border-[#e7e9ef] p-3 space-y-1">
+                      <div className="rounded-xl bg-slate-50 border border-student-border p-3 space-y-1">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-base font-bold text-[#202438]">
+                          <h4 className="text-base font-bold text-student-ink">
                             {item.word}
                           </h4>
                           <button
@@ -721,8 +696,8 @@ export function UppercaseLowercaseLessonView({
                             onClick={() => playSpeech(item.word, `word_${item.num}`)}
                             className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                               isWordPlaying
-                                ? 'bg-[#5555d9] text-white'
-                                : 'text-[#5555d9] bg-[#eeedff] hover:bg-[#5555d9] hover:text-white'
+                                ? 'bg-student-primary text-white'
+                                : 'text-student-primary bg-student-soft hover:bg-student-primary hover:text-white'
                             }`}
                             title={`Listen to word ${item.word}`}
                           >
@@ -735,8 +710,8 @@ export function UppercaseLowercaseLessonView({
                       </div>
 
                       {item.exampleSentence && (
-                        <div className="text-[11px] text-[#73798b] space-y-0.5 pt-1 border-t border-slate-100">
-                          <p className="italic text-[#202438]">{item.exampleSentence}</p>
+                        <div className="text-[11px] text-student-muted space-y-0.5 pt-1 border-t border-slate-100">
+                          <p className="italic text-student-ink">{item.exampleSentence}</p>
                           <p className="text-slate-500">{item.exampleSentenceHindi}</p>
                         </div>
                       )}
@@ -746,10 +721,10 @@ export function UppercaseLowercaseLessonView({
               </div>
             ) : (
               /* Table View of Examples */
-              <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+              <div className="overflow-x-auto rounded-xl border border-student-border">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-[#e7e9ef] text-[#73798b] font-bold uppercase text-[11px]">
+                    <tr className="bg-slate-50 border-b border-student-border text-student-muted font-bold uppercase text-[11px]">
                       <th className="py-2.5 px-4 w-28">Letter</th>
                       <th className="py-2.5 px-4 w-40">Word</th>
                       <th className="py-2.5 px-4 w-40">Hindi Meaning</th>
@@ -757,31 +732,31 @@ export function UppercaseLowercaseLessonView({
                       <th className="py-2.5 px-4 text-center w-28">Audio</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e7e9ef]">
+                  <tbody className="divide-y divide-student-border">
                     {filteredAlphabet.map((item) => {
                       const isWordPlaying = playingAudioKey === `tbl_word_${item.num}`;
                       return (
                         <tr
                           key={item.num}
-                          className="hover:bg-[#eeedff]/20 transition-colors"
+                          className="hover:bg-student-soft/20 transition-colors"
                         >
                           <td className="py-2.5 px-4">
-                            <span className="font-black text-sm text-[#5555d9] mr-1">
+                            <span className="font-black text-sm text-student-primary mr-1">
                               {item.capital}
                             </span>
                             <span className="font-bold text-sm text-emerald-600">
                               {item.small}
                             </span>
                           </td>
-                          <td className="py-2.5 px-4 font-bold text-sm text-[#202438]">
+                          <td className="py-2.5 px-4 font-bold text-sm text-student-ink">
                             {item.word}
                           </td>
                           <td className="py-2.5 px-4 font-bold text-sm text-amber-800">
                             {item.hindiMeaning}
                           </td>
-                          <td className="py-2.5 px-6 text-[#73798b]">
-                            <span className="text-[#202438] font-medium">{item.exampleSentence}</span>
-                            <span className="block text-[11px] text-[#73798b]">{item.exampleSentenceHindi}</span>
+                          <td className="py-2.5 px-6 text-student-muted">
+                            <span className="text-student-ink font-medium">{item.exampleSentence}</span>
+                            <span className="block text-[11px] text-student-muted">{item.exampleSentenceHindi}</span>
                           </td>
                           <td className="py-2.5 px-4 text-center">
                             <button
@@ -789,8 +764,8 @@ export function UppercaseLowercaseLessonView({
                               onClick={() => playSpeech(item.word, `tbl_word_${item.num}`)}
                               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                                 isWordPlaying
-                                  ? 'bg-[#5555d9] text-white shadow-xs'
-                                  : 'bg-slate-100 text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                  ? 'bg-student-primary text-white shadow-xs'
+                                  : 'bg-slate-100 text-student-primary hover:bg-student-primary hover:text-white'
                               }`}
                             >
                               <Volume2 className="h-3.5 w-3.5" />
@@ -811,17 +786,17 @@ export function UppercaseLowercaseLessonView({
             SECTION 4: QUICK INTERACTIVE PRACTICE QUIZ
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'quiz') && (
-          <div id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
+          <div id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex items-center justify-between border-b border-student-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   4
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     Quick Mastery Quiz (अभ्यास प्रश्न)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Test your knowledge of capital & small letters and alphabet vocabulary
                   </p>
                 </div>
@@ -829,13 +804,13 @@ export function UppercaseLowercaseLessonView({
 
               {quizSubmitted && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[#31835f] bg-[#eaf5ed] border border-[#cbe8d7] px-3 py-1 rounded-lg">
+                  <span className="text-xs font-bold text-student-primary bg-student-soft border border-student-border px-3 py-1 rounded-lg">
                     Score: {quizScore} / {QUICK_QUESTIONS.length}
                   </span>
                   <button
                     type="button"
                     onClick={handleQuizReset}
-                    className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline cursor-pointer"
+                    className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
                     <span>Reset</span>
@@ -850,25 +825,25 @@ export function UppercaseLowercaseLessonView({
                 return (
                   <div
                     key={qItem.id}
-                    className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-4 space-y-3"
+                    className="rounded-xl border border-student-border bg-slate-50/60 p-4 space-y-3"
                   >
-                    <h4 className="text-xs font-bold text-[#202438]">
+                    <h4 className="text-xs font-bold text-student-ink">
                       Q{idx + 1}. {qItem.q}
                     </h4>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {qItem.options.map((opt) => {
                         const isSelected = selected === opt;
-                        let btnStyle = 'border-[#e7e9ef] bg-white text-[#202438] hover:border-slate-300';
+                        let btnStyle = 'border-student-border bg-white text-student-ink hover:border-slate-300';
 
                         if (quizSubmitted) {
                           if (opt === qItem.correct) {
-                            btnStyle = 'border-[#31835f] bg-[#eaf5ed] text-[#31835f] font-bold';
+                            btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold';
                           } else if (isSelected) {
                             btnStyle = 'border-red-500 bg-red-50 text-red-600';
                           }
                         } else if (isSelected) {
-                          btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs';
+                          btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card';
                         }
 
                         return (
@@ -899,7 +874,7 @@ export function UppercaseLowercaseLessonView({
                     type="button"
                     disabled={Object.keys(quizAnswers).length < QUICK_QUESTIONS.length}
                     onClick={handleQuizSubmit}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     <span>
@@ -908,13 +883,13 @@ export function UppercaseLowercaseLessonView({
                   </button>
                 </div>
               ) : (
-                <div className="pt-4 border-t border-[#e7e9ef] flex flex-col sm:flex-row items-center justify-between gap-3 bg-gradient-to-r from-[#eaf5ed] via-white to-[#eaf5ed] p-4 rounded-xl border border-emerald-200">
+                <div className="pt-4 border-t border-student-border flex flex-col sm:flex-row items-center justify-between gap-3 bg-gradient-to-r from-student-soft via-white to-student-soft p-4 rounded-xl border border-emerald-200">
                   <div className="space-y-0.5 text-center sm:text-left">
-                    <h4 className="text-sm font-bold text-[#202438] flex items-center justify-center sm:justify-start gap-1.5">
-                      <CheckCircle2 className="h-4 w-4 text-[#31835f]" />
+                    <h4 className="text-sm font-bold text-student-ink flex items-center justify-center sm:justify-start gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 text-student-primary" />
                       <span>Quiz Evaluated: Score {quizScore} / {QUICK_QUESTIONS.length} ({Math.round(((quizScore || 0) / QUICK_QUESTIONS.length) * 100)}%)</span>
                     </h4>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Click Save &amp; Exit to record your score and mark this lesson as done in your dashboard.
                     </p>
                   </div>
@@ -923,7 +898,7 @@ export function UppercaseLowercaseLessonView({
                     <button
                       type="button"
                       onClick={handleQuizReset}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Try Again</span>
@@ -932,7 +907,7 @@ export function UppercaseLowercaseLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndExit}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] hover:bg-[#276e4f] px-6 py-2.5 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-student-primary hover:bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Save &amp; Exit</span>
@@ -949,3 +924,14 @@ export function UppercaseLowercaseLessonView({
   );
 }
 
+
+type UppercaseLowercaseLessonViewBlocks = UppercaseLowercaseDataContent & { QUICK_QUESTIONS: { id: number; q: string; options: string[]; correct: string; }[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function UppercaseLowercaseLessonView(props: UppercaseLowercaseLessonViewProps) {
+  return (
+    <LessonContentGate<UppercaseLowercaseLessonViewBlocks> lessonKey="a1_u01_uppercase_lowercase">
+      {(content) => <UppercaseLowercaseLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

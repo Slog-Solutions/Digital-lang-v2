@@ -1,168 +1,138 @@
-# Digital Language Lab   (  Latest Branch Updated  -->  17-11-2026  )
+# Digital Language Lab — offline lab build
 
-An on-premise Digital Language Lab platform for ACTC, No 2 TRG BN, ASC
-Centre (South), Bangalore — built against the FY 2026-27 tender's
-Annexure-I technical specification. A LAN server plus a Windows client
-give one instructor real-time audio, screen and control authority over 40
-student stations partitioned into up to six simultaneous independent
-sessions, plus a CEFR-aligned English courseware and assessment engine —
-all functioning with **zero internet connectivity**.
+A Client Training and Learning Management Platform: an on-premise language lab in which one instructor has
+live audio, screen and control authority over up to 40 Windows student stations, plus CEFR-aligned English (and
+German) courseware and an assessment engine. It is designed to run on the lab's local network; see
+[Offline availability](#offline-availability) for what needs internet access.
 
-See [`docs/compliance-matrix.md`](docs/compliance-matrix.md) for the
-line-by-line mapping from the tender to what's built, and the plan file
-this project was built from for the full architecture rationale.
+- **Server:** NestJS API + PostgreSQL (Prisma) + Redis + self-hosted LiveKit, all in Docker on one lab PC.
+- **Web:** React 19 + Vite. The teacher/admin dashboard and the student console are the same bundle.
+- **Stations:** an Electron client that shows the web bundle and adds input lock, remote control and auto-update.
 
-## Stack
+## Offline availability
 
-PostgreSQL + Prisma · NestJS 12 · self-hosted LiveKit · Socket.IO ·
-React 19 + Vite + Tailwind · Electron 44 · npm workspaces + Turborepo.
-Full rationale in the build plan (LiveKit vs mediasoup, why recording is
-client-side, the native Windows control-agent design, the two-plane
-media room topology).
+| Works on the lab LAN without internet | Depends on configuration | Needs internet or is not included |
+|---|---|---|
+| Class control (seats, locks, remote control), assessments and tests, lessons stored in the database, gradebook and reports | **Audio and screen sharing** use the self-hosted LiveKit service in the Docker stack. They work only when it is running and configured: `HOST_IP`, the LiveKit secrets and the published media ports 7881/tcp and 7882–7892/udp | **Some lesson pictures and media** in the lesson database point at internet hosts (`images.openai.com`, `commondatastorage.googleapis.com`) and do not load offline. **Loecsen and LingoHut**, linked from the student console, are **not included** in the current web image or desktop installer |
 
-## Repo layout
+Live class translation is removed from the offline build (see [OFFLINE-DEPLOY.md](OFFLINE-DEPLOY.md)). The
+platform as a whole, and all of its lesson content, should therefore not be described as working without
+internet. Details: [known inconsistencies](docs/architecture/REPOSITORY_STRUCTURE.md#known-inconsistencies-documented-not-yet-fixed).
 
-```
-apps/server/    NestJS API + /control Socket.IO gateway + Prisma
-apps/web/       React SPA — teacher/admin dashboard (shadcn/ui, Phase 3), student console
-apps/desktop/   Electron shell — the student seat's client (.exe)
-packages/shared/  Types, zod schemas, socket event contract, Activity Type Registry
-packages/ui/      Shared component library — unused as of Phase 3 (shadcn primitives
-                  live in apps/web/src/components/ui instead; see compliance matrix)
-packages/native-bridge/  Win32 input-lock/remote-control N-API addon (Phase 1)
-services/lab-agent-svc/  Elevated Windows service — a real Win32 named-pipe
-                  server with a closed shutdown/restart/launch/apply-update
-                  verb set (live-verified), GPO input-lock mitigation, root
-                  CA import, firewall rule, service registration (Phase 5;
-                  the elevated/machine-mutating install steps were not run
-                  against any real machine — see that package's own README)
-infra/          docker-compose.yml, LiveKit config, deployment notes,
-                  offline/ (air-gapped vendoring plan, Phase 5)
-tools/sim/      Headless N-station load-test harness (Phase 1+)
-docs/           Compliance matrix, deployment runbooks
-```
+## Where things are
 
-## Getting started (local dev)
+| You want to work on… | Look in | More detail |
+|---|---|---|
+| Web UI (teacher, admin, student screens) | `apps/web/src/` (`features/<area>/`, `components/ui/`, `lib/`) | [Repository structure](docs/architecture/REPOSITORY_STRUCTURE.md#appsweb) |
+| API, database, lesson-content import | `apps/server/` (`src/modules/<feature>/`, `prisma/`) | [Learning content](docs/learning-content.md) |
+| Student station app (Electron) | `apps/desktop/` | `apps/desktop/electron-builder.yml` |
+| Shared types, schemas, socket events | `packages/shared/` | |
+| Windows input-lock / remote-control | `packages/native-bridge/`, `services/lab-agent-svc/` | [native-bridge](packages/native-bridge/README.md), [lab-agent-svc](services/lab-agent-svc/README.md) |
+| Docker stack for the lab server | `docker-compose.yml`, `apps/*/Dockerfile` | [OFFLINE-DEPLOY.md](OFFLINE-DEPLOY.md) |
+| Dev-only infrastructure, LiveKit, TLS, backup | `infra/` | [infra/README.md](infra/README.md) |
+| Install / update scripts | `deploy/` | [OFFLINE-DEPLOY.md](OFFLINE-DEPLOY.md) |
+| Content generator scripts | `scripts/` | [Repository structure → scripts](docs/architecture/REPOSITORY_STRUCTURE.md#scripts) |
+| All documentation | `docs/` | [docs/README.md](docs/README.md) |
 
-```
-npm install
-docker compose -f infra/docker-compose.yml up -d
-cp apps/server/.env.example apps/server/.env      # edit JWT_SECRET at minimum
-npm run prisma:migrate --workspace=apps/server
-npm run prisma:seed --workspace=apps/server        # admin/teacher/40 students, see console output for passwords
-npm run dev
+The full folder-by-folder guide, including which paths must never be moved, is
+[docs/architecture/REPOSITORY_STRUCTURE.md](docs/architecture/REPOSITORY_STRUCTURE.md).
+
+## Requirements
+
+- Node.js **24.14 or newer**, npm 11 (the repo pins `npm@11.11.0`)
+- Docker Desktop (for PostgreSQL/Redis/LiveKit, or the whole stack)
+- Windows for the desktop client and the deployment scripts
+
+## Development quick start
+
+```powershell
+npm install                                   # once
 ```
 
-This starts the Nest API on `:3000` and the Vite dev server on `:5173`
-(proxied to the API — see `apps/web/vite.config.ts`); the `docker compose`
-step above (no service filter) also starts LiveKit alongside
-Postgres/Redis, since screen/audio broadcast, remote-control and group
-activities all need it. Sign in at `http://localhost:5173` with the
-seeded admin (`ADMIN-001` / `Admin@12345`) or teacher (`TCH-001` /
-`Teacher@12345`) account.
+**A — Web UI against the full Docker stack** (how the main development PC is set up)
 
-**No Docker / no virtualization available?** Install PostgreSQL natively
-instead — this is also genuine dev-environment parity with the lab
-server's own Docker-optional deployment path (`infra/README.md`):
-
-```
-winget install --id PostgreSQL.PostgreSQL.16 --silent \
-  --accept-package-agreements --accept-source-agreements \
-  --override "--mode unattended --superpassword <pw> --servicename postgresql-labportal --datadir C:\PgData\16 --serverport 5432"
+```powershell
+copy .env.docker.example .env
+# In .env: replace every placeholder secret (POSTGRES_PASSWORD, JWT_SECRET, LIVEKIT_API_SECRET)
+# and change HTTP_PORT from 80 to 8080, so that the Vite dev proxy below reaches nginx.
+docker compose up -d --build                  # nginx + API + Postgres + Redis + LiveKit
+npm run dev --workspace=apps/web              # Vite on http://localhost:5173
 ```
 
-Then create the `labportal` role/database (see `infra/README.md` for the
-exact `psql` commands) and set `DATABASE_URL` in `apps/server/.env`
-accordingly — `GRANT CREATEDB` on the role too, since
-`prisma migrate dev` needs a shadow database.
+The Vite dev server proxies `/api` and `/socket.io` to `http://127.0.0.1:8080` (`apps/web/vite.config.ts`),
+which is the Docker stack's nginx when `HTTP_PORT=8080`.
 
-Without the `docker compose` step, nothing starts LiveKit for you — run
-`npm run dev:livekit` (launches the vendored native binary at
-`infra/livekit/bin/livekit-server.exe` against `infra/livekit/livekit.yaml`,
-no Docker needed) alongside `npm run dev:web`, or just run
-`npm run dev:all` to start LiveKit + server + web together in one command.
+**B — API running natively** (edit the API with hot reload)
 
-To run the desktop client against the same dev server:
-
+```powershell
+docker compose -f infra/docker-compose.yml up -d     # Postgres, Redis, LiveKit only
+copy apps\server\.env.example apps\server\.env        # edit JWT_SECRET at least
+npm run prisma:migrate
+npm run prisma:seed                                   # demo accounts (see the console output)
+npm run dev:web                                       # API (nest --watch) + Vite
 ```
+
+The native API listens on `PORT` from `apps/server/.env` (3000 in the example). Point the Vite proxy target
+at it, because the committed proxy target is 8080 (option A).
+
+**Lesson content** lives in PostgreSQL, not in the web bundle. A new database has no lessons until you run
+the import; see [docs/learning-content.md](docs/learning-content.md).
+
+**Desktop client** in development: `npm run dev --workspace=apps/desktop`. Unpackaged, it connects to
+`LAB_SERVER_URL`, or to `http://localhost:3010` if that is not set (`apps/desktop/src/main/runtime-config.ts`).
+For the Docker stack of option A, set it first:
+
+```powershell
+$env:LAB_SERVER_URL = 'http://localhost:8080'
 npm run dev --workspace=apps/desktop
 ```
 
-## Deployment
+Do not launch an installed/packaged LabPortal build for testing: a packaged build registers itself for
+Windows auto-start (`app.setLoginItemSettings`).
 
-> **Branch `offline-prod` - offline lab build.** Live-class translation is removed, the
-> server address is fixed at `192.168.1.100`, and there is a one-command installer.
-> Follow **[`OFFLINE-DEPLOY.md`](OFFLINE-DEPLOY.md)** - it supersedes the generic notes below.
+## Everyday commands (run from the repository root)
 
-The real deployment target is air-gapped: no internet, no cloud
-services, TLS via an internal CA, LiveKit and every dependency running
-natively on the lab server. See [`infra/README.md`](infra/README.md).
+| Command | What it does |
+|---|---|
+| `npm run build` | Build every workspace (Turborepo) |
+| `npm run typecheck` / `npm run lint` / `npm run test` | Checks across all workspaces (CI runs build, typecheck, lint and test) |
+| `npm run dev:web` | API + web dev servers |
+| `npm run dev` | **All** dev scripts, including the Electron client |
+| `npm run dev:livekit` | Native LiveKit from `infra/livekit/` (no Docker) |
+| `npm run dev:all` | LiveKit + API + web together |
+| `npm run prisma:generate` / `prisma:migrate` / `prisma:seed` | Database tooling for `apps/server` |
+| `npm run sim` | Headless multi-station load test (`tools/sim`) |
 
-### Docker (whole stack)
+The four content generators in `scripts/` (`build-syllabus-data.js`, `build-reading-listening-data.js`,
+`save-clean-stories.js`, `update-clean-sentences.js`) **overwrite source files**. Do not run them in the working
+tree; see [Repository structure → scripts](docs/architecture/REPOSITORY_STRUCTURE.md#scripts).
 
-`docker-compose.yml` at the repo root runs everything: nginx (serves the web
-app, terminates TLS, proxies `/api`, `/socket.io`, `/livekit`), the NestJS
-API, Postgres, Redis and LiveKit. Images are built from
-[`apps/server/Dockerfile`](apps/server/Dockerfile) and
-[`apps/web/Dockerfile`](apps/web/Dockerfile) (build context = repo root).
+## Deploying to the lab
 
-```
-cp .env.docker.example .env      # set HOST_IP (server LAN IP) and the secrets
-docker compose up -d --build
-# first boot only: create demo accounts (rotate their passwords afterwards)
-docker compose exec server npx tsx prisma/seed.ts
-```
+Follow **[OFFLINE-DEPLOY.md](OFFLINE-DEPLOY.md)**. In short:
 
-Open `https://<HOST_IP>/` (self-signed cert by default; put your own
-`tls.crt`/`tls.key` into the `nginx-certs` volume to replace it). Migrations
-run automatically on server start. Ports 80/443, 7881/tcp and 7882-7892/udp
-must be free on the host; `infra/docker-compose.yml` (infra-only dev stack)
-uses some of them, so don't run both.
+- `deploy\Set-ServerStaticIP.ps1` gives the server PC its fixed address, `192.168.1.100`.
+- `deploy\Install-Server.ps1` installs or updates the server stack and pins `HOST_IP` to that address.
+- `deploy\Build-Installer.ps1` builds the station installer into `apps\desktop\release-offline\`. That folder
+  is cleared on every run, so copy any installer you still need first.
 
-## Status
+## Files that are never committed
 
-Phases 0-5 are built and verified against the real running stack (native
-PostgreSQL, real LiveKit, a real Electron process, real script-driven
-stations, a real browser driven end to end) — not just compiled.
+These stay on the machine and are listed in `.gitignore`:
 
-Phase 3 (assessment & content) added the media library, SCORM/xAPI/HTML
-import with a client-side SCORM API shim, exercise authoring + a
-randomized item-bank engine, attempts/scoring, an audited gradebook,
-XLSX/PDF reports, the offline eSpeak-NG/Piper pronunciation pipeline, and
-closed the "stations have no JWT" gap tracked since Phase 1.
+- Secrets: `.env` and `apps/server/.env`.
+- Trainee data and recordings: `apps/server/LabData/`.
+- Lesson media: `apps/web/public/assets/`.
+- Content sources and bundles: `apps/web/src/features/student/content-source/` and
+  `apps/server/prisma/learning-content/bundle/`.
+- Third-party offline sites: `loecsen/`, `LingoHut/`. These are not included in the web image or the installer.
+- Local notes and archives: `.local/`.
 
-Phase 4 (courseware & self-study) added a self-study library reachable
-with no teacher present or student claimed (Ser 1's literal requirement),
-an original CEFR A1/A2/B1 seed pack across all four key skills, and
-Model Imitation's master-track playback.
+Never put database dumps or backups inside this folder.
 
-Phase 5 (interpreting & hardening) added Conference Interpreting's full
-runtime (a session-wide interpreting room, per-role LiveKit publish
-grants, client-side channel selection, per-track recording), closed Ser
-3's last open gap ("teacher listens in on any group"), rate limiting, a
-real elevated `services/lab-agent-svc` — a Win32 named-pipe server with a
-closed shutdown/restart/launch/apply-update verb set, GPO input-lock
-mitigation, root CA import, and firewall rules — LAN auto-update wired
-end to end (a real `electron-builder --win` NSIS installer served
-through the server's own `/updates/win/`, verified byte-for-byte), real
-backup/restore tooling, a Caddy-based internal CA + TLS config (verified
-against a real downloaded Caddy binary), a CI workflow, and a 40-seat
-load test that arms a real 6-group session, not just connections. See
-that package's own README and the compliance matrix's Phase 5 addendum
-for exactly what was live-verified vs. built-and-reviewed.
+## Project status and requirements
 
-See `docs/compliance-matrix.md` for the full row-by-row mapping,
-including every scope decision made explicit rather than silently
-assumed (self-paced assessment vs. live-session activities, xAPI serving
-without a full LRS, why the seed pack is original rather than licensed
-content, the capability-token trade-off in place of the design doc's
-original named-pipe process-identity sketch, and which hardening steps
-were live-verified vs. built-and-reviewed).
-
-Remaining, honestly: native-bridge's Win32 input-lock hooks (no C++
-toolchain on any build machine used so far); `infra/offline/fetch-vendor.ps1`
-is written but not run (downloads several real GB of third-party
-installers — a deliberate choice, not a limitation); a packaged app's
-`autoUpdater` hasn't been exercised end to end against a real running
-station; and the Week-1 native spikes (superseded by the real Phase 1/2
-findings against native-bridge and LiveKit, never separately re-run).
+- Requirement → feature mapping: [docs/compliance-matrix.md](docs/compliance-matrix.md)
+- Full architecture and operations: [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md)
+- Earlier README with the phase-by-phase build history:
+  [docs/archive/README-2026-11-17.md](docs/archive/README-2026-11-17.md)

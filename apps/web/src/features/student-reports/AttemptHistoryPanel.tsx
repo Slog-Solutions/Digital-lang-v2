@@ -389,7 +389,7 @@ export function AttemptHistoryPanel({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="truncate text-[15px] font-semibold text-foreground">{a.title}</p>
                       {isWritten && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-brand/25 bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
                           <PenTool className="h-2.5 w-2.5" aria-hidden />
                           {a.writtenSubmission?.wordCount
                             ? `${a.writtenSubmission.wordCount} words`
@@ -524,7 +524,7 @@ function AttemptDetail({
       {(a.spaceName || a.unitName || a.cefrLevel || a.paperType) && (
         <div className="flex flex-wrap items-center gap-2">
           {a.spaceName && (
-            <span className="rounded-md bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9]">
+            <span className="rounded-md bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">
               {a.spaceName}
             </span>
           )}

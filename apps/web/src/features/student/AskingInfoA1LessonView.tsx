@@ -15,15 +15,19 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import {
-  ASKING_INFO_EXAMPLES,
-  ASKING_PRACTICE_ITEMS,
-  COMMON_QUESTION_WORDS,
-  PERSONAL_INFO_CONVERSATION,
-  POLITE_WAYS_EXAMPLES,
-  SITUATION_GROUPS,
-  SPEAKING_ACTIVITY_QUESTIONS,
-} from './askingInfoA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { AskingInfoA1DataContent } from './content/types/askingInfoA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u05_asking_info).
+// Original import, kept for reference:
+// import {
+//   ASKING_INFO_EXAMPLES,
+//   ASKING_PRACTICE_ITEMS,
+//   COMMON_QUESTION_WORDS,
+//   PERSONAL_INFO_CONVERSATION,
+//   POLITE_WAYS_EXAMPLES,
+//   SITUATION_GROUPS,
+//   SPEAKING_ACTIVITY_QUESTIONS,
+// } from './askingInfoA1Data';
 
 export interface AskingInfoCompletionPayload {
   score: number;
@@ -53,16 +57,16 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
       <div className="flex items-start gap-3 border-b border-slate-100 pb-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
           {icon ?? number}
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+          <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
             {number}. {title}
           </h2>
-          {subtitle && <p className="mt-0.5 text-xs text-[#73798b]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-student-muted">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -78,11 +82,13 @@ function normalizeQuestion(val: string | undefined): string {
     .replace(/\s+/g, ' ');
 }
 
-export function AskingInfoA1LessonView({
+function AskingInfoA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   initialMode = 'study',
-}: AskingInfoA1LessonViewProps) {
+  content,
+}: AskingInfoA1LessonViewProps & { content: AskingInfoA1LessonViewBlocks }) {
+  const { ASKING_INFO_EXAMPLES, ASKING_PRACTICE_ITEMS, COMMON_QUESTION_WORDS, PERSONAL_INFO_CONVERSATION, POLITE_WAYS_EXAMPLES, SITUATION_GROUPS, SPEAKING_ACTIVITY_QUESTIONS } = content;
   const [audioSpeed, setAudioSpeed] = useState<'0.75×' | '1×' | '1.25×'>('1×');
   const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
   const [practiceAnswers, setPracticeAnswers] = useState<Record<number, string>>({});
@@ -176,7 +182,7 @@ export function AskingInfoA1LessonView({
     <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         {/* ── HEADER BAR ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ef] bg-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-student-border bg-white px-5 py-4 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -184,16 +190,16 @@ export function AskingInfoA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#3b4154] hover:bg-slate-100 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-slate-50 px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Dashboard</span>
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#5555d9]">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-student-primary">
                 <span>Level A1 Foundation · Questions And Answers</span>
               </div>
-              <h1 className="truncate text-base font-extrabold text-[#202438] sm:text-xl">
+              <h1 className="truncate text-base font-extrabold text-student-ink sm:text-xl">
                 Asking for Information (जानकारी प्राप्त करना)
               </h1>
             </div>
@@ -201,7 +207,7 @@ export function AskingInfoA1LessonView({
 
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">Audio</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-student-muted">Audio</span>
               {(['0.75×', '1×', '1.25×'] as const).map((sp) => (
                 <button
                   key={sp}
@@ -209,48 +215,48 @@ export function AskingInfoA1LessonView({
                   onClick={() => setAudioSpeed(sp)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
                     audioSpeed === sp
-                      ? 'bg-[#5555d9] text-white'
-                      : 'border border-[#e2e4ea] bg-slate-50 text-[#5a6072] hover:bg-slate-100'
+                      ? 'bg-student-primary text-white'
+                      : 'border border-student-border bg-slate-50 text-student-muted hover:bg-slate-100'
                   }`}
                 >
                   {sp}
                 </button>
               ))}
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9] tabular-nums">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary tabular-nums">
               {totalAttempted}/{totalQuestions}
             </span>
           </div>
         </div>
 
         {/* ── INSTRUCTIONS BOX ── */}
-        <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs space-y-3">
+        <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#202438] text-white text-xs font-black">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-student-ink text-white text-xs font-black">
                 i
               </span>
-              <h2 className="text-sm font-black uppercase tracking-wider text-[#202438]">
+              <h2 className="text-sm font-black uppercase tracking-wider text-student-ink">
                 Instructions (महत्वपूर्ण निर्देश)
               </h2>
             </div>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-[#3b4154]">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-student-ink">
               Read before starting (शुरू करने से पहले पढ़ें)
             </span>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs sm:text-sm text-[#202438] space-y-1">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs sm:text-sm text-student-ink space-y-1">
             <p className="font-bold">
               Asking for information means asking questions to get details about a person, place, thing, or situation.
             </p>
-            <p className="font-medium text-[#5a6072]">
+            <p className="font-medium text-student-muted">
               Asking for information = जानकारी प्राप्त करने के लिए सवाल पूछना।
             </p>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-[#202438]">
+          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-student-ink">
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 1
               </span>
               <p className="font-medium leading-relaxed">
@@ -258,7 +264,7 @@ export function AskingInfoA1LessonView({
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 2
               </span>
               <p className="font-medium leading-relaxed">
@@ -277,7 +283,7 @@ export function AskingInfoA1LessonView({
         >
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Question word</th>
                   <th className="px-4 py-2.5">Hindi meaning</th>
@@ -291,17 +297,17 @@ export function AskingInfoA1LessonView({
                   const active = playingAudioKey === k;
                   return (
                     <tr key={row.word} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-2.5 font-extrabold text-[#5555d9]">{row.word}</td>
-                      <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.hindi}</td>
-                      <td className="px-4 py-2.5 text-[#3b4154]">{row.use}</td>
+                      <td className="px-4 py-2.5 font-extrabold text-student-primary">{row.word}</td>
+                      <td className="px-4 py-2.5 font-semibold text-student-ink">{row.hindi}</td>
+                      <td className="px-4 py-2.5 text-student-ink">{row.use}</td>
                       <td className="px-4 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => speakText(row.word, k)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${
                             active
-                              ? 'bg-[#5555d9] text-white'
-                              : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                              ? 'bg-student-primary text-white'
+                              : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
                           }`}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -325,7 +331,7 @@ export function AskingInfoA1LessonView({
         >
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">English question</th>
                   <th className="px-4 py-2.5">Hindi meaning</th>
@@ -338,16 +344,16 @@ export function AskingInfoA1LessonView({
                   const active = playingAudioKey === k;
                   return (
                     <tr key={row.en} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-2.5 font-bold text-[#202438]">{row.en}</td>
-                      <td className="px-4 py-2.5 text-[#3b4154]">{row.hi}</td>
+                      <td className="px-4 py-2.5 font-bold text-student-ink">{row.en}</td>
+                      <td className="px-4 py-2.5 text-student-ink">{row.hi}</td>
                       <td className="px-4 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => speakText(row.en, k)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${
                             active
-                              ? 'bg-[#5555d9] text-white'
-                              : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                              ? 'bg-student-primary text-white'
+                              : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
                           }`}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -381,26 +387,26 @@ export function AskingInfoA1LessonView({
                   onClick={() => speakText(line.en, k)}
                   className={`w-full flex items-start justify-between gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
                     active
-                      ? 'border-[#5555d9] bg-[#eeedff]'
+                      ? 'border-student-primary bg-student-soft'
                       : isA
-                        ? 'border-indigo-100 bg-indigo-50/40 hover:bg-[#eeedff]/50'
+                        ? 'border-student-primary/25 bg-student-soft/40 hover:bg-student-soft/50'
                         : 'border-emerald-100 bg-emerald-50/40 hover:bg-emerald-50/70'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
-                        isA ? 'bg-[#5555d9] text-white' : 'bg-emerald-600 text-white'
+                        isA ? 'bg-student-primary text-white' : 'bg-emerald-600 text-white'
                       }`}
                     >
                       {line.speaker}
                     </span>
                     <div className="text-xs sm:text-sm">
-                      <p className="font-bold text-[#202438]">{line.en}</p>
-                      <p className="text-[#5a6072] mt-0.5">({line.hi})</p>
+                      <p className="font-bold text-student-ink">{line.en}</p>
+                      <p className="text-student-muted mt-0.5">({line.hi})</p>
                     </div>
                   </div>
-                  <Volume2 className={`h-4 w-4 shrink-0 mt-1 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                  <Volume2 className={`h-4 w-4 shrink-0 mt-1 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                 </button>
               );
             })}
@@ -416,7 +422,7 @@ export function AskingInfoA1LessonView({
         >
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">English</th>
                   <th className="px-4 py-2.5">Hindi</th>
@@ -429,16 +435,16 @@ export function AskingInfoA1LessonView({
                   const active = playingAudioKey === k;
                   return (
                     <tr key={row.en} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-2.5 font-bold text-[#202438]">{row.en}</td>
-                      <td className="px-4 py-2.5 text-[#3b4154]">{row.hi}</td>
+                      <td className="px-4 py-2.5 font-bold text-student-ink">{row.en}</td>
+                      <td className="px-4 py-2.5 text-student-ink">{row.hi}</td>
                       <td className="px-4 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => speakText(row.en, k)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${
                             active
-                              ? 'bg-[#5555d9] text-white'
-                              : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                              ? 'bg-student-primary text-white'
+                              : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
                           }`}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -466,7 +472,7 @@ export function AskingInfoA1LessonView({
                 key={group.title}
                 className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 space-y-2.5"
               >
-                <h3 className="text-sm font-extrabold text-[#5555d9]">{group.title}</h3>
+                <h3 className="text-sm font-extrabold text-student-primary">{group.title}</h3>
                 <div className="space-y-2">
                   {group.items.map((item, iIdx) => {
                     const k = `sit-${gIdx}-${iIdx}`;
@@ -478,15 +484,15 @@ export function AskingInfoA1LessonView({
                         onClick={() => speakText(item.en, k)}
                         className={`w-full flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
                           active
-                            ? 'border-[#5555d9] bg-[#eeedff]'
-                            : 'border-slate-200 bg-white hover:bg-[#eeedff]/40'
+                            ? 'border-student-primary bg-student-soft'
+                            : 'border-slate-200 bg-white hover:bg-student-soft/40'
                         }`}
                       >
                         <div className="text-xs">
-                          <p className="font-bold text-[#202438]">{item.en}</p>
-                          <p className="text-[#5a6072] mt-0.5">({item.hi})</p>
+                          <p className="font-bold text-student-ink">{item.en}</p>
+                          <p className="text-student-muted mt-0.5">({item.hi})</p>
                         </div>
-                        <Volume2 className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                        <Volume2 className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                       </button>
                     );
                   })}
@@ -520,7 +526,7 @@ export function AskingInfoA1LessonView({
                         : 'border-slate-200 bg-slate-50/40'
                   }`}
                 >
-                  <p className="text-sm font-bold text-[#202438]">
+                  <p className="text-sm font-bold text-student-ink">
                     {item.id}. {item.hindi}
                   </p>
                   <input
@@ -529,7 +535,7 @@ export function AskingInfoA1LessonView({
                     disabled={submitted}
                     onChange={(e) => setPracticeAnswers((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="Write English question..."
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#202438] focus:border-[#5555d9] focus:outline-none disabled:bg-slate-100"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-student-ink focus:border-student-primary focus:outline-none disabled:bg-slate-100"
                   />
                   {submitted && (
                     <div
@@ -574,7 +580,7 @@ export function AskingInfoA1LessonView({
                   className="rounded-xl border border-slate-200 bg-slate-50/40 p-3.5 space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-bold text-[#202438]">
+                    <p className="text-sm font-bold text-student-ink">
                       {num}. {qText}
                     </p>
                     <button
@@ -582,8 +588,8 @@ export function AskingInfoA1LessonView({
                       onClick={() => speakText(qText, k)}
                       className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold shrink-0 cursor-pointer ${
                         active
-                          ? 'bg-[#5555d9] text-white'
-                          : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                          ? 'bg-student-primary text-white'
+                          : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
                       }`}
                     >
                       <Volume2 className="h-3.5 w-3.5" />
@@ -595,7 +601,7 @@ export function AskingInfoA1LessonView({
                     value={speakingNotes[num] ?? ''}
                     onChange={(e) => setSpeakingNotes((prev) => ({ ...prev, [num]: e.target.value }))}
                     placeholder="Optional Student B partner answer practice..."
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#3b4154] focus:border-[#5555d9] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-student-ink focus:border-student-primary focus:outline-none"
                   />
                 </div>
               );
@@ -605,13 +611,13 @@ export function AskingInfoA1LessonView({
 
         {/* ── SUBMIT GATE / SCORE BANNER + ANSWER KEY + SAVE & EXIT ── */}
         {!submitted ? (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#202438]">
-                <ListChecks className="h-4 w-4 text-[#5555d9]" />
+              <div className="flex items-center gap-2 text-sm font-extrabold text-student-ink">
+                <ListChecks className="h-4 w-4 text-student-primary" />
                 <span>Attempt All 10 Practice Questions to Submit</span>
               </div>
-              <p className="text-xs text-[#5a6072]">
+              <p className="text-xs text-student-muted">
                 {totalAttempted === totalQuestions
                   ? 'All 10 questions answered! Click Submit to check your score and unlock Save & Exit.'
                   : `${totalQuestions - totalAttempted} translation question(s) remaining in Section 6.`}
@@ -621,7 +627,7 @@ export function AskingInfoA1LessonView({
               type="button"
               disabled={totalAttempted < totalQuestions}
               onClick={handleSubmit}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] px-6 py-3 text-sm font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-student-primary px-6 py-3 text-sm font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Submit Practice ({totalAttempted}/{totalQuestions})</span>
@@ -629,7 +635,7 @@ export function AskingInfoA1LessonView({
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white">
@@ -669,19 +675,19 @@ export function AskingInfoA1LessonView({
               </div>
             </div>
 
-            <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-3">
+            <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-3">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                   <KeyRound className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+                  <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
                     Model Answers (Section 6 Practice Exercise)
                   </h2>
-                  <p className="text-xs text-[#73798b]">Revealed after submitting all 10 translations</p>
+                  <p className="text-xs text-student-muted">Revealed after submitting all 10 translations</p>
                 </div>
               </div>
-              <div className="grid gap-1.5 sm:grid-cols-2 text-xs font-semibold text-[#0c7a59]">
+              <div className="grid gap-1.5 sm:grid-cols-2 text-xs font-semibold text-student-primary">
                 {ASKING_PRACTICE_ITEMS.map((item) => (
                   <p key={item.id}>
                     {item.id}. {item.modelAnswer}
@@ -696,3 +702,14 @@ export function AskingInfoA1LessonView({
   );
 }
 
+
+type AskingInfoA1LessonViewBlocks = AskingInfoA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function AskingInfoA1LessonView(props: AskingInfoA1LessonViewProps) {
+  return (
+    <LessonContentGate<AskingInfoA1LessonViewBlocks> lessonKey="a1_u05_asking_info">
+      {(content) => <AskingInfoA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

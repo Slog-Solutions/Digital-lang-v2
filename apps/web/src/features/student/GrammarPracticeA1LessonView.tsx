@@ -9,11 +9,15 @@ import {
   ListChecks,
   RotateCcw,
 } from 'lucide-react';
-import {
-  ALL_GRAMMAR_PRACTICE_QUESTIONS,
-  GRAMMAR_PRACTICE_SECTIONS,
-  type OptionKey,
-} from './grammarPracticeA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { OptionKey, GrammarPracticeA1DataContent } from './content/types/grammarPracticeA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u07_grammar_practice).
+// Original import, kept for reference:
+// import {
+//   ALL_GRAMMAR_PRACTICE_QUESTIONS,
+//   GRAMMAR_PRACTICE_SECTIONS,
+//   type OptionKey,
+// } from './grammarPracticeA1Data';
 
 export interface GrammarPracticeCompletionPayload {
   score: number;
@@ -27,11 +31,13 @@ interface GrammarPracticeA1LessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function GrammarPracticeA1LessonView({
+function GrammarPracticeA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   initialMode = 'study',
-}: GrammarPracticeA1LessonViewProps) {
+  content,
+}: GrammarPracticeA1LessonViewProps & { content: GrammarPracticeA1LessonViewBlocks }) {
+  const { ALL_GRAMMAR_PRACTICE_QUESTIONS, GRAMMAR_PRACTICE_SECTIONS } = content;
   const [answers, setAnswers] = useState<Record<number, OptionKey>>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -80,50 +86,50 @@ export function GrammarPracticeA1LessonView({
     <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         {/* ── HEADER BAR ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ef] bg-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-student-border bg-white px-5 py-4 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackToDashboard}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#3b4154] hover:bg-slate-100 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-slate-50 px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Dashboard</span>
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#5555d9]">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-student-primary">
                 <span>Level A1 Foundation · Daily Life &amp; Basic Grammar</span>
               </div>
-              <h1 className="truncate text-base font-extrabold text-[#202438] sm:text-xl">
+              <h1 className="truncate text-base font-extrabold text-student-ink sm:text-xl">
                 Grammar Practice (35-Question Assessment)
               </h1>
             </div>
           </div>
 
-          <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9] tabular-nums">
+          <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary tabular-nums">
             {totalAttempted}/{totalQuestions} attempted
           </span>
         </div>
 
         {/* ── INSTRUCTIONS BOX ── */}
-        <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs space-y-3">
+        <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#202438] text-white text-xs font-black">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-student-ink text-white text-xs font-black">
                 i
               </span>
-              <h2 className="text-sm font-black uppercase tracking-wider text-[#202438]">
+              <h2 className="text-sm font-black uppercase tracking-wider text-student-ink">
                 Instructions (महत्वपूर्ण निर्देश)
               </h2>
             </div>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-[#3b4154]">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-student-ink">
               7 Grammar Sections · 35 Questions
             </span>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-[#202438]">
+          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-student-ink">
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 1
               </span>
               <p className="font-medium leading-relaxed">
@@ -131,7 +137,7 @@ export function GrammarPracticeA1LessonView({
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 2
               </span>
               <p className="font-medium leading-relaxed">
@@ -154,18 +160,18 @@ export function GrammarPracticeA1LessonView({
               key={sec.sectionNumber}
               id={idx === 0 ? 'assessment-section' : undefined}
               data-assessment-section={idx === 0 ? 'true' : undefined}
-              className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4"
+              className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
                     {sec.sectionNumber}
                   </div>
                   <div>
-                    <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+                    <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
                       {sec.sectionNumber}. {sec.title}
                     </h2>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Questions Q{sec.questions[0].id}–Q{sec.questions[sec.questions.length - 1].id}
                     </p>
                   </div>
@@ -175,7 +181,7 @@ export function GrammarPracticeA1LessonView({
                     submitted
                       ? 'bg-emerald-50 text-emerald-700'
                       : secAnswered === sec.questions.length
-                        ? 'bg-[#eeedff] text-[#5555d9]'
+                        ? 'bg-student-soft text-student-primary'
                         : 'bg-slate-100 text-slate-600'
                   }`}
                 >
@@ -201,7 +207,7 @@ export function GrammarPracticeA1LessonView({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-[#202438]">
+                        <p className="text-sm font-bold text-student-ink">
                           Q{q.id}. {q.question}
                         </p>
                         {submitted && (
@@ -232,13 +238,13 @@ export function GrammarPracticeA1LessonView({
                                   : showWrong
                                     ? 'border-rose-500 bg-rose-100 text-rose-900'
                                     : active
-                                      ? 'border-[#5555d9] bg-[#eeedff] text-[#202438] ring-1 ring-[#5555d9]'
-                                      : 'border-slate-200 bg-white text-[#3b4154] hover:border-slate-300'
+                                      ? 'border-student-primary bg-student-soft text-student-ink ring-1 ring-student-primary'
+                                      : 'border-slate-200 bg-white text-student-ink hover:border-slate-300'
                               }`}
                             >
                               <span
                                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${
-                                  active ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                                  active ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                                 }`}
                               >
                                 {active ? <Check className="h-3 w-3" /> : opt.id}
@@ -260,13 +266,13 @@ export function GrammarPracticeA1LessonView({
 
         {/* ── SUBMIT GATE / FINAL RESULT + ANSWER KEY + SAVE & EXIT ── */}
         {!submitted ? (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#202438]">
-                <ListChecks className="h-4 w-4 text-[#5555d9]" />
+              <div className="flex items-center gap-2 text-sm font-extrabold text-student-ink">
+                <ListChecks className="h-4 w-4 text-student-primary" />
                 <span>Complete All 35 Questions to Submit</span>
               </div>
-              <p className="text-xs text-[#5a6072]">
+              <p className="text-xs text-student-muted">
                 {totalAttempted === totalQuestions
                   ? 'All 35 questions answered! Click Submit to check your score and unlock Save & Exit.'
                   : `${totalQuestions - totalAttempted} question(s) remaining across Sections 1–7.`}
@@ -276,7 +282,7 @@ export function GrammarPracticeA1LessonView({
               type="button"
               disabled={totalAttempted < totalQuestions}
               onClick={handleSubmitAll}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] px-6 py-3 text-sm font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-student-primary px-6 py-3 text-sm font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Submit Practice ({totalAttempted}/{totalQuestions})</span>
@@ -284,7 +290,7 @@ export function GrammarPracticeA1LessonView({
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white">
@@ -324,14 +330,14 @@ export function GrammarPracticeA1LessonView({
               </div>
             </div>
 
-            <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+            <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                   <KeyRound className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">Answer Key</h2>
-                  <p className="text-xs text-[#73798b]">Complete answers for all 7 grammar practice sections</p>
+                  <h2 className="text-base font-extrabold text-student-ink sm:text-lg">Answer Key</h2>
+                  <p className="text-xs text-student-muted">Complete answers for all 7 grammar practice sections</p>
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 text-xs">
@@ -340,10 +346,10 @@ export function GrammarPracticeA1LessonView({
                     key={sec.sectionNumber}
                     className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1"
                   >
-                    <h4 className="font-extrabold text-[#202438]">
+                    <h4 className="font-extrabold text-student-ink">
                       {sec.sectionNumber}. {sec.title}
                     </h4>
-                    <p className="font-bold text-[#0c7a59]">Answers: {sec.answerSummary}</p>
+                    <p className="font-bold text-student-primary">Answers: {sec.answerSummary}</p>
                   </div>
                 ))}
               </div>
@@ -355,3 +361,14 @@ export function GrammarPracticeA1LessonView({
   );
 }
 
+
+type GrammarPracticeA1LessonViewBlocks = GrammarPracticeA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function GrammarPracticeA1LessonView(props: GrammarPracticeA1LessonViewProps) {
+  return (
+    <LessonContentGate<GrammarPracticeA1LessonViewBlocks> lessonKey="a1_u07_grammar_practice">
+      {(content) => <GrammarPracticeA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

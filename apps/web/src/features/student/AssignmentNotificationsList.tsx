@@ -67,7 +67,7 @@ function getAssignmentStatusBadge(row: StudentAssignmentItem): { label: string; 
   if (isPendingAssignment(row)) {
     return {
       label: latest?.status === 'IN_PROGRESS' ? 'In progress' : 'New assignment',
-      className: 'bg-[#eef0ff] text-[#4c4cc9]',
+      className: 'bg-student-soft text-student-primary',
     };
   }
   if (row.resultsPending || latest?.status === 'SUBMITTED') {
@@ -113,8 +113,8 @@ export function AssignmentNotificationRow({
 
   const hoverTheme =
     variant === 'emerald'
-      ? 'border-[#cfe5da] bg-[#f4fbf7] hover:border-[#0c7a59]/40 hover:bg-[#eaf6f0]'
-      : 'border-[#e3e6fb] bg-[#f8f9ff] hover:border-[#b9bef8] hover:bg-[#eef0ff]';
+      ? 'border-student-primary/20 bg-student-soft/50 hover:border-student-primary/40 hover:bg-student-soft'
+      : 'border-student-border bg-student-canvas hover:border-student-primary/35 hover:bg-student-soft/60';
 
   const sourceParts = [`From ${row.source.teacherName}`];
   if (row.source.className) sourceParts.push(row.source.className);
@@ -126,11 +126,11 @@ export function AssignmentNotificationRow({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex w-full flex-col gap-1 rounded-xl border px-3 py-2 text-left transition-colors ${hoverTheme}`}
+      className={`flex w-full flex-col gap-1 rounded-control border px-3 py-2 text-left transition-colors ${hoverTheme}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-bold text-[#1f2437] min-w-0">
-          <ClipboardList className="h-3.5 w-3.5 shrink-0 text-[#5555d9]" />
+        <span className="flex items-center gap-1.5 text-xs font-bold text-student-ink min-w-0">
+          <ClipboardList className="h-3.5 w-3.5 shrink-0 text-student-primary" />
           <span className="truncate">{row.exercise.title}</span>
         </span>
         <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${status.className}`}>
@@ -138,18 +138,18 @@ export function AssignmentNotificationRow({
         </span>
       </div>
       {row.exercise.instructions && (
-        <span className="text-[11px] font-medium text-[#4a5168] line-clamp-2">
+        <span className="text-[11px] font-medium text-student-muted line-clamp-2">
           {row.exercise.instructions}
         </span>
       )}
-      <span className="text-[10px] text-[#6d748c] truncate">{sourceParts.join(' · ')}</span>
+      <span className="text-[10px] text-student-muted truncate">{sourceParts.join(' · ')}</span>
       {teacherNote && (
-        <span className="text-[10px] font-medium text-[#0c7a59] line-clamp-2">
+        <span className="text-[10px] font-medium text-status-online line-clamp-2">
           Remarks: {teacherNote}
         </span>
       )}
       {row.latestAttempt?.scoreOverride?.teacherAnswer && (
-        <span className="text-[10px] font-medium text-[#4c4cc9] line-clamp-1">
+        <span className="text-[10px] font-medium text-student-primary line-clamp-1">
           Teacher answer included — click to view
         </span>
       )}

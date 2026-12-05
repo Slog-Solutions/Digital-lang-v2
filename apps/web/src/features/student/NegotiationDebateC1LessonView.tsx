@@ -44,19 +44,23 @@ import {
   Share2,
   CheckCheck,
 } from 'lucide-react';
-import {
-  NEGOTIATION_DEBATE_C1_DATA,
-  NegotiationType,
-  NegotiationStep,
-  NegotiationSkill,
-  NegotiationCaseStudy,
-  RolePlayScenario,
-  WritingTaskItem,
-  SituationQuestionItem,
-  QuizQuestionItem,
-} from './negotiationDebateC1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/c1_u05_negotiation_debate).
+// Original import, kept for reference:
+// import {
+//   NEGOTIATION_DEBATE_C1_DATA,
+//   NegotiationType,
+//   NegotiationStep,
+//   NegotiationSkill,
+//   NegotiationCaseStudy,
+//   RolePlayScenario,
+//   WritingTaskItem,
+//   SituationQuestionItem,
+//   QuizQuestionItem,
+// } from './negotiationDebateC1Data';
 import { recordExerciseAttempt } from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { NegotiationType, NegotiationStep, NegotiationSkill, NegotiationCaseStudy, RolePlayScenario, WritingTaskItem, SituationQuestionItem, QuizQuestionItem, NegotiationDebateC1DataContent } from './content/types/negotiationDebateC1Data';
 
 interface NegotiationDebateC1LessonViewProps {
   onBackToDashboard: () => void;
@@ -65,12 +69,14 @@ interface NegotiationDebateC1LessonViewProps {
   studentName?: string;
 }
 
-export function NegotiationDebateC1LessonView({
+function NegotiationDebateC1LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   studentId,
   studentName,
-}: NegotiationDebateC1LessonViewProps) {
+  content,
+}: NegotiationDebateC1LessonViewProps & { content: NegotiationDebateC1LessonViewBlocks }) {
+  const { NEGOTIATION_DEBATE_C1_DATA } = content;
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -272,9 +278,9 @@ export function NegotiationDebateC1LessonView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── STICKY TOP HEADER ── */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#e1e4ea] bg-white/95 px-6 py-3.5 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 backdrop-blur-md shadow-card">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -282,22 +288,22 @@ export function NegotiationDebateC1LessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#525866] transition-colors hover:bg-[#f1f3f7] hover:text-[#202438] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted transition-colors hover:bg-student-canvas hover:text-student-ink cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-[1px] bg-[#e1e4ea]" />
+          <div className="h-4 w-[1px] bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+              <span className="inline-flex items-center rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                 Level C1 · Advanced Oratory
               </span>
-              <h1 className="text-sm font-bold text-[#202438] sm:text-base">
+              <h1 className="text-sm font-bold text-student-ink sm:text-base">
                 Negotiation Skills (बातचीत द्वारा समझौता करने का कौशल)
               </h1>
             </div>
-            <p className="text-[11px] text-[#73798b]">
+            <p className="text-[11px] text-student-muted">
               Win-win agreements, diplomacy, counteroffers, conflict resolution, role-play dialogues & assessment
             </p>
           </div>
@@ -311,15 +317,15 @@ export function NegotiationDebateC1LessonView({
               <span>Voice Read-Aloud Active</span>
             </div>
           )}
-          <div className="flex items-center gap-1 rounded-lg border border-[#e1e4ea] bg-[#f8f9fb] p-1 text-xs font-medium text-[#525866]">
-            <span className="px-1 text-[11px] text-[#73798b]">Voice Speed:</span>
+          <div className="flex items-center gap-1 rounded-lg border border-student-border bg-student-canvas p-1 text-xs font-medium text-student-muted">
+            <span className="px-1 text-[11px] text-student-muted">Voice Speed:</span>
             {[0.8, 1.0, 1.2].map((rate) => (
               <button
                 key={rate}
                 type="button"
                 onClick={() => setSpeechRate(rate)}
                 className={`rounded px-1.5 py-0.5 text-[11px] font-bold transition-colors ${
-                  speechRate === rate ? 'bg-white text-[#202438] shadow-xs' : 'text-[#73798b] hover:text-[#202438]'
+                  speechRate === rate ? 'bg-white text-student-ink shadow-xs' : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 {rate}x
@@ -343,18 +349,18 @@ export function NegotiationDebateC1LessonView({
       <div className="mx-auto max-w-7xl px-4 py-6 space-y-6 sm:px-6">
         {/* Toast Notification */}
         {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-[#202438] px-4 py-2.5 text-xs font-medium text-white shadow-xl animate-in fade-in slide-in-from-bottom-3">
+          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-student-ink px-4 py-2.5 text-xs font-medium text-white shadow-xl animate-in fade-in slide-in-from-bottom-3">
             <CheckCircle2 className="h-4 w-4 text-[#12b76a]" />
             <span>{toastMessage}</span>
           </div>
         )}
 
         {/* ── MASTERCLASS VIDEO PLACEHOLDER ── */}
-        <section className="overflow-hidden rounded-2xl border border-[#e1e4ea] bg-white shadow-sm">
-          <div className="border-b border-[#e1e4ea] bg-gradient-to-r from-[#fafbfc] to-white p-5 sm:p-6">
+        <section className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-sm">
+          <div className="border-b border-student-border bg-gradient-to-r from-student-canvas to-white p-5 sm:p-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3538cd] text-white shadow-md shadow-[#3538cd]/20">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-student-primary text-white shadow-md shadow-student-primary/20">
                   <VideoIcon className="h-5 w-5" />
                 </div>
                 <div>
@@ -362,11 +368,11 @@ export function NegotiationDebateC1LessonView({
                     <span className="rounded-md bg-[#eff8ff] px-2 py-0.5 text-[11px] font-bold text-[#175cd3]">
                       Masterclass Video
                     </span>
-                    <span className="text-[11px] font-medium text-[#73798b]">
+                    <span className="text-[11px] font-medium text-student-muted">
                       • {NEGOTIATION_DEBATE_C1_DATA.video.durationText}
                     </span>
                   </div>
-                  <h2 className="text-base font-bold text-[#202438] sm:text-lg">
+                  <h2 className="text-base font-bold text-student-ink sm:text-lg">
                     {NEGOTIATION_DEBATE_C1_DATA.video.title}
                   </h2>
                 </div>
@@ -376,7 +382,7 @@ export function NegotiationDebateC1LessonView({
                 <button
                   type="button"
                   onClick={handleTogglePlayVideo}
-                  className="flex items-center gap-2 rounded-xl bg-[#3538cd] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#2d31b0] transition-colors cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-student-primary-hover transition-colors cursor-pointer"
                 >
                   {isVideoPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-white" />}
                   <span>{isVideoPlaying ? 'Pause Video' : 'Play Masterclass'}</span>
@@ -384,7 +390,7 @@ export function NegotiationDebateC1LessonView({
               </div>
             </div>
 
-            <p className="mt-2 text-xs text-[#525866] leading-relaxed">
+            <p className="mt-2 text-xs text-student-muted leading-relaxed">
               {NEGOTIATION_DEBATE_C1_DATA.video.description}
             </p>
           </div>
@@ -425,9 +431,9 @@ export function NegotiationDebateC1LessonView({
                 <button
                   type="button"
                   onClick={handleTogglePlayVideo}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-[#3538cd] shadow-2xl transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-student-primary shadow-2xl transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
-                  <Play className="h-7 w-7 fill-[#3538cd] translate-x-0.5" />
+                  <Play className="h-7 w-7 fill-student-primary translate-x-0.5" />
                 </button>
                 <p className="mt-3 text-xs font-semibold text-white drop-shadow">
                   Click to start Negotiation & Debate Masterclass
@@ -448,7 +454,7 @@ export function NegotiationDebateC1LessonView({
                 max="100"
                 value={videoProgress || 0}
                 onChange={handleSeekVideo}
-                className="h-1.5 w-full appearance-none rounded-lg bg-white/30 accent-[#3538cd] cursor-pointer"
+                className="h-1.5 w-full appearance-none rounded-lg bg-white/30 accent-student-primary cursor-pointer"
               />
               <div className="mt-2 flex items-center justify-between text-[11px] font-medium">
                 <div className="flex items-center gap-3">
@@ -471,7 +477,7 @@ export function NegotiationDebateC1LessonView({
         </section>
 
         {/* ── MAJOR TABS NAVIGATION ── */}
-        <nav className="flex flex-wrap items-center gap-2 border-b border-[#e1e4ea] pb-2">
+        <nav className="flex flex-wrap items-center gap-2 border-b border-student-border pb-2">
           {[
             { id: 'concepts' as const, label: '1–5. Core Concepts & Skills', icon: BookOpen, badge: '5 Sections' },
             { id: 'phrases' as const, label: 'Part 6. Useful Sentences Bank', icon: MessageSquare, badge: '25 Phrases' },
@@ -490,15 +496,15 @@ export function NegotiationDebateC1LessonView({
                 }}
                 className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#3538cd] text-white shadow-sm shadow-[#3538cd]/20'
-                    : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f8f9fb] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-sm shadow-student-primary/20'
+                    : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas hover:text-student-ink'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-white' : 'text-[#73798b]'}`} />
+                <Icon className={`h-4 w-4 ${isActive ? 'text-white' : 'text-student-muted'}`} />
                 <span>{tab.label}</span>
                 <span
                   className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-[#f1f3f7] text-[#525866]'
+                    isActive ? 'bg-white/20 text-white' : 'bg-student-canvas text-student-muted'
                   }`}
                 >
                   {tab.badge}
@@ -526,8 +532,8 @@ export function NegotiationDebateC1LessonView({
                   onClick={() => setConceptSubTab(sub.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     conceptSubTab === sub.id
-                      ? 'bg-[#202438] text-white'
-                      : 'bg-white text-[#73798b] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                      ? 'bg-student-ink text-white'
+                      : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                   }`}
                 >
                   {sub.label}
@@ -539,13 +545,13 @@ export function NegotiationDebateC1LessonView({
             {conceptSubTab === 'def_importance' && (
               <div className="space-y-6">
                 {/* 1. What is Negotiation? */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center justify-between border-b border-student-border pb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                         <BookOpen className="h-4 w-4" />
                       </div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         1. What is Negotiation? (नेगोशिएशन क्या है?)
                       </h3>
                     </div>
@@ -554,7 +560,7 @@ export function NegotiationDebateC1LessonView({
                       onClick={() =>
                         speakText(NEGOTIATION_DEBATE_C1_DATA.whatIsNegotiation.definitionEn)
                       }
-                      className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1 text-xs font-semibold text-[#3538cd] hover:bg-[#eef4ff]"
+                      className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1 text-xs font-semibold text-student-primary hover:bg-student-soft"
                     >
                       <Volume1 className="h-3.5 w-3.5" />
                       <span>Listen Definition</span>
@@ -566,7 +572,7 @@ export function NegotiationDebateC1LessonView({
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#026aa2]">
                         English Explanation
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {NEGOTIATION_DEBATE_C1_DATA.whatIsNegotiation.definitionEn}
                       </p>
                     </div>
@@ -574,7 +580,7 @@ export function NegotiationDebateC1LessonView({
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#b54708]">
                         Hindi Explanation (हिंदी व्याख्या)
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {NEGOTIATION_DEBATE_C1_DATA.whatIsNegotiation.definitionHi}
                       </p>
                     </div>
@@ -582,24 +588,24 @@ export function NegotiationDebateC1LessonView({
 
                   {/* 5 Simple Examples */}
                   <div className="mt-5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#525866]">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">
                       Simple Examples (आसान उदाहरण):
                     </h4>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {NEGOTIATION_DEBATE_C1_DATA.whatIsNegotiation.simpleExamples.map((ex) => (
                         <div
                           key={ex.id}
-                          className="flex items-start gap-3 rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5 hover:border-[#3538cd]/40 transition-colors"
+                          className="flex items-start gap-3 rounded-xl border border-student-border bg-student-canvas p-3.5 hover:border-student-primary/40 transition-colors"
                         >
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd] text-xs font-bold">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-bold">
                             {ex.id}
                           </div>
                           <div>
-                            <span className="inline-block rounded bg-[#e0e2ec] px-1.5 py-0.5 text-[10px] font-bold text-[#525866] mb-1">
+                            <span className="inline-block rounded bg-[#e0e2ec] px-1.5 py-0.5 text-[10px] font-bold text-student-muted mb-1">
                               {ex.category}
                             </span>
-                            <p className="text-xs font-bold text-[#202438]">{ex.en}</p>
-                            <p className="text-[11px] text-[#73798b] mt-0.5">{ex.hi}</p>
+                            <p className="text-xs font-bold text-student-ink">{ex.en}</p>
+                            <p className="text-[11px] text-student-muted mt-0.5">{ex.hi}</p>
                           </div>
                         </div>
                       ))}
@@ -608,16 +614,16 @@ export function NegotiationDebateC1LessonView({
                 </div>
 
                 {/* 2. Why is Negotiation Important? */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecfdf3] text-[#027a48]">
                       <Target className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         2. Why is Negotiation Important? (नेगोशिएशन क्यों महत्वपूर्ण है?)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         6 core reasons why negotiation is indispensable in modern life & business
                       </p>
                     </div>
@@ -627,23 +633,23 @@ export function NegotiationDebateC1LessonView({
                     {NEGOTIATION_DEBATE_C1_DATA.importanceList.map((item) => (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all hover:border-[#027a48]/50 hover:bg-white"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all hover:border-[#027a48]/50 hover:bg-white"
                       >
                         <div className="flex items-center gap-2">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#027a48] text-white text-[11px] font-bold">
                             {item.id}
                           </span>
-                          <span className="text-xs font-bold text-[#202438]">
+                          <span className="text-xs font-bold text-student-ink">
                             {item.titleEn}
                           </span>
                         </div>
                         <p className="text-[11px] font-semibold text-[#027a48] pl-8 mt-0.5">
                           {item.titleHi}
                         </p>
-                        <p className="mt-2 text-xs text-[#525866] leading-relaxed">
+                        <p className="mt-2 text-xs text-student-muted leading-relaxed">
                           {item.descEn}
                         </p>
-                        <p className="mt-1 text-[11px] text-[#73798b] leading-tight">
+                        <p className="mt-1 text-[11px] text-student-muted leading-tight">
                           {item.descHi}
                         </p>
                       </div>
@@ -656,16 +662,16 @@ export function NegotiationDebateC1LessonView({
             {/* Subtab 2: Types of Negotiation */}
             {conceptSubTab === 'types' && (
               <div className="space-y-6">
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f0f9ff] text-[#0284c7]">
                       <Layers className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         3. Types of Negotiation (नेगोशिएशन के 5 प्रमुख प्रकार)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Real-world scenarios with illustrative dialogue exchanges
                       </p>
                     </div>
@@ -675,15 +681,15 @@ export function NegotiationDebateC1LessonView({
                     {NEGOTIATION_DEBATE_C1_DATA.negotiationTypes.map((t) => (
                       <div
                         key={t.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all hover:border-[#3538cd]/40"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all hover:border-student-primary/40"
                       >
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <div>
-                            <span className="text-[10px] font-bold uppercase text-[#3538cd]">
+                            <span className="text-[10px] font-bold uppercase text-student-primary">
                               Type {t.id}
                             </span>
-                            <h4 className="text-sm font-bold text-[#202438]">{t.title}</h4>
-                            <p className="text-xs font-medium text-[#73798b]">{t.hindiTitle}</p>
+                            <h4 className="text-sm font-bold text-student-ink">{t.title}</h4>
+                            <p className="text-xs font-medium text-student-muted">{t.hindiTitle}</p>
                           </div>
                           <button
                             type="button"
@@ -692,7 +698,7 @@ export function NegotiationDebateC1LessonView({
                                 `${t.dialogue.speaker1}: ${t.dialogue.speaker1En}. ${t.dialogue.speaker2}: ${t.dialogue.speaker2En}`
                               )
                             }
-                            className="flex items-center gap-1.5 self-start rounded-lg border border-[#e1e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#3538cd] hover:bg-[#eef4ff]"
+                            className="flex items-center gap-1.5 self-start rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-primary hover:bg-student-soft"
                           >
                             <Volume1 className="h-3.5 w-3.5" />
                             <span>Listen Dialogue</span>
@@ -701,28 +707,28 @@ export function NegotiationDebateC1LessonView({
 
                         {/* Bilingual Explanation */}
                         <div className="mt-3 grid gap-2 sm:grid-cols-2 text-xs">
-                          <p className="text-[#525866]">{t.englishExplanation}</p>
-                          <p className="text-[#73798b]">{t.hindiExplanation}</p>
+                          <p className="text-student-muted">{t.englishExplanation}</p>
+                          <p className="text-student-muted">{t.hindiExplanation}</p>
                         </div>
 
                         {/* Dialogue Box */}
-                        <div className="mt-3 rounded-lg border border-[#e1e4ea] bg-white p-3 space-y-2">
+                        <div className="mt-3 rounded-lg border border-student-border bg-white p-3 space-y-2">
                           <div className="flex items-start gap-2 text-xs">
                             <span className="rounded bg-[#eff8ff] px-2 py-0.5 text-[10px] font-bold text-[#175cd3] shrink-0">
                               {t.dialogue.speaker1} ({t.dialogue.speaker1Role})
                             </span>
                             <div>
-                              <p className="font-semibold text-[#202438]">{t.dialogue.speaker1En}</p>
-                              <p className="text-[11px] text-[#73798b]">{t.dialogue.speaker1Hi}</p>
+                              <p className="font-semibold text-student-ink">{t.dialogue.speaker1En}</p>
+                              <p className="text-[11px] text-student-muted">{t.dialogue.speaker1Hi}</p>
                             </div>
                           </div>
-                          <div className="flex items-start gap-2 text-xs border-t border-[#f1f3f7] pt-2">
+                          <div className="flex items-start gap-2 text-xs border-t border-student-border pt-2">
                             <span className="rounded bg-[#f0fdf4] px-2 py-0.5 text-[10px] font-bold text-[#16a34a] shrink-0">
                               {t.dialogue.speaker2} ({t.dialogue.speaker2Role})
                             </span>
                             <div>
-                              <p className="font-semibold text-[#202438]">{t.dialogue.speaker2En}</p>
-                              <p className="text-[11px] text-[#73798b]">{t.dialogue.speaker2Hi}</p>
+                              <p className="font-semibold text-student-ink">{t.dialogue.speaker2En}</p>
+                              <p className="text-[11px] text-student-muted">{t.dialogue.speaker2Hi}</p>
                             </div>
                           </div>
                         </div>
@@ -737,16 +743,16 @@ export function NegotiationDebateC1LessonView({
             {conceptSubTab === 'steps_skills' && (
               <div className="space-y-6">
                 {/* 4. Important Steps of Negotiation */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                       <ClipboardList className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         4. Important Steps of Negotiation (नेगोशिएशन के 7 महत्वपूर्ण चरण)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Sequential phases from preparation to final formal closing
                       </p>
                     </div>
@@ -756,22 +762,22 @@ export function NegotiationDebateC1LessonView({
                     {NEGOTIATION_DEBATE_C1_DATA.negotiationSteps.map((s) => (
                       <div
                         key={s.stepNumber}
-                        className="flex flex-col gap-3 rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 sm:flex-row sm:items-start"
+                        className="flex flex-col gap-3 rounded-xl border border-student-border bg-student-canvas p-4 sm:flex-row sm:items-start"
                       >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#3538cd] text-white text-xs font-bold">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-student-primary text-white text-xs font-bold">
                           {s.stepNumber}
                         </div>
                         <div className="flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="text-xs font-bold text-[#202438]">{s.title}</h4>
-                            <span className="text-xs text-[#73798b]">({s.hindiTitle})</span>
+                            <h4 className="text-xs font-bold text-student-ink">{s.title}</h4>
+                            <span className="text-xs text-student-muted">({s.hindiTitle})</span>
                           </div>
-                          <p className="mt-1 text-xs text-[#525866]">{s.englishExplanation}</p>
-                          <p className="text-[11px] text-[#73798b]">{s.hindiExplanation}</p>
-                          <div className="mt-2 rounded-lg border border-[#e1e4ea] bg-white p-2 text-xs">
+                          <p className="mt-1 text-xs text-student-muted">{s.englishExplanation}</p>
+                          <p className="text-[11px] text-student-muted">{s.hindiExplanation}</p>
+                          <div className="mt-2 rounded-lg border border-student-border bg-white p-2 text-xs">
                             <span className="font-semibold text-[#026aa2]">Example: </span>
-                            <span className="text-[#202438] font-medium">{s.exampleEn}</span>
-                            <p className="text-[11px] text-[#73798b] mt-0.5">{s.exampleHi}</p>
+                            <span className="text-student-ink font-medium">{s.exampleEn}</span>
+                            <p className="text-[11px] text-student-muted mt-0.5">{s.exampleHi}</p>
                           </div>
                         </div>
                       </div>
@@ -780,24 +786,24 @@ export function NegotiationDebateC1LessonView({
                 </div>
 
                 {/* 5. Important Negotiation Skills */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecfdf3] text-[#027a48]">
                       <ShieldCheck className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         5. Important Negotiation Skills (नेगोशिएशन के 10 महत्वपूर्ण कौशल)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Behavioral and psychological competencies required for high-stakes agreements
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-4 overflow-x-auto rounded-xl border border-[#e1e4ea]">
+                  <div className="mt-4 overflow-x-auto rounded-xl border border-student-border">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#f8f9fb] text-[#525866] border-b border-[#e1e4ea]">
+                      <thead className="bg-student-canvas text-student-muted border-b border-student-border">
                         <tr>
                           <th className="px-4 py-3 font-bold">#</th>
                           <th className="px-4 py-3 font-bold">Skill (कौशल)</th>
@@ -806,13 +812,13 @@ export function NegotiationDebateC1LessonView({
                           <th className="px-4 py-3 font-bold">Key Executive Behavior</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#f1f3f7]">
+                      <tbody className="divide-y divide-student-border">
                         {NEGOTIATION_DEBATE_C1_DATA.negotiationSkills.map((sk) => (
-                          <tr key={sk.id} className="hover:bg-[#f8f9fb]/60 transition-colors">
+                          <tr key={sk.id} className="hover:bg-student-canvas/60 transition-colors">
                             <td className="px-4 py-3 font-bold text-[#027a48]">{sk.id}</td>
-                            <td className="px-4 py-3 font-bold text-[#202438]">{sk.skill}</td>
-                            <td className="px-4 py-3 text-[#525866]">{sk.englishExplanation}</td>
-                            <td className="px-4 py-3 font-medium text-[#73798b]">{sk.hindiMeaning}</td>
+                            <td className="px-4 py-3 font-bold text-student-ink">{sk.skill}</td>
+                            <td className="px-4 py-3 text-student-muted">{sk.englishExplanation}</td>
+                            <td className="px-4 py-3 font-medium text-student-muted">{sk.hindiMeaning}</td>
                             <td className="px-4 py-3 text-[#026aa2]">{sk.keyBehavior}</td>
                           </tr>
                         ))}
@@ -830,16 +836,16 @@ export function NegotiationDebateC1LessonView({
         ══════════════════════════════════════════════════════════ */}
         {activeMainTab === 'phrases' && (
           <div className="space-y-6">
-            <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-              <div className="flex flex-col gap-3 border-b border-[#f1f3f7] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+              <div className="flex flex-col gap-3 border-b border-student-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+                    <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                       Part 6 · Useful English Sentences
                     </span>
-                    <span className="text-xs text-[#73798b]">25 High-Impact Phrases</span>
+                    <span className="text-xs text-student-muted">25 High-Impact Phrases</span>
                   </div>
-                  <h3 className="text-base font-bold text-[#202438] mt-1">
+                  <h3 className="text-base font-bold text-student-ink mt-1">
                     Sentences for Interviews, Offices, Shops, and Everyday Negotiations
                   </h3>
                 </div>
@@ -860,8 +866,8 @@ export function NegotiationDebateC1LessonView({
                       onClick={() => setActivePhraseCat(p.id)}
                       className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                         activePhraseCat === p.id
-                          ? 'bg-[#3538cd] text-white shadow-xs'
-                          : 'bg-[#fafbfc] text-[#525866] border border-[#e1e4ea] hover:bg-white'
+                          ? 'bg-student-primary text-white shadow-xs'
+                          : 'bg-student-canvas text-student-muted border border-student-border hover:bg-white'
                       }`}
                     >
                       {p.label}
@@ -875,14 +881,14 @@ export function NegotiationDebateC1LessonView({
                 {NEGOTIATION_DEBATE_C1_DATA.usefulPhrases
                   .filter((cat) => activePhraseCat === 'all' || activePhraseCat === cat.categoryKey)
                   .map((cat) => (
-                    <div key={cat.categoryKey} className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-5">
-                      <div className="flex items-center justify-between border-b border-[#e1e4ea] pb-2.5">
+                    <div key={cat.categoryKey} className="rounded-xl border border-student-border bg-student-canvas p-5">
+                      <div className="flex items-center justify-between border-b border-student-border pb-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#3538cd] text-white text-xs font-bold">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-student-primary text-white text-xs font-bold">
                             {cat.title.slice(0, 1)}
                           </span>
-                          <h4 className="text-xs font-bold text-[#202438]">{cat.title}</h4>
-                          <span className="text-xs text-[#73798b]">({cat.hindiTitle})</span>
+                          <h4 className="text-xs font-bold text-student-ink">{cat.title}</h4>
+                          <span className="text-xs text-student-muted">({cat.hindiTitle})</span>
                         </div>
                         <button
                           type="button"
@@ -890,7 +896,7 @@ export function NegotiationDebateC1LessonView({
                             const fullText = cat.phrases.map((p) => p.english).join('. ');
                             speakText(fullText);
                           }}
-                          className="flex items-center gap-1 text-xs font-semibold text-[#3538cd] hover:text-[#2d31b0]"
+                          className="flex items-center gap-1 text-xs font-semibold text-student-primary hover:text-student-primary-hover"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
                           <span>Listen Category</span>
@@ -901,18 +907,18 @@ export function NegotiationDebateC1LessonView({
                         {cat.phrases.map((phrase) => (
                           <div
                             key={phrase.id}
-                            className="flex flex-col justify-between rounded-xl border border-[#e1e4ea] bg-white p-3.5 transition-all hover:border-[#3538cd]/40 shadow-2xs"
+                            className="flex flex-col justify-between rounded-xl border border-student-border bg-white p-3.5 transition-all hover:border-student-primary/40 shadow-card"
                           >
                             <div>
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold text-[#73798b]">
+                                <span className="text-[10px] font-bold text-student-muted">
                                   Phrase #{phrase.id}
                                 </span>
                                 <div className="flex items-center gap-1">
                                   <button
                                     type="button"
                                     onClick={() => speakText(phrase.english)}
-                                    className="text-[#3538cd] hover:text-[#2d31b0]"
+                                    className="text-student-primary hover:text-student-primary-hover"
                                     title="Listen audio"
                                   >
                                     <Volume1 className="h-3.5 w-3.5" />
@@ -920,18 +926,18 @@ export function NegotiationDebateC1LessonView({
                                   <button
                                     type="button"
                                     onClick={() => handleCopy(phrase.english, phrase.english)}
-                                    className="text-[#73798b] hover:text-[#202438]"
+                                    className="text-student-muted hover:text-student-ink"
                                     title="Copy text"
                                   >
                                     <Copy className="h-3 w-3" />
                                   </button>
                                 </div>
                               </div>
-                              <p className="mt-2 text-xs font-bold text-[#202438] leading-snug">
+                              <p className="mt-2 text-xs font-bold text-student-ink leading-snug">
                                 {phrase.english}
                               </p>
                             </div>
-                            <p className="mt-2 text-[11px] text-[#73798b] border-t border-[#f1f3f7] pt-1.5 leading-tight">
+                            <p className="mt-2 text-[11px] text-student-muted border-t border-student-border pt-1.5 leading-tight">
                               {phrase.hindi}
                             </p>
                           </div>
@@ -961,8 +967,8 @@ export function NegotiationDebateC1LessonView({
                   }}
                   className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
                     activeCaseStudyId === cs.id
-                      ? 'bg-[#3538cd] text-white shadow-sm'
-                      : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f8f9fb]'
+                      ? 'bg-student-primary text-white shadow-sm'
+                      : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                   }`}
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
@@ -972,16 +978,16 @@ export function NegotiationDebateC1LessonView({
             </div>
 
             {/* Selected Case Study Card */}
-            <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-              <div className="flex flex-col gap-2 border-b border-[#f1f3f7] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+              <div className="flex flex-col gap-2 border-b border-student-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+                  <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                     Full Dialogue Transcript
                   </span>
-                  <h3 className="text-base font-bold text-[#202438] mt-1">
+                  <h3 className="text-base font-bold text-student-ink mt-1">
                     {currentCaseStudy.title}
                   </h3>
-                  <p className="text-xs text-[#73798b]">{currentCaseStudy.hindiTitle}</p>
+                  <p className="text-xs text-student-muted">{currentCaseStudy.hindiTitle}</p>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -993,7 +999,7 @@ export function NegotiationDebateC1LessonView({
                         .join('. ');
                       speakText(fullConversation);
                     }}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-[#fafbfc] px-3 py-1.5 text-xs font-semibold text-[#3538cd] hover:bg-[#eef4ff]"
+                    className="flex items-center gap-1.5 rounded-lg border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-semibold text-student-primary hover:bg-student-soft"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     <span>Play Full Dialogue</span>
@@ -1006,7 +1012,7 @@ export function NegotiationDebateC1LessonView({
                         .join('\n\n');
                       handleCopy(formatted, currentCaseStudy.title);
                     }}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#525866] hover:bg-[#f8f9fb]"
+                    className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas"
                   >
                     <Copy className="h-3.5 w-3.5" />
                     <span>Copy Dialogue</span>
@@ -1017,8 +1023,8 @@ export function NegotiationDebateC1LessonView({
               {/* Situation Banner */}
               <div className="mt-4 rounded-xl border border-[#b2ddff] bg-[#f0f8ff] p-3 text-xs">
                 <span className="font-bold text-[#026aa2]">Situation Context: </span>
-                <span className="font-medium text-[#202438]">{currentCaseStudy.situationEn}</span>
-                <p className="text-[11px] text-[#73798b] mt-0.5">{currentCaseStudy.situationHi}</p>
+                <span className="font-medium text-student-ink">{currentCaseStudy.situationEn}</span>
+                <p className="text-[11px] text-student-muted mt-0.5">{currentCaseStudy.situationHi}</p>
               </div>
 
               {/* Dialogue Conversation Exchanges */}
@@ -1030,7 +1036,7 @@ export function NegotiationDebateC1LessonView({
                       key={idx}
                       className={`flex flex-col rounded-xl p-3.5 border transition-all ${
                         isFirstSpeaker
-                          ? 'border-[#e1e4ea] bg-[#fafbfc]'
+                          ? 'border-student-border bg-student-canvas'
                           : 'border-[#c7d7fe] bg-[#f8faff]'
                       }`}
                     >
@@ -1038,7 +1044,7 @@ export function NegotiationDebateC1LessonView({
                         <span
                           className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                             isFirstSpeaker
-                              ? 'bg-[#eef4ff] text-[#3538cd]'
+                              ? 'bg-student-soft text-student-primary'
                               : 'bg-[#ecfdf3] text-[#027a48]'
                           }`}
                         >
@@ -1047,14 +1053,14 @@ export function NegotiationDebateC1LessonView({
                         <button
                           type="button"
                           onClick={() => speakText(line.english)}
-                          className="text-[#3538cd] hover:text-[#2d31b0]"
+                          className="text-student-primary hover:text-student-primary-hover"
                           title="Listen this turn"
                         >
                           <Volume1 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <p className="mt-2 text-xs font-bold text-[#202438]">{line.english}</p>
-                      <p className="mt-1 text-[11px] text-[#73798b] border-t border-[#e1e4ea]/50 pt-1">
+                      <p className="mt-2 text-xs font-bold text-student-ink">{line.english}</p>
+                      <p className="mt-1 text-[11px] text-student-muted border-t border-student-border/50 pt-1">
                         {line.hindi}
                       </p>
                     </div>
@@ -1064,16 +1070,16 @@ export function NegotiationDebateC1LessonView({
             </div>
 
             {/* Part 8: 7 Important Negotiation Tips */}
-            <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-              <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+            <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecfdf3] text-[#027a48]">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     Part 8. Important Negotiation Tips (नेगोशिएशन के 7 महत्वपूर्ण सुझाव)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Practical psychological and strategic rules to keep in mind
                   </p>
                 </div>
@@ -1083,14 +1089,14 @@ export function NegotiationDebateC1LessonView({
                 {NEGOTIATION_DEBATE_C1_DATA.negotiationTips.map((tip) => (
                   <div
                     key={tip.id}
-                    className="flex items-start gap-3 rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5 hover:border-[#027a48]/40 transition-colors"
+                    className="flex items-start gap-3 rounded-xl border border-student-border bg-student-canvas p-3.5 hover:border-[#027a48]/40 transition-colors"
                   >
                     <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#027a48] text-white text-[11px] font-bold">
                       {tip.id}
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-[#202438]">{tip.tipEn}</p>
-                      <p className="text-[11px] text-[#73798b] mt-0.5">{tip.tipHi}</p>
+                      <p className="text-xs font-bold text-student-ink">{tip.tipEn}</p>
+                      <p className="text-[11px] text-student-muted mt-0.5">{tip.tipHi}</p>
                     </div>
                   </div>
                 ))}
@@ -1120,8 +1126,8 @@ export function NegotiationDebateC1LessonView({
                     onClick={() => setActivePracticeSubTab(sub.id)}
                     className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                       activePracticeSubTab === sub.id
-                        ? 'bg-[#3538cd] text-white shadow-xs'
-                        : 'bg-white text-[#73798b] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                        ? 'bg-student-primary text-white shadow-xs'
+                        : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -1133,19 +1139,19 @@ export function NegotiationDebateC1LessonView({
 
             {/* ── PART 10: QUIZ TEST (10 MCQS) ── */}
             {activePracticeSubTab === 'quiz' && (
-              <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                <div className="flex flex-col gap-3 border-b border-[#f1f3f7] pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                <div className="flex flex-col gap-3 border-b border-student-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+                      <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                         Part 10 · Skills Assessment
                       </span>
-                      <span className="text-xs font-semibold text-[#73798b]">10 Marks Standard</span>
+                      <span className="text-xs font-semibold text-student-muted">10 Marks Standard</span>
                     </div>
-                    <h3 className="text-base font-bold text-[#202438] mt-1">
+                    <h3 className="text-base font-bold text-student-ink mt-1">
                       Negotiation Skills Test (नेगोशिएशन कौशल परीक्षा)
                     </h3>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Choose one correct answer for each question (प्रत्येक प्रश्न का एक सही उत्तर चुनें)
                     </p>
                   </div>
@@ -1161,7 +1167,7 @@ export function NegotiationDebateC1LessonView({
                       <button
                         type="button"
                         onClick={handleResetQuiz}
-                        className="flex items-center gap-1 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#525866] hover:bg-[#f8f9fb]"
+                        className="flex items-center gap-1 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-muted hover:bg-student-canvas"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>Retake</span>
@@ -1175,7 +1181,7 @@ export function NegotiationDebateC1LessonView({
                         Object.keys(quizSelectedOptions).length <
                         NEGOTIATION_DEBATE_C1_DATA.quizQuestions.length
                       }
-                      className="flex items-center gap-2 rounded-xl bg-[#3538cd] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#2d31b0] disabled:opacity-50 cursor-pointer"
+                      className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-student-primary-hover disabled:opacity-50 cursor-pointer"
                     >
                       <CheckCheck className="h-4 w-4" />
                       <span>
@@ -1201,18 +1207,18 @@ export function NegotiationDebateC1LessonView({
                             ? isCorrect
                               ? 'border-[#d1fadf] bg-[#f6fef9]'
                               : 'border-[#fed4c7] bg-[#fff6ed]'
-                            : 'border-[#e1e4ea] bg-[#fafbfc]'
+                            : 'border-student-border bg-student-canvas'
                         }`}
                       >
                         <div className="flex items-start justify-between">
                           <div>
-                            <span className="text-[11px] font-bold text-[#3538cd]">
+                            <span className="text-[11px] font-bold text-student-primary">
                               Question {q.id}
                             </span>
-                            <h4 className="text-xs font-bold text-[#202438] mt-0.5">
+                            <h4 className="text-xs font-bold text-student-ink mt-0.5">
                               {q.questionEn}
                             </h4>
-                            <p className="text-[11px] text-[#73798b]">{q.questionHi}</p>
+                            <p className="text-[11px] text-student-muted">{q.questionHi}</p>
                           </div>
                           {quizSubmitted && (
                             <span
@@ -1242,7 +1248,7 @@ export function NegotiationDebateC1LessonView({
                             const isThisOptionCorrect = q.correctIndex === oi;
 
                             let optionClasses =
-                              'border-[#e1e4ea] bg-white text-[#202438] hover:bg-[#f1f3f7]';
+                              'border-student-border bg-white text-student-ink hover:bg-student-canvas';
 
                             if (quizSubmitted) {
                               if (isThisOptionCorrect) {
@@ -1252,11 +1258,11 @@ export function NegotiationDebateC1LessonView({
                                 optionClasses =
                                   'border-[#f04438] bg-[#fee4e2] text-[#b42318] line-through';
                               } else {
-                                optionClasses = 'border-[#e1e4ea] bg-white opacity-60';
+                                optionClasses = 'border-student-border bg-white opacity-60';
                               }
                             } else if (isThisOptionChosen) {
                               optionClasses =
-                                'border-[#3538cd] bg-[#eef4ff] text-[#3538cd] font-bold';
+                                'border-student-primary bg-student-soft text-student-primary font-bold';
                             }
 
                             return (
@@ -1270,8 +1276,8 @@ export function NegotiationDebateC1LessonView({
                                 <span
                                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                                     isThisOptionChosen
-                                      ? 'bg-[#3538cd] text-white'
-                                      : 'bg-[#f1f3f7] text-[#525866]'
+                                      ? 'bg-student-primary text-white'
+                                      : 'bg-student-canvas text-student-muted'
                                   }`}
                                 >
                                   {String.fromCharCode(65 + oi)}
@@ -1284,8 +1290,8 @@ export function NegotiationDebateC1LessonView({
 
                         {/* Explanation when submitted */}
                         {quizSubmitted && (
-                          <div className="mt-3 rounded-lg border border-[#e1e4ea] bg-white p-2.5 text-xs text-[#525866]">
-                            <span className="font-bold text-[#202438]">Explanation: </span>
+                          <div className="mt-3 rounded-lg border border-student-border bg-white p-2.5 text-xs text-student-muted">
+                            <span className="font-bold text-student-ink">Explanation: </span>
                             <span>{q.explanation}</span>
                           </div>
                         )}
@@ -1304,7 +1310,7 @@ export function NegotiationDebateC1LessonView({
                         Object.keys(quizSelectedOptions).length <
                         NEGOTIATION_DEBATE_C1_DATA.quizQuestions.length
                       }
-                      className="flex items-center gap-2 rounded-xl bg-[#3538cd] px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#2d31b0] disabled:opacity-50 cursor-pointer"
+                      className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-student-primary-hover disabled:opacity-50 cursor-pointer"
                     >
                       <CheckCheck className="h-4 w-4" />
                       <span>Submit Test (टेस्ट जमा करें)</span>
@@ -1316,39 +1322,39 @@ export function NegotiationDebateC1LessonView({
 
             {/* ── PART 9A: ROLE-PLAY SCENARIOS ── */}
             {activePracticeSubTab === 'roleplay' && (
-              <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+              <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                     <Users className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#202438]">
+                    <h3 className="text-base font-bold text-student-ink">
                       A. Role-Play Activities (भूमिका अभिनय - 7 Situations)
                     </h3>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Work in pairs: Student 1 assumes the first role, Student 2 assumes the counter role
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 overflow-x-auto rounded-xl border border-[#e1e4ea]">
+                <div className="mt-4 overflow-x-auto rounded-xl border border-student-border">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#f8f9fb] text-[#525866] border-b border-[#e1e4ea]">
+                    <thead className="bg-student-canvas text-student-muted border-b border-student-border">
                       <tr>
                         <th className="px-4 py-3 font-bold">#</th>
                         <th className="px-4 py-3 font-bold">Situation (परिस्थिति)</th>
-                        <th className="px-4 py-3 font-bold text-[#3538cd]">Student 1 Role</th>
+                        <th className="px-4 py-3 font-bold text-student-primary">Student 1 Role</th>
                         <th className="px-4 py-3 font-bold text-[#027a48]">Student 2 Role</th>
                         <th className="px-4 py-3 font-bold">Target Negotiation Goal</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#f1f3f7]">
+                    <tbody className="divide-y divide-student-border">
                       {NEGOTIATION_DEBATE_C1_DATA.practiceTasks.rolePlayScenarios.map((sc) => (
-                        <tr key={sc.id} className="hover:bg-[#f8f9fb]/60 transition-colors">
-                          <td className="px-4 py-3.5 font-bold text-[#3538cd]">{sc.id}</td>
+                        <tr key={sc.id} className="hover:bg-student-canvas/60 transition-colors">
+                          <td className="px-4 py-3.5 font-bold text-student-primary">{sc.id}</td>
                           <td className="px-4 py-3.5">
-                            <p className="font-bold text-[#202438]">{sc.situation}</p>
-                            <p className="text-[11px] text-[#73798b]">{sc.hindiSituation}</p>
+                            <p className="font-bold text-student-ink">{sc.situation}</p>
+                            <p className="text-[11px] text-student-muted">{sc.hindiSituation}</p>
                           </td>
                           <td className="px-4 py-3.5">
                             <span className="rounded bg-[#eff8ff] px-2 py-0.5 text-[11px] font-bold text-[#175cd3]">
@@ -1360,7 +1366,7 @@ export function NegotiationDebateC1LessonView({
                               {sc.student2} ({sc.student2Hindi})
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 text-[#525866]">{sc.contextHint}</td>
+                          <td className="px-4 py-3.5 text-student-muted">{sc.contextHint}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1371,16 +1377,16 @@ export function NegotiationDebateC1LessonView({
 
             {/* ── PART 9B: CONVERSATION WRITING ── */}
             {activePracticeSubTab === 'writing' && (
-              <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+              <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                     <Edit3 className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#202438]">
+                    <h3 className="text-base font-bold text-student-ink">
                       B. Conversation Writing Tasks (संवाद लेखन - 5 Tasks)
                     </h3>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Write complete dialogue exchanges containing at least 10–12 turns
                     </p>
                   </div>
@@ -1394,23 +1400,23 @@ export function NegotiationDebateC1LessonView({
                     return (
                       <div
                         key={task.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all"
                       >
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <div>
-                            <span className="text-[10px] font-bold uppercase text-[#3538cd]">
+                            <span className="text-[10px] font-bold uppercase text-student-primary">
                               Task {task.id} · {task.targetExchanges}
                             </span>
-                            <h4 className="text-sm font-bold text-[#202438]">{task.title}</h4>
-                            <p className="text-xs text-[#73798b]">{task.hindiTitle}</p>
+                            <h4 className="text-sm font-bold text-student-ink">{task.title}</h4>
+                            <p className="text-xs text-student-muted">{task.hindiTitle}</p>
                           </div>
                           <span className="text-xs font-semibold text-[#027a48] self-start sm:self-auto">
                             {wordCount} words written
                           </span>
                         </div>
 
-                        <p className="mt-2 text-xs text-[#525866]">{task.instructionEn}</p>
-                        <p className="text-[11px] text-[#73798b]">{task.instructionHi}</p>
+                        <p className="mt-2 text-xs text-student-muted">{task.instructionEn}</p>
+                        <p className="text-[11px] text-student-muted">{task.instructionHi}</p>
 
                         <div className="mt-2 text-[11px] text-[#026aa2] italic">
                           Suggested Opening: {task.starterHint}
@@ -1423,7 +1429,7 @@ export function NegotiationDebateC1LessonView({
                             setWritingDrafts((prev) => ({ ...prev, [task.id]: e.target.value }))
                           }
                           placeholder={`Write your 10–12 exchanges dialogue between the two speakers here...`}
-                          className="mt-3 w-full rounded-xl border border-[#e1e4ea] bg-white p-3 text-xs text-[#202438] focus:border-[#3538cd] focus:outline-none"
+                          className="mt-3 w-full rounded-xl border border-student-border bg-white p-3 text-xs text-student-ink focus:border-student-primary focus:outline-none"
                         />
                       </div>
                     );
@@ -1434,16 +1440,16 @@ export function NegotiationDebateC1LessonView({
 
             {/* ── PART 9C: SITUATION-BASED QUESTIONS ── */}
             {activePracticeSubTab === 'situations' && (
-              <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+              <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                     <HelpCircle className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#202438]">
+                    <h3 className="text-base font-bold text-student-ink">
                       C. Situation-Based Questions (परिस्थिति आधारित प्रश्न)
                     </h3>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Answer each question in 3–5 sentences in English (3–5 वाक्यों में उत्तर दें)
                     </p>
                   </div>
@@ -1457,17 +1463,17 @@ export function NegotiationDebateC1LessonView({
                     return (
                       <div
                         key={q.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all"
                       >
                         <div className="flex items-start justify-between">
                           <div>
-                            <span className="text-[11px] font-bold text-[#3538cd]">
+                            <span className="text-[11px] font-bold text-student-primary">
                               Question {q.id}
                             </span>
-                            <h4 className="text-xs font-bold text-[#202438] mt-0.5">
+                            <h4 className="text-xs font-bold text-student-ink mt-0.5">
                               {q.questionEn}
                             </h4>
-                            <p className="text-[11px] text-[#73798b]">{q.questionHi}</p>
+                            <p className="text-[11px] text-student-muted">{q.questionHi}</p>
                           </div>
                           <button
                             type="button"
@@ -1477,7 +1483,7 @@ export function NegotiationDebateC1LessonView({
                                 [q.id]: !prev[q.id],
                               }))
                             }
-                            className="flex items-center gap-1 text-xs font-semibold text-[#3538cd] hover:text-[#2d31b0]"
+                            className="flex items-center gap-1 text-xs font-semibold text-student-primary hover:text-student-primary-hover"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             <span>{isRevealed ? 'Hide Model Answer' : 'Show Model Answer'}</span>
@@ -1491,14 +1497,14 @@ export function NegotiationDebateC1LessonView({
                             setSituationAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                           }
                           placeholder="Type your 3–5 sentences response here..."
-                          className="mt-3 w-full rounded-xl border border-[#e1e4ea] bg-white p-3 text-xs text-[#202438] focus:border-[#3538cd] focus:outline-none"
+                          className="mt-3 w-full rounded-xl border border-student-border bg-white p-3 text-xs text-student-ink focus:border-student-primary focus:outline-none"
                         />
 
                         {isRevealed && (
                           <div className="mt-3 rounded-lg border border-[#b2ddff] bg-[#f0f8ff] p-3 text-xs">
                             <span className="font-bold text-[#026aa2]">Model Answer (आदर्श उत्तर): </span>
-                            <p className="mt-1 text-[#202438]">{q.modelAnswerEn}</p>
-                            <p className="mt-1 text-[11px] text-[#73798b] border-t border-[#b2ddff]/50 pt-1">
+                            <p className="mt-1 text-student-ink">{q.modelAnswerEn}</p>
+                            <p className="mt-1 text-[11px] text-student-muted border-t border-[#b2ddff]/50 pt-1">
                               {q.modelAnswerHi}
                             </p>
                           </div>
@@ -1533,3 +1539,14 @@ export function NegotiationDebateC1LessonView({
   );
 }
 
+
+type NegotiationDebateC1LessonViewBlocks = NegotiationDebateC1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function NegotiationDebateC1LessonView(props: NegotiationDebateC1LessonViewProps) {
+  return (
+    <LessonContentGate<NegotiationDebateC1LessonViewBlocks> lessonKey="c1_u05_negotiation_debate">
+      {(content) => <NegotiationDebateC1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

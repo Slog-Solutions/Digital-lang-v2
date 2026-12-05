@@ -126,16 +126,18 @@ export function TeacherLayout() {
         title={rail ? label : undefined}
         className={({ isActive }) =>
           cn(
-            'relative flex items-center gap-3 py-2.5 text-sm transition-colors',
-            rail ? 'lg:justify-center lg:px-0 px-6' : 'px-6',
-            isActive ? 'bg-white/[0.08] font-semibold text-cream' : 'font-medium text-brand-ink-muted hover:text-brand-ink',
+            'relative flex items-center gap-3 rounded-control py-2.5 text-sm transition-colors',
+            rail ? 'lg:justify-center lg:px-0 px-3 mx-2' : 'px-3 mx-2.5',
+            isActive
+              ? 'bg-student-sidebar-active font-semibold text-student-sidebar-ink'
+              : 'font-medium text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink',
           )
         }
       >
         {({ isActive }) => (
           <>
-            {isActive && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-cream" aria-hidden />}
-            <Icon className="h-[18px] w-[18px] shrink-0" />
+            {isActive && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-student-soft" aria-hidden />}
+            <Icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-student-soft' : '')} />
             <span className={cn('truncate', rail && 'lg:sr-only')}>{label}</span>
           </>
         )}
@@ -149,10 +151,10 @@ export function TeacherLayout() {
       first ? (
         <div className="hidden h-3 lg:block" aria-hidden />
       ) : (
-        <div className="mx-auto my-3 hidden h-px w-8 bg-hairline-on-dark lg:block" aria-hidden />
+        <div className="mx-auto my-3 hidden h-px w-8 bg-student-sidebar-border lg:block" aria-hidden />
       )
     ) : (
-      <p className="px-6 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-ink-muted/80">{text}</p>
+      <p className="px-5 pb-2 pt-5 text-[10px] font-semibold uppercase tracking-[0.08em] text-student-sidebar-muted">{text}</p>
     );
 
   return (
@@ -167,40 +169,32 @@ export function TeacherLayout() {
         />
       )}
 
-      {/* Sidebar — the one full-green surface on a teacher screen. */}
+      {/* Sidebar — charcoal shell matching the student portal Home reference */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col bg-brand print:hidden text-brand-ink transition-[width,transform] duration-200',
+          'fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink print:hidden transition-[width,transform] duration-200',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-          rail && 'lg:w-[72px]',
+          rail && 'lg:w-[76px]',
         )}
       >
-        {/* Logo row lines up with the topbar height. The artwork is deep green
-            on transparent, so it sits on a cream plate (DESIGN_SYSTEM.md §4). */}
-        {/*
-          Brand lockup: the square mark on a cream tile (the artwork is deep
-          green on transparent, so it needs a light plate — DESIGN_SYSTEM.md
-          §4) beside the product name set as live text. The full PNG wordmark
-          renders "Language Lab" too small to read at sidebar size.
-        */}
         <div
           className={cn(
-            'flex h-[70px] shrink-0 items-center gap-3 border-b border-hairline-on-dark',
+            'flex h-[70px] shrink-0 items-center gap-3 border-b border-student-sidebar-border',
             rail ? 'px-5 lg:justify-center lg:px-0' : 'px-5',
           )}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-cream">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-student-soft">
             <BrandLogo variant="mark" decorative className="h-8 w-8" />
           </span>
           <div className={cn('min-w-0 flex-1 leading-tight', rail && 'lg:hidden')}>
-            <p className="truncate text-[15px] font-bold tracking-tight text-cream">Digital</p>
-            <p className="truncate text-xs font-medium text-brand-ink-muted">Language Lab</p>
+            <p className="truncate text-[15px] font-bold tracking-tight text-student-sidebar-ink">Digital</p>
+            <p className="truncate text-xs font-medium text-student-sidebar-muted">Language Lab</p>
           </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
-            className="rounded-control p-1.5 text-brand-ink-muted hover:text-brand-ink lg:hidden"
+            className="rounded-control p-1.5 text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
@@ -223,13 +217,13 @@ export function TeacherLayout() {
       </aside>
 
       {/* Content column */}
-      <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200 print:pl-0', rail ? 'lg:pl-[72px]' : 'lg:pl-[260px]')}>
-        <header className="sticky top-0 z-20 print:hidden flex h-[70px] shrink-0 items-center justify-between gap-4 border-b border-hairline bg-card px-4 sm:px-6">
+      <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200 print:pl-0', rail ? 'lg:pl-[76px]' : 'lg:pl-[260px]')}>
+        <header className="sticky top-0 z-20 print:hidden flex h-[70px] shrink-0 items-center justify-between gap-4 border-b border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink px-4 sm:px-6">
           <button
             type="button"
             onClick={toggleSidebar}
             aria-label="Toggle menu"
-            className="rounded-control p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-brand"
+            className="rounded-control p-2 text-student-sidebar-muted transition-colors hover:bg-student-sidebar-hover hover:text-student-sidebar-ink"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -239,31 +233,33 @@ export function TeacherLayout() {
               <span
                 className={cn(
                   'hidden items-center gap-2 rounded-pill px-3 py-1 text-xs font-semibold sm:inline-flex',
-                  classLive ? 'bg-status-online/10 text-status-online' : 'bg-muted text-muted-foreground',
+                  classLive
+                    ? 'bg-status-online/20 text-student-soft border border-status-online/40'
+                    : 'bg-white/10 text-student-sidebar-muted',
                 )}
               >
-                <span className={cn('h-1.5 w-1.5 rounded-full', classLive ? 'bg-status-online' : 'bg-muted-foreground')} />
+                <span className={cn('h-1.5 w-1.5 rounded-full', classLive ? 'bg-status-online' : 'bg-student-sidebar-muted')} />
                 {classLive ? `Class live · ${currentClass.code}` : 'No class running'}
               </span>
             )}
 
-            <div className="flex items-center gap-3 border-l border-hairline pl-3 sm:pl-5">
+            <div className="flex items-center gap-3 border-l border-student-sidebar-border pl-3 sm:pl-5">
               <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream text-xs font-bold text-brand"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-student-sidebar-active border border-white/15 text-xs font-bold text-student-soft"
                 aria-hidden
               >
                 {initials(user?.fullName)}
               </span>
               <div className="hidden min-w-0 leading-tight sm:block">
-                <p className="max-w-[180px] truncate text-sm font-semibold text-foreground">{user?.fullName}</p>
-                <p className="text-[11px] font-medium text-muted-foreground">{isAdmin ? 'Administrator' : 'Instructor'}</p>
+                <p className="max-w-[180px] truncate text-sm font-semibold text-student-sidebar-ink">{user?.fullName}</p>
+                <p className="text-[11px] font-medium text-student-sidebar-muted">{isAdmin ? 'Administrator' : 'Instructor'}</p>
               </div>
               <button
                 type="button"
                 onClick={() => clear()}
                 title="Sign out"
                 aria-label="Sign out"
-                className="rounded-control p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+                className="rounded-control p-2 text-student-sidebar-muted transition-colors hover:bg-student-sidebar-hover hover:text-destructive"
               >
                 <LogOut className="h-[18px] w-[18px]" />
               </button>

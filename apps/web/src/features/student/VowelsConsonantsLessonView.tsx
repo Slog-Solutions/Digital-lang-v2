@@ -14,17 +14,21 @@ import {
   HelpCircle,
   Award,
 } from 'lucide-react';
-import {
-  VOWELS_CONSONANTS_MASTERCLASS_VIDEO,
-  FIVE_VOWELS,
-  TWENTY_ONE_CONSONANTS,
-  VOWEL_BASIC_EXAMPLES,
-  VOWEL_SOUNDS_TABLE,
-  CONSONANT_EXAMPLES,
-  WORD_BREAKDOWN_EXAMPLES,
-} from './vowelsConsonantsData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u01_vowels_consonants).
+// Original import, kept for reference:
+// import {
+//   VOWELS_CONSONANTS_MASTERCLASS_VIDEO,
+//   FIVE_VOWELS,
+//   TWENTY_ONE_CONSONANTS,
+//   VOWEL_BASIC_EXAMPLES,
+//   VOWEL_SOUNDS_TABLE,
+//   CONSONANT_EXAMPLES,
+//   WORD_BREAKDOWN_EXAMPLES,
+// } from './vowelsConsonantsData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import type { StudentAttemptRecord } from './LingoWorkspace';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { VowelsConsonantsDataContent } from './content/types/vowelsConsonantsData';
 
 interface VowelsConsonantsLessonViewProps {
   onBackToDashboard: () => void;
@@ -34,13 +38,15 @@ interface VowelsConsonantsLessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function VowelsConsonantsLessonView({
+function VowelsConsonantsLessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   studentId,
   studentName,
   initialMode = 'study',
-}: VowelsConsonantsLessonViewProps) {
+  content,
+}: VowelsConsonantsLessonViewProps & { content: VowelsConsonantsLessonViewBlocks }) {
+  const { VOWELS_CONSONANTS_MASTERCLASS_VIDEO, FIVE_VOWELS, TWENTY_ONE_CONSONANTS, VOWEL_BASIC_EXAMPLES, VOWEL_SOUNDS_TABLE, CONSONANT_EXAMPLES, WORD_BREAKDOWN_EXAMPLES } = content;
   // Navigation / section tab
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'vowels' | 'consonants' | 'difference' | 'words' | 'practice' | 'remember'
@@ -118,61 +124,13 @@ export function VowelsConsonantsLessonView({
   };
 
   // Practice A Words (Vowels to identify)
-  const VOWEL_PRACTICE_WORDS = [
-    { word: 'APPLE', vowels: ['A', 'E'], vowelIndices: [0, 4] },
-    { word: 'MANGO', vowels: ['A', 'O'], vowelIndices: [1, 4] },
-    { word: 'TIGER', vowels: ['I', 'E'], vowelIndices: [1, 3] },
-    { word: 'ORANGE', vowels: ['O', 'A', 'E'], vowelIndices: [0, 2, 5] },
-    { word: 'UMBRELLA', vowels: ['U', 'E', 'A'], vowelIndices: [0, 4, 7] },
-  ];
+  const VOWEL_PRACTICE_WORDS = content.VOWEL_PRACTICE_WORDS /* lesson content from the database; original in content-source/VowelsConsonantsLessonView.content.ts */;
 
   // Practice B Words (Consonants to identify)
-  const CONSONANT_PRACTICE_WORDS = [
-    { word: 'CAT', consonants: ['C', 'T'], consonantIndices: [0, 2] },
-    { word: 'DOG', consonants: ['D', 'G'], consonantIndices: [0, 2] },
-    { word: 'PEN', consonants: ['P', 'N'], consonantIndices: [0, 2] },
-    { word: 'FISH', consonants: ['F', 'S', 'H'], consonantIndices: [0, 2, 3] },
-    { word: 'BOOK', consonants: ['B', 'K'], consonantIndices: [0, 3] },
-  ];
+  const CONSONANT_PRACTICE_WORDS = content.CONSONANT_PRACTICE_WORDS /* lesson content from the database; original in content-source/VowelsConsonantsLessonView.content.ts */;
 
   // Practice C Fill In Blanks Questions
-  const FILL_BLANK_QUESTIONS = [
-    {
-      id: 1,
-      q: 'There are _____ vowels in English.',
-      hi: 'अंग्रेज़ी में _____ स्वर होते हैं।',
-      options: ['5', '21', '26'],
-      correct: '5',
-    },
-    {
-      id: 2,
-      q: 'There are _____ consonants in English.',
-      hi: 'अंग्रेज़ी में _____ व्यंजन होते हैं।',
-      options: ['5', '21', '26'],
-      correct: '21',
-    },
-    {
-      id: 3,
-      q: 'A, E, I, O, U are called _____.',
-      hi: 'A, E, I, O, U को _____ कहते हैं।',
-      options: ['Vowels', 'Consonants', 'Words'],
-      correct: 'Vowels',
-    },
-    {
-      id: 4,
-      q: 'B, C, D, F, G are called _____.',
-      hi: 'B, C, D, F, G को _____ कहते हैं।',
-      options: ['Vowels', 'Consonants', 'Sentences'],
-      correct: 'Consonants',
-    },
-    {
-      id: 5,
-      q: 'The word CAT has _____ vowel.',
-      hi: 'CAT शब्द में _____ स्वर है।',
-      options: ['1', '2', '3'],
-      correct: '1',
-    },
-  ];
+  const FILL_BLANK_QUESTIONS = content.FILL_BLANK_QUESTIONS /* lesson content from the database; original in content-source/VowelsConsonantsLessonView.content.ts */;
 
   const toggleVowelLetter = (wordIdx: number, charIdx: number) => {
     if (quizSubmitted) return;
@@ -251,7 +209,7 @@ export function VowelsConsonantsLessonView({
   };
 
   return (
-    <main className="flex-1 overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-4 h-full bg-[#fdf6e7]">
+    <main className="flex-1 overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-4 h-full bg-student-canvas">
       {/* ── TOP SUBHEADER ── */}
       <div className="flex items-center justify-between shrink-0">
         <button
@@ -260,14 +218,14 @@ export function VowelsConsonantsLessonView({
             stopAudio();
             onBackToDashboard();
           }}
-          className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors cursor-pointer"
+          className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to dashboard</span>
         </button>
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs">
-            <span className="text-[#73798b] font-medium">Audio Speed:</span>
+          <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs">
+            <span className="text-student-muted font-medium">Audio Speed:</span>
             {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
               <button
                 key={spd}
@@ -275,8 +233,8 @@ export function VowelsConsonantsLessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-all ${
                   audioSpeed === spd
-                    ? 'bg-[#5555d9] text-white'
-                    : 'text-[#73798b] hover:bg-slate-100'
+                    ? 'bg-student-primary text-white'
+                    : 'text-student-muted hover:bg-slate-100'
                 }`}
               >
                 {spd}
@@ -293,7 +251,7 @@ export function VowelsConsonantsLessonView({
                 onBackToDashboard();
               }
             }}
-            className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer shadow-card"
           >
             <span>Save & exit</span>
           </button>
@@ -301,20 +259,20 @@ export function VowelsConsonantsLessonView({
       </div>
 
       {/* ── LESSON BANNER ── */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#e7e9ef] bg-white px-5 py-3.5 shadow-2xs shrink-0">
+      <div className="flex items-center justify-between rounded-2xl border border-student-border bg-white px-5 py-3.5 shadow-card shrink-0">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
+            <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-bold text-student-primary">
               A1 · FOUNDATION
             </span>
             <span className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-bold">
               Level: Beginner (शुरुआती स्तर)
             </span>
-            <span className="text-xs font-medium text-[#73798b]">
+            <span className="text-xs font-medium text-student-muted">
               Unit 01 · Alphabet & Basic Sounds
             </span>
           </div>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#202438]">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-student-ink">
             Vowels and Consonants (स्वर और व्यंजन)
           </h1>
         </div>
@@ -328,7 +286,7 @@ export function VowelsConsonantsLessonView({
       </div>
 
       {/* ── SECTION NAVIGATION TABS ── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-[#e7e9ef]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-student-border">
         {[
           { id: 'all', label: 'All Sections' },
           { id: 'video', label: '1. Masterclass Video', icon: VideoIcon },
@@ -348,8 +306,8 @@ export function VowelsConsonantsLessonView({
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] border border-[#e7e9ef] hover:border-[#5555d9]/40 hover:text-[#202438]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted border border-student-border hover:border-student-primary/40 hover:text-student-ink'
               }`}
             >
               {Icon && <Icon className="h-3.5 w-3.5" />}
@@ -365,21 +323,21 @@ export function VowelsConsonantsLessonView({
             VIDEO MASTERCLASS PLACEHOLDER & PLAYER
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3 flex-wrap gap-2">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-card space-y-4">
+            <div className="flex items-center justify-between border-b border-student-border pb-3 flex-wrap gap-2">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700 uppercase tracking-wide">
                     VIDEO MASTERCLASS
                   </span>
-                  <span className="text-xs text-[#73798b] font-medium">
+                  <span className="text-xs text-student-muted font-medium">
                     {VOWELS_CONSONANTS_MASTERCLASS_VIDEO.duration} • 1080p HD
                   </span>
                 </div>
-                <h2 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h2 className="text-base sm:text-lg font-bold text-student-ink">
                   {VOWELS_CONSONANTS_MASTERCLASS_VIDEO.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {VOWELS_CONSONANTS_MASTERCLASS_VIDEO.description}
                 </p>
               </div>
@@ -393,8 +351,8 @@ export function VowelsConsonantsLessonView({
                     onClick={() => handleSpeedChange(speed)}
                     className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-all ${
                       videoPlaybackRate === speed
-                        ? 'bg-white text-[#5555d9] shadow-xs'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-primary shadow-xs'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     {speed}×
@@ -426,21 +384,21 @@ export function VowelsConsonantsLessonView({
 
               {/* Video Takeaways */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">1. Free Airflow (Vowels)</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">1. Free Airflow (Vowels)</span>
+                  <p className="text-student-muted text-[11px]">
                     A, E, I, O, U are voiced with an open mouth without blocking the airflow.
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">2. Restricted Airflow (Consonants)</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">2. Restricted Airflow (Consonants)</span>
+                  <p className="text-student-muted text-[11px]">
                     21 consonants shape sounds using lips, teeth, or tongue restrictions.
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">3. Essential Word Rule</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">3. Essential Word Rule</span>
+                  <p className="text-student-muted text-[11px]">
                     Every English word must contain at least one vowel letter.
                   </p>
                 </div>
@@ -453,29 +411,29 @@ export function VowelsConsonantsLessonView({
             SECTION 1: WHAT ARE VOWELS? (स्वर क्या होते हैं?)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'vowels') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-5">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-5">
+            <div className="flex items-center justify-between border-b border-student-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   1
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     What are Vowels? (स्वर क्या होते हैं?)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     There are 5 vowels in the English alphabet (अंग्रेज़ी वर्णमाला में 5 स्वर होते हैं)
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-[#5555d9] bg-[#eeedff] px-2.5 py-1 rounded-md">
+              <span className="text-xs font-bold text-student-primary bg-student-soft px-2.5 py-1 rounded-md">
                 5 English Vowels
               </span>
             </div>
 
             {/* Five English Vowels Display */}
-            <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-gradient-to-r from-[#eeedff]/40 via-white to-[#eeedff]/40 p-5 space-y-3 text-center">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+            <div className="rounded-2xl border-2 border-student-primary/30 bg-gradient-to-r from-student-soft/40 via-white to-student-soft/40 p-5 space-y-3 text-center">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
                 Five English Vowels (पाँच अंग्रेज़ी स्वर)
               </span>
               <div className="flex items-center justify-center gap-3 sm:gap-6 pt-1 flex-wrap">
@@ -486,8 +444,8 @@ export function VowelsConsonantsLessonView({
                     onClick={() => playSpeech(v, `vowel_${v}`)}
                     className={`h-14 w-14 sm:h-16 sm:w-16 rounded-2xl text-2xl sm:text-3xl font-black transition-all cursor-pointer flex flex-col items-center justify-center ${
                       playingAudioKey === `vowel_${v}`
-                        ? 'bg-[#5555d9] text-white shadow-md scale-110'
-                        : 'bg-white text-[#5555d9] border-2 border-[#5555d9]/30 hover:border-[#5555d9] hover:shadow-xs'
+                        ? 'bg-student-primary text-white shadow-md scale-110'
+                        : 'bg-white text-student-primary border-2 border-student-primary/30 hover:border-student-primary hover:shadow-xs'
                     }`}
                     title={`Click to listen vowel ${v}`}
                   >
@@ -496,29 +454,29 @@ export function VowelsConsonantsLessonView({
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-[#202438] pt-2">
+              <p className="text-xs text-student-ink pt-2">
                 <strong>स्वर की परिभाषा:</strong> स्वर ऐसे अक्षर हैं जिन्हें बोलते समय मुँह खुला रहता है और हवा को पूरी तरह रोका नहीं जाता। (Pronounced with an open mouth, without blocking airflow.)
               </p>
             </div>
 
             {/* Vowel Basic Examples */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">
                 Examples (उदाहरण):
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 {VOWEL_BASIC_EXAMPLES.map((item) => (
                   <div
                     key={item.vowel}
-                    className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 space-y-1 text-center"
+                    className="rounded-xl border border-student-border bg-slate-50 p-3 space-y-1 text-center"
                   >
-                    <span className="text-lg font-black text-[#5555d9]">{item.vowel}</span>
-                    <h5 className="text-xs font-bold text-[#202438]">{item.word}</h5>
+                    <span className="text-lg font-black text-student-primary">{item.vowel}</span>
+                    <h5 className="text-xs font-bold text-student-ink">{item.word}</h5>
                     <p className="text-[11px] text-amber-800 font-bold">{item.hindiMeaning}</p>
                     <button
                       type="button"
                       onClick={() => playSpeech(item.word, `vwl_word_${item.vowel}`)}
-                      className="mt-1 p-1 rounded-lg bg-white border border-[#e7e9ef] text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all cursor-pointer w-full text-[11px] font-bold flex items-center justify-center gap-1"
+                      className="mt-1 p-1 rounded-lg bg-white border border-student-border text-student-primary hover:bg-student-primary hover:text-white transition-all cursor-pointer w-full text-[11px] font-bold flex items-center justify-center gap-1"
                     >
                       <Volume2 className="h-3 w-3" />
                       <span>Listen</span>
@@ -531,14 +489,14 @@ export function VowelsConsonantsLessonView({
             {/* Vowel Sounds Table (Short vs Long) */}
             <div className="space-y-2 pt-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#202438]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-student-ink">
                   Vowel Sounds (स्वरों की आवाज़): Each vowel can make different sounds in different words
                 </h4>
               </div>
-              <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+              <div className="overflow-x-auto rounded-xl border border-student-border">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-[#e7e9ef] text-[#73798b] font-bold uppercase text-[11px]">
+                    <tr className="bg-slate-50 border-b border-student-border text-student-muted font-bold uppercase text-[11px]">
                       <th className="py-2.5 px-4 w-20 text-center">Letter</th>
                       <th className="py-2.5 px-4 w-32">Word</th>
                       <th className="py-2.5 px-32">Sound (आवाज़)</th>
@@ -546,20 +504,20 @@ export function VowelsConsonantsLessonView({
                       <th className="py-2.5 px-4 text-center w-28">Audio</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e7e9ef]">
+                  <tbody className="divide-y divide-student-border">
                     {VOWEL_SOUNDS_TABLE.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-[#eeedff]/20 transition-colors">
-                        <td className="py-2 px-4 text-center font-black text-sm text-[#5555d9]">
+                      <tr key={idx} className="hover:bg-student-soft/20 transition-colors">
+                        <td className="py-2 px-4 text-center font-black text-sm text-student-primary">
                           {row.letter}
                         </td>
-                        <td className="py-2 px-4 font-bold text-[#202438]">
+                        <td className="py-2 px-4 font-bold text-student-ink">
                           {row.word}
                         </td>
                         <td className="py-2 px-4">
                           <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mr-2">
                             {row.sound}
                           </span>
-                          <span className="text-[10px] text-[#73798b]">({row.type})</span>
+                          <span className="text-[10px] text-student-muted">({row.type})</span>
                         </td>
                         <td className="py-2 px-4 text-amber-800 font-bold">
                           {row.hindiMeaning}
@@ -568,7 +526,7 @@ export function VowelsConsonantsLessonView({
                           <button
                             type="button"
                             onClick={() => playSpeech(row.word, `vsound_${idx}`)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-[#5555d9] hover:text-white px-2 py-0.5 text-xs font-bold text-[#5555d9] transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-student-primary hover:text-white px-2 py-0.5 text-xs font-bold text-student-primary transition-all cursor-pointer"
                           >
                             <Volume2 className="h-3 w-3" />
                             <span>Listen</span>
@@ -587,17 +545,17 @@ export function VowelsConsonantsLessonView({
             SECTION 2: WHAT ARE CONSONANTS? (व्यंजन क्या होते हैं?)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'consonants') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-5">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-5">
+            <div className="flex items-center justify-between border-b border-student-border pb-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-xs font-black text-white">
                   2
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     What are Consonants? (व्यंजन क्या होते हैं?)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     There are 21 consonants in the English alphabet (अंग्रेज़ी वर्णमाला में 21 व्यंजन होते हैं)
                   </p>
                 </div>
@@ -628,29 +586,29 @@ export function VowelsConsonantsLessonView({
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-[#202438] pt-2">
+              <p className="text-xs text-student-ink pt-2">
                 <strong>व्यंजन की परिभाषा:</strong> व्यंजनों को बोलते समय हम अपने होंठ, दाँत या जीभ की मदद से हवा को रोकते या सीमित करते हैं। (Stopping or restricting airflow using lips, teeth or tongue.)
               </p>
             </div>
 
             {/* Consonant Examples */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">
                 Examples (उदाहरण):
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
                 {CONSONANT_EXAMPLES.map((item) => (
                   <div
                     key={item.consonant}
-                    className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-2.5 space-y-1 text-center"
+                    className="rounded-xl border border-student-border bg-slate-50 p-2.5 space-y-1 text-center"
                   >
                     <span className="text-base font-black text-emerald-700">{item.consonant}</span>
-                    <h5 className="text-xs font-bold text-[#202438]">{item.word}</h5>
+                    <h5 className="text-xs font-bold text-student-ink">{item.word}</h5>
                     <p className="text-[11px] text-amber-800 font-bold">{item.hindiMeaning}</p>
                     <button
                       type="button"
                       onClick={() => playSpeech(item.word, `cword_${item.consonant}`)}
-                      className="mt-1 p-1 rounded-lg bg-white border border-[#e7e9ef] text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer w-full text-[10px] font-bold flex items-center justify-center gap-1"
+                      className="mt-1 p-1 rounded-lg bg-white border border-student-border text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer w-full text-[10px] font-bold flex items-center justify-center gap-1"
                     >
                       <Volume2 className="h-3 w-3" />
                       <span>Listen</span>
@@ -666,13 +624,13 @@ export function VowelsConsonantsLessonView({
             SECTION 3: DIFFERENCE BETWEEN VOWELS AND CONSONANTS
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'difference') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-[#e7e9ef] pb-3">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex items-center gap-2 border-b border-student-border pb-3">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                 3
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h3 className="text-base sm:text-lg font-bold text-student-ink">
                   Difference Between Vowels and Consonants (स्वर और व्यंजन में अंतर)
                 </h3>
               </div>
@@ -680,28 +638,28 @@ export function VowelsConsonantsLessonView({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Vowels Column */}
-              <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-gradient-to-br from-[#eeedff]/30 to-white p-5 space-y-3">
-                <div className="flex items-center justify-between border-b border-[#5555d9]/20 pb-2">
-                  <h4 className="text-sm font-bold text-[#5555d9]">Vowels (स्वर)</h4>
-                  <span className="text-xs font-black text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded">
+              <div className="rounded-2xl border-2 border-student-primary/30 bg-gradient-to-br from-student-soft/30 to-white p-5 space-y-3">
+                <div className="flex items-center justify-between border-b border-student-primary/20 pb-2">
+                  <h4 className="text-sm font-bold text-student-primary">Vowels (स्वर)</h4>
+                  <span className="text-xs font-black text-student-primary bg-student-soft px-2 py-0.5 rounded">
                     5 Letters
                   </span>
                 </div>
-                <ul className="space-y-2 text-xs text-[#202438]">
+                <ul className="space-y-2 text-xs text-student-ink">
                   <li className="flex items-start gap-2">
-                    <Check className="h-4 w-4 text-[#5555d9] shrink-0 mt-0.5" />
+                    <Check className="h-4 w-4 text-student-primary shrink-0 mt-0.5" />
                     <span><strong>There are 5 vowels:</strong> A, E, I, O, U (5 स्वर हैं।)</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <Check className="h-4 w-4 text-[#5555d9] shrink-0 mt-0.5" />
+                    <Check className="h-4 w-4 text-student-primary shrink-0 mt-0.5" />
                     <span><strong>Airflow:</strong> Air flows freely without blocking. (हवा बिना रुकावट स्वतंत्र रूप से निकलती है।)</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <Check className="h-4 w-4 text-[#5555d9] shrink-0 mt-0.5" />
+                    <Check className="h-4 w-4 text-student-primary shrink-0 mt-0.5" />
                     <span><strong>Mouth shape:</strong> Open mouth pronunciation. (खुले मुँह से उच्चारण होता है।)</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <Check className="h-4 w-4 text-[#5555d9] shrink-0 mt-0.5" />
+                    <Check className="h-4 w-4 text-student-primary shrink-0 mt-0.5" />
                     <span><strong>Example:</strong> Apple (सेब), Egg (अंडा), Ice (बर्फ)</span>
                   </li>
                 </ul>
@@ -715,7 +673,7 @@ export function VowelsConsonantsLessonView({
                     21 Letters
                   </span>
                 </div>
-                <ul className="space-y-2 text-xs text-[#202438]">
+                <ul className="space-y-2 text-xs text-student-ink">
                   <li className="flex items-start gap-2">
                     <Check className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
                     <span><strong>There are 21 consonants:</strong> B, C, D, F, G, H, J, K... (21 व्यंजन हैं।)</span>
@@ -742,16 +700,16 @@ export function VowelsConsonantsLessonView({
             SECTION 4: VOWELS AND CONSONANTS IN WORDS
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'words') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-[#e7e9ef] pb-3">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex items-center gap-2 border-b border-student-border pb-3">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                 4
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h3 className="text-base sm:text-lg font-bold text-student-ink">
                   Vowels and Consonants in Words (शब्दों में स्वर और व्यंजन)
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Let&apos;s understand with simple words (आइए आसान शब्दों से समझते हैं)
                 </p>
               </div>
@@ -761,16 +719,16 @@ export function VowelsConsonantsLessonView({
               {WORD_BREAKDOWN_EXAMPLES.map((item, idx) => (
                 <div
                   key={item.word}
-                  className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-4 space-y-3"
+                  className="rounded-2xl border border-student-border bg-slate-50/70 p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-xs font-extrabold uppercase text-[#73798b]">
+                      <span className="text-xs font-extrabold uppercase text-student-muted">
                         Example {idx + 1}
                       </span>
-                      <h4 className="text-xl font-black text-[#202438]">{item.word}</h4>
+                      <h4 className="text-xl font-black text-student-ink">{item.word}</h4>
                     </div>
-                    <span className="text-xs font-bold text-amber-800 bg-white px-2 py-0.5 rounded border border-[#e7e9ef]">
+                    <span className="text-xs font-bold text-amber-800 bg-white px-2 py-0.5 rounded border border-student-border">
                       {item.hindiMeaning}
                     </span>
                   </div>
@@ -781,8 +739,8 @@ export function VowelsConsonantsLessonView({
                         key={lIdx}
                         className={`flex items-center justify-between p-2 rounded-xl border text-xs ${
                           l.isVowel
-                            ? 'bg-[#eeedff]/60 border-[#5555d9]/30 text-[#5555d9]'
-                            : 'bg-white border-[#e7e9ef] text-[#202438]'
+                            ? 'bg-student-soft/60 border-student-primary/30 text-student-primary'
+                            : 'bg-white border-student-border text-student-ink'
                         }`}
                       >
                         <span className="font-black text-base">{l.char}</span>
@@ -796,7 +754,7 @@ export function VowelsConsonantsLessonView({
                   <button
                     type="button"
                     onClick={() => playSpeech(item.word, `bk_${item.word}`)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-[#e7e9ef] hover:bg-[#5555d9] hover:text-white py-1.5 text-xs font-bold text-[#5555d9] transition-all cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-student-border hover:bg-student-primary hover:text-white py-1.5 text-xs font-bold text-student-primary transition-all cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     <span>Speak {item.word}</span>
@@ -811,17 +769,17 @@ export function VowelsConsonantsLessonView({
             SECTION 5: PRACTICE EXERCISE (अभ्यास) + SUBMIT & SAVE BUTTON
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'practice') && (
-          <div id="assessment-section" data-assessment-section="true" className="rounded-2xl border-2 border-[#5555d9]/30 bg-white p-6 shadow-2xs space-y-6">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3 flex-wrap gap-2">
+          <div id="assessment-section" data-assessment-section="true" className="rounded-2xl border-2 border-student-primary/30 bg-white p-6 shadow-card space-y-6">
+            <div className="flex items-center justify-between border-b border-student-border pb-3 flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   5
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     Practice Exercise (अभ्यास)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Complete all 3 sections below, then click &quot;Submit and Save &amp; Exit&quot;
                   </p>
                 </div>
@@ -829,13 +787,13 @@ export function VowelsConsonantsLessonView({
 
               {quizSubmitted && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[#31835f] bg-[#eaf5ed] border border-[#cbe8d7] px-3 py-1 rounded-lg">
+                  <span className="text-xs font-bold text-student-primary bg-student-soft border border-student-border px-3 py-1 rounded-lg">
                     Score: {quizScore} / 15 ({Math.round(((quizScore || 0) / 15) * 100)}%)
                   </span>
                   <button
                     type="button"
                     onClick={handleResetQuiz}
-                    className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline cursor-pointer"
+                    className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
                     <span>Retake</span>
@@ -847,13 +805,13 @@ export function VowelsConsonantsLessonView({
             {/* Part A: Identify the Vowels */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#202438] flex items-center gap-1.5">
-                  <span className="h-5 w-5 rounded bg-[#eeedff] text-[#5555d9] flex items-center justify-center font-bold text-[11px]">
+                <h4 className="text-xs font-bold text-student-ink flex items-center gap-1.5">
+                  <span className="h-5 w-5 rounded bg-student-soft text-student-primary flex items-center justify-center font-bold text-[11px]">
                     A
                   </span>
                   <span>Identify the Vowels (स्वर पहचानें): Click all vowels in each word</span>
                 </h4>
-                <span className="text-[11px] text-[#73798b]">5 Points</span>
+                <span className="text-[11px] text-student-muted">5 Points</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -862,25 +820,25 @@ export function VowelsConsonantsLessonView({
                   return (
                     <div
                       key={item.word}
-                      className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-3 space-y-2 text-center"
+                      className="rounded-xl border border-student-border bg-slate-50/70 p-3 space-y-2 text-center"
                     >
-                      <span className="text-[10px] font-bold text-[#73798b] uppercase">
+                      <span className="text-[10px] font-bold text-student-muted uppercase">
                         Word {wIdx + 1}
                       </span>
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         {item.word.split('').map((char, cIdx) => {
                           const isSelected = selectedIndices.includes(cIdx);
                           const isActuallyVowel = item.vowelIndices.includes(cIdx);
-                          let btnStyle = 'bg-white text-[#202438] border-[#e7e9ef] hover:border-[#5555d9]';
+                          let btnStyle = 'bg-white text-student-ink border-student-border hover:border-student-primary';
 
                           if (quizSubmitted) {
                             if (isActuallyVowel) {
-                              btnStyle = 'bg-[#31835f] text-white border-[#31835f] font-bold';
+                              btnStyle = 'bg-student-primary text-white border-student-primary font-bold';
                             } else if (isSelected) {
                               btnStyle = 'bg-red-500 text-white border-red-500';
                             }
                           } else if (isSelected) {
-                            btnStyle = 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs';
+                            btnStyle = 'bg-student-primary text-white border-student-primary shadow-xs';
                           }
 
                           return (
@@ -904,13 +862,13 @@ export function VowelsConsonantsLessonView({
             {/* Part B: Identify the Consonants */}
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#202438] flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-student-ink flex items-center gap-1.5">
                   <span className="h-5 w-5 rounded bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-[11px]">
                     B
                   </span>
                   <span>Identify the Consonants (व्यंजन पहचानें): Click all consonants in each word</span>
                 </h4>
-                <span className="text-[11px] text-[#73798b]">5 Points</span>
+                <span className="text-[11px] text-student-muted">5 Points</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -919,16 +877,16 @@ export function VowelsConsonantsLessonView({
                   return (
                     <div
                       key={item.word}
-                      className="rounded-xl border border-[#e7e9ef] bg-slate-50/70 p-3 space-y-2 text-center"
+                      className="rounded-xl border border-student-border bg-slate-50/70 p-3 space-y-2 text-center"
                     >
-                      <span className="text-[10px] font-bold text-[#73798b] uppercase">
+                      <span className="text-[10px] font-bold text-student-muted uppercase">
                         Word {wIdx + 1}
                       </span>
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         {item.word.split('').map((char, cIdx) => {
                           const isSelected = selectedIndices.includes(cIdx);
                           const isActuallyConsonant = item.consonantIndices.includes(cIdx);
-                          let btnStyle = 'bg-white text-[#202438] border-[#e7e9ef] hover:border-emerald-600';
+                          let btnStyle = 'bg-white text-student-ink border-student-border hover:border-emerald-600';
 
                           if (quizSubmitted) {
                             if (isActuallyConsonant) {
@@ -961,13 +919,13 @@ export function VowelsConsonantsLessonView({
             {/* Part C: Fill in the Blanks */}
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#202438] flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-student-ink flex items-center gap-1.5">
                   <span className="h-5 w-5 rounded bg-amber-50 text-amber-800 flex items-center justify-center font-bold text-[11px]">
                     C
                   </span>
                   <span>Fill in the Blanks (खाली स्थान भरें): Choose the correct option</span>
                 </h4>
-                <span className="text-[11px] text-[#73798b]">5 Points</span>
+                <span className="text-[11px] text-student-muted">5 Points</span>
               </div>
 
               <div className="space-y-3">
@@ -976,28 +934,28 @@ export function VowelsConsonantsLessonView({
                   return (
                     <div
                       key={qItem.id}
-                      className="rounded-xl border border-[#e7e9ef] bg-slate-50/60 p-3 space-y-2"
+                      className="rounded-xl border border-student-border bg-slate-50/60 p-3 space-y-2"
                     >
                       <div>
-                        <h5 className="text-xs font-bold text-[#202438]">
+                        <h5 className="text-xs font-bold text-student-ink">
                           {qItem.id}. {qItem.q}
                         </h5>
-                        <p className="text-[11px] text-[#73798b]">{qItem.hi}</p>
+                        <p className="text-[11px] text-student-muted">{qItem.hi}</p>
                       </div>
 
                       <div className="flex items-center gap-2 flex-wrap">
                         {qItem.options.map((opt) => {
                           const isSelected = chosen === opt;
-                          let optStyle = 'bg-white text-[#202438] border-[#e7e9ef] hover:border-[#5555d9]';
+                          let optStyle = 'bg-white text-student-ink border-student-border hover:border-student-primary';
 
                           if (quizSubmitted) {
                             if (opt === qItem.correct) {
-                              optStyle = 'bg-[#31835f] text-white border-[#31835f] font-bold';
+                              optStyle = 'bg-student-primary text-white border-student-primary font-bold';
                             } else if (isSelected) {
                               optStyle = 'bg-red-500 text-white border-red-500';
                             }
                           } else if (isSelected) {
-                            optStyle = 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs';
+                            optStyle = 'bg-student-primary text-white border-student-primary shadow-xs';
                           }
 
                           return (
@@ -1025,17 +983,17 @@ export function VowelsConsonantsLessonView({
             </div>
 
             {/* ── FINAL SUBMIT & SAVE & EXIT BUTTON (As requested by user) ── */}
-            <div className="pt-4 border-t border-[#e7e9ef] flex flex-col sm:flex-row items-center justify-between gap-3 bg-gradient-to-r from-[#eeedff]/40 via-white to-[#eeedff]/40 p-4 rounded-2xl border-2 border-[#5555d9]/30">
+            <div className="pt-4 border-t border-student-border flex flex-col sm:flex-row items-center justify-between gap-3 bg-gradient-to-r from-student-soft/40 via-white to-student-soft/40 p-4 rounded-2xl border-2 border-student-primary/30">
               <div className="space-y-0.5 text-center sm:text-left">
-                <h4 className="text-sm font-bold text-[#202438] flex items-center justify-center sm:justify-start gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#31835f]" />
+                <h4 className="text-sm font-bold text-student-ink flex items-center justify-center sm:justify-start gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-student-primary" />
                   <span>
                     {!quizSubmitted
                       ? 'Ready to evaluate your answers?'
                       : `Practice Test Score: ${quizScore ?? calculateTotalScore()} / 15 (${Math.round((((quizScore ?? calculateTotalScore())) / 15) * 100)}%)`}
                   </span>
                 </h4>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {!quizSubmitted
                     ? 'Click Submit to evaluate your score across Parts A, B, and C.'
                     : 'Click Save & Exit to record your test score and return to the dashboard.'}
@@ -1047,7 +1005,7 @@ export function VowelsConsonantsLessonView({
                   <button
                     type="button"
                     onClick={handleResetQuiz}
-                    className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-2.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-2.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Try Again</span>
@@ -1058,7 +1016,7 @@ export function VowelsConsonantsLessonView({
                   <button
                     type="button"
                     onClick={handleSubmitQuiz}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#5555d9] hover:bg-[#4343c4] px-6 py-3 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-student-primary hover:bg-student-primary-hover px-6 py-3 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
                     title="Submit test answers for evaluation"
                   >
                     <CheckCircle2 className="h-4 w-4" />
@@ -1069,7 +1027,7 @@ export function VowelsConsonantsLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndExit}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] hover:bg-[#276e4f] px-6 py-3 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-student-primary hover:bg-student-primary px-6 py-3 text-xs font-bold text-white shadow-xs active:scale-98 transition-all shrink-0 cursor-pointer"
                       title="Save test score and return to dashboard"
                     >
                       <CheckCircle2 className="h-4 w-4" />
@@ -1087,13 +1045,13 @@ export function VowelsConsonantsLessonView({
             SECTION 6: IMPORTANT POINTS TO REMEMBER
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'remember') && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-amber-50/40 p-6 shadow-2xs space-y-4">
+          <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-amber-50/40 p-6 shadow-card space-y-4">
             <div className="flex items-center gap-2 border-b border-amber-200 pb-3">
               <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-600 text-xs font-black text-white">
                 6
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h3 className="text-base sm:text-lg font-bold text-student-ink">
                   Important Points to Remember (महत्वपूर्ण बातें याद रखें)
                 </h3>
               </div>
@@ -1117,14 +1075,14 @@ export function VowelsConsonantsLessonView({
               ].map((item) => (
                 <div
                   key={item.no}
-                  className="rounded-xl border border-amber-200/80 bg-white p-3.5 space-y-1 shadow-2xs flex items-start gap-3"
+                  className="rounded-xl border border-amber-200/80 bg-white p-3.5 space-y-1 shadow-card flex items-start gap-3"
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-600 text-xs font-black text-white mt-0.5">
                     {item.no}
                   </span>
                   <div>
-                    <h5 className="text-xs font-bold text-[#202438]">{item.en}</h5>
-                    <p className="text-[11px] text-[#73798b] font-medium">{item.hi}</p>
+                    <h5 className="text-xs font-bold text-student-ink">{item.en}</h5>
+                    <p className="text-[11px] text-student-muted font-medium">{item.hi}</p>
                   </div>
                 </div>
               ))}
@@ -1136,3 +1094,14 @@ export function VowelsConsonantsLessonView({
   );
 }
 
+
+type VowelsConsonantsLessonViewBlocks = VowelsConsonantsDataContent & { VOWEL_PRACTICE_WORDS: { word: string; vowels: string[]; vowelIndices: number[]; }[] } & { CONSONANT_PRACTICE_WORDS: { word: string; consonants: string[]; consonantIndices: number[]; }[] } & { FILL_BLANK_QUESTIONS: { id: number; q: string; hi: string; options: string[]; correct: string; }[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function VowelsConsonantsLessonView(props: VowelsConsonantsLessonViewProps) {
+  return (
+    <LessonContentGate<VowelsConsonantsLessonViewBlocks> lessonKey="a1_u01_vowels_consonants">
+      {(content) => <VowelsConsonantsLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

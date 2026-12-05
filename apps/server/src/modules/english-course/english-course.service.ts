@@ -17,7 +17,11 @@ import {
 } from '@lab/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CATALOG, CATALOG_INDEX, CATALOG_TAGS, validateCatalog, type CatalogEntry } from './catalog';
+// The catalog now comes from the database (learning content, course "english-course").
+// Original import, kept for reference:
+// import { CATALOG, CATALOG_INDEX, CATALOG_TAGS, validateCatalog, type CatalogEntry } from './catalog';
+import { EMPTY_CATALOG, loadCatalogFromDb, type CatalogEntry, type LoadedCatalog } from './catalog-source';
+import { validateCatalog } from './catalog-validate';
 import { gradeActivity, pickFollowUp, shuffled } from './grading';
 
 /** An unfinished attempt younger than this is resumed (same questions)
@@ -38,8 +42,10 @@ interface StoredOutcome {
 }
 
 /**
- * Annexure-I Ser 10 English Course. The content is the in-repo catalog
- * (./catalog); each catalog activity is mirrored by one ENGLISH_COURSE
+ * Annexure-I Ser 10 English Course. The content is the catalog stored in the
+ * database (learning content, course "english-course"; the in-repo ./catalog
+ * files are its source, loaded by prisma/learning-content). Each activity is
+ * mirrored by one ENGLISH_COURSE
  * Exercise row (Exercise.catalogKey) so it can be assigned as part of a
  * teacher's course, and every submission is a normal Attempt (+ a
  * SkillProgress row) — which is what gives Ser 10's "Result Tracking":
@@ -50,15 +56,41 @@ export class EnglishCourseService implements OnModuleInit {
   private readonly logger = new Logger(EnglishCourseService.name);
   /** catalogKey → Exercise.id, filled by syncCatalog. */
   private readonly exerciseIds = new Map<string, string>();
+  /** The catalog as loaded from the database at start-up. */
+  private catalogData: LoadedCatalog = EMPTY_CATALOG;
 
   constructor(private readonly prisma: PrismaService) {}
 
+  // Original start-up, when the catalog was compiled into the server:
+  // async onModuleInit(): Promise<void> {
+  //   const problems = validateCatalog();
+  //   if (problems.length > 0) {
+  //     throw new Error(`English Course catalog is invalid:\n${problems.join('\n')}`);
+  //   }
+  //   await this.syncCatalog();
+  // }
   async onModuleInit(): Promise<void> {
-    const problems = validateCatalog();
-    if (problems.length > 0) {
-      throw new Error(`English Course catalog is invalid:\n${problems.join('\n')}`);
+    await this.reloadCatalog();
+  }
+
+  /** Loads the catalog from the database (run at start-up; restart the server after a content import). */
+  async reloadCatalog(): Promise<void> {
+    const loaded = await loadCatalogFromDb(this.prisma, this.logger);
+    if (!loaded) {
+      this.logger.warn('English Course: no content in the database yet. Run the learning-content import; the course is empty until then.');
+      this.catalogData = EMPTY_CATALOG;
+      return;
     }
+    const problems = validateCatalog(loaded.tracks, loaded.tags);
+    if (problems.length > 0) {
+      // A bad content edit must not take the whole server down: serve no course and say why.
+      this.logger.error(`English Course catalog in the database is invalid; the course is empty until it is fixed:\n${problems.join('\n')}`);
+      this.catalogData = EMPTY_CATALOG;
+      return;
+    }
+    this.catalogData = loaded;
     await this.syncCatalog();
+    this.logger.log(`English Course: ${loaded.index.size} activities loaded from the database`);
   }
 
   /** Idempotent: creates the Exercise row for any new catalog activity and
@@ -71,7 +103,7 @@ export class EnglishCourseService implements OnModuleInit {
     });
     const byKey = new Map(rows.map((r) => [r.catalogKey!, r]));
     let created = 0;
-    for (const [key, { activity }] of CATALOG_INDEX) {
+    for (const [key, { activity }] of this.catalogData.index) {
       const row = byKey.get(key);
       if (row && row.title === activity.title) {
         this.exerciseIds.set(key, row.id);
@@ -94,7 +126,7 @@ export class EnglishCourseService implements OnModuleInit {
   async catalog(studentId: string | null): Promise<CourseCatalogView> {
     const progress = studentId ? await this.progressByKey(studentId) : null;
     return {
-      tracks: CATALOG.map((track) => ({
+      tracks: this.catalogData.tracks.map((track) => ({
         key: track.key,
         title: track.title,
         description: track.description,
@@ -190,7 +222,7 @@ export class EnglishCourseService implements OnModuleInit {
     const readyIds = new Set(ready.map((r) => r.id));
     const recorded = new Set(served.filter((i) => i.kind === 'record' && readyIds.has(dto.answers[i.id] ?? '')).map((i) => i.id));
 
-    const graded = gradeActivity(served, dto.answers, recorded, CATALOG_TAGS);
+    const graded = gradeActivity(served, dto.answers, recorded, this.catalogData.tags);
     const now = new Date();
     const elapsed = now.getTime() - attempt.startedAt.getTime();
     const durationMs = Math.max(0, Math.min(dto.durationMs, elapsed));
@@ -263,13 +295,13 @@ export class EnglishCourseService implements OnModuleInit {
     });
     const rows = attempts
       .map((a) => ({ ...a, key: a.exercise.catalogKey ?? '', outcome: a.served as unknown as StoredOutcome | null }))
-      .filter((a) => CATALOG_INDEX.has(a.key));
+      .filter((a) => this.catalogData.index.has(a.key));
 
     const graded = rows.filter((r) => r.outcome?.graded && r.rawScore !== null);
     const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((s, x) => s + x, 0) / xs.length) * 10) / 10 : null);
     const doneKeys = new Set(rows.map((r) => r.key));
 
-    const byTrack = CATALOG.map((track) => {
+    const byTrack = this.catalogData.tracks.map((track) => {
       const keys = new Set(track.units.flatMap((u) => u.activities.map((a) => a.key)));
       return {
         track: track.key,
@@ -282,7 +314,7 @@ export class EnglishCourseService implements OnModuleInit {
 
     const skills = new Map<string, Array<{ at: string; score: number }>>();
     for (const r of graded) {
-      const skill = CATALOG_INDEX.get(r.key)!.activity.skill;
+      const skill = this.catalogData.index.get(r.key)!.activity.skill;
       const series = skills.get(skill) ?? [];
       series.push({ at: (r.submittedAt ?? new Date()).toISOString(), score: r.rawScore! });
       skills.set(skill, series);
@@ -293,7 +325,7 @@ export class EnglishCourseService implements OnModuleInit {
     // tense quiz again, or the follow-up quiz) gets it right.
     const latestByTag = new Map<string, CourseReviewArea>();
     for (const r of rows) {
-      const byId = new Map(CATALOG_INDEX.get(r.key)!.activity.items.map((i) => [i.id, i]));
+      const byId = new Map(this.catalogData.index.get(r.key)!.activity.items.map((i) => [i.id, i]));
       const counts = new Map<string, { missed: number; total: number }>();
       for (const res of r.outcome?.items ?? []) {
         const item = byId.get(res.itemId);
@@ -305,7 +337,7 @@ export class EnglishCourseService implements OnModuleInit {
         counts.set(tag, c);
       }
       for (const [tag, c] of counts) {
-        const def = CATALOG_TAGS[tag];
+        const def = this.catalogData.tags[tag];
         latestByTag.set(tag, { tag, label: def?.label ?? tag, missed: c.missed, total: c.total, ...(def?.activityKey ? { activityKey: def.activityKey } : {}) });
       }
     }
@@ -322,7 +354,7 @@ export class EnglishCourseService implements OnModuleInit {
       totals: {
         attempts: rows.length,
         activitiesDone: doneKeys.size,
-        activitiesTotal: CATALOG_INDEX.size,
+        activitiesTotal: this.catalogData.index.size,
         minutes: Math.round(rows.reduce((s, r) => s + (r.outcome?.durationMs ?? 0), 0) / 60_000),
         average: avg(graded.map((r) => r.rawScore!)),
       },
@@ -332,7 +364,7 @@ export class EnglishCourseService implements OnModuleInit {
         .reverse()
         .slice(0, 30)
         .map((r) => {
-          const entry = CATALOG_INDEX.get(r.key)!;
+          const entry = this.catalogData.index.get(r.key)!;
           return {
             attemptId: r.id,
             activityKey: r.key,
@@ -389,7 +421,7 @@ export class EnglishCourseService implements OnModuleInit {
   }
 
   private entry(key: string): CatalogEntry {
-    const entry = CATALOG_INDEX.get(key);
+    const entry = this.catalogData.index.get(key);
     if (!entry) throw new NotFoundException(`No English Course activity "${key}"`);
     return entry;
   }

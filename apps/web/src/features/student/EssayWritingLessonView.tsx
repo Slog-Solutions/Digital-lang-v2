@@ -31,13 +31,15 @@ import {
   Bookmark,
   CheckCheck,
 } from 'lucide-react';
-import {
-  ESSAY_WRITING_B1_DATA,
-  evaluateEssaySubmission,
-  type EssayEvaluationResult,
-  type ModelEssay,
-  type PracticeTaskTier,
-} from './essayWritingB1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b1_u06_essay_writing).
+// Original import, kept for reference:
+// import {
+//   ESSAY_WRITING_B1_DATA,
+//   evaluateEssaySubmission,
+//   type EssayEvaluationResult,
+//   type ModelEssay,
+//   type PracticeTaskTier,
+// } from './essayWritingB1Data';
 import {
   evaluateEnglishText,
   type GrammarIssue,
@@ -49,6 +51,9 @@ import {
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import { evaluateEssaySubmission } from './content/scoring/essayWriting';
+import type { EssayEvaluationResult, ModelEssay, PracticeTaskTier, EssayWritingB1DataContent } from './content/types/essayWritingB1Data';
 
 interface EssayWritingLessonViewProps {
   onBackToDashboard: () => void;
@@ -58,13 +63,15 @@ interface EssayWritingLessonViewProps {
   studentName?: string;
 }
 
-export function EssayWritingLessonView({
+function EssayWritingLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: EssayWritingLessonViewProps) {
+  content,
+}: EssayWritingLessonViewProps & { content: EssayWritingLessonViewBlocks }) {
+  const { ESSAY_WRITING_B1_DATA } = content;
   // Active lesson duration tracking
   const lessonOpenedAtRef = useRef<number>(Date.now());
   const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
@@ -455,9 +462,9 @@ export function EssayWritingLessonView({
   }, [activeLinkingCategory]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -465,21 +472,21 @@ export function EssayWritingLessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {ESSAY_WRITING_B1_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {ESSAY_WRITING_B1_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({ESSAY_WRITING_B1_DATA.hindiTitle})
               </span>
             </div>
@@ -489,15 +496,15 @@ export function EssayWritingLessonView({
         {/* Right side controls: Lesson Time, Audio speed & Test Anchor */}
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Active Lesson Duration */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           {/* Audio speed toggle */}
-          <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
-            <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
-            <span className="text-[11px] font-medium text-[#73798b] mr-1">Speed:</span>
+          <div className="flex items-center gap-1 rounded-xl border border-student-border bg-student-canvas p-1 text-xs">
+            <Volume2 className="h-3.5 w-3.5 text-student-muted ml-1" />
+            <span className="text-[11px] font-medium text-student-muted mr-1">Speed:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -505,8 +512,8 @@ export function EssayWritingLessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
                   audioSpeed === spd
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#50576b] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -527,7 +534,7 @@ export function EssayWritingLessonView({
 
           <a
             href="#essay-test-section"
-            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
           >
             <Edit3 className="h-3.5 w-3.5" />
             <span>Go to Essay Test (30M)</span>
@@ -540,20 +547,20 @@ export function EssayWritingLessonView({
         <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#1e243b] via-[#2d294e] to-[#402a5c] p-6 text-white shadow-xl">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-purple-200">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-student-soft">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                 <span>B1 Intermediate • Formal Writing & Composition Workshop</span>
               </div>
               <h2 className="text-2xl font-black tracking-tight text-white md:text-3xl">
                 {ESSAY_WRITING_B1_DATA.title}{' '}
-                <span className="text-lg font-bold text-purple-200">
+                <span className="text-lg font-bold text-student-soft">
                   ({ESSAY_WRITING_B1_DATA.hindiTitle})
                 </span>
               </h2>
-              <p className="text-sm font-medium text-purple-100/90 leading-relaxed">
+              <p className="text-sm font-medium text-student-soft/90 leading-relaxed">
                 {ESSAY_WRITING_B1_DATA.subtitle}
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-purple-200/80">
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-student-soft/80">
                 <span className="flex items-center gap-1.5">
                   <Layers className="h-4 w-4 text-emerald-400" />
                   3-Part Layout (Intro, Body, Conclusion)
@@ -571,14 +578,14 @@ export function EssayWritingLessonView({
 
             {/* Quick jump anchor card */}
             <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-md border border-white/10 text-center shrink-0">
-              <div className="text-xs uppercase font-bold text-purple-200 tracking-wider">
+              <div className="text-xs uppercase font-bold text-student-soft tracking-wider">
                 Official Writing Test
               </div>
               <div className="text-3xl font-black text-amber-300 mt-1">30 Marks</div>
-              <div className="text-[11px] text-purple-100/80 mt-0.5">25 Min • 150–180 Words</div>
+              <div className="text-[11px] text-student-soft/80 mt-0.5">25 Min • 150–180 Words</div>
               <a
                 href="#essay-test-section"
-                className="mt-3 block rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-[#202438] hover:bg-purple-50 transition-all cursor-pointer"
+                className="mt-3 block rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-student-ink hover:bg-student-soft transition-all cursor-pointer"
               >
                 Start Writing Now
               </a>
@@ -587,22 +594,22 @@ export function EssayWritingLessonView({
         </div>
 
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#e2e4ea] px-5 py-3.5 bg-[#fafbfd]">
+        <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-student-border px-5 py-3.5 bg-student-canvas">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-[#5555d9]/10 p-2 text-[#5555d9]">
+              <div className="rounded-lg bg-student-primary/10 p-2 text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {ESSAY_WRITING_B1_DATA.video.title}
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {ESSAY_WRITING_B1_DATA.video.description}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-700 border border-purple-100">
+            <span className="rounded-full bg-student-soft px-2.5 py-1 text-[11px] font-bold text-student-primary border border-student-primary/25">
               Masterclass Video
             </span>
           </div>
@@ -622,7 +629,7 @@ export function EssayWritingLessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-xl hover:scale-110 hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-student-primary text-white shadow-xl hover:scale-110 hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Play className="h-7 w-7 ml-1" />
                 </button>
@@ -637,7 +644,7 @@ export function EssayWritingLessonView({
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="text-white hover:text-purple-300 transition-colors cursor-pointer"
+                className="text-white hover:text-student-soft transition-colors cursor-pointer"
               >
                 {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
@@ -655,7 +662,7 @@ export function EssayWritingLessonView({
                 max="100"
                 value={videoProgress}
                 onChange={handleVideoSeek}
-                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
               />
 
               <button
@@ -672,30 +679,30 @@ export function EssayWritingLessonView({
         {/* ── SECTION 1: WHAT IS ESSAY WRITING? ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <BookOpen className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               1. What is Essay Writing? (निबंध लेखन क्या है?)
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* English Explanation */}
-            <div className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm flex flex-col justify-between">
+            <div className="rounded-2xl border border-student-primary/25 bg-white p-6 shadow-sm flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-indigo-50">
-                  <span className="text-xs font-bold text-[#5555d9] uppercase tracking-wider">
+                <div className="flex items-center justify-between pb-2 border-b border-student-primary/25">
+                  <span className="text-xs font-bold text-student-primary uppercase tracking-wider">
                     English Explanation
                   </span>
                   <button
                     type="button"
                     onClick={() => speakText(ESSAY_WRITING_B1_DATA.definition.explanationEnglish)}
-                    className="text-[#5555d9] hover:underline text-xs flex items-center gap-1 cursor-pointer"
+                    className="text-student-primary hover:underline text-xs flex items-center gap-1 cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Listen
                   </button>
                 </div>
-                <p className="text-sm text-[#202438] leading-relaxed font-medium">
+                <p className="text-sm text-student-ink leading-relaxed font-medium">
                   {ESSAY_WRITING_B1_DATA.definition.explanationEnglish}
                 </p>
               </div>
@@ -718,15 +725,15 @@ export function EssayWritingLessonView({
           </div>
 
           {/* Example Breakdown: My School */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs space-y-3">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-amber-500" />
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#202438]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-student-ink">
                   Example / उदाहरण: Topic: {ESSAY_WRITING_B1_DATA.definition.example.topicEnglish} ({ESSAY_WRITING_B1_DATA.definition.example.topicHindi})
                 </h4>
               </div>
-              <span className="text-[11px] text-[#73798b] font-medium">
+              <span className="text-[11px] text-student-muted font-medium">
                 Sentences combine into a full essay
               </span>
             </div>
@@ -735,31 +742,31 @@ export function EssayWritingLessonView({
               {ESSAY_WRITING_B1_DATA.definition.example.sentences.map((sent, sIdx) => (
                 <div
                   key={sIdx}
-                  className="rounded-xl border border-[#e2e4ea] bg-[#fafbfd] p-3 hover:border-[#5555d9]/40 transition-all"
+                  className="rounded-xl border border-student-border bg-student-canvas p-3 hover:border-student-primary/40 transition-all"
                 >
                   <div className="flex items-start justify-between gap-1">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9]/10 text-[10px] font-black text-[#5555d9]">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary/10 text-[10px] font-black text-student-primary">
                       {sIdx + 1}
                     </span>
                     <button
                       type="button"
                       onClick={() => speakText(sent.en)}
-                      className="text-[#73798b] hover:text-[#5555d9] p-0.5 cursor-pointer"
+                      className="text-student-muted hover:text-student-primary p-0.5 cursor-pointer"
                     >
                       <Volume2 className="h-3 w-3" />
                     </button>
                   </div>
-                  <p className="text-xs font-bold text-[#202438] mt-1.5">{sent.en}</p>
-                  <p className="text-[11px] text-[#50576b] mt-0.5">{sent.hi}</p>
+                  <p className="text-xs font-bold text-student-ink mt-1.5">{sent.en}</p>
+                  <p className="text-[11px] text-student-muted mt-0.5">{sent.hi}</p>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl bg-purple-50/70 p-3 border border-purple-100 flex items-center justify-between">
-              <p className="text-xs font-bold text-purple-900">
+            <div className="rounded-xl bg-student-soft/70 p-3 border border-student-primary/25 flex items-center justify-between">
+              <p className="text-xs font-bold text-student-primary">
                 {ESSAY_WRITING_B1_DATA.definition.example.closingNoteEnglish}
               </p>
-              <p className="text-xs text-purple-700">
+              <p className="text-xs text-student-primary">
                 {ESSAY_WRITING_B1_DATA.definition.example.closingNoteHindi}
               </p>
             </div>
@@ -770,12 +777,12 @@ export function EssayWritingLessonView({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <Layers className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 2. Structure of an Essay / निबंध की संरचना
               </h3>
             </div>
-            <span className="text-xs text-[#73798b] font-medium">
+            <span className="text-xs text-student-muted font-medium">
               3 Essential Pillars: Introduction • Body • Conclusion
             </span>
           </div>
@@ -784,25 +791,25 @@ export function EssayWritingLessonView({
             {ESSAY_WRITING_B1_DATA.structure.parts.map((part) => (
               <div
                 key={part.partNumber}
-                className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-sm hover:border-[#5555d9]/40 hover:shadow-md transition-all flex flex-col justify-between"
+                className="rounded-2xl border border-student-border bg-white p-5 shadow-sm hover:border-student-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#f0f1f5]">
+                  <div className="flex items-center justify-between pb-2 border-b border-student-border">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                         {part.partNumber}
                       </span>
-                      <h4 className="text-sm font-black text-[#202438]">
+                      <h4 className="text-sm font-black text-student-ink">
                         Part {part.partNumber}: {part.nameEnglish} ({part.nameHindi})
                       </h4>
                     </div>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-bold uppercase text-[#5555d9] tracking-wider">
+                    <span className="text-[10px] font-bold uppercase text-student-primary tracking-wider">
                       English:
                     </span>
-                    <p className="text-xs text-[#202438] font-medium leading-relaxed mt-0.5">
+                    <p className="text-xs text-student-ink font-medium leading-relaxed mt-0.5">
                       {part.explanationEnglish}
                     </p>
                   </div>
@@ -811,14 +818,14 @@ export function EssayWritingLessonView({
                     <span className="text-[10px] font-bold uppercase text-amber-700 tracking-wider">
                       हिंदी:
                     </span>
-                    <p className="text-xs text-[#50576b] font-medium leading-relaxed mt-0.5">
+                    <p className="text-xs text-student-muted font-medium leading-relaxed mt-0.5">
                       {part.explanationHindi}
                     </p>
                   </div>
 
                   {/* Sample Box */}
-                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 mt-2">
-                    <div className="flex items-center justify-between text-[10px] font-black uppercase text-[#5555d9] mb-1">
+                  <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-3 mt-2">
+                    <div className="flex items-center justify-between text-[10px] font-black uppercase text-student-primary mb-1">
                       <span>Example: {part.sampleTopic}</span>
                       <button
                         type="button"
@@ -829,10 +836,10 @@ export function EssayWritingLessonView({
                         Listen
                       </button>
                     </div>
-                    <p className="text-xs font-semibold text-[#202438] italic">
+                    <p className="text-xs font-semibold text-student-ink italic">
                       "{part.sampleTextEnglish}"
                     </p>
-                    <p className="text-[11px] text-[#50576b] mt-1">
+                    <p className="text-[11px] text-student-muted mt-1">
                       "{part.sampleTextHindi}"
                     </p>
                   </div>
@@ -845,37 +852,37 @@ export function EssayWritingLessonView({
         {/* ── SECTION 3: 10 IMPORTANT RULES OF ESSAY WRITING ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <CheckCheck className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <CheckCheck className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               3. Important Rules of Essay Writing / निबंध लेखन के महत्वपूर्ण नियम
             </h3>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-xs">
+          <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-[#fafbfd] border-b border-[#e2e4ea] text-[#202438] font-bold">
+                  <tr className="bg-student-canvas border-b border-student-border text-student-ink font-bold">
                     <th className="py-3 px-4 w-12 text-center">#</th>
                     <th className="py-3 px-4 w-1/3">Rule / नियम</th>
                     <th className="py-3 px-4">Explanation / व्याख्या</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f0f1f5]">
+                <tbody className="divide-y divide-student-border">
                   {ESSAY_WRITING_B1_DATA.rules.map((rule) => (
-                    <tr key={rule.id} className="hover:bg-[#f8f9fb] transition-colors">
-                      <td className="py-3 px-4 text-center font-black text-[#5555d9]">
+                    <tr key={rule.id} className="hover:bg-student-canvas transition-colors">
+                      <td className="py-3 px-4 text-center font-black text-student-primary">
                         {rule.id}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="font-bold text-[#202438] block">{rule.ruleEnglish}</span>
-                        <span className="text-[11px] text-[#73798b] block">{rule.ruleHindi}</span>
+                        <span className="font-bold text-student-ink block">{rule.ruleEnglish}</span>
+                        <span className="text-[11px] text-student-muted block">{rule.ruleHindi}</span>
                       </td>
                       <td className="py-3 px-4">
-                        <span className="font-medium text-[#202438] block">
+                        <span className="font-medium text-student-ink block">
                           {rule.explanationEnglish}
                         </span>
-                        <span className="text-[11px] text-[#50576b] block">
+                        <span className="text-[11px] text-student-muted block">
                           {rule.explanationHindi}
                         </span>
                       </td>
@@ -891,14 +898,14 @@ export function EssayWritingLessonView({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <Sparkles className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 4. Useful Words and Phrases for Essay Writing (जोड़ने वाले शब्द)
               </h3>
             </div>
 
             {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white p-1 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-student-border bg-white p-1 text-xs">
               {[
                 { id: 'all', label: 'All 17' },
                 { id: 'beginning', label: 'Beginning' },
@@ -914,8 +921,8 @@ export function EssayWritingLessonView({
                   onClick={() => setActiveLinkingCategory(tab.id)}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
                     activeLinkingCategory === tab.id
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#50576b] hover:text-[#202438]'
+                      ? 'bg-student-primary text-white shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   {tab.label}
@@ -929,23 +936,23 @@ export function EssayWritingLessonView({
             {filteredPhrases.map((phrase, pIdx) => (
               <div
                 key={pIdx}
-                className="group relative flex flex-col justify-between rounded-xl border border-[#e2e4ea] bg-white p-3 hover:border-[#5555d9] hover:shadow-xs transition-all"
+                className="group relative flex flex-col justify-between rounded-xl border border-student-border bg-white p-3 hover:border-student-primary hover:shadow-xs transition-all"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-[#202438] group-hover:text-[#5555d9] transition-colors">
+                    <span className="text-xs font-black text-student-ink group-hover:text-student-primary transition-colors">
                       {phrase.phrase}
                     </span>
                     <button
                       type="button"
                       onClick={() => speakText(phrase.phrase)}
-                      className="text-[#73798b] hover:text-[#5555d9] cursor-pointer"
+                      className="text-student-muted hover:text-student-primary cursor-pointer"
                       title="Pronounce"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#73798b] font-medium mt-1">
+                  <p className="text-[11px] text-student-muted font-medium mt-1">
                     {phrase.hindiMeaning}
                   </p>
                 </div>
@@ -954,8 +961,8 @@ export function EssayWritingLessonView({
           </div>
 
           {/* Before & After Linking Words Comparison */}
-          <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-xs space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#5555d9]">
+          <div className="rounded-2xl border border-student-primary/25 bg-white p-5 shadow-xs space-y-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-student-primary">
               Example of Connecting Sentences / वाक्यों को जोड़ने का उदाहरण
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -964,14 +971,14 @@ export function EssayWritingLessonView({
                 <span className="rounded-md bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase text-red-800 tracking-wider">
                   Without Linking Words (कटा-कटा वाक्य)
                 </span>
-                <ul className="text-xs font-semibold text-[#202438] space-y-1 list-disc list-inside">
+                <ul className="text-xs font-semibold text-student-ink space-y-1 list-disc list-inside">
                   {ESSAY_WRITING_B1_DATA.linkingWordsExample.withoutLinking.sentencesEnglish.map(
                     (s, i) => (
                       <li key={i}>{s}</li>
                     )
                   )}
                 </ul>
-                <p className="text-[11px] text-[#50576b] pt-1 border-t border-red-100">
+                <p className="text-[11px] text-student-muted pt-1 border-t border-red-100">
                   व्यायाम स्वास्थ्य के लिए अच्छा है। व्यायाम हमें सक्रिय बनाता है। व्यायाम तनाव कम करता है।
                 </p>
               </div>
@@ -984,7 +991,7 @@ export function EssayWritingLessonView({
                 <p className="text-xs font-bold text-emerald-950 leading-relaxed">
                   "{ESSAY_WRITING_B1_DATA.linkingWordsExample.withLinking.english}"
                 </p>
-                <p className="text-[11px] text-[#50576b] pt-1 border-t border-emerald-100">
+                <p className="text-[11px] text-student-muted pt-1 border-t border-emerald-100">
                   "{ESSAY_WRITING_B1_DATA.linkingWordsExample.withLinking.hindi}"
                 </p>
               </div>
@@ -996,8 +1003,8 @@ export function EssayWritingLessonView({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <FileText className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 5. Complete Essay Examples / निबंध के संपूर्ण उदाहरण
               </h3>
             </div>
@@ -1006,7 +1013,7 @@ export function EssayWritingLessonView({
               <button
                 type="button"
                 onClick={() => setShowHindiTranslation(!showHindiTranslation)}
-                className="rounded-xl border border-[#d3d6e0] bg-white px-3 py-1.5 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                className="rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
               >
                 {showHindiTranslation ? 'Hide Hindi Translation' : 'Show Hindi Translation'}
               </button>
@@ -1022,29 +1029,29 @@ export function EssayWritingLessonView({
                 onClick={() => setSelectedModelEssayId(essay.id)}
                 className={`rounded-2xl border p-4 text-left transition-all cursor-pointer ${
                   selectedModelEssayId === essay.id
-                    ? 'border-[#5555d9] bg-[#5555d9] text-white shadow-md'
-                    : 'border-[#e2e4ea] bg-white text-[#50576b] hover:border-[#5555d9]/40'
+                    ? 'border-student-primary bg-student-primary text-white shadow-md'
+                    : 'border-student-border bg-white text-student-muted hover:border-student-primary/40'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className={`text-[10px] font-black uppercase tracking-wider ${
-                    selectedModelEssayId === essay.id ? 'text-white/80' : 'text-[#73798b]'
+                    selectedModelEssayId === essay.id ? 'text-white/80' : 'text-student-muted'
                   }`}>
                     {essay.level.split(' / ')[0]}
                   </span>
                   <span className={`text-[10px] font-bold ${
-                    selectedModelEssayId === essay.id ? 'text-white/90' : 'text-[#5555d9]'
+                    selectedModelEssayId === essay.id ? 'text-white/90' : 'text-student-primary'
                   }`}>
                     ~{essay.wordCount} words
                   </span>
                 </div>
                 <h4 className={`text-sm font-bold ${
-                  selectedModelEssayId === essay.id ? 'text-white' : 'text-[#202438]'
+                  selectedModelEssayId === essay.id ? 'text-white' : 'text-student-ink'
                 }`}>
                   {essay.titleEnglish}
                 </h4>
                 <p className={`text-xs mt-0.5 ${
-                  selectedModelEssayId === essay.id ? 'text-white/80' : 'text-[#73798b]'
+                  selectedModelEssayId === essay.id ? 'text-white/80' : 'text-student-muted'
                 }`}>
                   {essay.titleHindi}
                 </p>
@@ -1053,15 +1060,15 @@ export function EssayWritingLessonView({
           </div>
 
           {/* Active Model Essay Full Display */}
-          <div className="rounded-3xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] pb-4">
+          <div className="rounded-3xl border border-student-border bg-white p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-4">
               <div>
-                <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-black uppercase text-purple-900 tracking-wider">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-black uppercase text-student-primary tracking-wider">
                   {activeModelEssay.level}
                 </span>
-                <h3 className="text-lg font-black text-[#202438] mt-1">
+                <h3 className="text-lg font-black text-student-ink mt-1">
                   {activeModelEssay.titleEnglish}{' '}
-                  <span className="text-sm font-bold text-[#73798b]">
+                  <span className="text-sm font-bold text-student-muted">
                     ({activeModelEssay.titleHindi})
                   </span>
                 </h3>
@@ -1074,7 +1081,7 @@ export function EssayWritingLessonView({
                     `${activeModelEssay.introductionEnglish} ${activeModelEssay.bodyEnglish} ${activeModelEssay.conclusionEnglish}`
                   )
                 }
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
               >
                 <Volume2 className="h-4 w-4" />
                 <span>Listen to Full Essay</span>
@@ -1084,33 +1091,33 @@ export function EssayWritingLessonView({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* English Essay */}
               <div className="space-y-4">
-                <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block">
+                <span className="text-xs font-black uppercase text-student-primary tracking-wider block">
                   English Essay
                 </span>
 
-                <div className="rounded-xl border border-indigo-100 bg-[#fbfbff] p-4 space-y-1">
-                  <span className="text-[10px] font-black uppercase text-[#5555d9] tracking-wider">
+                <div className="rounded-xl border border-student-primary/25 bg-student-canvas p-4 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-student-primary tracking-wider">
                     Introduction
                   </span>
-                  <p className="text-xs text-[#202438] font-medium leading-relaxed">
+                  <p className="text-xs text-student-ink font-medium leading-relaxed">
                     {activeModelEssay.introductionEnglish}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-indigo-100 bg-[#fbfbff] p-4 space-y-1">
-                  <span className="text-[10px] font-black uppercase text-[#5555d9] tracking-wider">
+                <div className="rounded-xl border border-student-primary/25 bg-student-canvas p-4 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-student-primary tracking-wider">
                     Body Paragraphs
                   </span>
-                  <p className="text-xs text-[#202438] font-medium leading-relaxed whitespace-pre-line">
+                  <p className="text-xs text-student-ink font-medium leading-relaxed whitespace-pre-line">
                     {activeModelEssay.bodyEnglish}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-indigo-100 bg-[#fbfbff] p-4 space-y-1">
-                  <span className="text-[10px] font-black uppercase text-[#5555d9] tracking-wider">
+                <div className="rounded-xl border border-student-primary/25 bg-student-canvas p-4 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-student-primary tracking-wider">
                     Conclusion
                   </span>
-                  <p className="text-xs text-[#202438] font-medium leading-relaxed">
+                  <p className="text-xs text-student-ink font-medium leading-relaxed">
                     {activeModelEssay.conclusionEnglish}
                   </p>
                 </div>
@@ -1158,8 +1165,8 @@ export function EssayWritingLessonView({
         {/* ── SECTION 6: COMMON ESSAY WRITING MISTAKES ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <AlertCircle className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               6. Common Essay Writing Mistakes / निबंध लेखन में सामान्य गलतियाँ
             </h3>
           </div>
@@ -1168,7 +1175,7 @@ export function EssayWritingLessonView({
             {ESSAY_WRITING_B1_DATA.commonMistakes.map((mistake) => (
               <div
                 key={mistake.id}
-                className="rounded-2xl border border-[#e2e4ea] bg-white p-4 shadow-xs flex flex-col justify-between"
+                className="rounded-2xl border border-student-border bg-white p-4 shadow-xs flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 text-xs text-red-600 font-bold line-through">
@@ -1184,18 +1191,18 @@ export function EssayWritingLessonView({
                     <button
                       type="button"
                       onClick={() => speakText(mistake.correct)}
-                      className="text-[#73798b] hover:text-emerald-700 p-0.5 cursor-pointer"
+                      className="text-student-muted hover:text-emerald-700 p-0.5 cursor-pointer"
                     >
                       <Volume2 className="h-3 w-3" />
                     </button>
                   </div>
 
-                  <p className="text-[11px] text-[#73798b] font-medium">
+                  <p className="text-[11px] text-student-muted font-medium">
                     {mistake.hindiMeaning}
                   </p>
                 </div>
 
-                <p className="text-[10px] text-[#50576b] italic mt-2 pt-2 border-t border-[#f0f1f5]">
+                <p className="text-[10px] text-student-muted italic mt-2 pt-2 border-t border-student-border">
                   {mistake.explanation}
                 </p>
               </div>
@@ -1222,12 +1229,12 @@ export function EssayWritingLessonView({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Bookmark className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <Bookmark className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 7. Essay Writing Practice Tasks / निबंध लेखन अभ्यास
               </h3>
             </div>
-            <span className="text-xs text-[#73798b] font-medium">
+            <span className="text-xs text-student-muted font-medium">
               15 Prompts across 3 Tiers
             </span>
           </div>
@@ -1236,14 +1243,14 @@ export function EssayWritingLessonView({
             {ESSAY_WRITING_B1_DATA.practiceTiers.map((tier, tIdx) => (
               <div
                 key={tIdx}
-                className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs flex flex-col justify-between"
+                className="rounded-2xl border border-student-border bg-white p-5 shadow-xs flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-[#f0f1f5] mb-3">
-                    <h4 className="text-xs font-black uppercase text-[#5555d9] tracking-wider">
+                  <div className="flex items-center justify-between pb-2 border-b border-student-border mb-3">
+                    <h4 className="text-xs font-black uppercase text-student-primary tracking-wider">
                       {tier.tierName}
                     </h4>
-                    <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700">
+                    <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                       {tier.wordCountRange}
                     </span>
                   </div>
@@ -1252,14 +1259,14 @@ export function EssayWritingLessonView({
                     {tier.topics.map((top) => (
                       <div
                         key={top.id}
-                        className="rounded-xl bg-[#fafbfd] p-2.5 border border-[#f0f1f5] hover:border-[#5555d9]/40 transition-all flex items-start gap-2"
+                        className="rounded-xl bg-student-canvas p-2.5 border border-student-border hover:border-student-primary/40 transition-all flex items-start gap-2"
                       >
-                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#5555d9]/10 text-[10px] font-black text-[#5555d9] shrink-0 mt-0.5">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-student-primary/10 text-[10px] font-black text-student-primary shrink-0 mt-0.5">
                           {top.id}
                         </span>
                         <div>
-                          <p className="text-xs font-bold text-[#202438]">{top.titleEnglish}</p>
-                          <p className="text-[11px] text-[#73798b]">{top.titleHindi}</p>
+                          <p className="text-xs font-bold text-student-ink">{top.titleEnglish}</p>
+                          <p className="text-[11px] text-student-muted">{top.titleHindi}</p>
                         </div>
                       </div>
                     ))}
@@ -1272,21 +1279,21 @@ export function EssayWritingLessonView({
 
         {/* ── SECTION 8: ESSAY WRITING TEST (OFFICIAL ASSESSMENT) ── */}
         <div id="essay-test-section" className="space-y-6 scroll-mt-20">
-          <div className="rounded-3xl border border-[#5555d9]/30 bg-white p-6 shadow-md space-y-6">
+          <div className="rounded-3xl border border-student-primary/30 bg-white p-6 shadow-md space-y-6">
             {/* Assessment Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e2e4ea] pb-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-5">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-red-500 px-2.5 py-0.5 text-xs font-black text-white uppercase tracking-wider">
                     Official Exam
                   </span>
-                  <span className="text-xs font-black uppercase tracking-wider text-[#5555d9]">
+                  <span className="text-xs font-black uppercase tracking-wider text-student-primary">
                     {ESSAY_WRITING_B1_DATA.testSpec.titleEnglish} / {ESSAY_WRITING_B1_DATA.testSpec.titleHindi}
                   </span>
                 </div>
-                <h3 className="text-xl font-black text-[#202438]">
+                <h3 className="text-xl font-black text-student-ink">
                   Topic: {ESSAY_WRITING_B1_DATA.testSpec.topicEnglish}{' '}
-                  <span className="text-base font-bold text-[#73798b]">
+                  <span className="text-base font-bold text-student-muted">
                     ({ESSAY_WRITING_B1_DATA.testSpec.topicHindi})
                   </span>
                 </h3>
@@ -1303,8 +1310,8 @@ export function EssayWritingLessonView({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-center">
-                  <div className="text-lg font-black text-[#5555d9] flex items-center gap-1 justify-center">
+                <div className="rounded-2xl border border-student-primary/25 bg-student-soft px-4 py-2 text-center">
+                  <div className="text-lg font-black text-student-primary flex items-center gap-1 justify-center">
                     <Timer className="h-4 w-4" />
                     <span>{formatTimer(timerSecondsLeft)}</span>
                   </div>
@@ -1314,7 +1321,7 @@ export function EssayWritingLessonView({
                         <button
                           type="button"
                           onClick={() => setIsTimerRunning(true)}
-                          className="text-[10px] font-bold text-[#5555d9] hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-student-primary hover:underline cursor-pointer"
                         >
                           Start
                         </button>
@@ -1322,7 +1329,7 @@ export function EssayWritingLessonView({
                         <span className="text-[10px] font-bold text-emerald-700">Running</span>
                       )
                     ) : (
-                      <span className="text-[10px] font-bold text-[#73798b]">
+                      <span className="text-[10px] font-bold text-student-muted">
                         {hasSubmittedTest ? 'Submitted' : 'Time Up'}
                       </span>
                     )}
@@ -1332,11 +1339,11 @@ export function EssayWritingLessonView({
             </div>
 
             {/* Exam Instructions */}
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-1.5">
-              <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-soft/50 p-4 space-y-1.5">
+              <span className="text-xs font-black uppercase text-student-primary tracking-wider block">
                 Instructions / निर्देश:
               </span>
-              <ul className="text-xs text-[#202438] space-y-1 list-disc list-inside">
+              <ul className="text-xs text-student-ink space-y-1 list-disc list-inside">
                 {ESSAY_WRITING_B1_DATA.testSpec.instructions.map((ins, iIdx) => (
                   <li key={iIdx}>{ins}</li>
                 ))}
@@ -1346,7 +1353,7 @@ export function EssayWritingLessonView({
             {/* Essay Editor Area */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <label htmlFor="essay-input" className="font-bold text-[#202438]">
+                <label htmlFor="essay-input" className="font-bold text-student-ink">
                   Write your essay here / अपना निबंध यहाँ लिखें:
                 </label>
 
@@ -1358,12 +1365,12 @@ export function EssayWritingLessonView({
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                         : liveMetrics.wordCount > liveMetrics.targetMax
                         ? 'border-amber-300 bg-amber-50 text-amber-800'
-                        : 'border-[#e2e4ea] bg-[#fafbfd] text-[#73798b]'
+                        : 'border-student-border bg-student-canvas text-student-muted'
                     }`}
                   >
                     Words: {liveMetrics.wordCount} / Target: {liveMetrics.targetMin}–{liveMetrics.targetMax}
                   </span>
-                  <span className="text-xs text-[#73798b] font-medium">
+                  <span className="text-xs text-student-muted font-medium">
                     Paragraphs: {liveMetrics.paragraphCount}/3
                   </span>
                 </div>
@@ -1381,7 +1388,7 @@ export function EssayWritingLessonView({
                 }}
                 disabled={hasSubmittedTest || isEvaluating || timerSecondsLeft === 0}
                 placeholder="Type your essay here... Start with an Introduction paragraph on the importance of education, follow with body paragraphs detailing career opportunities and societal benefits, and conclude with a meaningful summary."
-                className="w-full rounded-2xl border border-[#d3d6e0] p-4 text-sm text-[#202438] focus:border-[#5555d9] focus:ring-3 focus:ring-[#5555d9]/20 focus:outline-hidden disabled:bg-[#f8f9fb] disabled:cursor-not-allowed leading-relaxed font-sans"
+                className="w-full rounded-2xl border border-student-border p-4 text-sm text-student-ink focus:border-student-primary focus:ring-3 focus:ring-student-primary/20 focus:outline-hidden disabled:bg-student-canvas disabled:cursor-not-allowed leading-relaxed font-sans"
               />
             </div>
 
@@ -1392,7 +1399,7 @@ export function EssayWritingLessonView({
                   <button
                     type="button"
                     onClick={handleResetTest}
-                    className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retake Assessment</span>
@@ -1406,7 +1413,7 @@ export function EssayWritingLessonView({
                     type="button"
                     disabled={liveMetrics.wordCount < 40 || isEvaluating}
                     onClick={handleSubmitTest}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-black text-white shadow-md hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-black text-white shadow-md hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     {isEvaluating ? (
                       <>
@@ -1431,7 +1438,7 @@ export function EssayWritingLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndQuit}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                       title="Save progress and return to dashboard"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1440,7 +1447,7 @@ export function EssayWritingLessonView({
                     <button
                       type="button"
                       onClick={handleNextLesson}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                       title="Mark lesson done and proceed to next lesson"
                     >
                       <span>Next Lesson</span>
@@ -1453,7 +1460,7 @@ export function EssayWritingLessonView({
 
             {/* ── TEST EVALUATION RESULT CARD ── */}
             {testEvaluation && (
-              <div className="rounded-3xl border border-emerald-200 bg-linear-to-br from-emerald-50/50 via-white to-indigo-50/30 p-6 shadow-sm space-y-6">
+              <div className="rounded-3xl border border-emerald-200 bg-linear-to-br from-emerald-50/50 via-white to-student-soft/30 p-6 shadow-sm space-y-6">
                 {essayCheckDetails?.wasAutoSubmitted && (
                   <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900">
                     <Timer className="h-4 w-4 text-amber-600 shrink-0" />
@@ -1461,15 +1468,15 @@ export function EssayWritingLessonView({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e2e4ea] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <Award className="h-5 w-5 text-emerald-600" />
-                      <h4 className="text-base font-black text-[#202438]">
+                      <h4 className="text-base font-black text-student-ink">
                         Essay Evaluation Report Card / मूल्यांकन रिपोर्ट
                       </h4>
                     </div>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Automated assessment based on word count, 3-part layout, transitional devices, and grammar hygiene.
                     </p>
                   </div>
@@ -1483,11 +1490,11 @@ export function EssayWritingLessonView({
                         Total Score ({testEvaluation.percentage}%)
                       </div>
                     </div>
-                    <div className="rounded-2xl border border-indigo-200 bg-white px-4 py-2 text-center shadow-xs">
-                      <div className="text-sm font-black text-[#5555d9]">
+                    <div className="rounded-2xl border border-student-primary/25 bg-white px-4 py-2 text-center shadow-xs">
+                      <div className="text-sm font-black text-student-primary">
                         {testEvaluation.grade}
                       </div>
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-student-muted">
                         Proficiency Band
                       </div>
                     </div>
@@ -1496,26 +1503,26 @@ export function EssayWritingLessonView({
 
                 {/* Score Breakdown Bars */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="rounded-2xl border border-[#e2e4ea] bg-white p-3.5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#73798b] mb-1">
+                  <div className="rounded-2xl border border-student-border bg-white p-3.5 shadow-xs">
+                    <div className="flex items-center justify-between text-xs font-bold text-student-muted mb-1">
                       <span>Word Count</span>
-                      <span className="text-[#202438]">{testEvaluation.scores.wordCountScore}/6</span>
+                      <span className="text-student-ink">{testEvaluation.scores.wordCountScore}/6</span>
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-indigo-500 rounded-full transition-all"
+                        className="h-full bg-student-primary rounded-full transition-all"
                         style={{ width: `${(testEvaluation.scores.wordCountScore / 6) * 100}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-[#73798b] block mt-1.5 font-medium">
+                    <span className="text-[10px] text-student-muted block mt-1.5 font-medium">
                       {testEvaluation.wordCount} words written
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border border-[#e2e4ea] bg-white p-3.5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#73798b] mb-1">
+                  <div className="rounded-2xl border border-student-border bg-white p-3.5 shadow-xs">
+                    <div className="flex items-center justify-between text-xs font-bold text-student-muted mb-1">
                       <span>3-Part Layout</span>
-                      <span className="text-[#202438]">{testEvaluation.scores.structureScore}/8</span>
+                      <span className="text-student-ink">{testEvaluation.scores.structureScore}/8</span>
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                       <div
@@ -1523,15 +1530,15 @@ export function EssayWritingLessonView({
                         style={{ width: `${(testEvaluation.scores.structureScore / 8) * 100}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-[#73798b] block mt-1.5 font-medium">
+                    <span className="text-[10px] text-student-muted block mt-1.5 font-medium">
                       {testEvaluation.paragraphCount} paragraphs detected
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border border-[#e2e4ea] bg-white p-3.5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#73798b] mb-1">
+                  <div className="rounded-2xl border border-student-border bg-white p-3.5 shadow-xs">
+                    <div className="flex items-center justify-between text-xs font-bold text-student-muted mb-1">
                       <span>Linking Devices</span>
-                      <span className="text-[#202438]">{testEvaluation.scores.vocabularyScore}/8</span>
+                      <span className="text-student-ink">{testEvaluation.scores.vocabularyScore}/8</span>
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                       <div
@@ -1539,15 +1546,15 @@ export function EssayWritingLessonView({
                         style={{ width: `${(testEvaluation.scores.vocabularyScore / 8) * 100}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-[#73798b] block mt-1.5 font-medium">
+                    <span className="text-[10px] text-student-muted block mt-1.5 font-medium">
                       {testEvaluation.detectedLinkingWords.length} transitions found
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border border-[#e2e4ea] bg-white p-3.5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#73798b] mb-1">
+                  <div className="rounded-2xl border border-student-border bg-white p-3.5 shadow-xs">
+                    <div className="flex items-center justify-between text-xs font-bold text-student-muted mb-1">
                       <span>Grammar Hygiene</span>
-                      <span className="text-[#202438]">{testEvaluation.scores.grammarScore}/8</span>
+                      <span className="text-student-ink">{testEvaluation.scores.grammarScore}/8</span>
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                       <div
@@ -1555,7 +1562,7 @@ export function EssayWritingLessonView({
                         style={{ width: `${(testEvaluation.scores.grammarScore / 8) * 100}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-[#73798b] block mt-1.5 font-medium">
+                    <span className="text-[10px] text-student-muted block mt-1.5 font-medium">
                       Punctuation & Syntax
                     </span>
                   </div>
@@ -1593,13 +1600,13 @@ export function EssayWritingLessonView({
                       <p className="leading-relaxed">{essayCheckDetails.reason}</p>
                     </div>
 
-                    <div className="rounded-2xl border border-[#e2e4ea] bg-white p-4 text-xs">
+                    <div className="rounded-2xl border border-student-border bg-white p-4 text-xs">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-bold text-[#202438]">
+                        <span className="font-bold text-student-ink">
                           Grammatical Error Check ({essayCheckDetails.grammarIssues.length} issue
                           {essayCheckDetails.grammarIssues.length === 1 ? '' : 's'})
                         </span>
-                        <span className="font-bold text-[#5555d9]">
+                        <span className="font-bold text-student-primary">
                           Grammar Accuracy: {essayCheckDetails.grammarAccuracy}%
                         </span>
                       </div>
@@ -1615,14 +1622,14 @@ export function EssayWritingLessonView({
                               key={issue.id}
                               className="rounded-lg border border-amber-200 bg-amber-50/50 p-2.5 space-y-0.5"
                             >
-                              <div className="font-bold text-[#202438]">
-                                {issue.category}: {issue.message}
+                              <div className="font-bold text-student-ink">
+                                {issue.type}: {issue.message}
                               </div>
-                              <div className="text-[11px] text-[#50576b]">
-                                Found: <span className="line-through text-rose-700 font-semibold">{issue.original}</span>{' '}
-                                → Suggested: <span className="text-emerald-700 font-bold">{issue.suggestion}</span>
+                              <div className="text-[11px] text-student-muted">
+                                Found: <span className="line-through text-rose-700 font-semibold">{issue.originalText}</span>{' '}
+                                → Suggested: <span className="text-emerald-700 font-bold">{issue.suggestedReplacement}</span>
                               </div>
-                              <p className="text-[11px] text-[#73798b]">{issue.explanation}</p>
+                              <p className="text-[11px] text-student-muted">{issue.hindiExplanation}</p>
                             </li>
                           ))}
                         </ul>
@@ -1672,11 +1679,11 @@ export function EssayWritingLessonView({
 
         {/* ── END OF PAGE ACTIONS (Shown after essay is submitted) ── */}
         {hasSubmittedTest && (
-          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e2e4ea]">
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-student-border">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1686,7 +1693,7 @@ export function EssayWritingLessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Mark lesson done and proceed to next lesson"
             >
               <span>Next Lesson</span>
@@ -1699,3 +1706,14 @@ export function EssayWritingLessonView({
   );
 }
 
+
+type EssayWritingLessonViewBlocks = EssayWritingB1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function EssayWritingLessonView(props: EssayWritingLessonViewProps) {
+  return (
+    <LessonContentGate<EssayWritingLessonViewBlocks> lessonKey="b1_u06_essay_writing">
+      {(content) => <EssayWritingLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

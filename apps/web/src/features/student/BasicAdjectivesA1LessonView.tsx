@@ -13,18 +13,22 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import {
-  ADJECTIVE_TYPES,
-  COMMON_DAILY_ADJECTIVES,
-  DEGREE_CARDS,
-  DEGREE_EXAMPLES,
-  EXERCISE_1_ITEMS,
-  EXERCISE_2_ITEMS,
-  EXERCISE_3_ITEMS,
-  EXERCISE_4_ITEMS,
-  INTRO_ADJECTIVE_EXAMPLES,
-  SENTENCE_USAGE_EXAMPLES,
-} from './basicAdjectivesA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { BasicAdjectivesA1DataContent } from './content/types/basicAdjectivesA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u07_basic_adjectives).
+// Original import, kept for reference:
+// import {
+//   ADJECTIVE_TYPES,
+//   COMMON_DAILY_ADJECTIVES,
+//   DEGREE_CARDS,
+//   DEGREE_EXAMPLES,
+//   EXERCISE_1_ITEMS,
+//   EXERCISE_2_ITEMS,
+//   EXERCISE_3_ITEMS,
+//   EXERCISE_4_ITEMS,
+//   INTRO_ADJECTIVE_EXAMPLES,
+//   SENTENCE_USAGE_EXAMPLES,
+// } from './basicAdjectivesA1Data';
 
 export interface BasicAdjectivesCompletionPayload {
   score: number;
@@ -54,16 +58,16 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
       <div className="flex items-start gap-3 border-b border-slate-100 pb-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
           {icon ?? number}
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+          <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
             {number}. {title}
           </h2>
-          {subtitle && <p className="mt-0.5 text-xs text-[#73798b]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-student-muted">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -75,11 +79,13 @@ function normalizeAnswer(val: string | undefined): string {
   return (val ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-export function BasicAdjectivesA1LessonView({
+function BasicAdjectivesA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   initialMode = 'study',
-}: BasicAdjectivesA1LessonViewProps) {
+  content,
+}: BasicAdjectivesA1LessonViewProps & { content: BasicAdjectivesA1LessonViewBlocks }) {
+  const { ADJECTIVE_TYPES, COMMON_DAILY_ADJECTIVES, DEGREE_CARDS, DEGREE_EXAMPLES, EXERCISE_1_ITEMS, EXERCISE_2_ITEMS, EXERCISE_3_ITEMS, EXERCISE_4_ITEMS, INTRO_ADJECTIVE_EXAMPLES, SENTENCE_USAGE_EXAMPLES } = content;
   const [audioSpeed, setAudioSpeed] = useState<'0.75×' | '1×' | '1.25×'>('1×');
   const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
 
@@ -259,7 +265,7 @@ export function BasicAdjectivesA1LessonView({
     <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         {/* ── HEADER BAR ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ef] bg-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-student-border bg-white px-5 py-4 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -267,23 +273,23 @@ export function BasicAdjectivesA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#3b4154] hover:bg-slate-100 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-slate-50 px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Dashboard</span>
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#5555d9]">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-student-primary">
                 <span>Level A1 Foundation · Daily Life &amp; Basic Grammar</span>
               </div>
-              <h1 className="truncate text-base font-extrabold text-[#202438] sm:text-xl">
+              <h1 className="truncate text-base font-extrabold text-student-ink sm:text-xl">
                 Basic Adjectives (विशेषण)
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#73798b]">Audio</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-student-muted">Audio</span>
             {(['0.75×', '1×', '1.25×'] as const).map((sp) => (
               <button
                 key={sp}
@@ -291,8 +297,8 @@ export function BasicAdjectivesA1LessonView({
                 onClick={() => setAudioSpeed(sp)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
                   audioSpeed === sp
-                    ? 'bg-[#5555d9] text-white'
-                    : 'border border-[#e2e4ea] bg-slate-50 text-[#5a6072] hover:bg-slate-100'
+                    ? 'bg-student-primary text-white'
+                    : 'border border-student-border bg-slate-50 text-student-muted hover:bg-slate-100'
                 }`}
               >
                 {sp}
@@ -302,24 +308,24 @@ export function BasicAdjectivesA1LessonView({
         </div>
 
         {/* ── INSTRUCTIONS BOX ── */}
-        <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs space-y-3">
+        <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#202438] text-white text-xs font-black">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-student-ink text-white text-xs font-black">
                 i
               </span>
-              <h2 className="text-sm font-black uppercase tracking-wider text-[#202438]">
+              <h2 className="text-sm font-black uppercase tracking-wider text-student-ink">
                 Instructions (महत्वपूर्ण निर्देश)
               </h2>
             </div>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-[#3b4154]">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-student-ink">
               Read before starting (शुरू करने से पहले पढ़ें)
             </span>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-[#202438]">
+          <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-student-ink">
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 1
               </span>
               <p className="font-medium leading-relaxed">
@@ -327,7 +333,7 @@ export function BasicAdjectivesA1LessonView({
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#202438] text-[11px] font-black text-white">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-ink text-[11px] font-black text-white">
                 2
               </span>
               <p className="font-medium leading-relaxed">
@@ -344,18 +350,18 @@ export function BasicAdjectivesA1LessonView({
           subtitle="Understanding describing words in English and Hindi"
           icon={<BookOpen className="h-4 w-4" />}
         >
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-2 text-sm text-[#202438]">
+          <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-4 space-y-2 text-sm text-student-ink">
             <p className="font-semibold">An Adjective is a word that describes a noun or pronoun.</p>
-            <p className="font-medium text-[#3b4154]">
+            <p className="font-medium text-student-ink">
               Adjective हमें किसी व्यक्ति, वस्तु, जानवर या स्थान के बारे में अधिक जानकारी देता है।
             </p>
-            <p className="font-semibold text-[#5555d9]">
+            <p className="font-semibold text-student-primary">
               किसी व्यक्ति, वस्तु, जानवर या स्थान की विशेषता बताने वाले शब्द को Adjective (विशेषण) कहते हैं।
             </p>
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples:</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted">Examples:</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {INTRO_ADJECTIVE_EXAMPLES.map((item, idx) => {
                 const k = `intro-adj-${idx}`;
@@ -367,15 +373,15 @@ export function BasicAdjectivesA1LessonView({
                     onClick={() => speakText(item.en, k)}
                     className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                       active
-                        ? 'border-[#5555d9] bg-[#eeedff] text-[#202438]'
-                        : 'border-slate-200 bg-slate-50/60 hover:bg-[#eeedff]/50'
+                        ? 'border-student-primary bg-student-soft text-student-ink'
+                        : 'border-slate-200 bg-slate-50/60 hover:bg-student-soft/50'
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#202438] truncate">{item.en}</p>
-                      <p className="text-xs font-medium text-[#5a6072]">– {item.hi}</p>
+                      <p className="text-sm font-bold text-student-ink truncate">{item.en}</p>
+                      <p className="text-xs font-medium text-student-muted">– {item.hi}</p>
                     </div>
-                    <Volume2 className={`h-4 w-4 shrink-0 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                    <Volume2 className={`h-4 w-4 shrink-0 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                   </button>
                 );
               })}
@@ -397,14 +403,14 @@ export function BasicAdjectivesA1LessonView({
                 className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5 space-y-4"
               >
                 <div className="space-y-1">
-                  <h3 className="text-sm sm:text-base font-extrabold text-[#5555d9]">{typeBlock.title}</h3>
-                  <p className="text-xs sm:text-sm font-semibold text-[#202438]">{typeBlock.subtitleEn}</p>
-                  <p className="text-xs sm:text-sm font-medium text-[#5a6072]">{typeBlock.subtitleHi}</p>
+                  <h3 className="text-sm sm:text-base font-extrabold text-student-primary">{typeBlock.title}</h3>
+                  <p className="text-xs sm:text-sm font-semibold text-student-ink">{typeBlock.subtitleEn}</p>
+                  <p className="text-xs sm:text-sm font-medium text-student-muted">{typeBlock.subtitleHi}</p>
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+                    <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                       <tr>
                         {typeBlock.columns.map((col) => (
                           <th key={col} className="px-4 py-2.5">
@@ -416,10 +422,10 @@ export function BasicAdjectivesA1LessonView({
                     <tbody className="divide-y divide-slate-100">
                       {typeBlock.rows.map((row) => (
                         <tr key={row.en} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-2 font-bold text-[#202438]">{row.en}</td>
-                          <td className="px-4 py-2 font-medium text-[#3b4154]">{row.hi}</td>
+                          <td className="px-4 py-2 font-bold text-student-ink">{row.en}</td>
+                          <td className="px-4 py-2 font-medium text-student-ink">{row.hi}</td>
                           {typeBlock.columns.includes('Use') && (
-                            <td className="px-4 py-2 font-medium text-[#5555d9]">{row.use}</td>
+                            <td className="px-4 py-2 font-medium text-student-primary">{row.use}</td>
                           )}
                         </tr>
                       ))}
@@ -428,7 +434,7 @@ export function BasicAdjectivesA1LessonView({
                 </div>
 
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples:</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">Examples:</h4>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {typeBlock.examples.map((ex, exIdx) => {
                       const k = `type-${typeBlock.typeNumber}-ex-${exIdx}`;
@@ -440,17 +446,17 @@ export function BasicAdjectivesA1LessonView({
                           onClick={() => speakText(ex.en, k)}
                           className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-all cursor-pointer ${
                             active
-                              ? 'border-[#5555d9] bg-[#eeedff]'
-                              : 'border-slate-200 bg-white hover:bg-[#eeedff]/40'
+                              ? 'border-student-primary bg-student-soft'
+                              : 'border-slate-200 bg-white hover:bg-student-soft/40'
                           }`}
                         >
                           <div className="text-xs sm:text-sm">
-                            <p className="font-bold text-[#202438]">
+                            <p className="font-bold text-student-ink">
                               {exIdx + 1}. {ex.en}
                             </p>
-                            <p className="text-[#5a6072] mt-0.5">– {ex.hi}</p>
+                            <p className="text-student-muted mt-0.5">– {ex.hi}</p>
                           </div>
-                          <Volume2 className={`h-4 w-4 shrink-0 mt-0.5 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                          <Volume2 className={`h-4 w-4 shrink-0 mt-0.5 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                         </button>
                       );
                     })}
@@ -475,29 +481,29 @@ export function BasicAdjectivesA1LessonView({
               return (
                 <div
                   key={deg.number}
-                  className="flex flex-col justify-between rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3"
+                  className="flex flex-col justify-between rounded-xl border border-student-primary/25 bg-student-soft/40 p-4 space-y-3"
                 >
                   <div className="space-y-1.5">
-                    <h3 className="text-sm font-extrabold text-[#5555d9]">
+                    <h3 className="text-sm font-extrabold text-student-primary">
                       {deg.number}. {deg.title}
                     </h3>
-                    <p className="text-xs font-semibold text-[#202438]">{deg.descEn}</p>
-                    <p className="text-xs text-[#5a6072]">{deg.descHi}</p>
+                    <p className="text-xs font-semibold text-student-ink">{deg.descEn}</p>
+                    <p className="text-xs text-student-muted">{deg.descHi}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => speakText(deg.exampleEn, k)}
                     className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-all cursor-pointer ${
                       active
-                        ? 'border-[#5555d9] bg-[#eeedff]'
-                        : 'border-indigo-200/80 bg-white hover:bg-[#eeedff]/50'
+                        ? 'border-student-primary bg-student-soft'
+                        : 'border-student-primary/80 bg-white hover:bg-student-soft/50'
                     }`}
                   >
                     <div>
-                      <p className="font-bold text-[#202438]">Example: {deg.exampleEn}</p>
-                      <p className="text-[#5a6072]">{deg.exampleHi}</p>
+                      <p className="font-bold text-student-ink">Example: {deg.exampleEn}</p>
+                      <p className="text-student-muted">{deg.exampleHi}</p>
                     </div>
-                    <Volume2 className={`h-4 w-4 shrink-0 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                    <Volume2 className={`h-4 w-4 shrink-0 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                   </button>
                 </div>
               );
@@ -505,12 +511,12 @@ export function BasicAdjectivesA1LessonView({
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted">
               Examples of all three degrees:
             </h3>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+                <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                   <tr>
                     <th className="px-4 py-2.5">Positive</th>
                     <th className="px-4 py-2.5">Comparative</th>
@@ -521,10 +527,10 @@ export function BasicAdjectivesA1LessonView({
                 <tbody className="divide-y divide-slate-100">
                   {DEGREE_EXAMPLES.map((row) => (
                     <tr key={row.positive} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-2 font-bold text-[#202438]">{row.positive}</td>
-                      <td className="px-4 py-2 font-semibold text-[#5555d9]">{row.comparative}</td>
-                      <td className="px-4 py-2 font-semibold text-[#0c7a59]">{row.superlative}</td>
-                      <td className="px-4 py-2 text-[#5a6072]">{row.hindi}</td>
+                      <td className="px-4 py-2 font-bold text-student-ink">{row.positive}</td>
+                      <td className="px-4 py-2 font-semibold text-student-primary">{row.comparative}</td>
+                      <td className="px-4 py-2 font-semibold text-student-primary">{row.superlative}</td>
+                      <td className="px-4 py-2 text-student-muted">{row.hindi}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -566,15 +572,15 @@ export function BasicAdjectivesA1LessonView({
                   onClick={() => speakText(item.en, k)}
                   className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                     active
-                      ? 'border-[#5555d9] bg-[#eeedff]'
-                      : 'border-slate-200 bg-slate-50/50 hover:bg-[#eeedff]/40'
+                      ? 'border-student-primary bg-student-soft'
+                      : 'border-slate-200 bg-slate-50/50 hover:bg-student-soft/40'
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-bold text-[#202438] truncate">{item.en}</p>
-                    <p className="text-xs text-[#5a6072] truncate">{item.hi}</p>
+                    <p className="text-xs sm:text-sm font-bold text-student-ink truncate">{item.en}</p>
+                    <p className="text-xs text-student-muted truncate">{item.hi}</p>
                   </div>
-                  <Volume2 className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#5555d9]' : 'text-slate-400'}`} />
+                  <Volume2 className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-student-primary' : 'text-slate-400'}`} />
                 </button>
               );
             })}
@@ -590,7 +596,7 @@ export function BasicAdjectivesA1LessonView({
         >
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">English Sentence</th>
                   <th className="px-4 py-2.5">Hindi Meaning</th>
@@ -603,16 +609,16 @@ export function BasicAdjectivesA1LessonView({
                   const active = playingAudioKey === k;
                   return (
                     <tr key={row.en} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-2.5 font-bold text-[#202438]">{row.en}</td>
-                      <td className="px-4 py-2.5 text-[#3b4154]">{row.hi}</td>
+                      <td className="px-4 py-2.5 font-bold text-student-ink">{row.en}</td>
+                      <td className="px-4 py-2.5 text-student-ink">{row.hi}</td>
                       <td className="px-4 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => speakText(row.en, k)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${
                             active
-                              ? 'bg-[#5555d9] text-white'
-                              : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                              ? 'bg-student-primary text-white'
+                              : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
                           }`}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -651,7 +657,7 @@ export function BasicAdjectivesA1LessonView({
                         : 'border-slate-200 bg-slate-50/40'
                   }`}
                 >
-                  <p className="text-sm font-bold text-[#202438]">
+                  <p className="text-sm font-bold text-student-ink">
                     {item.id}. {item.sentence}
                   </p>
                   <div className="flex items-center gap-2">
@@ -661,7 +667,7 @@ export function BasicAdjectivesA1LessonView({
                       disabled={ex1Submitted}
                       onChange={(e) => setEx1Answers((prev) => ({ ...prev, [item.id]: e.target.value }))}
                       placeholder="Type the adjective..."
-                      className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#202438] focus:border-[#5555d9] focus:outline-none disabled:bg-slate-100"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-student-ink focus:border-student-primary focus:outline-none disabled:bg-slate-100"
                     />
                     {ex1Submitted && (
                       <span
@@ -685,7 +691,7 @@ export function BasicAdjectivesA1LessonView({
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex1Submitted
                 ? `Submitted · Score: ${ex1Score}/${EXERCISE_1_ITEMS.length}`
                 : `${ex1FilledCount}/${EXERCISE_1_ITEMS.length} answered`}
@@ -695,7 +701,7 @@ export function BasicAdjectivesA1LessonView({
                 type="button"
                 disabled={ex1FilledCount < EXERCISE_1_ITEMS.length}
                 onClick={() => setEx1Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 1 ({ex1FilledCount}/{EXERCISE_1_ITEMS.length})</span>
@@ -727,10 +733,10 @@ export function BasicAdjectivesA1LessonView({
                         : 'border-slate-200 bg-slate-50/40'
                   }`}
                 >
-                  <p className="text-sm font-semibold text-[#202438]">
-                    <span className="mr-1.5 text-xs text-[#73798b]">{item.id}.</span>
+                  <p className="text-sm font-semibold text-student-ink">
+                    <span className="mr-1.5 text-xs text-student-muted">{item.id}.</span>
                     {item.before}{' '}
-                    <span className="inline-block min-w-16 border-b-2 border-[#5555d9] px-1 text-center font-extrabold text-[#5555d9]">
+                    <span className="inline-block min-w-16 border-b-2 border-student-primary px-1 text-center font-extrabold text-student-primary">
                       {selected ?? '_____'}
                     </span>
                     {item.after.startsWith('.') ? item.after : ` ${item.after}`}
@@ -744,8 +750,8 @@ export function BasicAdjectivesA1LessonView({
                         onClick={() => setEx2Answers((prev) => ({ ...prev, [item.id]: choice }))}
                         className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer disabled:cursor-default ${
                           selected === choice
-                            ? 'bg-[#5555d9] text-white'
-                            : 'border border-slate-200 bg-white text-[#202438] hover:border-[#5555d9]/50'
+                            ? 'bg-student-primary text-white'
+                            : 'border border-slate-200 bg-white text-student-ink hover:border-student-primary/50'
                         }`}
                       >
                         {choice}
@@ -773,7 +779,7 @@ export function BasicAdjectivesA1LessonView({
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex2Submitted
                 ? `Submitted · Score: ${ex2Score}/${EXERCISE_2_ITEMS.length}`
                 : `${ex2FilledCount}/${EXERCISE_2_ITEMS.length} answered`}
@@ -783,7 +789,7 @@ export function BasicAdjectivesA1LessonView({
                 type="button"
                 disabled={ex2FilledCount < EXERCISE_2_ITEMS.length}
                 onClick={() => setEx2Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 2 ({ex2FilledCount}/{EXERCISE_2_ITEMS.length})</span>
@@ -801,7 +807,7 @@ export function BasicAdjectivesA1LessonView({
         >
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Positive</th>
                   <th className="px-4 py-2.5">Comparative</th>
@@ -820,7 +826,7 @@ export function BasicAdjectivesA1LessonView({
 
                   return (
                     <tr key={row.id} className="hover:bg-slate-50/40">
-                      <td className="px-4 py-2.5 font-extrabold text-[#202438] whitespace-nowrap">
+                      <td className="px-4 py-2.5 font-extrabold text-student-ink whitespace-nowrap">
                         {row.id}. {row.positive}
                       </td>
                       <td className="px-4 py-2.5">
@@ -844,7 +850,7 @@ export function BasicAdjectivesA1LessonView({
                                 ? 'border-emerald-400 bg-emerald-50/60 text-emerald-900'
                                 : compWrong
                                   ? 'border-rose-400 bg-rose-50/60 text-rose-900'
-                                  : 'border-slate-300 bg-white text-[#202438] focus:border-[#5555d9]'
+                                  : 'border-slate-300 bg-white text-student-ink focus:border-student-primary'
                             }`}
                           />
                           {ex3Submitted && (
@@ -886,7 +892,7 @@ export function BasicAdjectivesA1LessonView({
                                 ? 'border-emerald-400 bg-emerald-50/60 text-emerald-900'
                                 : supWrong
                                   ? 'border-rose-400 bg-rose-50/60 text-rose-900'
-                                  : 'border-slate-300 bg-white text-[#202438] focus:border-[#5555d9]'
+                                  : 'border-slate-300 bg-white text-student-ink focus:border-student-primary'
                             }`}
                           />
                           {ex3Submitted && (
@@ -914,7 +920,7 @@ export function BasicAdjectivesA1LessonView({
             </table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex3Submitted
                 ? `Submitted · Score: ${ex3Score}/${ex3TotalFields}`
                 : `${ex3FilledCount}/${ex3TotalFields} blanks filled`}
@@ -924,7 +930,7 @@ export function BasicAdjectivesA1LessonView({
                 type="button"
                 disabled={ex3FilledCount < ex3TotalFields}
                 onClick={() => setEx3Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 3 ({ex3FilledCount}/{ex3TotalFields})</span>
@@ -956,7 +962,7 @@ export function BasicAdjectivesA1LessonView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#202438]">
+                    <p className="text-sm font-bold text-student-ink">
                       {q.id}. {q.question}
                     </p>
                     {ex4Submitted && (
@@ -986,13 +992,13 @@ export function BasicAdjectivesA1LessonView({
                               : showWrong
                                 ? 'border-rose-500 bg-rose-100 text-rose-900'
                                 : active
-                                  ? 'border-[#5555d9] bg-[#eeedff] text-[#202438] ring-1 ring-[#5555d9]'
-                                  : 'border-slate-200 bg-white text-[#3b4154] hover:border-slate-300'
+                                  ? 'border-student-primary bg-student-soft text-student-ink ring-1 ring-student-primary'
+                                  : 'border-slate-200 bg-white text-student-ink hover:border-slate-300'
                           }`}
                         >
                           <span
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${
-                              active ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                              active ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             {active ? <Check className="h-3 w-3" /> : opt.id}
@@ -1009,7 +1015,7 @@ export function BasicAdjectivesA1LessonView({
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex4Submitted
                 ? `Submitted · Score: ${ex4Score}/${EXERCISE_4_ITEMS.length}`
                 : `${ex4FilledCount}/${EXERCISE_4_ITEMS.length} answered`}
@@ -1019,7 +1025,7 @@ export function BasicAdjectivesA1LessonView({
                 type="button"
                 disabled={ex4FilledCount < EXERCISE_4_ITEMS.length}
                 onClick={() => setEx4Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 4 ({ex4FilledCount}/{EXERCISE_4_ITEMS.length})</span>
@@ -1030,8 +1036,8 @@ export function BasicAdjectivesA1LessonView({
 
         {/* ── GATE BEFORE ALL 4 EXERCISES ARE SUBMITTED ── */}
         {!allQuizzesSubmitted ? (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs space-y-2">
-            <p className="text-sm font-extrabold text-[#202438]">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-2">
+            <p className="text-sm font-extrabold text-student-ink">
               Attempt and submit all 4 exercises to unlock the Answer Key and Save &amp; Exit
             </p>
             <div className="flex flex-wrap gap-2 text-xs font-bold">
@@ -1056,7 +1062,7 @@ export function BasicAdjectivesA1LessonView({
         ) : (
           /* ── FINAL SCORE CARD + 10. ANSWER KEY + SAVE & EXIT ── */
           <div className="space-y-6">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white">
@@ -1104,26 +1110,26 @@ export function BasicAdjectivesA1LessonView({
             >
               <div className="space-y-4 text-xs">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 1:</h4>
-                  <p className="font-semibold text-[#0c7a59] leading-relaxed">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 1:</h4>
+                  <p className="font-semibold text-student-primary leading-relaxed">
                     {EXERCISE_1_ITEMS.map((item) => `${item.id}. ${item.answer}`).join(', ')}.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 2:</h4>
-                  <p className="font-bold text-[#202438] leading-relaxed">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 2:</h4>
+                  <p className="font-bold text-student-ink leading-relaxed">
                     {EXERCISE_2_ITEMS.map((item) => `${item.id}. ${item.answer}`).join(', ')}.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 3:</h4>
-                  <p className="font-semibold text-[#202438] leading-relaxed">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 3:</h4>
+                  <p className="font-semibold text-student-ink leading-relaxed">
                     {EXERCISE_3_ITEMS.map((r) => `${r.positive} → ${r.comparative} / ${r.superlative}`).join(' · ')}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 4:</h4>
-                  <p className="font-bold text-[#202438]">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 4:</h4>
+                  <p className="font-bold text-student-ink">
                     {EXERCISE_4_ITEMS.map((q) => {
                       const opt = q.options.find((o) => o.id === q.correctOption);
                       return `${q.id}-${q.correctOption} (${opt?.text ?? ''})`;
@@ -1140,3 +1146,14 @@ export function BasicAdjectivesA1LessonView({
   );
 }
 
+
+type BasicAdjectivesA1LessonViewBlocks = BasicAdjectivesA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function BasicAdjectivesA1LessonView(props: BasicAdjectivesA1LessonViewProps) {
+  return (
+    <LessonContentGate<BasicAdjectivesA1LessonViewBlocks> lessonKey="a1_u07_basic_adjectives">
+      {(content) => <BasicAdjectivesA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

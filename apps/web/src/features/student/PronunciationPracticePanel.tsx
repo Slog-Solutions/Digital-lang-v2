@@ -145,9 +145,9 @@ export function PronunciationPracticePanel({ control }: { control: StationContro
   }
 
   return (
-    <Card className="w-full max-w-2xl">
+    <Card className="w-full max-w-5xl rounded-card border-student-border bg-student-card shadow-card">
       <CardHeader>
-        <CardTitle className="text-base">Pronunciation Practice</CardTitle>
+        <CardTitle className="text-lg font-bold text-student-ink">Pronunciation Practice</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="space-y-3">
@@ -207,8 +207,8 @@ export function PronunciationPracticePanel({ control }: { control: StationContro
                   </Button>
                 ) : (
                   <>
-                    <span className="flex items-center gap-1.5 text-sm text-red-400">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> Recording…
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" /> Recording…
                     </span>
                     <Button variant="secondary" size="sm" onClick={stopRecording}>
                       Stop
@@ -227,10 +227,10 @@ export function PronunciationPracticePanel({ control }: { control: StationContro
         </div>
 
         {exercises && exercises.length > 0 && (
-          <div className="space-y-2 border-t border-border pt-4">
+          <div className="space-y-2 border-t border-student-border pt-4">
             <p className="text-sm font-medium">Exercises from your teacher</p>
             {exercises.map((ex) => (
-              <div key={ex.id} className="flex items-center justify-between gap-3 rounded-md border border-border p-2.5">
+              <div key={ex.id} className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-student-border bg-student-card p-2.5">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{ex.title}</p>
                   {ex.sourceText && <p className="truncate text-xs text-muted-foreground">{ex.sourceText}</p>}

@@ -59,10 +59,10 @@ export const VideoFavouriteButton: React.FC<VideoFavouriteButtonProps> = ({
             ? 'Marked as favourite (Saved to My Learning Path). Click to toggle.'
             : 'Save this video to My Learning Path favourites'
         }
-        className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-all shadow-2xs cursor-pointer select-none ${
+        className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-all shadow-card cursor-pointer select-none ${
           isFavourited
             ? 'border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-            : 'border border-slate-200 bg-white text-slate-700 hover:border-[#5555d9] hover:text-[#5555d9] hover:bg-indigo-50/50'
+            : 'border border-slate-200 bg-white text-slate-700 hover:border-student-primary hover:text-student-primary hover:bg-student-soft/50'
         }`}
       >
         {isFavourited ? (

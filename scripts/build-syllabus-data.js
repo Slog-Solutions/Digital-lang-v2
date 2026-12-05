@@ -9,18 +9,21 @@ function readJsonFile(filePath) {
   return JSON.parse(s);
 }
 
-const rootLines = fs.readFileSync('roots.json', 'utf16le').replace(/^\uFEFF/, '').trim().split('\n');
-const scoreContent = fs.readFileSync('student_scores_dump.json', 'utf16le').replace(/^\uFEFF/, '');
-const studentScores = JSON.parse(scoreContent);
+const rootLines = fs.readFileSync('scripts/content-inputs/roots.json', 'utf16le').replace(/^\uFEFF/, '').trim().split('\n');
+// Student score records were removed on 2026-12-03 (fictional demo data, archived outside Git in
+// .local/archive/data/). Never read them again: STUDENT_SCORE_RECORDS must be generated empty.
+// const scoreContent = fs.readFileSync('student_scores_dump.json', 'utf16le').replace(/^\uFEFF/, '');
+// const studentScores = JSON.parse(scoreContent);
+const studentScores = [];
 
-const readingDumpContent = fs.readFileSync('sentences_clean.json', 'utf8');
+const readingDumpContent = fs.readFileSync('scripts/content-inputs/sentences_clean.json', 'utf8');
 const sentenceReadingData = JSON.parse(readingDumpContent);
 
-const storiesContent = fs.readFileSync('stories_clean.json', 'utf8');
+const storiesContent = fs.readFileSync('scripts/content-inputs/stories_clean.json', 'utf8');
 const storiesData = JSON.parse(storiesContent);
 
-const tenseQuizzesData = readJsonFile('tense_wise_quizzes_dump.json').TENSE_WISE_QUIZZES_DATA;
-const tensesDatabase = readJsonFile('tense_comprehension_dump.json').TENSES_DATABASE;
+const tenseQuizzesData = readJsonFile('scripts/content-inputs/tense_wise_quizzes_dump.json').TENSE_WISE_QUIZZES_DATA;
+const tensesDatabase = readJsonFile('scripts/content-inputs/tense_comprehension_dump.json').TENSES_DATABASE;
 
 const rootMap = {};
 for (const line of rootLines) {

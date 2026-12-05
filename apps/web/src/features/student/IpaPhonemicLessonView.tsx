@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 import languageLabImg from '../../assets/language-lab.jpg';
+import { LessonContentGate } from './content/LessonContentGate';
 
 interface IpaPhonemicLessonViewProps {
   onBackToDashboard: () => void;
@@ -28,13 +29,14 @@ interface IpaPhonemicLessonViewProps {
   studentName?: string;
 }
 
-export function IpaPhonemicLessonView({
+function IpaPhonemicLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: IpaPhonemicLessonViewProps) {
+  content,
+}: IpaPhonemicLessonViewProps & { content: IpaPhonemicLessonViewBlocks }) {
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -90,82 +92,25 @@ export function IpaPhonemicLessonView({
   };
 
   // Section 2: Examples of IPA
-  const ipaExamples = [
-    { word: 'Cat', ipa: '/kæt/', hindi: 'कैट', meaning: 'बिल्ली' },
-    { word: 'Bat', ipa: '/bæt/', hindi: 'बैट', meaning: 'बल्ला' },
-    { word: 'Dog', ipa: '/dɒɡ/', hindi: 'डॉग', meaning: 'कुत्ता' },
-    { word: 'Pen', ipa: '/pen/', hindi: 'पेन', meaning: 'कलम' },
-    { word: 'Fish', ipa: '/fɪʃ/', hindi: 'फिश', meaning: 'मछली' },
-    { word: 'Ship', ipa: '/ʃɪp/', hindi: 'शिप', meaning: 'जहाज़' },
-    { word: 'Chair', ipa: '/tʃeə(r)/', hindi: 'चेयर', meaning: 'कुर्सी' },
-    { word: 'Think', ipa: '/θɪŋk/', hindi: 'थिंक', meaning: 'सोचना' },
-    { word: 'This', ipa: '/ðɪs/', hindi: 'दिस', meaning: 'यह' },
-    { word: 'Book', ipa: '/bʊk/', hindi: 'बुक', meaning: 'किताब' },
-  ];
+  const ipaExamples = content.ipaExamples /* lesson content from the database; original in content-source/IpaPhonemicLessonView.content.ts */;
 
   // Section 3A: Vowel Sounds (11 Monophthongs)
-  const vowelSounds = [
-    { ipa: '/iː/', example: 'See', hindiGuide: 'ई', type: 'Long Vowel' },
-    { ipa: '/ɪ/', example: 'Sit', hindiGuide: 'इ', type: 'Short Vowel' },
-    { ipa: '/e/', example: 'Bed', hindiGuide: 'ए', type: 'Short Vowel' },
-    { ipa: '/æ/', example: 'Cat', hindiGuide: 'ऐ', type: 'Short Vowel' },
-    { ipa: '/ɑː/', example: 'Car', hindiGuide: 'आ', type: 'Long Vowel' },
-    { ipa: '/ɒ/', example: 'Hot', hindiGuide: 'ऑ', type: 'Short Vowel' },
-    { ipa: '/ɔː/', example: 'Saw', hindiGuide: 'ऑ', type: 'Long Vowel' },
-    { ipa: '/ʊ/', example: 'Book', hindiGuide: 'उ', type: 'Short Vowel' },
-    { ipa: '/uː/', example: 'Food', hindiGuide: 'ऊ', type: 'Long Vowel' },
-    { ipa: '/ʌ/', example: 'Cup', hindiGuide: 'अ', type: 'Short Vowel' },
-    { ipa: '/ə/', example: 'About', hindiGuide: 'हल्की अ (Schwa)', type: 'Neutral Vowel' },
-  ];
+  const vowelSounds = content.vowelSounds /* lesson content from the database; original in content-source/IpaPhonemicLessonView.content.ts */;
 
   // Section 3B: Consonant Sounds (24 Consonants)
-  const consonantSounds = [
-    { ipa: '/p/', example: 'Pen', hindiGuide: 'प्', articulatory: 'Plosive (Both lips)' },
-    { ipa: '/b/', example: 'Bat', hindiGuide: 'ब्', articulatory: 'Plosive (Voiced lips)' },
-    { ipa: '/t/', example: 'Top', hindiGuide: 'ट्', articulatory: 'Alveolar plosive' },
-    { ipa: '/d/', example: 'Dog', hindiGuide: 'ड्', articulatory: 'Alveolar plosive' },
-    { ipa: '/k/', example: 'Cat', hindiGuide: 'क्', articulatory: 'Velar plosive' },
-    { ipa: '/ɡ/', example: 'Go', hindiGuide: 'ग्', articulatory: 'Velar plosive' },
-    { ipa: '/f/', example: 'Fish', hindiGuide: 'फ्', articulatory: 'Labiodental fricative' },
-    { ipa: '/v/', example: 'Van', hindiGuide: 'व्', articulatory: 'Labiodental fricative' },
-    { ipa: '/θ/', example: 'Think', hindiGuide: 'थ् (जीभ दाँतों के बीच)', articulatory: 'Dental fricative (unvoiced)' },
-    { ipa: '/ð/', example: 'This', hindiGuide: 'द् (जीभ दाँतों के बीच)', articulatory: 'Dental fricative (voiced)' },
-    { ipa: '/s/', example: 'Sun', hindiGuide: 'स्', articulatory: 'Alveolar fricative' },
-    { ipa: '/z/', example: 'Zoo', hindiGuide: 'ज़्', articulatory: 'Alveolar fricative' },
-    { ipa: '/ʃ/', example: 'Ship', hindiGuide: 'श्', articulatory: 'Postalveolar fricative' },
-    { ipa: '/ʒ/', example: 'Vision', hindiGuide: 'ज़् (मुलायम)', articulatory: 'Postalveolar fricative' },
-    { ipa: '/tʃ/', example: 'Chair', hindiGuide: 'च्', articulatory: 'Affricate' },
-    { ipa: '/dʒ/', example: 'Jam', hindiGuide: 'ज्', articulatory: 'Affricate' },
-    { ipa: '/m/', example: 'Man', hindiGuide: 'म्', articulatory: 'Bilabial nasal' },
-    { ipa: '/n/', example: 'Net', hindiGuide: 'न्', articulatory: 'Alveolar nasal' },
-    { ipa: '/ŋ/', example: 'Sing', hindiGuide: 'ङ्', articulatory: 'Velar nasal' },
-    { ipa: '/h/', example: 'Hat', hindiGuide: 'ह्', articulatory: 'Glottal fricative' },
-    { ipa: '/l/', example: 'Leg', hindiGuide: 'ल्', articulatory: 'Alveolar lateral' },
-    { ipa: '/r/', example: 'Red', hindiGuide: 'र्', articulatory: 'Post-alveolar approximant' },
-    { ipa: '/j/', example: 'Yes', hindiGuide: 'य्', articulatory: 'Palatal approximant' },
-    { ipa: '/w/', example: 'Water', hindiGuide: 'व्', articulatory: 'Labio-velar approximant' },
-  ];
+  const consonantSounds = content.consonantSounds /* lesson content from the database; original in content-source/IpaPhonemicLessonView.content.ts */;
 
   // Section 3C: Diphthongs (8 Diphthongs)
-  const diphthongSounds = [
-    { ipa: '/eɪ/', example: 'Day', hindiGuide: 'एइ', glide: 'e → ɪ' },
-    { ipa: '/aɪ/', example: 'My', hindiGuide: 'आइ', glide: 'a → ɪ' },
-    { ipa: '/ɔɪ/', example: 'Boy', hindiGuide: 'ऑइ', glide: 'ɔ → ɪ' },
-    { ipa: '/əʊ/', example: 'Go', hindiGuide: 'ओउ', glide: 'ə → ʊ' },
-    { ipa: '/aʊ/', example: 'Now', hindiGuide: 'आउ', glide: 'a → ʊ' },
-    { ipa: '/ɪə/', example: 'Near', hindiGuide: 'इअ', glide: 'ɪ → ə' },
-    { ipa: '/eə/', example: 'Hair', hindiGuide: 'एअ', glide: 'e → ə' },
-    { ipa: '/ʊə/', example: 'Pure', hindiGuide: 'उअ', glide: 'ʊ → ə' },
-  ];
+  const diphthongSounds = content.diphthongSounds /* lesson content from the database; original in content-source/IpaPhonemicLessonView.content.ts */;
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 bg-[#f8f9fb]">
+    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 bg-student-canvas">
       {/* ── Top Subheader Bar ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <button
           type="button"
           onClick={onBackToDashboard}
-          className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors w-fit"
+          className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors w-fit"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to dashboard</span>
@@ -173,9 +118,9 @@ export function IpaPhonemicLessonView({
 
         <div className="flex items-center gap-3 self-end sm:self-auto">
           {/* Study Timer Badge */}
-          <div className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs text-[#73798b]">
+          <div className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs text-student-muted">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-semibold text-[#202438]">Study Time: {formattedStudyTime}</span>
+            <span className="font-semibold text-student-ink">Study Time: {formattedStudyTime}</span>
           </div>
 
           {/* Top Save & Exit Button */}
@@ -183,10 +128,10 @@ export function IpaPhonemicLessonView({
             <button
               type="button"
               onClick={onSaveAndExit}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
-              <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
+              <CheckCircle2 className="h-4 w-4 text-student-primary" />
               <span>Save &amp; Exit</span>
             </button>
           )}
@@ -196,7 +141,7 @@ export function IpaPhonemicLessonView({
             <button
               type="button"
               onClick={onNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Save and advance to next lesson (Minimal Pairs)"
             >
               <span>Next Lesson</span>
@@ -207,25 +152,25 @@ export function IpaPhonemicLessonView({
       </div>
 
       {/* ── HERO BANNER ── */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#202438] via-[#2c3258] to-[#5555d9] p-6 sm:p-8 text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="rounded-2xl bg-gradient-to-r from-student-ink via-[#2c3258] to-student-primary p-6 sm:p-8 text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold tracking-wide uppercase text-indigo-200 backdrop-blur-xs">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold tracking-wide uppercase text-student-soft backdrop-blur-xs">
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
             Module 1 · Pronunciation Lab · Unit 1
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             IPA (International Phonetic Alphabet)
           </h1>
-          <p className="text-sm text-indigo-100 leading-relaxed">
+          <p className="text-sm text-student-soft leading-relaxed">
             अंतर्राष्ट्रीय ध्वन्यात्मक वर्णमाला — Master the official 44 phonemic sounds of English with exact articulatory symbols and bilingual guidance.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
           <div className="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs w-full sm:w-auto justify-center">
-            <Headphones className="h-5 w-5 text-indigo-200 shrink-0" />
+            <Headphones className="h-5 w-5 text-student-soft shrink-0" />
             <div className="text-left">
-              <p className="text-[11px] font-bold text-indigo-200 uppercase tracking-wider">Sounds</p>
+              <p className="text-[11px] font-bold text-student-soft uppercase tracking-wider">Sounds</p>
               <p className="text-sm font-extrabold text-white">44 Phonemes (11 Vowels · 24 Consonants · 8 Diphthongs)</p>
             </div>
           </div>
@@ -233,15 +178,15 @@ export function IpaPhonemicLessonView({
       </div>
 
       {/* ── 1. MASTERCLASS VIDEO SESSION ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+      <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <VideoIcon className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#202438]">Masterclass Video Session</h2>
-              <p className="text-xs text-[#73798b]">
+              <h2 className="text-base font-bold text-student-ink">Masterclass Video Session</h2>
+              <p className="text-xs text-student-muted">
                 Watch the complete guide to English IPA phonemic chart &amp; sound production.
               </p>
             </div>
@@ -260,7 +205,7 @@ export function IpaPhonemicLessonView({
               }}
             />
             {/* Speed Selector */}
-            <div className="flex items-center rounded-lg border border-[#e7e9ef] bg-slate-50 p-0.5 text-xs">
+            <div className="flex items-center rounded-lg border border-student-border bg-slate-50 p-0.5 text-xs">
               {[0.75, 1, 1.25, 1.5].map((speed) => (
                 <button
                   key={speed}
@@ -268,8 +213,8 @@ export function IpaPhonemicLessonView({
                   onClick={() => handleVideoSpeedChange(speed)}
                   className={`rounded-md px-2 py-1 font-semibold transition-colors cursor-pointer ${
                     activeSpeed === speed
-                      ? 'bg-[#5555d9] text-white shadow-2xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-student-primary text-white shadow-card'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   {speed}x
@@ -304,7 +249,7 @@ export function IpaPhonemicLessonView({
                   }
                 }
               }}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-[#5555d9] shadow-lg transition-transform hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-xs"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-student-primary shadow-lg transition-transform hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-xs"
               aria-label={isVideoPlaying ? 'Pause video' : 'Play video'}
             >
               {isVideoPlaying ? (
@@ -323,26 +268,26 @@ export function IpaPhonemicLessonView({
       </section>
 
       {/* ── 1. WHAT IS IPA? (ENGLISH & HINDI EXPLANATIONS) ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-        <div className="flex items-center gap-2.5 pb-2 border-b border-[#e7e9ef]">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-[#5555d9]">
+      <section className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+        <div className="flex items-center gap-2.5 pb-2 border-b border-student-border">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
             <BookOpen className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-[#202438]">1. What is IPA?</h2>
-            <p className="text-xs text-[#73798b]">IPA क्या है और यह उच्चारण के लिए क्यों आवश्यक है?</p>
+            <h2 className="text-base font-bold text-student-ink">1. What is IPA?</h2>
+            <p className="text-xs text-student-muted">IPA क्या है और यह उच्चारण के लिए क्यों आवश्यक है?</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* English Definition */}
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#5555d9] uppercase tracking-wider">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#5555d9]" />
+          <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-4 space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary uppercase tracking-wider">
+              <span className="h-1.5 w-1.5 rounded-full bg-student-primary" />
               Explanation in English
             </div>
-            <p className="text-sm font-semibold text-[#202438] leading-relaxed">
-              IPA stands for <strong className="text-[#5555d9]">International Phonetic Alphabet</strong>. It is a system of symbols used to represent the exact sounds of spoken languages. It helps us understand how to pronounce words correctly.
+            <p className="text-sm font-semibold text-student-ink leading-relaxed">
+              IPA stands for <strong className="text-student-primary">International Phonetic Alphabet</strong>. It is a system of symbols used to represent the exact sounds of spoken languages. It helps us understand how to pronounce words correctly.
             </p>
           </div>
 
@@ -360,26 +305,26 @@ export function IpaPhonemicLessonView({
       </section>
 
       {/* ── 2. EXAMPLES OF IPA (10 COMMON WORDS TABLE) ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#e7e9ef]">
+      <section className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-student-border">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#202438]">2. Examples of IPA</h2>
-              <p className="text-xs text-[#73798b]">Listen to common English words with their exact phonetic transcriptions.</p>
+              <h2 className="text-base font-bold text-student-ink">2. Examples of IPA</h2>
+              <p className="text-xs text-student-muted">Listen to common English words with their exact phonetic transcriptions.</p>
             </div>
           </div>
-          <span className="text-xs text-[#73798b] font-medium self-end sm:self-auto">
-            Click <Volume2 className="inline h-3.5 w-3.5 text-[#5555d9]" /> to listen
+          <span className="text-xs text-student-muted font-medium self-end sm:self-auto">
+            Click <Volume2 className="inline h-3.5 w-3.5 text-student-primary" /> to listen
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+        <div className="overflow-x-auto rounded-xl border border-student-border">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#e7e9ef] bg-slate-50 text-xs font-bold text-[#73798b] uppercase tracking-wider">
+              <tr className="border-b border-student-border bg-slate-50 text-xs font-bold text-student-muted uppercase tracking-wider">
                 <th className="px-5 py-3">Word</th>
                 <th className="px-5 py-3">IPA Symbol</th>
                 <th className="px-5 py-3">Hindi Pronunciation</th>
@@ -387,21 +332,21 @@ export function IpaPhonemicLessonView({
                 <th className="px-5 py-3 text-right">Listen</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e7e9ef] text-[#202438]">
+            <tbody className="divide-y divide-student-border text-student-ink">
               {ipaExamples.map((ex, idx) => {
                 const isSpeaking = activeSpeakingWord === ex.word;
                 return (
                   <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-5 py-3 font-bold text-[#202438] text-sm">
+                    <td className="px-5 py-3 font-bold text-student-ink text-sm">
                       {ex.word}
                     </td>
-                    <td className="px-5 py-3 font-mono font-bold text-[#5555d9] text-base tracking-wide bg-[#fafaff]/50">
+                    <td className="px-5 py-3 font-mono font-bold text-student-primary text-base tracking-wide bg-[#fafaff]/50">
                       {ex.ipa}
                     </td>
                     <td className="px-5 py-3 text-sm font-semibold text-emerald-800">
                       {ex.hindi}
                     </td>
-                    <td className="px-5 py-3 text-sm text-[#73798b]">
+                    <td className="px-5 py-3 text-sm text-student-muted">
                       {ex.meaning}
                     </td>
                     <td className="px-5 py-3 text-right">
@@ -410,8 +355,8 @@ export function IpaPhonemicLessonView({
                         onClick={() => speakWord(ex.word)}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                           isSpeaking
-                            ? 'bg-[#5555d9] text-white shadow-xs animate-pulse'
-                            : 'border border-[#e7e9ef] bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                            ? 'bg-student-primary text-white shadow-xs animate-pulse'
+                            : 'border border-student-border bg-white text-student-primary hover:bg-student-soft'
                         }`}
                         title={`Listen to ${ex.word}`}
                       >
@@ -428,22 +373,22 @@ export function IpaPhonemicLessonView({
       </section>
 
       {/* ── 3. TYPES OF IPA SOUNDS (VOWELS, CONSONANTS, DIPHTHONGS) ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#e7e9ef]">
+      <section className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-student-border">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
               <Layers className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#202438]">3. Types of IPA Sounds</h2>
-              <p className="text-xs text-[#73798b]">
+              <h2 className="text-base font-bold text-student-ink">3. Types of IPA Sounds</h2>
+              <p className="text-xs text-student-muted">
                 IPA sounds are mainly divided into three categories: Vowels, Consonants, and Diphthongs.
               </p>
             </div>
           </div>
 
           {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-slate-50 p-1 text-xs">
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-slate-50 p-1 text-xs">
             {[
               { id: 'all', label: 'All 44 Sounds' },
               { id: 'vowels', label: 'A. Vowels (11)' },
@@ -456,8 +401,8 @@ export function IpaPhonemicLessonView({
                 onClick={() => setActiveCategoryTab(tab.id as any)}
                 className={`rounded-lg px-2.5 py-1 font-bold transition-all cursor-pointer ${
                   activeCategoryTab === tab.id
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 {tab.label}
@@ -469,28 +414,28 @@ export function IpaPhonemicLessonView({
         {/* ── SUBSECTION 3A: VOWEL SOUNDS ── */}
         {(activeCategoryTab === 'all' || activeCategoryTab === 'vowels') && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-[#5555d9] flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9] text-white text-[11px]">A</span>
+                <h3 className="text-sm font-extrabold text-student-primary flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary text-white text-[11px]">A</span>
                   Vowel Sounds (स्वर ध्वनियाँ)
                 </h3>
-                <span className="text-[11px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-bold text-student-primary bg-white border border-student-primary/25 px-2.5 py-0.5 rounded-full">
                   11 Sounds
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#202438]">
+              <p className="text-xs font-semibold text-student-ink">
                 <strong>English:</strong> Vowel sounds are produced without blocking the airflow in the mouth.
               </p>
-              <p className="text-xs text-indigo-950 font-medium">
+              <p className="text-xs text-student-primary font-medium">
                 <strong>हिंदी:</strong> स्वर ध्वनियाँ वे होती हैं जिनका उच्चारण करते समय मुँह से निकलने वाली हवा को पूरी तरह नहीं रोका जाता।
               </p>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+            <div className="overflow-x-auto rounded-xl border border-student-border">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#e7e9ef] bg-slate-50 text-xs font-bold text-[#73798b] uppercase tracking-wider">
+                  <tr className="border-b border-student-border bg-slate-50 text-xs font-bold text-student-muted uppercase tracking-wider">
                     <th className="px-5 py-3">IPA</th>
                     <th className="px-5 py-3">Example Word</th>
                     <th className="px-5 py-3">Hindi Sound Guide</th>
@@ -498,19 +443,19 @@ export function IpaPhonemicLessonView({
                     <th className="px-5 py-3 text-right">Hear Word</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e7e9ef] text-[#202438]">
+                <tbody className="divide-y divide-student-border text-student-ink">
                   {vowelSounds.map((item, idx) => (
                     <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-5 py-3 font-mono font-bold text-[#5555d9] text-base bg-[#fafaff]">
+                      <td className="px-5 py-3 font-mono font-bold text-student-primary text-base bg-[#fafaff]">
                         {item.ipa}
                       </td>
-                      <td className="px-5 py-3 font-bold text-[#202438] text-sm">
+                      <td className="px-5 py-3 font-bold text-student-ink text-sm">
                         {item.example}
                       </td>
                       <td className="px-5 py-3 text-sm font-bold text-emerald-800">
                         {item.hindiGuide}
                       </td>
-                      <td className="px-5 py-3 text-xs text-[#73798b]">
+                      <td className="px-5 py-3 text-xs text-student-muted">
                         <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 font-medium">
                           {item.type}
                         </span>
@@ -519,7 +464,7 @@ export function IpaPhonemicLessonView({
                         <button
                           type="button"
                           onClick={() => speakWord(item.example)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-bold text-student-primary hover:bg-student-soft transition-all cursor-pointer"
                           title={`Hear ${item.example}`}
                         >
                           <Volume2 className="h-3 w-3" />
@@ -547,7 +492,7 @@ export function IpaPhonemicLessonView({
                   24 Sounds
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#202438]">
+              <p className="text-xs font-semibold text-student-ink">
                 <strong>English:</strong> Consonant sounds are produced by blocking or restricting the airflow using the lips, tongue or teeth.
               </p>
               <p className="text-xs text-sky-950 font-medium">
@@ -555,10 +500,10 @@ export function IpaPhonemicLessonView({
               </p>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+            <div className="overflow-x-auto rounded-xl border border-student-border">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#e7e9ef] bg-slate-50 text-xs font-bold text-[#73798b] uppercase tracking-wider">
+                  <tr className="border-b border-student-border bg-slate-50 text-xs font-bold text-student-muted uppercase tracking-wider">
                     <th className="px-5 py-3">IPA</th>
                     <th className="px-5 py-3">Example</th>
                     <th className="px-5 py-3">Hindi Sound Guide</th>
@@ -566,26 +511,26 @@ export function IpaPhonemicLessonView({
                     <th className="px-5 py-3 text-right">Hear Word</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e7e9ef] text-[#202438]">
+                <tbody className="divide-y divide-student-border text-student-ink">
                   {consonantSounds.map((item, idx) => (
                     <tr key={idx} className="hover:bg-slate-50 transition-colors">
                       <td className="px-5 py-3 font-mono font-bold text-sky-800 text-base bg-sky-50/30">
                         {item.ipa}
                       </td>
-                      <td className="px-5 py-3 font-bold text-[#202438] text-sm">
+                      <td className="px-5 py-3 font-bold text-student-ink text-sm">
                         {item.example}
                       </td>
                       <td className="px-5 py-3 text-sm font-bold text-emerald-800">
                         {item.hindiGuide}
                       </td>
-                      <td className="px-5 py-3 text-xs text-[#73798b]">
+                      <td className="px-5 py-3 text-xs text-student-muted">
                         {item.articulatory}
                       </td>
                       <td className="px-5 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => speakWord(item.example)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-bold text-sky-800 hover:bg-sky-50 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-bold text-sky-800 hover:bg-sky-50 transition-all cursor-pointer"
                           title={`Hear ${item.example}`}
                         >
                           <Volume2 className="h-3 w-3" />
@@ -613,7 +558,7 @@ export function IpaPhonemicLessonView({
                   8 Sounds
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#202438]">
+              <p className="text-xs font-semibold text-student-ink">
                 <strong>English:</strong> A diphthong is a vowel sound in which the tongue moves from one vowel position to another within the same syllable.
               </p>
               <p className="text-xs text-amber-950 font-medium">
@@ -621,10 +566,10 @@ export function IpaPhonemicLessonView({
               </p>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+            <div className="overflow-x-auto rounded-xl border border-student-border">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#e7e9ef] bg-slate-50 text-xs font-bold text-[#73798b] uppercase tracking-wider">
+                  <tr className="border-b border-student-border bg-slate-50 text-xs font-bold text-student-muted uppercase tracking-wider">
                     <th className="px-5 py-3">IPA</th>
                     <th className="px-5 py-3">Example Word</th>
                     <th className="px-5 py-3">Hindi Sound Guide</th>
@@ -632,26 +577,26 @@ export function IpaPhonemicLessonView({
                     <th className="px-5 py-3 text-right">Hear Word</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e7e9ef] text-[#202438]">
+                <tbody className="divide-y divide-student-border text-student-ink">
                   {diphthongSounds.map((item, idx) => (
                     <tr key={idx} className="hover:bg-slate-50 transition-colors">
                       <td className="px-5 py-3 font-mono font-bold text-amber-800 text-base bg-amber-50/30">
                         {item.ipa}
                       </td>
-                      <td className="px-5 py-3 font-bold text-[#202438] text-sm">
+                      <td className="px-5 py-3 font-bold text-student-ink text-sm">
                         {item.example}
                       </td>
                       <td className="px-5 py-3 text-sm font-bold text-emerald-800">
                         {item.hindiGuide}
                       </td>
-                      <td className="px-5 py-3 font-mono text-xs text-[#73798b]">
+                      <td className="px-5 py-3 font-mono text-xs text-student-muted">
                         {item.glide}
                       </td>
                       <td className="px-5 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => speakWord(item.example)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-50 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-50 transition-all cursor-pointer"
                           title={`Hear ${item.example}`}
                         >
                           <Volume2 className="h-3 w-3" />
@@ -668,7 +613,7 @@ export function IpaPhonemicLessonView({
 
         {/* Note Callout */}
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs font-semibold text-slate-700">
-          <Info className="h-4 w-4 text-[#5555d9] shrink-0" />
+          <Info className="h-4 w-4 text-student-primary shrink-0" />
           <span>
             <strong>Note:</strong> IPA pronunciation can vary between British and American English (जैसे: car /kɑː/ vs /kɑːr/).
           </span>
@@ -676,18 +621,18 @@ export function IpaPhonemicLessonView({
       </section>
 
       {/* ── FINAL ACTION FOOTER: SAVE & EXIT + NEXT LESSON BUTTONS ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center sm:text-left">
           <div className="flex items-center justify-center sm:justify-start gap-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
               <Check className="h-3 w-3" /> Masterclass Ready
             </span>
-            <span className="text-xs text-[#73798b]">Module 1 · Pronunciation Lab</span>
+            <span className="text-xs text-student-muted">Module 1 · Pronunciation Lab</span>
           </div>
-          <h3 className="text-base font-bold text-[#202438]">
+          <h3 className="text-base font-bold text-student-ink">
             Finished studying IPA Phonemic Alphabet?
           </h3>
-          <p className="text-xs text-[#73798b]">
+          <p className="text-xs text-student-muted">
             Save your progress to mark this lesson completed, or advance directly to the next lesson (Minimal Pairs).
           </p>
         </div>
@@ -699,10 +644,10 @@ export function IpaPhonemicLessonView({
             <button
               type="button"
               onClick={onSaveAndExit}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
-              <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
+              <CheckCircle2 className="h-4 w-4 text-student-primary" />
               <span>Save &amp; Exit</span>
             </button>
           )}
@@ -712,7 +657,7 @@ export function IpaPhonemicLessonView({
             <button
               type="button"
               onClick={onNextLesson}
-              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Save progress and advance to Minimal Pairs"
             >
               <span>Next Lesson</span>
@@ -722,5 +667,16 @@ export function IpaPhonemicLessonView({
         </div>
       </div>
     </main>
+  );
+}
+
+type IpaPhonemicLessonViewBlocks = { ipaExamples: { word: string; ipa: string; hindi: string; meaning: string; }[] } & { vowelSounds: { ipa: string; example: string; hindiGuide: string; type: string; }[] } & { consonantSounds: { ipa: string; example: string; hindiGuide: string; articulatory: string; }[] } & { diphthongSounds: { ipa: string; example: string; hindiGuide: string; glide: string; }[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function IpaPhonemicLessonView(props: IpaPhonemicLessonViewProps) {
+  return (
+    <LessonContentGate<IpaPhonemicLessonViewBlocks> lessonKey="07_ipa_alphabet">
+      {(content) => <IpaPhonemicLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

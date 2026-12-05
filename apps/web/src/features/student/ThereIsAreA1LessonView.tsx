@@ -17,20 +17,24 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import {
-  THERE_ARE_EXAMPLES,
-  THERE_DIFFERENCES,
-  THERE_FILL_IN_THE_BLANKS,
-  THERE_INTERROGATIVE_EXAMPLES,
-  THERE_INTRO_EXAMPLES,
-  THERE_IS_ARE_MCQS,
-  THERE_IS_ARE_VIDEO,
-  THERE_IS_EXAMPLES,
-  THERE_NEGATIVE_EXAMPLES,
-  THERE_NUMBER_EXAMPLES,
-  THERE_SHORT_ANSWERS,
-  type BilingualSentenceRow,
-} from './thereIsAreA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { BilingualSentenceRow, ThereIsAreA1DataContent } from './content/types/thereIsAreA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u07_there_is_are).
+// Original import, kept for reference:
+// import {
+//   THERE_ARE_EXAMPLES,
+//   THERE_DIFFERENCES,
+//   THERE_FILL_IN_THE_BLANKS,
+//   THERE_INTERROGATIVE_EXAMPLES,
+//   THERE_INTRO_EXAMPLES,
+//   THERE_IS_ARE_MCQS,
+//   THERE_IS_ARE_VIDEO,
+//   THERE_IS_EXAMPLES,
+//   THERE_NEGATIVE_EXAMPLES,
+//   THERE_NUMBER_EXAMPLES,
+//   THERE_SHORT_ANSWERS,
+//   type BilingualSentenceRow,
+// } from './thereIsAreA1Data';
 
 export interface ThereIsAreCompletionPayload {
   score: number;
@@ -60,16 +64,16 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
       <div className="flex items-start gap-3 border-b border-slate-100 pb-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
           {icon ?? number}
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+          <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
             {number}. {title}
           </h2>
-          {subtitle && <p className="mt-0.5 text-xs text-[#73798b]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-student-muted">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -91,7 +95,7 @@ function BilingualTableWithAudio({
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200">
       <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+        <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
           <tr>
             <th className="px-4 py-2.5">English</th>
             <th className="px-4 py-2.5">Hindi</th>
@@ -104,16 +108,16 @@ function BilingualTableWithAudio({
             const active = playingKey === key;
             return (
               <tr key={key} className="bg-white">
-                <td className="px-4 py-2.5 font-bold text-[#202438]">{row.en}</td>
-                <td className="px-4 py-2.5 text-[#5a6072]">{row.hi}</td>
+                <td className="px-4 py-2.5 font-bold text-student-ink">{row.en}</td>
+                <td className="px-4 py-2.5 text-student-muted">{row.hi}</td>
                 <td className="px-4 py-2.5 text-right">
                   <button
                     type="button"
                     onClick={() => onSpeak(row.en, key)}
                     className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#5555d9] text-white'
-                        : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                        ? 'bg-student-primary text-white'
+                        : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
                     }`}
                   >
                     <Volume2 className="h-3.5 w-3.5" />
@@ -150,16 +154,16 @@ function NumberedExamples({
             key={key}
             className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
           >
-            <p className="text-sm font-bold text-[#202438]">
-              {idx + 1}. {ex.en} <span className="font-medium text-[#5a6072]">– {ex.hi}</span>
+            <p className="text-sm font-bold text-student-ink">
+              {idx + 1}. {ex.en} <span className="font-medium text-student-muted">– {ex.hi}</span>
             </p>
             <button
               type="button"
               onClick={() => onSpeak(ex.en, key)}
               className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#5555d9] text-white'
-                  : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                  ? 'bg-student-primary text-white'
+                  : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
               }`}
             >
               <Volume2 className="h-3.5 w-3.5" />
@@ -172,11 +176,13 @@ function NumberedExamples({
   );
 }
 
-export function ThereIsAreA1LessonView({
+function ThereIsAreA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   initialMode = 'study',
-}: ThereIsAreA1LessonViewProps) {
+  content,
+}: ThereIsAreA1LessonViewProps & { content: ThereIsAreA1LessonViewBlocks }) {
+  const { THERE_ARE_EXAMPLES, THERE_DIFFERENCES, THERE_FILL_IN_THE_BLANKS, THERE_INTERROGATIVE_EXAMPLES, THERE_INTRO_EXAMPLES, THERE_IS_ARE_MCQS, THERE_IS_ARE_VIDEO, THERE_IS_EXAMPLES, THERE_NEGATIVE_EXAMPLES, THERE_NUMBER_EXAMPLES, THERE_SHORT_ANSWERS } = content;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoPlaybackRate, setVideoPlaybackRate] = useState<number>(1);
   const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
@@ -298,7 +304,7 @@ export function ThereIsAreA1LessonView({
   return (
     <main className="flex-1 overflow-y-auto bg-[#f8fafc] pb-24">
       {/* ── STICKY TOP BAR ── */}
-      <header className="sticky top-0 z-20 border-b border-[#e7e9ef] bg-white/95 px-4 py-3 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-20 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-3 backdrop-blur-md shadow-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -307,23 +313,23 @@ export function ThereIsAreA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Dashboard</span>
             </button>
             <div>
-              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 A1 Foundation · Daily Life And Basic Grammar
               </span>
-              <h1 className="text-base font-black tracking-tight text-[#202438] sm:text-lg">
+              <h1 className="text-base font-black tracking-tight text-student-ink sm:text-lg">
                 There Is and There Are Masterclass
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1 rounded-xl border border-[#e7e9ef] bg-slate-50 p-1 text-[11px] font-semibold text-[#5a6072] sm:flex">
+            <div className="hidden items-center gap-1 rounded-xl border border-student-border bg-slate-50 p-1 text-[11px] font-semibold text-student-muted sm:flex">
               <span className="px-1 text-[10px] text-muted-foreground uppercase">Audio Speed:</span>
               {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
                 <button
@@ -331,14 +337,14 @@ export function ThereIsAreA1LessonView({
                   type="button"
                   onClick={() => setAudioSpeed(speed)}
                   className={`rounded-lg px-2 py-0.5 transition-all cursor-pointer ${
-                    audioSpeed === speed ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                    audioSpeed === speed ? 'bg-white font-bold text-student-primary shadow-card' : 'hover:text-student-ink'
                   }`}
                 >
                   {speed}
                 </button>
               ))}
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9] tabular-nums">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary tabular-nums">
               {totalAnswered}/{totalQuestions} attempted
             </span>
           </div>
@@ -347,26 +353,26 @@ export function ThereIsAreA1LessonView({
 
       <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
         {/* ── VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs">
           <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <VideoIcon className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-base font-extrabold text-[#202438]">{THERE_IS_ARE_VIDEO.title}</h2>
-                <p className="text-xs text-[#73798b]">{THERE_IS_ARE_VIDEO.description}</p>
+                <h2 className="text-base font-extrabold text-student-ink">{THERE_IS_ARE_VIDEO.title}</h2>
+                <p className="text-xs text-student-muted">{THERE_IS_ARE_VIDEO.description}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 self-start sm:self-auto">
-              <span className="text-[11px] font-semibold text-[#73798b]">Video Speed:</span>
+              <span className="text-[11px] font-semibold text-student-muted">Video Speed:</span>
               {[0.75, 1, 1.25, 1.5].map((speed) => (
                 <button
                   key={speed}
                   type="button"
                   onClick={() => handleVideoSpeedChange(speed)}
                   className={`rounded-md px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
-                    videoPlaybackRate === speed ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-[#5a6072] hover:bg-slate-200'
+                    videoPlaybackRate === speed ? 'bg-student-primary text-white' : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                   }`}
                 >
                   {speed}×
@@ -380,15 +386,15 @@ export function ThereIsAreA1LessonView({
               {THERE_IS_ARE_VIDEO.videoUrl ? <source src={THERE_IS_ARE_VIDEO.videoUrl} type="video/mp4" /> : null}
             </video>
             {!THERE_IS_ARE_VIDEO.videoUrl && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950 via-slate-900 to-indigo-950 p-6 text-center">
-                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5555d9]/30 text-white shadow-lg backdrop-blur-md border border-white/20">
-                  <VideoIcon className="h-8 w-8 text-[#a5a4ff]" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950 via-slate-900 to-student-primary p-6 text-center">
+                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-student-primary/30 text-white shadow-lg backdrop-blur-md border border-white/20">
+                  <VideoIcon className="h-8 w-8 text-student-soft" />
                 </div>
-                <span className="rounded-full bg-[#5555d9] px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
+                <span className="rounded-full bg-student-primary px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
                   There Is and There Are Masterclass Video Place
                 </span>
                 <p className="mt-2.5 text-base sm:text-lg font-extrabold text-white">{THERE_IS_ARE_VIDEO.title}</p>
-                <p className="mt-1 text-xs text-indigo-200">{THERE_IS_ARE_VIDEO.hindiTitle}</p>
+                <p className="mt-1 text-xs text-student-soft">{THERE_IS_ARE_VIDEO.hindiTitle}</p>
                 <p className="mt-2 text-[11px] text-slate-300 max-w-md">
                   Video lesson placeholder ready — study Sections 1 to 8 below, then complete all 20 questions to submit and mark the lesson Done.
                 </p>
@@ -399,24 +405,24 @@ export function ThereIsAreA1LessonView({
 
         {/* ── 1. WHAT ARE THERE IS AND THERE ARE? ── */}
         <SectionCard number="1" title="What are There Is and There Are?" icon={<BookOpen className="h-4 w-4" />}>
-          <p className="text-sm leading-relaxed text-[#202438]">
+          <p className="text-sm leading-relaxed text-student-ink">
             We use <strong>There is</strong> and <strong>There are</strong> to tell someone that something or someone
             exists or is present at a particular place.
           </p>
-          <p className="text-sm leading-relaxed text-[#5a6072]">
+          <p className="text-sm leading-relaxed text-student-muted">
             जब हमें बताना होता है कि किसी जगह पर कोई चीज़, व्यक्ति या वस्तु मौजूद है, तब हम <strong>There is</strong>{' '}
             और <strong>There are</strong> का प्रयोग करते हैं।
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/60 px-4 py-3 text-sm font-bold text-student-ink">
               There is = है (एक व्यक्ति या वस्तु)
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm font-bold text-student-ink">
               There are = हैं (एक से अधिक व्यक्ति या वस्तुएँ)
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <NumberedExamples
               rows={THERE_INTRO_EXAMPLES}
               keyPrefix="t-intro"
@@ -428,11 +434,11 @@ export function ThereIsAreA1LessonView({
 
         {/* ── 2. WHEN DO WE USE THERE IS? ── */}
         <SectionCard number="2" title="When do we use THERE IS?">
-          <div className="space-y-1 text-sm text-[#202438]">
+          <div className="space-y-1 text-sm text-student-ink">
             <p className="font-semibold">
               We use <strong>THERE IS</strong> with singular nouns (एकवचन).
             </p>
-            <p className="text-[#5a6072]">When there is only ONE person, animal or thing, use There is.</p>
+            <p className="text-student-muted">When there is only ONE person, animal or thing, use There is.</p>
           </div>
           <BilingualTableWithAudio
             rows={THERE_IS_EXAMPLES}
@@ -440,18 +446,18 @@ export function ThereIsAreA1LessonView({
             playingKey={playingAudioKey}
             onSpeak={speakText}
           />
-          <p className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-sm font-extrabold text-[#5555d9]">
+          <p className="rounded-xl border border-student-primary/25 bg-student-soft/70 px-4 py-2.5 text-sm font-extrabold text-student-primary">
             Remember: One thing/person = There is.
           </p>
         </SectionCard>
 
         {/* ── 3. WHEN DO WE USE THERE ARE? ── */}
         <SectionCard number="3" title="When do we use THERE ARE?">
-          <div className="space-y-1 text-sm text-[#202438]">
+          <div className="space-y-1 text-sm text-student-ink">
             <p className="font-semibold">
               We use <strong>THERE ARE</strong> with plural nouns (बहुवचन).
             </p>
-            <p className="text-[#5a6072]">When there are TWO OR MORE people, animals or things, use There are.</p>
+            <p className="text-student-muted">When there are TWO OR MORE people, animals or things, use There are.</p>
           </div>
           <BilingualTableWithAudio
             rows={THERE_ARE_EXAMPLES}
@@ -459,7 +465,7 @@ export function ThereIsAreA1LessonView({
             playingKey={playingAudioKey}
             onSpeak={speakText}
           />
-          <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm font-extrabold text-[#0c7a59]">
+          <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm font-extrabold text-student-primary">
             Remember: Two or more things/people = There are.
           </p>
         </SectionCard>
@@ -472,17 +478,17 @@ export function ThereIsAreA1LessonView({
         >
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
-                  <th className="px-4 py-2.5 text-[#5555d9]">THERE IS</th>
-                  <th className="px-4 py-2.5 text-[#0c7a59]">THERE ARE</th>
+                  <th className="px-4 py-2.5 text-student-primary">THERE IS</th>
+                  <th className="px-4 py-2.5 text-student-primary">THERE ARE</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {THERE_DIFFERENCES.map((row) => (
                   <tr key={row.thereIs} className="bg-white">
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.thereIs}</td>
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.thereAre}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.thereIs}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.thereAre}</td>
                   </tr>
                 ))}
               </tbody>
@@ -496,19 +502,19 @@ export function ThereIsAreA1LessonView({
           title="Negative Sentences (नकारात्मक वाक्य)"
           icon={<MinusCircle className="h-4 w-4" />}
         >
-          <p className="text-sm text-[#202438]">
+          <p className="text-sm text-student-ink">
             To make negative sentences, add <strong>NOT</strong> after <strong>is</strong> or <strong>are</strong>.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-sm font-bold text-student-ink">
               There is not = There isn&apos;t
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-sm font-bold text-student-ink">
               There are not = There aren&apos;t
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <BilingualTableWithAudio
               rows={THERE_NEGATIVE_EXAMPLES}
               keyPrefix="t-neg"
@@ -524,19 +530,19 @@ export function ThereIsAreA1LessonView({
           title="Interrogative Sentences (प्रश्नवाचक वाक्य)"
           icon={<HelpCircle className="h-4 w-4" />}
         >
-          <p className="text-sm text-[#202438]">
+          <p className="text-sm text-student-ink">
             To make questions, put <strong>Is</strong> or <strong>Are</strong> at the beginning.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-2.5 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/60 px-4 py-2.5 text-sm font-bold text-student-ink">
               Is there = क्या वहाँ है?
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5 text-sm font-bold text-student-ink">
               Are there = क्या वहाँ हैं?
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <BilingualTableWithAudio
               rows={THERE_INTERROGATIVE_EXAMPLES}
               keyPrefix="t-int"
@@ -550,7 +556,7 @@ export function ThereIsAreA1LessonView({
         <SectionCard number="7" title="Short Answers (छोटे उत्तर)">
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Question</th>
                   <th className="px-4 py-2.5">Positive Answer</th>
@@ -560,8 +566,8 @@ export function ThereIsAreA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {THERE_SHORT_ANSWERS.map((row) => (
                   <tr key={row.question} className="bg-white">
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.question}</td>
-                    <td className="px-4 py-2.5 font-bold text-[#0c7a59]">{row.positive}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.question}</td>
+                    <td className="px-4 py-2.5 font-bold text-student-primary">{row.positive}</td>
                     <td className="px-4 py-2.5 font-bold text-rose-700">{row.negative}</td>
                   </tr>
                 ))}
@@ -572,17 +578,17 @@ export function ThereIsAreA1LessonView({
 
         {/* ── 8. THERE IS / THERE ARE WITH NUMBERS ── */}
         <SectionCard number="8" title="There Is / There Are with Numbers" icon={<Hash className="h-4 w-4" />}>
-          <p className="text-sm font-medium text-[#202438]">Use these patterns:</p>
+          <p className="text-sm font-medium text-student-ink">Use these patterns:</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-2.5 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/60 px-4 py-2.5 text-sm font-bold text-student-ink">
               There is + a/an + singular noun.
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5 text-sm font-bold text-student-ink">
               There are + number + plural noun.
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <NumberedExamples
               rows={THERE_NUMBER_EXAMPLES}
               keyPrefix="t-num"
@@ -616,9 +622,9 @@ export function ThereIsAreA1LessonView({
                         : 'border-slate-200 bg-slate-50/50'
                   }`}
                 >
-                  <p className="text-sm font-semibold text-[#202438]">
-                    <span className="mr-1.5 text-xs text-[#73798b]">{item.id}.</span>
-                    <span className="inline-block min-w-20 border-b-2 border-[#5555d9] px-1 text-center font-extrabold text-[#5555d9]">
+                  <p className="text-sm font-semibold text-student-ink">
+                    <span className="mr-1.5 text-xs text-student-muted">{item.id}.</span>
+                    <span className="inline-block min-w-20 border-b-2 border-student-primary px-1 text-center font-extrabold text-student-primary">
                       {selected ?? '_____'}
                     </span>{' '}
                     {item.sentenceAfterBlank}
@@ -635,8 +641,8 @@ export function ThereIsAreA1LessonView({
                           onClick={() => setFillAnswers((prev) => ({ ...prev, [item.id]: choice }))}
                           className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer disabled:cursor-default ${
                             active
-                              ? 'bg-[#5555d9] text-white shadow-xs'
-                              : 'border border-slate-200 bg-white text-[#202438] hover:border-[#5555d9]/50'
+                              ? 'bg-student-primary text-white shadow-xs'
+                              : 'border border-slate-200 bg-white text-student-ink hover:border-student-primary/50'
                           }`}
                         >
                           {choice}
@@ -689,7 +695,7 @@ export function ThereIsAreA1LessonView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#202438]">
+                    <p className="text-sm font-bold text-student-ink">
                       {q.id}. {q.question}
                     </p>
                     {submitted && (
@@ -719,13 +725,13 @@ export function ThereIsAreA1LessonView({
                               : showWrong
                                 ? 'border-rose-500 bg-rose-100 text-rose-900'
                                 : active
-                                  ? 'border-[#5555d9] bg-[#eeedff] text-[#202438] ring-1 ring-[#5555d9]'
-                                  : 'border-slate-200 bg-white text-[#3b4154] hover:border-slate-300'
+                                  ? 'border-student-primary bg-student-soft text-student-ink ring-1 ring-student-primary'
+                                  : 'border-slate-200 bg-white text-student-ink hover:border-slate-300'
                           }`}
                         >
                           <span
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${
-                              active ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                              active ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             {active ? <Check className="h-3 w-3" /> : opt.id}
@@ -745,14 +751,14 @@ export function ThereIsAreA1LessonView({
 
         {/* ── SUBMIT BAR (BEFORE SUBMISSION) ── */}
         {!submitted && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-extrabold text-[#202438]">
+              <p className="text-sm font-extrabold text-student-ink">
                 {allAttempted
                   ? 'All 20 questions attempted! Click Submit to view your score and Answer Key.'
                   : `Attempt all questions before submitting (${totalAnswered} of ${totalQuestions} answered)`}
               </p>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Fill in the Blanks: {fillAnsweredCount}/{THERE_FILL_IN_THE_BLANKS.length} · MCQs: {mcqAnsweredCount}/
                 {THERE_IS_ARE_MCQS.length}
               </p>
@@ -761,7 +767,7 @@ export function ThereIsAreA1LessonView({
               type="button"
               disabled={!allAttempted}
               onClick={handleSubmitAll}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#4343c4] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-student-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Submit ({totalAnswered}/{totalQuestions})</span>
@@ -772,7 +778,7 @@ export function ThereIsAreA1LessonView({
         {/* ── SUBMITTED RESULTS + 11. ANSWER KEY + SAVE & EXIT ── */}
         {submitted && (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white">
@@ -821,23 +827,23 @@ export function ThereIsAreA1LessonView({
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#202438]">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-student-ink">
                     Fill in the blanks:
                   </h4>
-                  <ol className="grid grid-cols-2 gap-1.5 text-xs font-semibold text-[#202438]">
+                  <ol className="grid grid-cols-2 gap-1.5 text-xs font-semibold text-student-ink">
                     {THERE_FILL_IN_THE_BLANKS.map((item) => (
                       <li key={item.id}>
-                        {item.id}. <span className="text-[#0c7a59] font-bold">{item.answer}</span>
+                        {item.id}. <span className="text-student-primary font-bold">{item.answer}</span>
                       </li>
                     ))}
                   </ol>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#202438]">MCQ Answers:</h4>
-                  <ol className="grid grid-cols-2 gap-1.5 text-xs font-bold text-[#202438]">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-student-ink">MCQ Answers:</h4>
+                  <ol className="grid grid-cols-2 gap-1.5 text-xs font-bold text-student-ink">
                     {THERE_IS_ARE_MCQS.map((q) => (
                       <li key={q.id}>
-                        {q.id}. <span className="text-[#5555d9]">{q.correctOption}</span>
+                        {q.id}. <span className="text-student-primary">{q.correctOption}</span>
                       </li>
                     ))}
                   </ol>
@@ -851,3 +857,14 @@ export function ThereIsAreA1LessonView({
   );
 }
 
+
+type ThereIsAreA1LessonViewBlocks = ThereIsAreA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ThereIsAreA1LessonView(props: ThereIsAreA1LessonViewProps) {
+  return (
+    <LessonContentGate<ThereIsAreA1LessonViewBlocks> lessonKey="a1_u07_there_is_are">
+      {(content) => <ThereIsAreA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

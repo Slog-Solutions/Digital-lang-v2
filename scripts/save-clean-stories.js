@@ -259,7 +259,7 @@ const kingMidas = {
 
 const allStories = [tortoiseAndHare, lionAndMouse, thirstyCrow, boyCriedWolf, kingMidas];
 
-fs.writeFileSync('stories_clean.json', JSON.stringify({
+fs.writeFileSync('scripts/content-inputs/stories_clean.json', JSON.stringify({
   PARAGRAPH_READING_STORY: tortoiseAndHare,
   PARAGRAPH_STORIES: allStories
 }, null, 2), 'utf8');

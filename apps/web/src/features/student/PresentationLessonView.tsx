@@ -36,14 +36,16 @@ import {
   Radio,
   FileText,
 } from 'lucide-react';
-import {
-  PRESENTATION_B2_DATA,
-  type UsefulPhrase,
-  type PresentationQuizMCQ,
-  type ArrangeSentenceItem,
-  type TranslationPracticeItem,
-  type PresentationTopicOption,
-} from './presentationB2Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b2_u01_presentations).
+// Original import, kept for reference:
+// import {
+//   PRESENTATION_B2_DATA,
+//   type UsefulPhrase,
+//   type PresentationQuizMCQ,
+//   type ArrangeSentenceItem,
+//   type TranslationPracticeItem,
+//   type PresentationTopicOption,
+// } from './presentationB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
@@ -54,6 +56,8 @@ import {
   type WrittenTaskSubmissionDetails,
 } from './resultTracker';
 import type { GrammarIssue } from './grammarCheckerEngine';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { UsefulPhrase, PresentationQuizMCQ, ArrangeSentenceItem, TranslationPracticeItem, PresentationTopicOption, PresentationB2DataContent } from './content/types/presentationB2Data';
 
 interface PresentationLessonViewProps {
   onBackToDashboard: () => void;
@@ -64,14 +68,16 @@ interface PresentationLessonViewProps {
   studentName?: string;
 }
 
-export function PresentationLessonView({
+function PresentationLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   lessonTitle = 'Presentations',
   studentId,
   studentName,
-}: PresentationLessonViewProps) {
+  content,
+}: PresentationLessonViewProps & { content: PresentationLessonViewBlocks }) {
+  const { PRESENTATION_B2_DATA } = content;
   // ── Speech Synthesis State ──
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentAudioText, setCurrentAudioText] = useState<string | null>(null);
@@ -711,9 +717,9 @@ export function PresentationLessonView({
     PRESENTATION_B2_DATA.exercise4Topics[0];
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -721,21 +727,21 @@ export function PresentationLessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {PRESENTATION_B2_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {PRESENTATION_B2_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({PRESENTATION_B2_DATA.hindiTitle})
               </span>
             </div>
@@ -745,15 +751,15 @@ export function PresentationLessonView({
         {/* Right side controls */}
         <div className="flex items-center gap-3">
           {/* Active lesson duration */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1.5 text-xs font-bold text-[#202438]">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-bold text-student-ink">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           {/* Audio speed toggle */}
-          <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
-            <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
-            <span className="text-[11px] font-medium text-[#73798b] mr-1">Speed:</span>
+          <div className="flex items-center gap-1 rounded-xl border border-student-border bg-student-canvas p-1 text-xs">
+            <Volume2 className="h-3.5 w-3.5 text-student-muted ml-1" />
+            <span className="text-[11px] font-medium text-student-muted mr-1">Speed:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -761,8 +767,8 @@ export function PresentationLessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
                   audioSpeed === spd
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#50576b] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -783,7 +789,7 @@ export function PresentationLessonView({
 
           <a
             href="#exercises-section"
-            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Practice Exercises (4 Parts)</span>
@@ -796,20 +802,20 @@ export function PresentationLessonView({
         <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#1a233d] via-[#242b54] to-[#393466] p-6 text-white shadow-xl">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-indigo-200">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-student-soft">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                 <span>B2 Upper Intermediate • Executive Public Speaking & Slide Delivery</span>
               </div>
               <h2 className="text-2xl font-black tracking-tight text-white md:text-3xl">
                 {PRESENTATION_B2_DATA.title}{' '}
-                <span className="text-lg font-bold text-indigo-200">
+                <span className="text-lg font-bold text-student-soft">
                   ({PRESENTATION_B2_DATA.hindiTitle})
                 </span>
               </h2>
-              <p className="text-sm font-medium text-indigo-100/90 leading-relaxed">
+              <p className="text-sm font-medium text-student-soft/90 leading-relaxed">
                 {PRESENTATION_B2_DATA.subtitle}
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-indigo-200/80">
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-student-soft/80">
                 <span className="flex items-center gap-1.5">
                   <Sliders className="h-4 w-4 text-emerald-400" />
                   3-Part Layout & 21 Phrases
@@ -827,14 +833,14 @@ export function PresentationLessonView({
 
             {/* Quick jump anchor card */}
             <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-md border border-white/10 text-center shrink-0">
-              <div className="text-xs uppercase font-bold text-indigo-200 tracking-wider">
+              <div className="text-xs uppercase font-bold text-student-soft tracking-wider">
                 Interactive Practice
               </div>
               <div className="text-3xl font-black text-amber-300 mt-1">4 Exercises</div>
-              <div className="text-[11px] text-indigo-100/80 mt-0.5">MCQ • Sequence • Translate • Studio</div>
+              <div className="text-[11px] text-student-soft/80 mt-0.5">MCQ • Sequence • Translate • Studio</div>
               <a
                 href="#exercises-section"
-                className="mt-3 block rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-[#202438] hover:bg-indigo-50 transition-all cursor-pointer"
+                className="mt-3 block rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-student-ink hover:bg-student-soft transition-all cursor-pointer"
               >
                 Go to Exercises
               </a>
@@ -843,22 +849,22 @@ export function PresentationLessonView({
         </div>
 
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#e2e4ea] px-5 py-3.5 bg-[#fafbfd]">
+        <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-student-border px-5 py-3.5 bg-student-canvas">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-[#5555d9]/10 p-2 text-[#5555d9]">
+              <div className="rounded-lg bg-student-primary/10 p-2 text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {PRESENTATION_B2_DATA.video.title}
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {PRESENTATION_B2_DATA.video.description}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-[#5555d9] border border-indigo-100">
+            <span className="rounded-full bg-student-soft px-2.5 py-1 text-[11px] font-bold text-student-primary border border-student-primary/25">
               Masterclass Video
             </span>
           </div>
@@ -877,7 +883,7 @@ export function PresentationLessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-xl hover:scale-110 hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-student-primary text-white shadow-xl hover:scale-110 hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Play className="h-7 w-7 ml-1" />
                 </button>
@@ -892,7 +898,7 @@ export function PresentationLessonView({
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="text-white hover:text-indigo-300 transition-colors cursor-pointer"
+                className="text-white hover:text-student-soft transition-colors cursor-pointer"
               >
                 {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
@@ -910,7 +916,7 @@ export function PresentationLessonView({
                 max="100"
                 value={videoProgress}
                 onChange={handleVideoSeek}
-                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
               />
 
               <button
@@ -927,30 +933,30 @@ export function PresentationLessonView({
         {/* ── SECTION 1 & 2: WHAT IS A PRESENTATION & PURPOSE ── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Section 1: Definition */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-4 flex flex-col justify-between">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm space-y-4 flex flex-col justify-between">
             <div className="space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[#f0f1f5]">
+              <div className="flex items-center justify-between pb-2 border-b border-student-border">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-[#5555d9]" />
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+                  <BookOpen className="h-4 w-4 text-student-primary" />
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                     1. What is a Presentation? (प्रेजेंटेशन क्या है?)
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => speakText(PRESENTATION_B2_DATA.definition.english)}
-                  className="text-[#5555d9] hover:underline text-xs flex items-center gap-1 cursor-pointer"
+                  className="text-student-primary hover:underline text-xs flex items-center gap-1 cursor-pointer"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   Listen
                 </button>
               </div>
 
-              <div className="rounded-xl border border-indigo-100 bg-[#fbfbff] p-3.5">
-                <span className="text-[10px] font-bold uppercase text-[#5555d9] tracking-wider block">
+              <div className="rounded-xl border border-student-primary/25 bg-student-canvas p-3.5">
+                <span className="text-[10px] font-bold uppercase text-student-primary tracking-wider block">
                   English:
                 </span>
-                <p className="text-xs text-[#202438] font-semibold leading-relaxed mt-0.5">
+                <p className="text-xs text-student-ink font-semibold leading-relaxed mt-0.5">
                   {PRESENTATION_B2_DATA.definition.english}
                 </p>
               </div>
@@ -966,13 +972,13 @@ export function PresentationLessonView({
 
               {/* Examples */}
               <div className="space-y-1.5 pt-1">
-                <span className="text-[10px] font-black uppercase text-[#73798b] tracking-wider block">
+                <span className="text-[10px] font-black uppercase text-student-muted tracking-wider block">
                   Examples (उदाहरण):
                 </span>
                 {PRESENTATION_B2_DATA.definition.examples.map((ex, idx) => (
-                  <div key={idx} className="rounded-lg bg-[#fafbfd] border border-[#f0f1f5] p-2 text-xs">
-                    <p className="font-bold text-[#202438]">{ex.english}</p>
-                    <p className="text-[11px] text-[#73798b] mt-0.5">{ex.hindi}</p>
+                  <div key={idx} className="rounded-lg bg-student-canvas border border-student-border p-2 text-xs">
+                    <p className="font-bold text-student-ink">{ex.english}</p>
+                    <p className="text-[11px] text-student-muted mt-0.5">{ex.hindi}</p>
                   </div>
                 ))}
               </div>
@@ -980,11 +986,11 @@ export function PresentationLessonView({
           </div>
 
           {/* Section 2: Purpose */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-4 flex flex-col justify-between">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm space-y-4 flex flex-col justify-between">
             <div className="space-y-3">
-              <div className="flex items-center gap-2 pb-2 border-b border-[#f0f1f5]">
-                <Sparkles className="h-4 w-4 text-[#5555d9]" />
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <div className="flex items-center gap-2 pb-2 border-b border-student-border">
+                <Sparkles className="h-4 w-4 text-student-primary" />
+                <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                   2. Purpose of a Presentation (प्रेजेंटेशन का उद्देश्य)
                 </h3>
               </div>
@@ -993,25 +999,25 @@ export function PresentationLessonView({
                 {PRESENTATION_B2_DATA.purposes.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-xl border border-[#e2e4ea] bg-[#fafbfd] p-3 hover:border-[#5555d9] transition-all flex items-start gap-2.5"
+                    className="rounded-xl border border-student-border bg-student-canvas p-3 hover:border-student-primary transition-all flex items-start gap-2.5"
                   >
-                    <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#5555d9]/10 text-[10px] font-black text-[#5555d9] shrink-0 mt-0.5">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-md bg-student-primary/10 text-[10px] font-black text-student-primary shrink-0 mt-0.5">
                       {p.id}
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#202438]">{p.english}</p>
-                      <p className="text-[11px] text-[#73798b] mt-0.5">{p.hindi}</p>
+                      <p className="text-xs font-bold text-student-ink">{p.english}</p>
+                      <p className="text-[11px] text-student-muted mt-0.5">{p.hindi}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-xl bg-purple-50/70 p-3 border border-purple-100">
-              <p className="text-xs font-bold text-purple-900">
+            <div className="rounded-xl bg-student-soft/70 p-3 border border-student-primary/25">
+              <p className="text-xs font-bold text-student-primary">
                 Key Principle: A clear presentation always keeps the audience's benefit at its centre.
               </p>
-              <p className="text-[11px] text-purple-700 mt-0.5">
+              <p className="text-[11px] text-student-primary mt-0.5">
                 मुख्य सिद्धांत: एक प्रभावी प्रेजेंटेशन हमेशा श्रोताओं के फायदे और रुचि को केंद्र में रखता है।
               </p>
             </div>
@@ -1022,32 +1028,32 @@ export function PresentationLessonView({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <Sliders className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 3. Structure of a Good Presentation (एक अच्छे प्रेजेंटेशन की संरचना)
               </h3>
             </div>
-            <span className="text-xs text-[#73798b] font-medium">
+            <span className="text-xs text-student-muted font-medium">
               3 Pillars: Introduction • Main Body • Conclusion
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* A. Introduction */}
-            <div className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm space-y-3 flex flex-col justify-between">
+            <div className="rounded-2xl border border-student-primary/25 bg-white p-5 shadow-sm space-y-3 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between pb-2 border-b border-indigo-100">
-                  <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider">
+                <div className="flex items-center justify-between pb-2 border-b border-student-primary/25">
+                  <span className="text-xs font-black uppercase text-student-primary tracking-wider">
                     {PRESENTATION_B2_DATA.structure.intro.nameEnglish} ({PRESENTATION_B2_DATA.structure.intro.nameHindi})
                   </span>
-                  <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                  <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                     7 Phrases
                   </span>
                 </div>
-                <p className="text-xs text-[#50576b] font-medium mt-2">
+                <p className="text-xs text-student-muted font-medium mt-2">
                   {PRESENTATION_B2_DATA.structure.intro.instructionsEnglish}
                 </p>
-                <p className="text-[11px] text-[#73798b]">
+                <p className="text-[11px] text-student-muted">
                   {PRESENTATION_B2_DATA.structure.intro.instructionsHindi}
                 </p>
 
@@ -1055,16 +1061,16 @@ export function PresentationLessonView({
                   {PRESENTATION_B2_DATA.structure.intro.phrases.map((ph) => (
                     <div
                       key={ph.id}
-                      className="rounded-xl border border-indigo-50 bg-[#fafbff] p-2.5 flex items-start justify-between gap-1 hover:border-indigo-200 transition-all"
+                      className="rounded-xl border border-student-primary/25 bg-student-canvas p-2.5 flex items-start justify-between gap-1 hover:border-student-primary/25 transition-all"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[#202438]">{ph.english}</p>
-                        <p className="text-[11px] text-[#73798b]">{ph.hindi}</p>
+                        <p className="text-xs font-bold text-student-ink">{ph.english}</p>
+                        <p className="text-[11px] text-student-muted">{ph.hindi}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakText(ph.english)}
-                        className="text-[#73798b] hover:text-[#5555d9] p-0.5 shrink-0 cursor-pointer"
+                        className="text-student-muted hover:text-student-primary p-0.5 shrink-0 cursor-pointer"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -1085,10 +1091,10 @@ export function PresentationLessonView({
                     8 Phrases
                   </span>
                 </div>
-                <p className="text-xs text-[#50576b] font-medium mt-2">
+                <p className="text-xs text-student-muted font-medium mt-2">
                   {PRESENTATION_B2_DATA.structure.body.instructionsEnglish}
                 </p>
-                <p className="text-[11px] text-[#73798b]">
+                <p className="text-[11px] text-student-muted">
                   {PRESENTATION_B2_DATA.structure.body.instructionsHindi}
                 </p>
 
@@ -1099,13 +1105,13 @@ export function PresentationLessonView({
                       className="rounded-xl border border-amber-50 bg-[#fffdf8] p-2.5 flex items-start justify-between gap-1 hover:border-amber-200 transition-all"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[#202438]">{ph.english}</p>
-                        <p className="text-[11px] text-[#73798b]">{ph.hindi}</p>
+                        <p className="text-xs font-bold text-student-ink">{ph.english}</p>
+                        <p className="text-[11px] text-student-muted">{ph.hindi}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakText(ph.english)}
-                        className="text-[#73798b] hover:text-amber-800 p-0.5 shrink-0 cursor-pointer"
+                        className="text-student-muted hover:text-amber-800 p-0.5 shrink-0 cursor-pointer"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -1126,10 +1132,10 @@ export function PresentationLessonView({
                     6 Phrases
                   </span>
                 </div>
-                <p className="text-xs text-[#50576b] font-medium mt-2">
+                <p className="text-xs text-student-muted font-medium mt-2">
                   {PRESENTATION_B2_DATA.structure.conclusion.instructionsEnglish}
                 </p>
-                <p className="text-[11px] text-[#73798b]">
+                <p className="text-[11px] text-student-muted">
                   {PRESENTATION_B2_DATA.structure.conclusion.instructionsHindi}
                 </p>
 
@@ -1140,13 +1146,13 @@ export function PresentationLessonView({
                       className="rounded-xl border border-emerald-50 bg-[#f8fdfa] p-2.5 flex items-start justify-between gap-1 hover:border-emerald-200 transition-all"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[#202438]">{ph.english}</p>
-                        <p className="text-[11px] text-[#73798b]">{ph.hindi}</p>
+                        <p className="text-xs font-bold text-student-ink">{ph.english}</p>
+                        <p className="text-[11px] text-student-muted">{ph.hindi}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakText(ph.english)}
-                        className="text-[#73798b] hover:text-emerald-800 p-0.5 shrink-0 cursor-pointer"
+                        className="text-student-muted hover:text-emerald-800 p-0.5 shrink-0 cursor-pointer"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -1161,11 +1167,11 @@ export function PresentationLessonView({
         {/* ── SECTION 4 & 5: SKILLS AND DO'S & DON'TS ── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Section 4: Important Skills */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-sm space-y-3 flex flex-col justify-between">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-sm space-y-3 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 pb-2 border-b border-[#f0f1f5]">
-                <Eye className="h-4 w-4 text-[#5555d9]" />
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <div className="flex items-center gap-2 pb-2 border-b border-student-border">
+                <Eye className="h-4 w-4 text-student-primary" />
+                <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                   4. Important Presentation Skills (महत्वपूर्ण कौशल)
                 </h3>
               </div>
@@ -1174,15 +1180,15 @@ export function PresentationLessonView({
                 {PRESENTATION_B2_DATA.skills.map((skill) => (
                   <div
                     key={skill.id}
-                    className="rounded-xl border border-[#e2e4ea] bg-[#fafbfd] p-2.5 flex items-start justify-between gap-2"
+                    className="rounded-xl border border-student-border bg-student-canvas p-2.5 flex items-start justify-between gap-2"
                   >
                     <div>
-                      <span className="text-xs font-black text-[#5555d9] block">
+                      <span className="text-xs font-black text-student-primary block">
                         {skill.skillName}
                       </span>
-                      <p className="text-xs text-[#202438] font-medium">{skill.englishExplanation}</p>
+                      <p className="text-xs text-student-ink font-medium">{skill.englishExplanation}</p>
                     </div>
-                    <span className="text-[11px] text-[#73798b] shrink-0 text-right">
+                    <span className="text-[11px] text-student-muted shrink-0 text-right">
                       {skill.hindiMeaning}
                     </span>
                   </div>
@@ -1192,11 +1198,11 @@ export function PresentationLessonView({
           </div>
 
           {/* Section 5: Do's and Don'ts */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-sm space-y-3 flex flex-col justify-between">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-sm space-y-3 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 pb-2 border-b border-[#f0f1f5]">
-                <CheckCheck className="h-4 w-4 text-[#5555d9]" />
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <div className="flex items-center gap-2 pb-2 border-b border-student-border">
+                <CheckCheck className="h-4 w-4 text-student-primary" />
+                <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                   5. Do's and Don'ts of a Presentation (क्या करें और क्या न करें)
                 </h3>
               </div>
@@ -1213,7 +1219,7 @@ export function PresentationLessonView({
                         <Check className="h-3.5 w-3.5 shrink-0" />
                         <span>{item.doTextEnglish}</span>
                       </div>
-                      <p className="text-[10px] text-[#50576b] ml-4">{item.doTextHindi}</p>
+                      <p className="text-[10px] text-student-muted ml-4">{item.doTextHindi}</p>
                     </div>
 
                     {/* Don't */}
@@ -1222,7 +1228,7 @@ export function PresentationLessonView({
                         <XCircle className="h-3.5 w-3.5 shrink-0" />
                         <span>{item.dontTextEnglish}</span>
                       </div>
-                      <p className="text-[10px] text-[#50576b] ml-4">{item.dontTextHindi}</p>
+                      <p className="text-[10px] text-student-muted ml-4">{item.dontTextHindi}</p>
                     </div>
                   </div>
                 ))}
@@ -1232,15 +1238,15 @@ export function PresentationLessonView({
         </div>
 
         {/* ── SECTION 6: HANDLING QUESTIONS ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f1f5] pb-3">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-student-border pb-3">
             <div className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <MessageSquare className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 6. Handling Questions (प्रश्नों के उत्तर देना)
               </h3>
             </div>
-            <p className="text-xs text-[#73798b]">
+            <p className="text-xs text-student-muted">
               {PRESENTATION_B2_DATA.handlingQuestions.noteHindi}
             </p>
           </div>
@@ -1249,20 +1255,20 @@ export function PresentationLessonView({
             {PRESENTATION_B2_DATA.handlingQuestions.phrases.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#fafbfd] p-3 hover:border-[#5555d9] transition-all flex flex-col justify-between"
+                className="rounded-xl border border-student-border bg-student-canvas p-3 hover:border-student-primary transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-[#202438]">{item.english}</span>
+                    <span className="text-xs font-black text-student-ink">{item.english}</span>
                     <button
                       type="button"
                       onClick={() => speakText(item.english)}
-                      className="text-[#73798b] hover:text-[#5555d9] p-0.5 cursor-pointer"
+                      className="text-student-muted hover:text-student-primary p-0.5 cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#73798b] mt-1">{item.hindi}</p>
+                  <p className="text-[11px] text-student-muted mt-1">{item.hindi}</p>
                 </div>
               </div>
             ))}
@@ -1270,15 +1276,15 @@ export function PresentationLessonView({
         </div>
 
         {/* ── SECTION 7: SAMPLE PRESENTATION ── */}
-        <div className="rounded-3xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] pb-4">
+        <div className="rounded-3xl border border-student-border bg-white p-6 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-4">
             <div>
-              <span className="rounded-md bg-purple-100 px-2.5 py-0.5 text-[10px] font-black uppercase text-purple-900 tracking-wider">
+              <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-black uppercase text-student-primary tracking-wider">
                 Full Model Presentation
               </span>
-              <h3 className="text-lg font-black text-[#202438] mt-1">
+              <h3 className="text-lg font-black text-student-ink mt-1">
                 Topic: {PRESENTATION_B2_DATA.samplePresentation.topicEnglish}{' '}
-                <span className="text-sm font-bold text-[#73798b]">
+                <span className="text-sm font-bold text-student-muted">
                   ({PRESENTATION_B2_DATA.samplePresentation.topicHindi})
                 </span>
               </h3>
@@ -1292,7 +1298,7 @@ export function PresentationLessonView({
                   .join(' ');
                 speakText(fullText);
               }}
-              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
             >
               <Volume2 className="h-4 w-4" />
               <span>Listen to Entire Presentation</span>
@@ -1303,17 +1309,17 @@ export function PresentationLessonView({
             {PRESENTATION_B2_DATA.samplePresentation.sections.map((sec, idx) => (
               <div
                 key={idx}
-                className="rounded-2xl border border-indigo-100 bg-[#fbfbff] p-4 space-y-3 flex flex-col justify-between"
+                className="rounded-2xl border border-student-primary/25 bg-student-canvas p-4 space-y-3 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-indigo-100">
-                    <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider">
+                  <div className="flex items-center justify-between pb-2 border-b border-student-primary/25">
+                    <span className="text-xs font-black uppercase text-student-primary tracking-wider">
                       {sec.partName} ({sec.partNameHindi})
                     </span>
                     <button
                       type="button"
                       onClick={() => speakText(sec.sentences.map((s) => s.en).join(' '))}
-                      className="text-[#73798b] hover:text-[#5555d9] cursor-pointer"
+                      className="text-student-muted hover:text-student-primary cursor-pointer"
                       title="Listen to section"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
@@ -1323,8 +1329,8 @@ export function PresentationLessonView({
                   <div className="space-y-2 mt-2">
                     {sec.sentences.map((sent, sIdx) => (
                       <div key={sIdx} className="text-xs">
-                        <p className="font-bold text-[#202438]">{sent.en}</p>
-                        <p className="text-[11px] text-[#73798b] mt-0.5">{sent.hi}</p>
+                        <p className="font-bold text-student-ink">{sent.en}</p>
+                        <p className="text-[11px] text-student-muted mt-0.5">{sent.hi}</p>
                       </div>
                     ))}
                   </div>
@@ -1337,20 +1343,20 @@ export function PresentationLessonView({
         {/* ── SECTION 8: 4-PART PRACTICE SUITE ── */}
         <div id="exercises-section" className="space-y-6 scroll-mt-20">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-[#5555d9]" />
-            <h3 className="text-base font-black uppercase tracking-wider text-[#5555d9]">
+            <CheckCircle2 className="h-5 w-5 text-student-primary" />
+            <h3 className="text-base font-black uppercase tracking-wider text-student-primary">
               8. Practice Exercises (व्यावहारिक अभ्यास - 4 भाग)
             </h3>
           </div>
 
           {/* ── EXERCISE 1: FILL IN THE BLANKS ── */}
-          <div className="rounded-3xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] pb-3">
+          <div className="rounded-3xl border border-student-border bg-white p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3">
               <div>
-                <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider">
+                <span className="text-xs font-black uppercase text-student-primary tracking-wider">
                   Exercise 1: Fill in the blanks (रिक्त स्थान भरें)
                 </span>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Choose the correct word to complete each standard presentation phrase.
                 </p>
               </div>
@@ -1375,10 +1381,10 @@ export function PresentationLessonView({
                         ? isCorrect
                           ? 'border-emerald-200 bg-emerald-50/40'
                           : 'border-red-200 bg-red-50/40'
-                        : 'border-[#e2e4ea] bg-[#fafbfd]'
+                        : 'border-student-border bg-student-canvas'
                     }`}
                   >
-                    <p className="text-xs font-bold text-[#202438] mb-2.5">
+                    <p className="text-xs font-bold text-student-ink mb-2.5">
                       {q.questionNumber}. {q.sentencePrompt}
                     </p>
 
@@ -1387,17 +1393,17 @@ export function PresentationLessonView({
                         const isThisSelected = selected === opt.key;
                         const isThisCorrect = q.correctKey === opt.key;
 
-                        let btnStyle = 'border-[#e2e4ea] bg-white text-[#50576b] hover:border-[#5555d9]';
+                        let btnStyle = 'border-student-border bg-white text-student-muted hover:border-student-primary';
                         if (ex1Submitted) {
                           if (isThisCorrect) {
                             btnStyle = 'border-emerald-500 bg-emerald-100 text-emerald-900 font-bold ring-2 ring-emerald-400';
                           } else if (isThisSelected && !isThisCorrect) {
                             btnStyle = 'border-red-400 bg-red-100 text-red-900 line-through';
                           } else {
-                            btnStyle = 'border-[#e2e4ea] bg-white/70 text-[#73798b] opacity-60';
+                            btnStyle = 'border-student-border bg-white/70 text-student-muted opacity-60';
                           }
                         } else if (isThisSelected) {
-                          btnStyle = 'border-[#5555d9] bg-[#5555d9]/10 text-[#5555d9] font-bold ring-2 ring-[#5555d9]';
+                          btnStyle = 'border-student-primary bg-student-primary/10 text-student-primary font-bold ring-2 ring-student-primary';
                         }
 
                         return (
@@ -1416,7 +1422,7 @@ export function PresentationLessonView({
                     </div>
 
                     {ex1Submitted && (
-                      <p className="text-[11px] text-[#50576b] mt-2 italic">
+                      <p className="text-[11px] text-student-muted mt-2 italic">
                         Explanation: {q.explanation}
                       </p>
                     )}
@@ -1425,8 +1431,8 @@ export function PresentationLessonView({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e2e4ea]">
-              <span className="text-[11px] font-medium text-[#73798b]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-student-border">
+              <span className="text-[11px] font-medium text-student-muted">
                 {ex1Submitted
                   ? `Submitted (${ex1Score} / ${ex1TotalCount} marks)`
                   : `Answered ${ex1ReadyCount} / ${ex1TotalCount} — submit all 4 exercises together in Exercise 4.`}
@@ -1435,7 +1441,7 @@ export function PresentationLessonView({
                 <button
                   type="button"
                   onClick={handleResetEx1}
-                  className="rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                  className="rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                 >
                   Clear Selection
                 </button>
@@ -1444,13 +1450,13 @@ export function PresentationLessonView({
           </div>
 
           {/* ── EXERCISE 2: ARRANGE THE SENTENCES ── */}
-          <div className="rounded-3xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] pb-3">
+          <div className="rounded-3xl border border-student-border bg-white p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3">
               <div>
-                <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider">
+                <span className="text-xs font-black uppercase text-student-primary tracking-wider">
                   Exercise 2: Arrange the sentences (क्रम में व्यवस्थित करें)
                 </span>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Click the sentences in the natural sequence of delivering a presentation (1 to 5).
                 </p>
               </div>
@@ -1472,7 +1478,7 @@ export function PresentationLessonView({
 
             {/* Selection Options */}
             <div className="space-y-2">
-              <span className="text-[11px] font-black uppercase text-[#73798b] tracking-wider block">
+              <span className="text-[11px] font-black uppercase text-student-muted tracking-wider block">
                 Available Sentences (Click to add in order):
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1488,13 +1494,13 @@ export function PresentationLessonView({
                       onClick={() => handleToggleSentenceInArrangement(item.id)}
                       className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between ${
                         isSelected
-                          ? 'border-[#5555d9] bg-[#5555d9]/10 text-[#5555d9] font-bold'
-                          : 'border-[#e2e4ea] bg-[#fafbfd] text-[#202438] hover:border-[#5555d9]'
+                          ? 'border-student-primary bg-student-primary/10 text-student-primary font-bold'
+                          : 'border-student-border bg-student-canvas text-student-ink hover:border-student-primary'
                       }`}
                     >
                       <span className="text-xs">"{item.text}"</span>
                       {isSelected && (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9] text-[10px] font-black text-white shrink-0">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary text-[10px] font-black text-white shrink-0">
                           #{orderIndex}
                         </span>
                       )}
@@ -1505,16 +1511,16 @@ export function PresentationLessonView({
             </div>
 
             {/* Selected Sequence Preview */}
-            <div className="rounded-2xl border border-indigo-100 bg-[#fbfbff] p-4 space-y-2">
-              <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-canvas p-4 space-y-2">
+              <span className="text-xs font-black uppercase text-student-primary tracking-wider block">
                 Your Presentation Flow ({arrangedOrder.length}/5 selected):
               </span>
               {arrangedOrder.length === 0 ? (
-                <p className="text-xs text-[#73798b] italic">
+                <p className="text-xs text-student-muted italic">
                   Click the cards above to build the presentation chronological sequence.
                 </p>
               ) : (
-                <ol className="space-y-1.5 text-xs text-[#202438]">
+                <ol className="space-y-1.5 text-xs text-student-ink">
                   {arrangedOrder.map((id, idx) => {
                     const item = PRESENTATION_B2_DATA.exercise2Sentences.find((s) => s.id === id);
                     const isPosCorrect = ex2Submitted && id === ex2TargetOrder[idx];
@@ -1526,13 +1532,13 @@ export function PresentationLessonView({
                               ? isPosCorrect
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : 'bg-red-100 text-red-700'
-                              : 'bg-[#5555d9]/20 text-[#5555d9]'
+                              : 'bg-student-primary/20 text-student-primary'
                           }`}
                         >
                           {idx + 1}
                         </span>
                         <span>"{item?.text}"</span>
-                        <span className="text-[10px] text-[#73798b]">({item?.labelHindi})</span>
+                        <span className="text-[10px] text-student-muted">({item?.labelHindi})</span>
                         {ex2Submitted && (
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -1551,8 +1557,8 @@ export function PresentationLessonView({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e2e4ea]">
-              <span className="text-[11px] font-medium text-[#73798b]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-student-border">
+              <span className="text-[11px] font-medium text-student-muted">
                 {ex2Submitted
                   ? `Submitted (${ex2Score} / 5 marks)`
                   : `Selected ${ex2ReadyCount} / 5 — submit all 4 exercises together in Exercise 4.`}
@@ -1561,7 +1567,7 @@ export function PresentationLessonView({
                 <button
                   type="button"
                   onClick={handleResetEx2}
-                  className="rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                  className="rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                 >
                   Clear Sequence
                 </button>
@@ -1570,12 +1576,12 @@ export function PresentationLessonView({
           </div>
 
           {/* ── EXERCISE 3: TRANSLATE INTO ENGLISH ── */}
-          <div className="rounded-3xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-5">
-            <div className="border-b border-[#e2e4ea] pb-3">
-              <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider">
+          <div className="rounded-3xl border border-student-border bg-white p-6 shadow-sm space-y-5">
+            <div className="border-b border-student-border pb-3">
+              <span className="text-xs font-black uppercase text-student-primary tracking-wider">
                 Exercise 3: Translate into English (अंग्रेजी में अनुवाद करें)
               </span>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 Try saying each sentence in English, then click 'Reveal Translation' to inspect model wording and listen.
               </p>
             </div>
@@ -1587,20 +1593,20 @@ export function PresentationLessonView({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-[#e2e4ea] bg-[#fafbfd] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-[#5555d9]/40 transition-all"
+                    className="rounded-2xl border border-student-border bg-student-canvas p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-student-primary/40 transition-all"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9]/10 text-[10px] font-black text-[#5555d9]">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary/10 text-[10px] font-black text-student-primary">
                           {item.id}
                         </span>
-                        <p className="text-xs font-bold text-[#202438]">{item.hindi}</p>
+                        <p className="text-xs font-bold text-student-ink">{item.hindi}</p>
                       </div>
 
                       {isRevealed && (
                         <div className="ml-7 pt-1 space-y-0.5">
-                          <p className="text-xs font-black text-[#5555d9]">"{item.englishModel}"</p>
-                          <p className="text-[11px] text-[#73798b] italic">• {item.usefulTip}</p>
+                          <p className="text-xs font-black text-student-primary">"{item.englishModel}"</p>
+                          <p className="text-[11px] text-student-muted italic">• {item.usefulTip}</p>
                         </div>
                       )}
                     </div>
@@ -1610,7 +1616,7 @@ export function PresentationLessonView({
                         <button
                           type="button"
                           onClick={() => speakText(item.englishModel)}
-                          className="rounded-xl border border-[#d3d6e0] p-1.5 text-[#50576b] hover:text-[#5555d9] hover:bg-white transition-all cursor-pointer"
+                          className="rounded-xl border border-student-border p-1.5 text-student-muted hover:text-student-primary hover:bg-white transition-all cursor-pointer"
                           title="Listen"
                         >
                           <Volume2 className="h-4 w-4" />
@@ -1619,7 +1625,7 @@ export function PresentationLessonView({
                       <button
                         type="button"
                         onClick={() => toggleRevealTranslation(item.id)}
-                        className="rounded-xl border border-[#5555d9] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-indigo-50 transition-all cursor-pointer"
+                        className="rounded-xl border border-student-primary bg-white px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all cursor-pointer"
                       >
                         {isRevealed ? 'Hide' : 'Reveal Translation'}
                       </button>
@@ -1631,24 +1637,24 @@ export function PresentationLessonView({
           </div>
 
           {/* ── EXERCISE 4: PREPARE YOUR OWN PRESENTATION (STUDIO) ── */}
-          <div className="rounded-3xl border border-[#5555d9]/30 bg-white p-6 shadow-md space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] pb-4">
+          <div className="rounded-3xl border border-student-primary/30 bg-white p-6 shadow-md space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-4">
               <div>
                 <span className="rounded-md bg-red-500 px-2.5 py-0.5 text-xs font-black text-white uppercase tracking-wider">
                   Interactive Studio
                 </span>
-                <h4 className="text-lg font-black text-[#202438] mt-1">
+                <h4 className="text-lg font-black text-student-ink mt-1">
                   Exercise 4: Prepare Your Own Presentation (अपना प्रेजेंटेशन तैयार करें)
                 </h4>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Choose a topic, structure your 5 sections, and deliver it via speech or text for assessment (Max 10 Marks).
                 </p>
               </div>
 
               {/* Live recording timer */}
-              <div className="flex items-center gap-2 rounded-2xl bg-indigo-50 px-4 py-2 border border-indigo-200">
-                <Timer className="h-4 w-4 text-[#5555d9]" />
-                <span className="text-xs font-black text-[#5555d9]">
+              <div className="flex items-center gap-2 rounded-2xl bg-student-soft px-4 py-2 border border-student-primary/25">
+                <Timer className="h-4 w-4 text-student-primary" />
+                <span className="text-xs font-black text-student-primary">
                   Speech Timer: {Math.floor(recordingSeconds / 60)}:
                   {String(recordingSeconds % 60).padStart(2, '0')}
                 </span>
@@ -1657,7 +1663,7 @@ export function PresentationLessonView({
 
             {/* Topic Selector Tabs */}
             <div className="space-y-2">
-              <span className="text-xs font-bold text-[#202438] block">
+              <span className="text-xs font-bold text-student-ink block">
                 Select Presentation Topic:
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1668,12 +1674,12 @@ export function PresentationLessonView({
                     onClick={() => setSelectedTopicId(top.id)}
                     className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
                       selectedTopicId === top.id
-                        ? 'border-[#5555d9] bg-[#5555d9] text-white shadow-xs font-bold'
-                        : 'border-[#e2e4ea] bg-[#fafbfd] text-[#50576b] hover:border-[#5555d9]'
+                        ? 'border-student-primary bg-student-primary text-white shadow-xs font-bold'
+                        : 'border-student-border bg-student-canvas text-student-muted hover:border-student-primary'
                     }`}
                   >
                     <span className={`text-[10px] uppercase font-bold block ${
-                      selectedTopicId === top.id ? 'text-white/80' : 'text-[#73798b]'
+                      selectedTopicId === top.id ? 'text-white/80' : 'text-student-muted'
                     }`}>
                       {top.level}
                     </span>
@@ -1687,7 +1693,7 @@ export function PresentationLessonView({
             <div className="space-y-3.5">
               {/* 1. Greeting */}
               <div>
-                <label className="text-xs font-bold text-[#202438] block mb-1">
+                <label className="text-xs font-bold text-student-ink block mb-1">
                   1. Greeting (अभिवादन):
                 </label>
                 <input
@@ -1696,13 +1702,13 @@ export function PresentationLessonView({
                   onChange={(e) => setGreetingText(e.target.value)}
                   disabled={hasSubmittedPresentation}
                   placeholder="e.g. Good morning, respected teachers and friends."
-                  className="w-full rounded-xl border border-[#d3d6e0] p-2.5 text-xs text-[#202438] focus:border-[#5555d9] focus:outline-hidden"
+                  className="w-full rounded-xl border border-student-border p-2.5 text-xs text-student-ink focus:border-student-primary focus:outline-hidden"
                 />
               </div>
 
               {/* 2. Intro */}
               <div>
-                <label className="text-xs font-bold text-[#202438] block mb-1">
+                <label className="text-xs font-bold text-student-ink block mb-1">
                   2. Self & Topic Introduction (अपना और विषय का परिचय):
                 </label>
                 <input
@@ -1711,13 +1717,13 @@ export function PresentationLessonView({
                   onChange={(e) => setIntroText(e.target.value)}
                   disabled={hasSubmittedPresentation}
                   placeholder={`e.g. My name is Rahul. Today, I am going to talk about ${selectedTopic.titleEnglish}.`}
-                  className="w-full rounded-xl border border-[#d3d6e0] p-2.5 text-xs text-[#202438] focus:border-[#5555d9] focus:outline-hidden"
+                  className="w-full rounded-xl border border-student-border p-2.5 text-xs text-student-ink focus:border-student-primary focus:outline-hidden"
                 />
               </div>
 
               {/* 3. Main Points */}
               <div>
-                <label className="text-xs font-bold text-[#202438] block mb-1">
+                <label className="text-xs font-bold text-student-ink block mb-1">
                   3. Explain at least three main points (कम से कम 3 मुख्य बिंदु):
                 </label>
                 <textarea
@@ -1726,13 +1732,13 @@ export function PresentationLessonView({
                   onChange={(e) => setMainPointsText(e.target.value)}
                   disabled={hasSubmittedPresentation}
                   placeholder="First, let me explain... Another important point is... This brings us to..."
-                  className="w-full rounded-xl border border-[#d3d6e0] p-2.5 text-xs text-[#202438] focus:border-[#5555d9] focus:outline-hidden"
+                  className="w-full rounded-xl border border-student-border p-2.5 text-xs text-student-ink focus:border-student-primary focus:outline-hidden"
                 />
               </div>
 
               {/* 4. Real Life Example */}
               <div>
-                <label className="text-xs font-bold text-[#202438] block mb-1">
+                <label className="text-xs font-bold text-student-ink block mb-1">
                   4. Real-life Example (एक वास्तविक उदाहरण दें):
                 </label>
                 <input
@@ -1741,13 +1747,13 @@ export function PresentationLessonView({
                   onChange={(e) => setExampleText(e.target.value)}
                   disabled={hasSubmittedPresentation}
                   placeholder="e.g. For example, consider a student preparing for competitive exams..."
-                  className="w-full rounded-xl border border-[#d3d6e0] p-2.5 text-xs text-[#202438] focus:border-[#5555d9] focus:outline-hidden"
+                  className="w-full rounded-xl border border-student-border p-2.5 text-xs text-student-ink focus:border-student-primary focus:outline-hidden"
                 />
               </div>
 
               {/* 5. Conclusion */}
               <div>
-                <label className="text-xs font-bold text-[#202438] block mb-1">
+                <label className="text-xs font-bold text-student-ink block mb-1">
                   5. Conclusion & Thank You (निष्कर्ष और धन्यवाद):
                 </label>
                 <input
@@ -1756,13 +1762,13 @@ export function PresentationLessonView({
                   onChange={(e) => setConclusionText(e.target.value)}
                   disabled={hasSubmittedPresentation}
                   placeholder="e.g. To conclude, practice is vital. Thank you for your time and attention."
-                  className="w-full rounded-xl border border-[#d3d6e0] p-2.5 text-xs text-[#202438] focus:border-[#5555d9] focus:outline-hidden"
+                  className="w-full rounded-xl border border-student-border p-2.5 text-xs text-student-ink focus:border-student-primary focus:outline-hidden"
                 />
               </div>
             </div>
 
             {/* Studio Action Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e2e4ea]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-student-border">
               {/* Mic buttons */}
               <div className="flex items-center gap-2">
                 {!isRecording ? (
@@ -1788,7 +1794,7 @@ export function PresentationLessonView({
 
               <div className="flex flex-wrap items-center gap-3">
                 {!hasSubmittedPresentation && (
-                  <span className="text-[11px] font-medium text-[#73798b]">
+                  <span className="text-[11px] font-medium text-student-muted">
                     Ex 1: {ex1ReadyCount}/{ex1TotalCount} • Ex 2: {ex2ReadyCount}/5 • Ex 3: {ex3RevealedCount}/{ex3TotalCount}
                   </span>
                 )}
@@ -1796,7 +1802,7 @@ export function PresentationLessonView({
                   <button
                     type="button"
                     onClick={handleResetAllExercises}
-                    className="rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                    className="rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                   >
                     Retake All Exercises
                   </button>
@@ -1805,7 +1811,7 @@ export function PresentationLessonView({
                     type="button"
                     disabled={!canSubmitAllExercises}
                     onClick={handleSubmitAllExercises}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
                     <span>Submit All 4 Exercises</span>
@@ -1836,7 +1842,7 @@ export function PresentationLessonView({
                             : 'text-red-600'
                       }`}
                     />
-                    <h5 className="text-sm font-bold text-[#202438]">
+                    <h5 className="text-sm font-bold text-student-ink">
                       Presentation Evaluation: {ex4Evaluation.totalScore} / 10 Marks
                     </h5>
                   </div>
@@ -1852,34 +1858,34 @@ export function PresentationLessonView({
                     >
                       {ex4Evaluation.relevanceStatus}
                     </span>
-                    <span className="text-xs font-bold text-[#50576b]">
+                    <span className="text-xs font-bold text-student-muted">
                       Topic: {selectedTopic.titleEnglish}
                     </span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="rounded-xl border border-[#e2e4ea] bg-white p-3">
-                    <span className="text-[11px] font-bold text-[#73798b] block">
+                  <div className="rounded-xl border border-student-border bg-white p-3">
+                    <span className="text-[11px] font-bold text-student-muted block">
                       5-Stage Structure
                     </span>
-                    <span className="text-sm font-black text-[#202438]">
+                    <span className="text-sm font-black text-student-ink">
                       {ex4Evaluation.structureScore} / 3
                     </span>
                   </div>
-                  <div className="rounded-xl border border-[#e2e4ea] bg-white p-3">
-                    <span className="text-[11px] font-bold text-[#73798b] block">
+                  <div className="rounded-xl border border-student-border bg-white p-3">
+                    <span className="text-[11px] font-bold text-student-muted block">
                       Presentation & Topic Relevance
                     </span>
-                    <span className="text-sm font-black text-[#202438]">
+                    <span className="text-sm font-black text-student-ink">
                       {ex4Evaluation.relevanceScore} / 4
                     </span>
                   </div>
-                  <div className="rounded-xl border border-[#e2e4ea] bg-white p-3">
-                    <span className="text-[11px] font-bold text-[#73798b] block">
+                  <div className="rounded-xl border border-student-border bg-white p-3">
+                    <span className="text-[11px] font-bold text-student-muted block">
                       Grammar & Accuracy ({ex4Evaluation.grammarAccuracy}%)
                     </span>
-                    <span className="text-sm font-black text-[#202438]">
+                    <span className="text-sm font-black text-student-ink">
                       {ex4Evaluation.grammarScore} / 3
                     </span>
                   </div>
@@ -1890,7 +1896,7 @@ export function PresentationLessonView({
                     <h6 className="text-xs font-bold text-amber-900">
                       Presentation & Relevance Mistakes ({ex4Evaluation.mistakes.length})
                     </h6>
-                    <ul className="list-disc pl-4 space-y-1 text-xs text-[#50576b]">
+                    <ul className="list-disc pl-4 space-y-1 text-xs text-student-muted">
                       {ex4Evaluation.mistakes.map((m, idx) => (
                         <li key={idx}>{m}</li>
                       ))}
@@ -1898,13 +1904,13 @@ export function PresentationLessonView({
                   </div>
                 )}
 
-                <div className="rounded-xl border border-[#e2e4ea] bg-white p-3.5 space-y-2">
+                <div className="rounded-xl border border-student-border bg-white p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <h6 className="text-xs font-bold text-[#202438]">
+                    <h6 className="text-xs font-bold text-student-ink">
                       Grammar & Spelling Check ({ex4Evaluation.grammarIssues.length} issue
                       {ex4Evaluation.grammarIssues.length === 1 ? '' : 's'})
                     </h6>
-                    <span className="text-[11px] font-bold text-[#5555d9]">
+                    <span className="text-[11px] font-bold text-student-primary">
                       Accuracy: {ex4Evaluation.grammarAccuracy}%
                     </span>
                   </div>
@@ -1926,7 +1932,7 @@ export function PresentationLessonView({
                             </span>
                           </div>
                           {iss.originalText && (
-                            <p className="text-[11px] text-[#50576b]">
+                            <p className="text-[11px] text-student-muted">
                               <span className="line-through text-red-700 mr-2">
                                 {iss.originalText}
                               </span>
@@ -1937,7 +1943,7 @@ export function PresentationLessonView({
                               )}
                             </p>
                           )}
-                          <p className="text-[11px] text-[#50576b]">{iss.message}</p>
+                          <p className="text-[11px] text-student-muted">{iss.message}</p>
                         </div>
                       ))}
                     </div>
@@ -1948,31 +1954,31 @@ export function PresentationLessonView({
 
             {/* Combined Result Card (Ex 1 + Ex 2 + Ex 4 = 20 Marks) */}
             {ex1Submitted && ex2Submitted && hasSubmittedPresentation && ex4Evaluation && (
-              <div className="rounded-2xl border border-[#5555d9]/30 bg-indigo-50/60 p-5 space-y-3">
+              <div className="rounded-2xl border border-student-primary/30 bg-student-soft/60 p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-[#5555d9]" />
-                    <h5 className="text-sm font-black text-[#202438]">
+                    <CheckCircle2 className="h-5 w-5 text-student-primary" />
+                    <h5 className="text-sm font-black text-student-ink">
                       Combined Presentations Result (Saved to Score & Progress)
                     </h5>
                   </div>
-                  <span className="rounded-xl bg-[#5555d9] px-3 py-1 text-xs font-black text-white">
+                  <span className="rounded-xl bg-student-primary px-3 py-1 text-xs font-black text-white">
                     Total: {ex1Score + ex2Score + ex4Evaluation.totalScore} / 20 (
                     {Math.round(((ex1Score + ex2Score + ex4Evaluation.totalScore) / 20) * 100)}%)
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                  <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
-                    <span className="text-[#50576b] font-medium">Exercise 1 (MCQs)</span>
-                    <span className="font-black text-[#202438]">{ex1Score} / 5</span>
+                  <div className="rounded-xl border border-student-primary/25 bg-white px-3 py-2 flex items-center justify-between">
+                    <span className="text-student-muted font-medium">Exercise 1 (MCQs)</span>
+                    <span className="font-black text-student-ink">{ex1Score} / 5</span>
                   </div>
-                  <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
-                    <span className="text-[#50576b] font-medium">Exercise 2 (Sequence)</span>
-                    <span className="font-black text-[#202438]">{ex2Score} / 5</span>
+                  <div className="rounded-xl border border-student-primary/25 bg-white px-3 py-2 flex items-center justify-between">
+                    <span className="text-student-muted font-medium">Exercise 2 (Sequence)</span>
+                    <span className="font-black text-student-ink">{ex2Score} / 5</span>
                   </div>
-                  <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
-                    <span className="text-[#50576b] font-medium">Exercise 4 (Presentation)</span>
-                    <span className="font-black text-[#202438]">{ex4Evaluation.totalScore} / 10</span>
+                  <div className="rounded-xl border border-student-primary/25 bg-white px-3 py-2 flex items-center justify-between">
+                    <span className="text-student-muted font-medium">Exercise 4 (Presentation)</span>
+                    <span className="font-black text-student-ink">{ex4Evaluation.totalScore} / 10</span>
                   </div>
                 </div>
               </div>
@@ -1981,18 +1987,18 @@ export function PresentationLessonView({
         </div>
 
         {!allFourExercisesCompleted ? (
-          <div className="mt-8 flex items-center justify-center border-t border-[#e2e4ea] pt-5 pb-4">
+          <div className="mt-8 flex items-center justify-center border-t border-student-border pt-5 pb-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-800 animate-pulse">
               <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
               <span>Note: Complete all 4 exercises to proceed to the next lesson.</span>
             </div>
           </div>
         ) : (
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-student-border pt-5 pb-4">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink shadow-card hover:border-student-primary hover:text-student-primary transition-all cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               <span>Save & Quit</span>
@@ -2000,7 +2006,7 @@ export function PresentationLessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
             >
               <span>Next Lesson</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -2012,3 +2018,14 @@ export function PresentationLessonView({
   );
 }
 
+
+type PresentationLessonViewBlocks = PresentationB2DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function PresentationLessonView(props: PresentationLessonViewProps) {
+  return (
+    <LessonContentGate<PresentationLessonViewBlocks> lessonKey="b2_u01_presentations">
+      {(content) => <PresentationLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

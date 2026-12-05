@@ -145,7 +145,7 @@ export const PARAGRAPH_WRITING_DATA = {
         roleHindi: 'विषय के बारे में विस्तार से जानकारी, उदाहरण और अपने अनुभव लिखें।',
         exampleEnglish: 'I study in a college. I have many friends. I enjoy learning new things.',
         exampleHindi: 'मैं एक कॉलेज में पढ़ता हूँ। मेरे कई दोस्त हैं। मुझे नई चीजें सीखना अच्छा लगता है।',
-        colorClass: 'border-purple-200 bg-purple-50/60 text-purple-900',
+        colorClass: 'border-student-primary/25 bg-student-soft/70 text-student-primary',
       },
       {
         id: 'part_conclusion',
@@ -366,7 +366,7 @@ export const PARAGRAPH_WRITING_DATA = {
       titleEnglish: 'Environmental Pollution',
       titleHindi: 'पर्यावरण प्रदूषण',
       difficulty: 'Hard',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+      badgeColor: 'bg-student-soft text-student-primary border-student-primary/25',
       englishText: "Environmental pollution is one of the major problems in the modern world. It affects the air, water, and soil around us. Smoke from vehicles and factories causes air pollution, while plastic waste and chemicals pollute water bodies. Pollution is harmful to humans, animals, and plants. It can cause serious health problems and damage the environment. We should take steps to reduce pollution. We can plant more trees, avoid single-use plastic, use public transport, and keep our surroundings clean. Protecting the environment is everyone's responsibility. A clean environment is necessary for a healthy and happy life.",
       hindiText: 'पर्यावरण प्रदूषण आधुनिक दुनिया की प्रमुख समस्याओं में से एक है। यह हमारे आसपास की हवा, पानी और मिट्टी को प्रभावित करता है। वाहनों और कारखानों से निकलने वाला धुआँ वायु प्रदूषण का कारण बनता है, जबकि प्लास्टिक कचरा और रसायन जल स्रोतों को प्रदूषित करते हैं। प्रदूषण मनुष्यों, जानवरों और पौधों के लिए हानिकारक है। इससे गंभीर स्वास्थ्य समस्याएँ हो सकती हैं और पर्यावरण को नुकसान पहुँचता है। हमें प्रदूषण कम करने के लिए कदम उठाने चाहिए। हम अधिक पेड़ लगा सकते हैं, एक बार इस्तेमाल होने वाले प्लास्टिक से बच सकते हैं, सार्वजनिक परिवहन का उपयोग कर सकते हैं और अपने आसपास सफाई रख सकते हैं। पर्यावरण की रक्षा करना सभी की जिम्मेदारी है। स्वस्थ और खुशहाल जीवन के लिए स्वच्छ पर्यावरण आवश्यक है।',
       audioKey: 'ex_env_pollution',
@@ -471,7 +471,7 @@ export const PARAGRAPH_WRITING_DATA = {
       level: 'Task 3: Advanced Level',
       hindiLevel: 'उन्नत स्तर (एडवांस्ड)',
       targetWordRange: '120–150 words',
-      badgeColor: 'bg-purple-50 text-purple-800 border-purple-200',
+      badgeColor: 'bg-student-soft text-student-primary border-student-primary/25',
       topics: [
         {
           id: 'topic_11',

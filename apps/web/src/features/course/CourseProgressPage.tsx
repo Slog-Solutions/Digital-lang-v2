@@ -58,14 +58,14 @@ export function ProgressBody({
           ['Attempts', String(t.attempts)],
           ['Time practised', `${t.minutes} min`],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-card border border-hairline bg-card p-4">
+          <div key={label} className="rounded-card border border-student-border bg-student-card p-4 shadow-card">
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold">{value}</p>
           </div>
         ))}
       </div>
 
-      <section className="rounded-card border border-hairline bg-card p-5">
+      <section className="rounded-card border border-student-border bg-student-card p-5 shadow-card">
         <h3 className="mb-3 font-semibold">Scores over time</h3>
         <LineChart
           data={data}
@@ -79,7 +79,7 @@ export function ProgressBody({
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-card border border-hairline bg-card p-5">
+        <section className="rounded-card border border-student-border bg-student-card p-5 shadow-card">
           <h3 className="mb-3 font-semibold">By skill area</h3>
           <ul className="space-y-3">
             {progress.byTrack.map((tr) => (
@@ -98,7 +98,7 @@ export function ProgressBody({
           </ul>
         </section>
 
-        <section className="rounded-card border border-hairline bg-card p-5">
+        <section className="rounded-card border border-student-border bg-student-card p-5 shadow-card">
           <h3 className="mb-1 font-semibold">Areas to review</h3>
           <p className="mb-3 text-xs text-muted-foreground">From your latest try at each activity.</p>
           {progress.reviewAreas.length === 0 ? (
@@ -123,7 +123,7 @@ export function ProgressBody({
       </div>
 
       {progress.readingSpeed.length > 0 && (
-        <section className="rounded-card border border-hairline bg-card p-5">
+        <section className="rounded-card border border-student-border bg-student-card p-5 shadow-card">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">Reading speed</h3>
             <ChartLegend
@@ -151,35 +151,37 @@ export function ProgressBody({
         </section>
       )}
 
-      <section className="rounded-card border border-hairline bg-card p-5">
+      <section className="rounded-card border border-student-border bg-student-card p-5 shadow-card">
         <h3 className="mb-3 font-semibold">All my results</h3>
         {progress.recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">No results yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="py-1 font-normal">Date</th>
-                <th className="py-1 font-normal">Activity</th>
-                <th className="py-1 text-right font-normal">Time</th>
-                <th className="py-1 text-right font-normal">Score</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hairline">
-              {progress.recent.map((r) => (
-                <tr key={r.attemptId} className={onOpenAttempt ? 'cursor-pointer hover:bg-accent' : undefined} onClick={() => onOpenAttempt?.(r.attemptId)}>
-                  <td className="py-1.5 text-muted-foreground">{fmtDate(r.at)}</td>
-                  <td className="py-1.5">{r.title}</td>
-                  <td className="py-1.5 text-right text-muted-foreground">{r.durationMs !== null ? formatDuration(r.durationMs) : '—'}</td>
-                  <td className="py-1.5 text-right font-medium">{r.score !== null ? `${Math.round(r.score)}%` : '—'}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[440px] text-sm">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-1 font-normal">Date</th>
+                  <th className="py-1 font-normal">Activity</th>
+                  <th className="py-1 text-right font-normal">Time</th>
+                  <th className="py-1 text-right font-normal">Score</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-student-border">
+                {progress.recent.map((r) => (
+                  <tr key={r.attemptId} className={onOpenAttempt ? 'cursor-pointer hover:bg-student-soft' : undefined} onClick={() => onOpenAttempt?.(r.attemptId)}>
+                    <td className="py-1.5 text-muted-foreground">{fmtDate(r.at)}</td>
+                    <td className="py-1.5">{r.title}</td>
+                    <td className="py-1.5 text-right text-muted-foreground">{r.durationMs !== null ? formatDuration(r.durationMs) : '—'}</td>
+                    <td className="py-1.5 text-right font-medium">{r.score !== null ? `${Math.round(r.score)}%` : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
-      <section className="rounded-card border border-hairline bg-card p-5">
+      <section className="rounded-card border border-student-border bg-student-card p-5 shadow-card">
         <h3 className="mb-3 font-semibold">My recordings</h3>
         {progress.recordings.length === 0 ? (
           <p className="text-sm text-muted-foreground">Recordings you make in speaking and rhythm activities are kept here.</p>
@@ -227,11 +229,11 @@ export function CourseProgressPage({
 
   if (openResult) {
     return (
-      <div className="w-full max-w-4xl space-y-4">
+      <div className="w-full max-w-5xl space-y-4">
         <Button variant="ghost" size="sm" onClick={() => setOpenResult(null)}>
           <ArrowLeft className="mr-1 h-4 w-4" /> My progress
         </Button>
-        <div className="rounded-card border border-hairline bg-card p-5">
+        <div className="rounded-card border border-student-border bg-student-card p-5 shadow-card">
           <h2 className="mb-4 text-lg font-semibold">{openResult.activity.title}</h2>
           <CourseResultView result={openResult} speech={speech} onOpenActivity={onOpenActivity} />
         </div>
@@ -240,7 +242,7 @@ export function CourseProgressPage({
   }
 
   return (
-    <div className="w-full max-w-4xl space-y-4">
+    <div className="w-full max-w-5xl space-y-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="mr-1 h-4 w-4" /> Course

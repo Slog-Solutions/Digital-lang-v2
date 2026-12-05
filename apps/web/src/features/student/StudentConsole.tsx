@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Menu, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Award, BarChart3, Bell, ChevronDown, ChevronRight, HelpCircle, LogOut, Menu, Mic, MicOff, Settings } from 'lucide-react';
 import { Track } from 'livekit-client';
-import type { CommandEnvelope, DesiredStationState, RoundTableFloor, TimedTestState, TranslationCaption } from '@lab/shared';
+import type { CommandEnvelope, CourseTrack, DesiredStationState, RoundTableFloor, TimedTestState, TranslationCaption } from '@lab/shared';
 import { ActivityType, CommandType, seatLabel, shouldHandleDictionaryShortcut } from '@lab/shared';
 import {
   BROADCAST_ROOM,
@@ -21,6 +21,7 @@ import { LiveKitRoomClient, type RemoteTrackHandle } from '../../lib/livekit-cli
 import { getLiveKitUrl } from '../../lib/runtime-config';
 import { replayInputIfDesktop } from '../../lib/lab-agent';
 import { stationApi } from '../../lib/station-api';
+import { englishCourseApi } from '../../lib/english-course-api';
 import { queryKeys } from '../../lib/query-keys';
 import { useStudentSession } from '../../stores/student-session-store';
 import { useDictionaryStore } from '../../stores/dictionary-store';
@@ -34,13 +35,65 @@ import { MyClassesSection } from './MyClassesSection';
 import { JoinLiveClassCard } from './JoinLiveClassCard';
 import { StudentSignInScreen } from './StudentSignInScreen';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { StudentDrawer, SECTION_TITLES, type StudentSection } from './StudentDrawer';
 import { TranslationBar, shouldMuteOriginal, wantedTranslationLang } from './TranslationBar';
 import { TRANSLATION_ENABLED } from '@/lib/features';
 import { StudentHome } from './StudentHome';
 import { LingoWorkspace } from './LingoWorkspace';
+import { GermanLabWorkspace } from './GermanLabWorkspace';
+import { HelpAndSupportModal } from './HelpAndSupportModal';
+import {
+  AssignmentNotificationRow,
+  collectSeenNotificationKeys,
+  countPendingAssignments,
+  countUnseenNotifications,
+  sortAssignmentsForBell,
+} from './AssignmentNotificationsList';
+import { StudentSidebar } from './dashboard/StudentSidebar';
+import { BrowseLanguagesView } from './dashboard/BrowseLanguagesView';
+import { MyCoursesView } from './dashboard/MyCoursesView';
+import { ListeningPracticeView } from './dashboard/ListeningPracticeView';
+import { StudentProgressView } from './dashboard/StudentProgressView';
+import { StudentAchievementsView } from './dashboard/StudentAchievementsView';
+import { StudentSettingsView } from './dashboard/StudentSettingsView';
+import { buildPersistedStudentSnapshot, resolveStudentStorageId } from './dashboard/student-catalog';
+import { LearningContentGate } from './content/LearningContentGate';
+import { useLearningContentVersion } from './content/content-version-store';
 import { DictionaryPanel } from '../dictionary/DictionaryPanel';
 import { SelectionLookupPopover } from '../dictionary/SelectionLookupPopover';
+
+const SIDEBAR_COLLAPSE_KEY = 'lab.student.sidebar.collapsed';
+
+function readSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function greeting(now = new Date()): string {
+  const hour = now.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function initials(name: string | undefined): string {
+  if (!name) return 'ST';
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '')).toUpperCase() || 'ST';
+}
 
 const textDecoder = new TextDecoder();
 
@@ -185,8 +238,14 @@ export function StudentConsole() {
   // containers must never move or unmount (see router.tsx's doc comment).
   const [section, setSection] = useState<StudentSection>(() => {
     const target = sessionStorage.getItem('lab-target-section') as StudentSection | null;
-    return target || 'language-lab';
+    return target && target in SECTION_TITLES ? target : 'home';
   });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
+  const [speakingLangKey, setSpeakingLangKey] = useState<string | null>(null);
+  const [requestedCourseTrack, setRequestedCourseTrack] = useState<{ track: CourseTrack; nonce: number } | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const bellRef = useRef<HTMLDivElement>(null);
   // Sections visited before the current one, for the header's Back button.
   // Recorded from `section` itself so every way of switching (drawer, Home
   // tiles, a teacher starting a broadcast) is covered. Home is the root:
@@ -199,7 +258,14 @@ export function StudentConsole() {
     else if (prevSectionRef.current !== section && !goingBackRef.current) sectionHistoryRef.current.push(prevSectionRef.current);
     goingBackRef.current = false;
     prevSectionRef.current = section;
-  }, [section]);
+    if (student) {
+      try {
+        sessionStorage.setItem('lab-target-section', section);
+      } catch {
+        /* ignore sessionStorage failures */
+      }
+    }
+  }, [section, student]);
   function goBack(): void {
     goingBackRef.current = true;
     setSection(sectionHistoryRef.current.pop() ?? 'home');
@@ -319,12 +385,23 @@ export function StudentConsole() {
       queryClient.removeQueries({ queryKey: queryKeys.studentAssignments });
       queryClient.removeQueries({ queryKey: queryKeys.studentStudyLibrary });
       queryClient.removeQueries({ queryKey: queryKeys.classHistoryAll });
+      queryClient.removeQueries({ queryKey: queryKeys.studentActivityEvents });
+      queryClient.removeQueries({ queryKey: ['english-course'] });
       // Recent lookups are session-local (spec §6.2) — the same shared-
       // hardware boundary as the query-cache clears above.
       useDictionaryStore.getState().resetForNewStudent();
       // A shared seat's next student must never see the previous
-      // student's own waiting/results screen.
+      // student's own waiting/results screen or transient workspace UI.
       setHeldTest(null);
+      setSpeakingLangKey(null);
+      setRequestedCourseTrack(null);
+      setBellOpen(false);
+      setHelpOpen(false);
+      try {
+        sessionStorage.removeItem('lab-target-section');
+      } catch {
+        /* ignore */
+      }
     }
     prevStudentIdRef.current = studentId;
     const startSection: StudentSection = studentId && (screenShareCount > 0 || activityInstanceId) ? 'class' : 'home';
@@ -382,6 +459,7 @@ export function StudentConsole() {
       await stationApi.release(control.getToken());
       try {
         localStorage.removeItem('tq_active_exam_session');
+        sessionStorage.removeItem('lab-target-section');
       } catch { }
       useStudentSession.getState().clear();
       setDrawerOpen(false);
@@ -762,6 +840,119 @@ export function StudentConsole() {
     }
   }
 
+  const token = controlRef.current?.getToken() ?? stationToken;
+  const assignmentsQuery = useQuery({
+    queryKey: queryKeys.studentAssignments,
+    queryFn: () => stationApi.myAssignments(controlRef.current?.getToken() ?? stationToken),
+    enabled: Boolean(student && controlRef.current && token),
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+  const catalogQuery = useQuery({
+    queryKey: queryKeys.englishCourseCatalog,
+    queryFn: () => englishCourseApi.catalog(controlRef.current?.getToken() ?? stationToken),
+    enabled: Boolean(student && controlRef.current && token),
+    staleTime: 5 * 60_000,
+  });
+  const courseProgressQuery = useQuery({
+    queryKey: queryKeys.englishCourseProgress,
+    queryFn: () => englishCourseApi.progress(controlRef.current?.getToken() ?? stationToken),
+    enabled: Boolean(student && controlRef.current && token),
+    staleTime: 30_000,
+  });
+
+  const studentStorageId = useMemo(() => (student ? resolveStudentStorageId(student) : null), [student]);
+  const seenNotifStorageKey = studentStorageId ? `lab.seen_notifications_${studentStorageId}` : null;
+  const [seenNotificationKeys, setSeenNotificationKeys] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    if (!seenNotifStorageKey) {
+      setSeenNotificationKeys(new Set());
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(seenNotifStorageKey);
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      setSeenNotificationKeys(
+        new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []),
+      );
+    } catch {
+      setSeenNotificationKeys(new Set());
+    }
+  }, [seenNotifStorageKey]);
+
+  const assignmentRows = useMemo(() => assignmentsQuery.data ?? [], [assignmentsQuery.data]);
+  const sortedNotifications = useMemo(() => sortAssignmentsForBell(assignmentRows), [assignmentRows]);
+  const pendingAssignments = useMemo(() => countPendingAssignments(assignmentRows), [assignmentRows]);
+  const unseenNotifications = useMemo(
+    () => countUnseenNotifications(assignmentRows, seenNotificationKeys),
+    [assignmentRows, seenNotificationKeys],
+  );
+
+  const markNotificationsSeen = useCallback(() => {
+    if (!seenNotifStorageKey || assignmentRows.length === 0) return;
+    const keys = new Set(collectSeenNotificationKeys(assignmentRows));
+    setSeenNotificationKeys(keys);
+    try {
+      localStorage.setItem(seenNotifStorageKey, JSON.stringify([...keys]));
+    } catch {
+      /* ignore localStorage failures */
+    }
+  }, [assignmentRows, seenNotifStorageKey]);
+
+  useEffect(() => {
+    if (!bellOpen) return;
+    function onPointerDown(event: MouseEvent): void {
+      if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
+        setBellOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') setBellOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [bellOpen]);
+
+  // Recomputed when the syllabus arrives from the server (contentVersion), as it reads it.
+  const contentVersion = useLearningContentVersion((s) => s.version);
+  const studentSnapshot = useMemo(() => {
+    // Nothing to summarise until the syllabus has arrived from the server.
+    if (!student || contentVersion === 0) return null;
+    return buildPersistedStudentSnapshot({
+      student,
+      catalog: catalogQuery.data,
+      courseProgress: courseProgressQuery.data,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- contentVersion signals new syllabus data
+  }, [student, catalogQuery.data, courseProgressQuery.data, contentVersion]);
+
+  function toggleSidebarCollapsed(): void {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? '1' : '0');
+      } catch {
+        /* ignore localStorage failures */
+      }
+      return next;
+    });
+  }
+
+  function openSpeakingLanguage(loecsenKey: string | null): void {
+    setSpeakingLangKey(loecsenKey);
+    setSection('speaking-pronunciation');
+  }
+
+  function openCourseTrack(track: CourseTrack): void {
+    setRequestedCourseTrack({ track, nonce: Date.now() });
+    setSection('course');
+  }
+
   /** Visibility class for a full-width section pane. Panes stay mounted and
    * are only hidden, so a section's own state (an exercise mid-attempt, a
    * half-typed word) survives switching away and back. */
@@ -773,128 +964,351 @@ export function StudentConsole() {
   const classVisible = student ? section === 'class' : screenShareCount > 0 || !!snapshot?.activity;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-3 border-b border-border px-6 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          {/* Decorative: the seat/section text beside it already names the app. */}
-          <BrandLogo variant="mark" decorative className="h-8 w-8 shrink-0" />
-          {student && (
-            <>
-              {section !== 'home' && (
-                <button
-                  type="button"
-                  onClick={goBack}
-                  aria-label="Back"
-                  title="Back"
-                  className="rounded-control p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                  <ArrowLeft className="h-5 w-5" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                aria-label="Open menu"
-                className="rounded-control p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-              <nav aria-label="Breadcrumb">
-                <ol className="flex items-center gap-1.5 text-sm">
-                  {section === 'home' ? (
-                    <li>
-                      <span className="text-base font-semibold text-foreground" aria-current="page">
-                        {SECTION_TITLES[section]}
-                      </span>
-                    </li>
-                  ) : (
-                    <>
-                      <li>
-                        <button
-                          type="button"
-                          onClick={() => setSection('home')}
-                          className="font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline cursor-pointer"
-                        >
-                          Home
-                        </button>
-                      </li>
-                      <li aria-hidden="true">
-                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                      </li>
-                      <li>
-                        <span className="text-base font-semibold text-foreground" aria-current="page">
-                          {SECTION_TITLES[section]}
-                        </span>
-                      </li>
-                    </>
-                  )}
-                </ol>
-              </nav>
-              <span className="h-5 w-px bg-border" />
-            </>
-          )}
-          <div>
-            <h1 className="text-sm font-semibold text-muted-foreground">{seatText ?? 'Registering…'}</h1>
-            {snapshot?.liveClass && (
-              <p className="text-xs text-muted-foreground">
-                Class: {snapshot.liveClass.title} · {snapshot.liveClass.teacherName}
-              </p>
-            )}
-            {snapshot?.activity && <p className="text-xs text-muted-foreground">{snapshot.activity.type}</p>}
-          </div>
-        </div>
-        {remoteControlActive && snapshot?.monitoringIndicator && (
-          <span className="flex items-center gap-1.5 rounded-pill bg-destructive px-3 py-1 text-xs font-medium text-destructive-foreground">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />
-            Instructor has taken control
-          </span>
-        )}
-        {presentingRoom && (
-          <span className="flex items-center gap-1.5 rounded-pill bg-status-online px-3 py-1 text-xs font-medium text-white">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-            Your screen is being shared with the class{presenterMic ? ' · mic is on' : ''}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={() => void toggleMic()}
-          disabled={snapshot?.activity?.type === ActivityType.ROUND_TABLE}
-          title={snapshot?.activity?.type === ActivityType.ROUND_TABLE ? 'Your microphone follows the discussion floor' : undefined}
-          className={`shrink-0 rounded-control px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${micOn ? 'bg-destructive text-destructive-foreground' : 'bg-cream text-brand'}`}
-        >
-          {snapshot?.activity?.type === ActivityType.ROUND_TABLE ? 'Mic: by floor' : micOn ? 'Mute Mic' : 'Unmute Mic'}
-        </button>
-      </header>
-
-      {student && (
-        <StudentDrawer
-          open={drawerOpen}
-          onOpenChange={setDrawerOpen}
+    <div className="student-shell flex min-h-screen bg-student-canvas text-student-ink">
+      {student && controlRef.current && (
+        <StudentSidebar
           section={section}
           onSelect={setSection}
-          student={student}
-          seatText={seatText}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapsed}
           inLiveClass={!!snapshot?.liveClass}
+          pendingAssignments={pendingAssignments}
           onOpenDictionary={() => useDictionaryStore.getState().setOpen(true)}
-          onSignOut={() => void signOut()}
-          signingOut={signingOut}
+          onOpenHelp={() => setHelpOpen(true)}
+          resumeTitle={studentSnapshot?.resume.title}
+          onContinueLearning={() => setSection(studentSnapshot?.resume.targetSection ?? 'my-courses')}
         />
       )}
 
-      {toast && (
-        <div className={`m-4 rounded-control px-4 py-2 text-sm ${toast.severity === 'warning' ? 'bg-status-pending text-white' : 'bg-status-info text-white'}`}>
-          {toast.text}
-        </div>
-      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border bg-student-sidebar/95 px-4 py-3 text-student-sidebar-ink backdrop-blur sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            {!student && (
+              <>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-student-soft">
+                  <BrandLogo variant="mark" decorative className="h-7 w-7" />
+                </span>
+                <div className="min-w-0">
+                  <h1 className="truncate text-sm font-semibold text-student-sidebar-ink">{seatText ?? 'Registering…'}</h1>
+                  {snapshot?.liveClass && (
+                    <p className="truncate text-xs text-student-sidebar-muted">
+                      Class: {snapshot.liveClass.title} · {snapshot.liveClass.teacherName}
+                    </p>
+                  )}
+                  {snapshot?.activity && <p className="truncate text-xs text-student-sidebar-muted">{snapshot.activity.type}</p>}
+                </div>
+              </>
+            )}
 
-      {/* Row below the header: the main scroll area plus the docked
-          dictionary panel (spec §6.3 — a side panel, not a modal, so it
-          sits beside this content rather than over it). `min-h-0` lets
-          <main>'s own overflow-y-auto actually take effect inside a flex
-          child, which a flex item's default min-height:auto would otherwise
-          prevent. */}
-      <div className="flex flex-1 min-h-0">
-      <main className="flex flex-1 flex-col items-center gap-4 overflow-y-auto p-6">
+            {student && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Open navigation menu"
+                  className="rounded-control p-2 text-student-sidebar-muted transition-colors hover:bg-student-sidebar-hover hover:text-student-sidebar-ink lg:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+                {section !== 'home' && (
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    aria-label="Back"
+                    title="Back"
+                    className="rounded-control p-2 text-student-sidebar-muted transition-colors hover:bg-student-sidebar-hover hover:text-student-sidebar-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
+                  >
+                    <ArrowLeft className="h-5 w-5" />
+                  </button>
+                )}
+
+                {section === 'home' ? (
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-student-primary border border-white/15 text-xs font-bold text-white sm:flex">
+                      {initials(student.fullName)}
+                    </div>
+                    <div className="min-w-0">
+                      <h1 className="truncate text-base font-bold tracking-tight text-student-sidebar-ink sm:text-lg">
+                        {greeting()}, {student.fullName}!
+                      </h1>
+                      <p className="truncate text-xs text-student-sidebar-muted">
+                        Ready to practise today? · {seatText ?? 'Registering…'}
+                        {snapshot?.liveClass ? ` · ${snapshot.liveClass.title} (${snapshot.liveClass.teacherName})` : ''}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-col">
+                    <nav aria-label="Breadcrumb">
+                      <ol className="flex flex-wrap items-center gap-1.5 text-sm">
+                        <li>
+                          <button
+                            type="button"
+                            onClick={() => setSection('home')}
+                            className="cursor-pointer font-medium text-student-sidebar-muted transition-colors hover:text-student-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          >
+                            Home
+                          </button>
+                        </li>
+                        <li aria-hidden="true">
+                          <ChevronRight className="h-3.5 w-3.5 text-student-sidebar-muted" />
+                        </li>
+                        <li>
+                          <span className="truncate text-base font-bold text-student-sidebar-ink" aria-current="page">
+                            {SECTION_TITLES[section]}
+                          </span>
+                        </li>
+                      </ol>
+                    </nav>
+                    <p className="hidden truncate text-xs text-student-sidebar-muted sm:block">
+                      {seatText ?? 'Registering…'}
+                      {snapshot?.liveClass ? ` · ${snapshot.liveClass.title} (${snapshot.liveClass.teacherName})` : ''}
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {remoteControlActive && snapshot?.monitoringIndicator && (
+              <span className="flex items-center gap-1.5 rounded-pill bg-destructive px-3 py-1 text-xs font-medium text-destructive-foreground">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />
+                <span className="hidden sm:inline">Instructor has taken control</span>
+                <span className="sm:hidden">Controlled</span>
+              </span>
+            )}
+            {presentingRoom && (
+              <span className="flex items-center gap-1.5 rounded-pill bg-status-online px-3 py-1 text-xs font-medium text-white">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                <span className="hidden md:inline">
+                  Your screen is being shared with the class{presenterMic ? ' · mic is on' : ''}
+                </span>
+                <span className="md:hidden">Sharing screen</span>
+              </span>
+            )}
+            {snapshot?.activity && (
+              <span className="hidden rounded-pill border border-white/10 bg-student-sidebar-active px-2.5 py-1 text-xs font-semibold text-student-soft md:inline-flex">
+                {snapshot.activity.type}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void toggleMic()}
+              disabled={snapshot?.activity?.type === ActivityType.ROUND_TABLE}
+              title={
+                snapshot?.activity?.type === ActivityType.ROUND_TABLE
+                  ? 'Your microphone follows the discussion floor'
+                  : undefined
+              }
+              className={cn(
+                'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm',
+                micOn
+                  ? 'bg-destructive text-destructive-foreground'
+                  : 'border border-white/15 bg-white/[0.06] text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-white',
+              )}
+            >
+              {micOn ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
+              <span>
+                {snapshot?.activity?.type === ActivityType.ROUND_TABLE
+                  ? 'Mic: by floor'
+                  : micOn
+                    ? 'Mute Mic'
+                    : 'Unmute Mic'}
+              </span>
+            </button>
+
+            {student && (
+              <>
+                {/* Honest Notifications Bell (assignments & teacher feedback only) */}
+                <div ref={bellRef} className="relative">
+                  <button
+                    type="button"
+                    aria-label={
+                      unseenNotifications > 0
+                        ? `Notifications (${unseenNotifications} unread)`
+                        : 'Notifications'
+                    }
+                    aria-expanded={bellOpen}
+                    onClick={() => {
+                      setBellOpen((prev) => {
+                        const next = !prev;
+                        if (next) markNotificationsSeen();
+                        return next;
+                      });
+                    }}
+                    className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-student-sidebar-ink transition-colors hover:bg-student-sidebar-hover hover:text-student-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {unseenNotifications > 0 && (
+                      <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
+                        {unseenNotifications > 9 ? '9+' : unseenNotifications}
+                      </span>
+                    )}
+                  </button>
+
+                  {bellOpen && (
+                    <div
+                      role="region"
+                      aria-label="Assignment notifications"
+                      className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-card border border-student-border bg-student-card p-3 text-student-ink shadow-card"
+                    >
+                      <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-student-border pb-2">
+                        <div>
+                          <p className="text-sm font-bold text-student-ink">Notifications</p>
+                          <p className="text-[11px] text-student-muted">
+                            {pendingAssignments > 0
+                              ? `${pendingAssignments} pending assignment${pendingAssignments === 1 ? '' : 's'}`
+                              : 'Teacher assignments & graded feedback'}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setBellOpen(false);
+                            setSection('assignments');
+                          }}
+                          className="h-7 px-2 text-xs text-student-primary hover:bg-student-soft"
+                        >
+                          View all
+                        </Button>
+                      </div>
+
+                      {sortedNotifications.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-student-muted">
+                          No teacher assignments or marked feedback yet.
+                        </p>
+                      ) : (
+                        <div className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-0.5">
+                          {sortedNotifications.slice(0, 8).map((row) => (
+                            <AssignmentNotificationRow
+                              key={row.assignment.id}
+                              row={row}
+                              variant="emerald"
+                              onSelect={() => {
+                                setBellOpen(false);
+                                setSection('assignments');
+                                setOpenRequest({ assignmentId: row.assignment.id, nonce: Date.now() });
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Profile Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Student account menu"
+                      className="flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-1 pl-1 pr-2.5 text-left transition-colors hover:bg-student-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-student-primary border border-white/15 text-xs font-bold text-white">
+                        {initials(student.fullName)}
+                      </span>
+                      <span className="hidden max-w-[130px] truncate text-xs font-semibold text-student-sidebar-ink sm:inline">
+                        {student.fullName}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5 text-student-sidebar-muted" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-56 !border-student-border !bg-student-card !text-student-ink shadow-card"
+                  >
+                    <DropdownMenuLabel className="!text-student-muted">
+                      <div className="truncate font-semibold normal-case text-xs text-student-ink">{student.fullName}</div>
+                      <div className="truncate font-normal normal-case text-[11px] text-student-muted">
+                        {seatText ?? 'Student Workstation'}
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator className="!bg-student-border" />
+                    <DropdownMenuItem
+                      onClick={() => setSection('progress')}
+                      className="text-student-ink hover:!bg-student-soft hover:!text-student-primary focus:!bg-student-soft focus:!text-student-primary"
+                    >
+                      <BarChart3 className="h-3.5 w-3.5" />
+                      My Progress
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setSection('achievements')}
+                      className="text-student-ink hover:!bg-student-soft hover:!text-student-primary focus:!bg-student-soft focus:!text-student-primary"
+                    >
+                      <Award className="h-3.5 w-3.5" />
+                      Achievements &amp; Streak
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setSection('settings')}
+                      className="text-student-ink hover:!bg-student-soft hover:!text-student-primary focus:!bg-student-soft focus:!text-student-primary"
+                    >
+                      <Settings className="h-3.5 w-3.5" />
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setHelpOpen(true)}
+                      className="text-student-ink hover:!bg-student-soft hover:!text-student-primary focus:!bg-student-soft focus:!text-student-primary"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" />
+                      Help &amp; Support
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="!bg-student-border" />
+                    <DropdownMenuItem
+                      disabled={signingOut}
+                      onClick={() => void signOut()}
+                      className="text-destructive hover:!bg-destructive/10 hover:!text-destructive focus:!bg-destructive/10 focus:!text-destructive"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      {signingOut ? 'Signing out…' : 'Sign Out'}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+          </div>
+        </header>
+
+        {student && (
+          <StudentDrawer
+            open={drawerOpen}
+            onOpenChange={setDrawerOpen}
+            section={section}
+            onSelect={setSection}
+            student={student}
+            seatText={seatText}
+            inLiveClass={!!snapshot?.liveClass}
+            pendingAssignments={pendingAssignments}
+            onOpenDictionary={() => useDictionaryStore.getState().setOpen(true)}
+            onOpenHelp={() => setHelpOpen(true)}
+            onSignOut={() => void signOut()}
+            signingOut={signingOut}
+          />
+        )}
+
+        {toast && (
+          <div
+            role="status"
+            className={`mx-4 mt-4 rounded-control px-4 py-2 text-sm sm:mx-6 ${
+              toast.severity === 'warning' ? 'bg-status-pending text-white' : 'bg-status-info text-white'
+            }`}
+          >
+            {toast.text}
+          </div>
+        )}
+
+        {/* Row below the header: the main scroll area plus the docked
+            dictionary panel (spec §6.3 — a side panel, not a modal, so it
+            sits beside this content rather than over it). `min-h-0` lets
+            <main>'s own overflow-y-auto actually take effect inside a flex
+            child, which a flex item's default min-height:auto would otherwise
+            prevent. */}
+        <div className="flex flex-1 min-h-0">
+          <main className="flex flex-1 min-w-0 flex-col items-center gap-4 overflow-y-auto p-4 sm:p-6">
         {/* The live/class view. ALWAYS mounted (only hidden) — LiveKit
             attaches broadcast/remote-control tracks to the containers in
             here regardless of sign-in state or which section is showing, and
@@ -996,19 +1410,40 @@ export function StudentConsole() {
             stationToken={stationToken}
             defaultSystemNumber={identity && identity.seatNo > 1 ? identity.seatNo - 1 : null}
             seatText={seatText}
+            onStationSessionStale={() => controlRef.current?.refreshSession()}
           />
         )}
 
         {student && controlRef.current && (
-          <>
+          // Lessons and syllabi now come from the lab server: load them before any screen that reads them.
+          <LearningContentGate>
             <div data-section="home" className={paneClass('home')}>
               <StudentHome
                 control={controlRef.current}
                 student={student}
-                seatText={seatText}
                 liveClass={snapshot?.liveClass ?? null}
                 active={section === 'home'}
                 onNavigate={setSection}
+                onOpenSpeakingLanguage={openSpeakingLanguage}
+              />
+            </div>
+
+            <div data-section="browse-languages" className={paneClass('browse-languages')}>
+              <BrowseLanguagesView
+                onBack={() => setSection('home')}
+                onNavigate={setSection}
+                onOpenSpeakingLanguage={openSpeakingLanguage}
+              />
+            </div>
+
+            <div data-section="my-courses" className={paneClass('my-courses')}>
+              <MyCoursesView
+                control={controlRef.current}
+                student={student}
+                active={section === 'my-courses'}
+                onBack={() => setSection('home')}
+                onNavigate={setSection}
+                onOpenCourseTrack={openCourseTrack}
               />
             </div>
 
@@ -1035,7 +1470,11 @@ export function StudentConsole() {
                 rhythm, listening, reading, grammar) with its own progress page.
                 Self-study like the library: no teacher or live class needed. */}
             <div data-section="course" className={paneClass('course')}>
-              <EnglishCoursePanel control={controlRef.current} active={section === 'course'} />
+              <EnglishCoursePanel
+                control={controlRef.current}
+                active={section === 'course'}
+                requestedTrack={requestedCourseTrack}
+              />
             </div>
 
             {/* Ser 1 self-study library (Phase 4) — same "teacher absent"
@@ -1043,6 +1482,17 @@ export function StudentConsole() {
                 StudyModule rather than a targeted Assignment. */}
             <div data-section="study" className={paneClass('study')}>
               <StudyLibraryPanel control={controlRef.current} active={section === 'study'} />
+            </div>
+
+            {/* Listening Practice workspace aggregating server course track,
+                teacher listening assignments, and English Lab modules. */}
+            <div data-section="listening" className={paneClass('listening')}>
+              <ListeningPracticeView
+                control={controlRef.current}
+                active={section === 'listening'}
+                onBack={() => setSection('home')}
+                onNavigate={setSection}
+              />
             </div>
 
             {/* Ser 7 self-practice: hear any word, record yourself, compare —
@@ -1053,10 +1503,122 @@ export function StudentConsole() {
               <PronunciationPracticePanel control={controlRef.current} />
             </div>
 
+            <div data-section="progress" className={paneClass('progress')}>
+              <StudentProgressView
+                control={controlRef.current}
+                student={student}
+                active={section === 'progress'}
+                onBack={() => setSection('home')}
+                onNavigate={setSection}
+              />
+            </div>
+
+            <div data-section="achievements" className={paneClass('achievements')}>
+              <StudentAchievementsView
+                control={controlRef.current}
+                student={student}
+                active={section === 'achievements'}
+                onBack={() => setSection('home')}
+                onNavigate={setSection}
+              />
+            </div>
+
+            <div data-section="settings" className={paneClass('settings')}>
+              <StudentSettingsView
+                student={student}
+                seatText={seatText}
+                snapshot={snapshot}
+                control={controlRef.current}
+                onBack={() => setSection('home')}
+                onOpenHelp={() => setHelpOpen(true)}
+                onSignOut={() => void signOut()}
+                signingOut={signingOut}
+              />
+            </div>
+
+            {/* Speaking & Pronunciation (Loecsen offline interactive UI) */}
+            {section === 'speaking-pronunciation' && (
+              <div
+                data-section="speaking-pronunciation"
+                className="flex min-h-[calc(100vh-8.5rem)] w-full max-w-[1440px] flex-1 flex-col overflow-hidden rounded-card border border-student-border bg-student-card shadow-card"
+              >
+                <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-student-sidebar-border bg-student-sidebar px-4 text-student-sidebar-ink">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSection('home')}
+                      className="border-white/15 bg-white/[0.06] text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-white"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Back to Home
+                    </Button>
+                    {speakingLangKey && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSpeakingLangKey(null)}
+                        className="text-student-soft hover:bg-student-sidebar-hover hover:text-white"
+                      >
+                        All 54 Languages
+                      </Button>
+                    )}
+                    <span className="truncate text-sm font-bold text-student-sidebar-ink">
+                      Speaking &amp; Pronunciation
+                    </span>
+                  </div>
+                </div>
+                <iframe
+                  src={
+                    speakingLangKey
+                      ? `./loecsen/paths.html?lang=${encodeURIComponent(speakingLangKey)}`
+                      : './loecsen/index.html?v=11'
+                  }
+                  title="Speaking and Pronunciation"
+                  className="w-full flex-1 border-0 bg-white"
+                  allow="autoplay"
+                />
+              </div>
+            )}
+
+            {/* Language Games (LingoHut offline interactive UI) */}
+            {section === 'language-games' && (
+              <div
+                data-section="language-games"
+                className="flex min-h-[calc(100vh-8.5rem)] w-full max-w-[1440px] flex-1 flex-col overflow-hidden rounded-card border border-student-border bg-student-card shadow-card"
+              >
+                <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-student-sidebar-border bg-student-sidebar px-4 text-student-sidebar-ink">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSection('home')}
+                      className="border-white/15 bg-white/[0.06] text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-white"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Back to Home
+                    </Button>
+                    <span className="truncate text-sm font-bold text-student-sidebar-ink">
+                      Language Games
+                    </span>
+                  </div>
+                </div>
+                <iframe
+                  src="./LingoHut/index.html?v=3"
+                  title="Language Games"
+                  className="w-full flex-1 border-0 bg-white"
+                  allow="autoplay"
+                />
+              </div>
+            )}
+
             {/* Language Lab — acquires the entire dimension of the complete page, fixed edge-to-edge, zero page scroll */}
             <div
               data-section="language-lab"
-              className={`fixed inset-0 z-30 flex h-screen w-screen max-h-screen overflow-hidden bg-[#f5f6f8] ${
+              className={`fixed inset-0 z-30 flex h-screen w-screen max-h-screen overflow-hidden bg-student-canvas ${
                 section === 'language-lab' ? '' : 'hidden pointer-events-none'
               }`}
             >
@@ -1075,12 +1637,36 @@ export function StudentConsole() {
                 onOpenAssignments={() => setSection('assignments')}
               />
             </div>
-          </>
+
+            {/* German Lab — same full-screen workspace shell, dashboard up to folder/unit overview */}
+            <div
+              data-section="german-lab"
+              className={`fixed inset-0 z-30 flex h-screen w-screen max-h-screen overflow-hidden bg-student-canvas ${
+                section === 'german-lab' ? '' : 'hidden pointer-events-none'
+              }`}
+            >
+              <GermanLabWorkspace
+                student={student}
+                seatText={seatText}
+                isActive={section === 'german-lab'}
+                onOpenDrawer={() => setDrawerOpen(true)}
+                onExit={() => setSection('home')}
+                onSignOut={() => void signOut()}
+                onOpenDictionary={() => useDictionaryStore.getState().setOpen(true)}
+                onOpenAssignments={() => setSection('assignments')}
+              />
+            </div>
+          </LearningContentGate>
         )}
-      </main>
-      {student && controlRef.current && <DictionaryPanel control={controlRef.current} dictionaryEnabled={dictionaryEnabled} />}
+          </main>
+          {student && controlRef.current && (
+            <DictionaryPanel control={controlRef.current} dictionaryEnabled={dictionaryEnabled} />
+          )}
+        </div>
       </div>
+
       {student && <SelectionLookupPopover dictionaryEnabled={dictionaryEnabled} />}
+      {student && <HelpAndSupportModal isOpen={helpOpen} onClose={() => setHelpOpen(false)} />}
       <div ref={audioContainerRef} className="hidden" />
     </div>
   );

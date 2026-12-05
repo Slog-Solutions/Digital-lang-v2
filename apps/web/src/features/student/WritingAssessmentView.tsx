@@ -31,10 +31,12 @@ import {
   History,
   Lock,
 } from 'lucide-react';
-import {
-  WRITING_ASSESSMENT_TASKS,
-  type WritingAssessmentTask,
-} from './writingAssessmentData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/10_wr_tasks).
+// Original import, kept for reference:
+// import {
+//   WRITING_ASSESSMENT_TASKS,
+//   type WritingAssessmentTask,
+// } from './writingAssessmentData';
 import {
   evaluateEnglishText,
   type WritingEvaluationReport,
@@ -47,6 +49,8 @@ import {
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { WritingAssessmentTask, WritingAssessmentDataContent } from './content/types/writingAssessmentData';
 
 interface WritingAssessmentViewProps {
   onBackToDashboard: () => void;
@@ -61,7 +65,7 @@ interface WritingAssessmentViewProps {
   cefrLevel?: string;
 }
 
-export function WritingAssessmentView({
+function WritingAssessmentViewContent({
   onBackToDashboard,
   onLessonCompleted,
   onSaveAndExit,
@@ -72,7 +76,9 @@ export function WritingAssessmentView({
   spaceName = 'Grammar & Test Bank',
   unitName = 'Writing Assessment Tasks',
   cefrLevel = 'B1-B2',
-}: WritingAssessmentViewProps) {
+  content,
+}: WritingAssessmentViewProps & { content: WritingAssessmentViewBlocks }) {
+  const { WRITING_ASSESSMENT_TASKS } = content;
   // Active selected task index (0 to 9, corresponding to Tasks 1 to 10)
   const [selectedTaskIdx, setSelectedTaskIdx] = useState<number>(0);
   const activeTask: WritingAssessmentTask =
@@ -715,9 +721,9 @@ export function WritingAssessmentView({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f8f9fb] text-[#202438] overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-student-canvas text-student-ink overflow-hidden">
       {/* ── TOP HEADER ── */}
-      <header className="bg-white border-b border-[#e7e9ef] px-4 sm:px-6 py-3.5 flex items-center justify-between shrink-0 shadow-2xs z-10">
+      <header className="dark-nav-bar bg-student-sidebar text-student-sidebar-ink border-b border-student-sidebar-border px-4 sm:px-6 py-3.5 flex items-center justify-between shrink-0 shadow-card z-10">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -725,28 +731,28 @@ export function WritingAssessmentView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] px-3 py-1.5 text-xs font-bold text-[#4c5166] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-bold text-[#4c5166] hover:bg-student-soft hover:text-student-primary transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
           </button>
 
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
               <PenTool className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-extrabold text-[#111322] tracking-tight">
+                <h1 className="text-sm sm:text-base font-extrabold text-student-ink tracking-tight">
                   {spaceId === '03_level_a2_elementary'
                     ? 'A2 Revision & Writing Assessment Studio'
                     : 'Writing Assessment Tasks'}
                 </h1>
-                <span className="hidden md:inline-flex items-center rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700 border border-purple-200">
+                <span className="hidden md:inline-flex items-center rounded-full bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary border border-student-primary/25">
                   10 Writing Tasks
                 </span>
               </div>
-              <p className="text-[11px] text-[#73798b] hidden sm:block">
+              <p className="text-[11px] text-student-muted hidden sm:block">
                 Sentence formation, paragraphs, picture description, formal letters, emails, and resume writing
               </p>
             </div>
@@ -755,15 +761,15 @@ export function WritingAssessmentView({
 
         {/* Header Right Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           <button
             type="button"
             onClick={() => handleCheckGrammar()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-[#5555d9] text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-student-primary text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all shadow-xs cursor-pointer"
             title="Evaluate grammar, spelling, and accuracy for this writing task"
           >
             <Wand2 className="h-3.5 w-3.5" />
@@ -779,16 +785,16 @@ export function WritingAssessmentView({
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
               showTasksOverview
-                ? 'bg-[#5555d9] text-white border-[#5555d9]'
-                : 'bg-white text-[#4f556d] border-[#e2e5ec] hover:bg-[#f1f3f7]'
+                ? 'bg-student-primary text-white border-student-primary'
+                : 'bg-white text-student-muted border-student-border hover:bg-student-canvas'
             }`}
           >
             <Grid3X3 className="h-3.5 w-3.5" />
             <span>{showTasksOverview ? 'Back to Task' : 'All 10 Tasks'}</span>
           </button>
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e2e5ec] bg-white text-xs font-bold text-[#3d4255]">
-            <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-student-border bg-white text-xs font-bold text-[#3d4255]">
+            <CheckCircle2 className="h-4 w-4 text-student-primary" />
             <span>
               Completed: {totalCompletedTasks} / {totalActiveTasks}
             </span>
@@ -799,7 +805,7 @@ export function WritingAssessmentView({
             <button
               type="button"
               onClick={handleFinishAssessment}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] active:scale-95 transition-all shadow-xs cursor-pointer animate-in fade-in duration-200"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover active:scale-95 transition-all shadow-xs cursor-pointer animate-in fade-in duration-200"
             >
               <Send className="h-3.5 w-3.5" />
               <span>Submit Assessment</span>
@@ -820,9 +826,9 @@ export function WritingAssessmentView({
       </header>
 
       {/* ── TASK SELECTOR BAR (10 Tasks Tabs) ── */}
-      <nav className="bg-white border-b border-[#e7e9ef] px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0 scrollbar-thin">
-        <span className="text-[11px] font-black uppercase tracking-wider text-[#8c93a8] mr-1 shrink-0 flex items-center gap-1">
-          <PenTool className="h-3 w-3 text-[#5555d9]" />
+      <nav className="bg-white border-b border-student-border px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0 scrollbar-thin">
+        <span className="text-[11px] font-black uppercase tracking-wider text-student-muted mr-1 shrink-0 flex items-center gap-1">
+          <PenTool className="h-3 w-3 text-student-primary" />
           <span>Select Task:</span>
         </span>
 
@@ -841,8 +847,8 @@ export function WritingAssessmentView({
                 !unlocked
                   ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
                   : isSelected
-                  ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs cursor-pointer'
-                  : 'bg-[#f8f9fb] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff] hover:text-[#5555d9] cursor-pointer'
+                  ? 'bg-student-primary text-white border-student-primary shadow-xs cursor-pointer'
+                  : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft hover:text-student-primary cursor-pointer'
               }`}
               title={
                 !unlocked
@@ -867,7 +873,7 @@ export function WritingAssessmentView({
       {/* ── MAIN SCROLLABLE CONTENT BODY ── */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6">
         {submissionNotice && (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-2 shadow-2xs shrink-0">
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-2 shadow-card shrink-0">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
               <span>{submissionNotice}</span>
@@ -878,7 +884,7 @@ export function WritingAssessmentView({
                 stopAudio();
                 openGrammarAttemptHistory();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-student-primary px-3 py-1.5 text-[11px] font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer shadow-card"
             >
               <History className="h-3.5 w-3.5" />
               <span>View in Attempt History</span>
@@ -888,21 +894,21 @@ export function WritingAssessmentView({
 
         {/* Assessment Score / Completion Banner */}
         {isAssessmentFinished && (
-          <div className="bg-gradient-to-r from-[#eeedff] via-white to-emerald-50 border border-[#d8d6fc] rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
+          <div className="bg-gradient-to-r from-student-soft via-white to-emerald-50 border border-student-soft rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-4">
-              <div className="h-14 w-14 rounded-2xl bg-[#5555d9] text-white flex items-center justify-center font-black text-2xl shadow-md">
+              <div className="h-14 w-14 rounded-2xl bg-student-primary text-white flex items-center justify-center font-black text-2xl shadow-md">
                 {Math.round((totalCompletedTasks / Math.max(1, totalActiveTasks)) * 100)}%
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base sm:text-lg font-black text-[#111322]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Writing Portfolio Completed: {totalCompletedTasks} / {totalActiveTasks} Tasks
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-black border bg-emerald-100 text-emerald-800 border-emerald-300">
                     Grade: A (Comprehensive)
                   </span>
                 </div>
-                <p className="text-xs text-[#73798b] mt-0.5">
+                <p className="text-xs text-student-muted mt-0.5">
                   All written responses, paragraphs, dialogues, reports, and resume drafts have been saved to your student record.
                 </p>
               </div>
@@ -915,7 +921,7 @@ export function WritingAssessmentView({
                   stopAudio();
                   openGrammarAttemptHistory();
                 }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
               >
                 <History className="h-3.5 w-3.5" />
                 <span>View Attempt History</span>
@@ -923,7 +929,7 @@ export function WritingAssessmentView({
               <button
                 type="button"
                 onClick={() => setIsAssessmentFinished(false)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#d8dce6] bg-white text-xs font-bold text-[#44495e] hover:bg-[#f4f5f8] transition-all shadow-2xs cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-student-border bg-white text-xs font-bold text-[#44495e] hover:bg-[#f4f5f8] transition-all shadow-card cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Edit Responses</span>
@@ -947,12 +953,12 @@ export function WritingAssessmentView({
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-extrabold text-[#111322]">All 10 Writing Assessment Tasks</h2>
-                <p className="text-xs text-[#73798b]">
+                <h2 className="text-lg font-extrabold text-student-ink">All 10 Writing Assessment Tasks</h2>
+                <p className="text-xs text-student-muted">
                   Select any task below to compose your response and inspect reference model answers.
                 </p>
               </div>
-              <span className="text-xs font-bold text-[#5555d9] bg-[#eeedff] px-3 py-1 rounded-lg">
+              <span className="text-xs font-bold text-student-primary bg-student-soft px-3 py-1 rounded-lg">
                 Completed: {totalCompletedTasks} / {totalActiveTasks}
               </span>
             </div>
@@ -974,15 +980,15 @@ export function WritingAssessmentView({
                       !unlocked
                         ? 'border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed select-none'
                         : isCurrent
-                        ? 'border-[#5555d9] bg-gradient-to-br from-white to-[#f4f3ff] ring-2 ring-[#5555d9]/30 hover:shadow-md cursor-pointer'
+                        ? 'border-student-primary bg-gradient-to-br from-white to-[#f4f3ff] ring-2 ring-student-primary/30 hover:shadow-md cursor-pointer'
                         : completed
                         ? 'border-emerald-200 bg-white hover:border-emerald-300 hover:shadow-md cursor-pointer'
-                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9] hover:shadow-md cursor-pointer'
+                        : 'border-student-border bg-white hover:border-student-primary hover:shadow-md cursor-pointer'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-[#eeedff] text-[#5555d9]">
+                        <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-student-soft text-student-primary">
                           Task 0{task.taskNumber}
                         </span>
                         <span
@@ -998,22 +1004,22 @@ export function WritingAssessmentView({
                         </span>
                       </div>
 
-                      <h3 className="text-base font-black text-[#111322] leading-snug">{task.title}</h3>
-                      <p className="text-xs text-[#73798b] font-medium">{task.hindiTitle}</p>
-                      <p className="text-[11px] text-[#8c93a8] line-clamp-2">
+                      <h3 className="text-base font-black text-student-ink leading-snug">{task.title}</h3>
+                      <p className="text-xs text-student-muted font-medium">{task.hindiTitle}</p>
+                      <p className="text-[11px] text-student-muted line-clamp-2">
                         {task.category} · Target: {task.recommendedWords}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-[#f1f3f7] flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-[#8c93a8]">
+                    <div className="pt-3 border-t border-student-border flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-student-muted">
                         Task {task.taskNumber} of 10
                       </span>
                       <button
                         type="button"
                         disabled={!unlocked}
                         className={`flex items-center gap-1 text-xs font-bold ${
-                          unlocked ? 'text-[#5555d9] hover:underline cursor-pointer' : 'text-slate-400 cursor-not-allowed'
+                          unlocked ? 'text-student-primary hover:underline cursor-pointer' : 'text-slate-400 cursor-not-allowed'
                         }`}
                       >
                         <span>{unlocked ? 'Open Task' : 'Locked 🔒'}</span>
@@ -1098,24 +1104,24 @@ export function WritingAssessmentView({
             </div>
 
             {/* ── ACTIVE TASK CARD HEADER & PROMPT ── */}
-            <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs flex flex-col gap-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+            <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs flex flex-col gap-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-[#5555d9] text-white">
+                    <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-student-primary text-white">
                       TASK 0{activeTask.taskNumber} OF 10
                     </span>
-                    <span className="text-xs text-[#5555d9] font-bold bg-[#eeedff] px-2.5 py-0.5 rounded-lg">
+                    <span className="text-xs text-student-primary font-bold bg-student-soft px-2.5 py-0.5 rounded-lg">
                       {activeTask.category}
                     </span>
-                    <span className="text-xs text-[#73798b] font-medium">
+                    <span className="text-xs text-student-muted font-medium">
                       Target: {activeTask.recommendedWords}
                     </span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#111322] mt-1.5 tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-black text-student-ink mt-1.5 tracking-tight">
                     {activeTask.title}
                   </h2>
-                  <p className="text-xs text-[#73798b] font-medium mt-0.5">
+                  <p className="text-xs text-student-muted font-medium mt-0.5">
                     {activeTask.hindiTitle}
                   </p>
                 </div>
@@ -1131,8 +1137,8 @@ export function WritingAssessmentView({
                   }
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer self-start sm:self-center ${
                     showModelAnswer[activeTask.id]
-                      ? 'bg-[#eeedff] text-[#5555d9] border-[#d8d6fc]'
-                      : 'bg-white text-[#4f556d] border-[#e2e5ec] hover:bg-[#f8f9fb]'
+                      ? 'bg-student-soft text-student-primary border-student-soft'
+                      : 'bg-white text-student-muted border-student-border hover:bg-student-canvas'
                   }`}
                 >
                   {showModelAnswer[activeTask.id] ? (
@@ -1147,14 +1153,14 @@ export function WritingAssessmentView({
               </div>
 
               {/* Specific Task Prompt Box */}
-              <div className="bg-[#fafbff] border border-[#d8d6fc] p-4 rounded-xl text-xs space-y-1">
-                <span className="font-extrabold text-[#5555d9] uppercase tracking-wider text-[11px] block">
+              <div className="bg-student-canvas border border-student-soft p-4 rounded-xl text-xs space-y-1">
+                <span className="font-extrabold text-student-primary uppercase tracking-wider text-[11px] block">
                   Task Assignment (कार्य विवरण):
                 </span>
-                <p className="text-sm font-semibold text-[#111322] leading-relaxed">
+                <p className="text-sm font-semibold text-student-ink leading-relaxed">
                   {activeTask.instructions}
                 </p>
-                <p className="text-xs text-[#73798b] font-medium">
+                <p className="text-xs text-student-muted font-medium">
                   {activeTask.instructionsHindi}
                 </p>
               </div>
@@ -1175,21 +1181,21 @@ export function WritingAssessmentView({
                       return (
                         <div
                           key={wItem.word}
-                          className="p-4 rounded-xl border border-[#e2e5ec] bg-[#fafbfd] flex flex-col gap-2"
+                          className="p-4 rounded-xl border border-student-border bg-student-canvas flex flex-col gap-2"
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-white text-xs font-black">
+                              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-white text-xs font-black">
                                 {wIdx + 1}
                               </span>
-                              <span className="text-sm font-extrabold text-[#111322]">
+                              <span className="text-sm font-extrabold text-student-ink">
                                 {wItem.word}
                               </span>
-                              <span className="text-xs text-[#73798b]">
+                              <span className="text-xs text-student-muted">
                                 ({wItem.hindiMeaning})
                               </span>
                             </div>
-                            <span className="text-[11px] text-[#8c93a8] italic">
+                            <span className="text-[11px] text-student-muted italic">
                               e.g., {wItem.example}
                             </span>
                           </div>
@@ -1204,7 +1210,7 @@ export function WritingAssessmentView({
                               }))
                             }
                             placeholder={`Write your sentence using "${wItem.word}" here...`}
-                            className="w-full rounded-xl border border-[#d8dce6] bg-white px-3.5 py-2.5 text-xs text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-2 focus:ring-[#eeedff] outline-hidden font-medium"
+                            className="w-full rounded-xl border border-student-border bg-white px-3.5 py-2.5 text-xs text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-2 focus:ring-student-soft outline-hidden font-medium"
                           />
                         </div>
                       );
@@ -1219,7 +1225,7 @@ export function WritingAssessmentView({
               {activeTask.id === 2 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-[#73798b] block mb-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-student-muted block mb-2">
                       Select Any ONE Topic to Write (कोई एक विषय चुनें):
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1232,12 +1238,12 @@ export function WritingAssessmentView({
                             onClick={() => setTask2SelectedTopic(top.id)}
                             className={`p-3 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                               isChosen
-                                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                                : 'bg-[#fafbfd] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff]'
+                                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                                : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft'
                             }`}
                           >
                             <p className="leading-snug">{top.title}</p>
-                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-[#73798b]'}`}>
+                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-student-muted'}`}>
                               {top.hindiTitle}
                             </p>
                           </button>
@@ -1248,7 +1254,7 @@ export function WritingAssessmentView({
 
                   {/* Word Count Meter */}
                   <div className="flex items-center justify-between text-xs font-bold pt-2">
-                    <span className="text-[#73798b]">
+                    <span className="text-student-muted">
                       Writing Space (100–120 Words Target):
                     </span>
                     <span
@@ -1269,7 +1275,7 @@ export function WritingAssessmentView({
                     value={task2Text}
                     onChange={(e) => setTask2Text(e.target.value)}
                     placeholder="Compose your paragraph here. Ensure clear beginning, detailed body, and meaningful conclusion..."
-                    className="w-full rounded-2xl border border-[#d8dce6] bg-white p-4 text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-3 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                    className="w-full rounded-2xl border border-student-border bg-white p-4 text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-3 focus:ring-student-soft outline-hidden leading-relaxed"
                   />
                 </div>
               )}
@@ -1280,8 +1286,8 @@ export function WritingAssessmentView({
               {activeTask.id === 3 && (
                 <div className="space-y-5">
                   {/* Picture Selector Tabs */}
-                  <div className="flex items-center gap-2 border-b border-[#f1f3f7] pb-3 overflow-x-auto">
-                    <span className="text-xs font-bold text-[#73798b] shrink-0">Select Image:</span>
+                  <div className="flex items-center gap-2 border-b border-student-border pb-3 overflow-x-auto">
+                    <span className="text-xs font-bold text-student-muted shrink-0">Select Image:</span>
                     {activeTask.pictures?.map((pic) => (
                       <button
                         key={pic.id}
@@ -1289,8 +1295,8 @@ export function WritingAssessmentView({
                         onClick={() => setTask3SelectedPic(pic.id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                           task3SelectedPic === pic.id
-                            ? 'bg-[#5555d9] text-white shadow-2xs'
-                            : 'bg-[#f1f3f7] text-[#4f556d] hover:bg-[#e2e5ec]'
+                            ? 'bg-student-primary text-white shadow-card'
+                            : 'bg-student-canvas text-student-muted hover:bg-student-border'
                         }`}
                       >
                         {pic.title}
@@ -1308,7 +1314,7 @@ export function WritingAssessmentView({
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                         {/* Image Viewer & Checkpoints */}
                         <div className="flex flex-col gap-3">
-                          <div className="rounded-2xl border border-[#e2e5ec] overflow-hidden bg-slate-900 shadow-xs relative aspect-4/3 flex items-center justify-center">
+                          <div className="rounded-2xl border border-student-border overflow-hidden bg-slate-900 shadow-xs relative aspect-4/3 flex items-center justify-center">
                             <img
                               src={currentPic.url}
                               alt={currentPic.title}
@@ -1319,8 +1325,8 @@ export function WritingAssessmentView({
                               }}
                             />
                             {/* Fallback visual illustration if offline */}
-                            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 pointer-events-none opacity-90">
-                              <ImageIcon className="h-12 w-12 text-indigo-400 mb-2" />
+                            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white bg-gradient-to-br from-student-primary via-slate-900 to-student-primary pointer-events-none opacity-90">
+                              <ImageIcon className="h-12 w-12 text-student-primary mb-2" />
                               <h4 className="text-base font-extrabold">{currentPic.title}</h4>
                               <p className="text-xs text-slate-300 max-w-sm mt-1">
                                 {currentPic.descriptionPrompt}
@@ -1329,14 +1335,14 @@ export function WritingAssessmentView({
                           </div>
 
                           {/* Checkpoint Prompts */}
-                          <div className="rounded-xl border border-[#e2e5ec] bg-[#f8f9fb] p-3.5 space-y-1.5 text-xs">
-                            <span className="font-extrabold uppercase tracking-wider text-[#5555d9] text-[10px]">
+                          <div className="rounded-xl border border-student-border bg-student-canvas p-3.5 space-y-1.5 text-xs">
+                            <span className="font-extrabold uppercase tracking-wider text-student-primary text-[10px]">
                               Key Questions to Address (वर्णन बिंदु):
                             </span>
                             <ul className="space-y-1 text-[#3d4255]">
                               {currentPic.checkpoints.map((cp, idx) => (
                                 <li key={idx} className="flex items-center gap-1.5 font-medium">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-[#5555d9]" />
+                                  <span className="h-1.5 w-1.5 rounded-full bg-student-primary" />
                                   <span>{cp}</span>
                                 </li>
                               ))}
@@ -1347,7 +1353,7 @@ export function WritingAssessmentView({
                         {/* Writing Area for Picture */}
                         <div className="flex flex-col gap-3">
                           <div className="flex items-center justify-between text-xs font-bold">
-                            <span className="text-[#73798b]">
+                            <span className="text-student-muted">
                               Describe the scene (8–10 Sentences):
                             </span>
                             <span
@@ -1366,7 +1372,7 @@ export function WritingAssessmentView({
                             value={task3Text}
                             onChange={(e) => setTask3Text(e.target.value)}
                             placeholder="Write your 8 to 10 sentences describing the scene. Include what you see, who is present, what they are doing, the setting, and the background details..."
-                            className="w-full rounded-2xl border border-[#d8dce6] bg-white p-4 text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-3 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                            className="w-full rounded-2xl border border-student-border bg-white p-4 text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-3 focus:ring-student-soft outline-hidden leading-relaxed"
                           />
                         </div>
                       </div>
@@ -1381,7 +1387,7 @@ export function WritingAssessmentView({
               {activeTask.id === 4 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-[#73798b] block mb-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-student-muted block mb-2">
                       Choose Any ONE Letter Topic:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1394,12 +1400,12 @@ export function WritingAssessmentView({
                             onClick={() => setTask4SelectedTopic(top.id)}
                             className={`p-3 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                               isChosen
-                                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                                : 'bg-[#fafbfd] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff]'
+                                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                                : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft'
                             }`}
                           >
                             <p className="leading-snug">{top.title}</p>
-                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-[#73798b]'}`}>
+                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-student-muted'}`}>
                               {top.hindiTitle}
                             </p>
                           </button>
@@ -1409,7 +1415,7 @@ export function WritingAssessmentView({
                   </div>
 
                   <div className="flex items-center justify-between text-xs font-bold pt-2">
-                    <span className="text-[#73798b]">
+                    <span className="text-student-muted">
                       Letter Format & Body (Address, Date, Salutation, Body, Sign-off):
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800">
@@ -1422,7 +1428,7 @@ export function WritingAssessmentView({
                     value={task4Text}
                     onChange={(e) => setTask4Text(e.target.value)}
                     placeholder={`Sender's Address\nDate: 12th November 2026\n\nSalutation (Dear Friend / Respected Sir),\n\nBody Paragraphs...\n\nComplimentary Close (Yours affectionately / Yours obediently),\nYour Name`}
-                    className="w-full rounded-2xl border border-[#d8dce6] bg-white p-4 font-mono text-xs sm:text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-3 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                    className="w-full rounded-2xl border border-student-border bg-white p-4 font-mono text-xs sm:text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-3 focus:ring-student-soft outline-hidden leading-relaxed"
                   />
                 </div>
               )}
@@ -1433,7 +1439,7 @@ export function WritingAssessmentView({
               {activeTask.id === 5 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-[#73798b] block mb-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-student-muted block mb-2">
                       Choose Any ONE Email Topic:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1458,12 +1464,12 @@ export function WritingAssessmentView({
                             }}
                             className={`p-3 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                               isChosen
-                                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                                : 'bg-[#fafbfd] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff]'
+                                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                                : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft'
                             }`}
                           >
                             <p className="leading-snug">{top.title}</p>
-                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-[#73798b]'}`}>
+                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-student-muted'}`}>
                               {top.hindiTitle}
                             </p>
                           </button>
@@ -1473,30 +1479,30 @@ export function WritingAssessmentView({
                   </div>
 
                   {/* Email Composer Fields */}
-                  <div className="rounded-2xl border border-[#d8dce6] bg-[#fafbfd] p-4 space-y-3">
+                  <div className="rounded-2xl border border-student-border bg-student-canvas p-4 space-y-3">
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold text-[#73798b] w-16">To:</span>
+                      <span className="text-xs font-bold text-student-muted w-16">To:</span>
                       <input
                         type="text"
                         value={task5To}
                         onChange={(e) => setTask5To(e.target.value)}
-                        className="flex-1 rounded-lg border border-[#e2e5ec] bg-white px-3 py-1.5 text-xs font-medium text-[#111322] focus:border-[#5555d9] outline-hidden"
+                        className="flex-1 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-medium text-student-ink focus:border-student-primary outline-hidden"
                       />
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold text-[#73798b] w-16">Subject:</span>
+                      <span className="text-xs font-bold text-student-muted w-16">Subject:</span>
                       <input
                         type="text"
                         value={task5Subject}
                         onChange={(e) => setTask5Subject(e.target.value)}
-                        className="flex-1 rounded-lg border border-[#e2e5ec] bg-white px-3 py-1.5 text-xs font-bold text-[#111322] focus:border-[#5555d9] outline-hidden"
+                        className="flex-1 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink focus:border-student-primary outline-hidden"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between text-xs font-bold py-1">
-                        <span className="text-[#73798b]">Email Body (80–120 Words Target):</span>
+                        <span className="text-student-muted">Email Body (80–120 Words Target):</span>
                         <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">
                           {countWords(task5Text)} words
                         </span>
@@ -1506,7 +1512,7 @@ export function WritingAssessmentView({
                         value={task5Text}
                         onChange={(e) => setTask5Text(e.target.value)}
                         placeholder="Write your email here. Include professional greeting, clear statement of purpose, supporting context, and formal sign-off..."
-                        className="w-full rounded-xl border border-[#d8dce6] bg-white p-3.5 text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-2 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                        className="w-full rounded-xl border border-student-border bg-white p-3.5 text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-2 focus:ring-student-soft outline-hidden leading-relaxed"
                       />
                     </div>
                   </div>
@@ -1519,7 +1525,7 @@ export function WritingAssessmentView({
               {activeTask.id === 6 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-[#73798b] block mb-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-student-muted block mb-2">
                       Select Any ONE Story Beginning Prompt:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1535,12 +1541,12 @@ export function WritingAssessmentView({
                             }}
                             className={`p-3 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                               isChosen
-                                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                                : 'bg-[#fafbfd] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff]'
+                                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                                : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft'
                             }`}
                           >
                             <p className="leading-snug italic">"{st.prompt}"</p>
-                            <p className={`text-[10px] mt-1 ${isChosen ? 'text-white/80' : 'text-[#73798b]'}`}>
+                            <p className={`text-[10px] mt-1 ${isChosen ? 'text-white/80' : 'text-student-muted'}`}>
                               Suggested Title: {st.suggestedTitle}
                             </p>
                           </button>
@@ -1555,11 +1561,11 @@ export function WritingAssessmentView({
                       value={task6Title}
                       onChange={(e) => setTask6Title(e.target.value)}
                       placeholder="Enter a Suitable Story Title here..."
-                      className="w-full rounded-xl border border-[#d8dce6] bg-white px-4 py-2 text-sm font-black text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] outline-hidden"
+                      className="w-full rounded-xl border border-student-border bg-white px-4 py-2 text-sm font-black text-student-ink placeholder-student-muted focus:border-student-primary outline-hidden"
                     />
 
                     <div className="flex items-center justify-between text-xs font-bold pt-1">
-                      <span className="text-[#73798b]">
+                      <span className="text-student-muted">
                         Story Narrative (Target: 150–200 Words · Beginning, Events, Ending):
                       </span>
                       <span
@@ -1578,7 +1584,7 @@ export function WritingAssessmentView({
                       value={task6Text}
                       onChange={(e) => setTask6Text(e.target.value)}
                       placeholder="Start with your chosen prompt sentence, build suspense, develop main events with expressive verbs, and resolve with a satisfying conclusion..."
-                      className="w-full rounded-2xl border border-[#d8dce6] bg-white p-4 text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-3 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                      className="w-full rounded-2xl border border-student-border bg-white p-4 text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-3 focus:ring-student-soft outline-hidden leading-relaxed"
                     />
                   </div>
                 </div>
@@ -1590,7 +1596,7 @@ export function WritingAssessmentView({
               {activeTask.id === 7 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-[#73798b] block mb-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-student-muted block mb-2">
                       Choose Any ONE Dialogue Situation:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1603,12 +1609,12 @@ export function WritingAssessmentView({
                             onClick={() => setTask7SelectedSituation(dial.id)}
                             className={`p-3 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                               isChosen
-                                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                                : 'bg-[#fafbfd] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff]'
+                                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                                : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft'
                             }`}
                           >
                             <p className="leading-snug">{dial.title}</p>
-                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-[#73798b]'}`}>
+                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-student-muted'}`}>
                               Speakers: {dial.speakers.join(' & ')}
                             </p>
                           </button>
@@ -1618,7 +1624,7 @@ export function WritingAssessmentView({
                   </div>
 
                   <div className="flex items-center justify-between text-xs font-bold pt-1">
-                    <span className="text-[#73798b]">
+                    <span className="text-student-muted">
                       Conversation Script (Include at least 10 conversational turns):
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800">
@@ -1631,7 +1637,7 @@ export function WritingAssessmentView({
                     value={task7Text}
                     onChange={(e) => setTask7Text(e.target.value)}
                     placeholder={`Speaker A: Good morning! How are you today?\nSpeaker B: Good morning! I am doing well, thank you...\nSpeaker A: ...\nSpeaker B: ...`}
-                    className="w-full rounded-2xl border border-[#d8dce6] bg-white p-4 font-mono text-xs sm:text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-3 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                    className="w-full rounded-2xl border border-student-border bg-white p-4 font-mono text-xs sm:text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-3 focus:ring-student-soft outline-hidden leading-relaxed"
                   />
                 </div>
               )}
@@ -1642,7 +1648,7 @@ export function WritingAssessmentView({
               {activeTask.id === 8 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-[#73798b] block mb-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-student-muted block mb-2">
                       Choose Any ONE Report Topic:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -1658,12 +1664,12 @@ export function WritingAssessmentView({
                             }}
                             className={`p-3 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                               isChosen
-                                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                                : 'bg-[#fafbfd] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff]'
+                                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                                : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft'
                             }`}
                           >
                             <p className="leading-snug">{top.title}</p>
-                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-[#73798b]'}`}>
+                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-student-muted'}`}>
                               {top.hindiTitle}
                             </p>
                           </button>
@@ -1678,7 +1684,7 @@ export function WritingAssessmentView({
                       value={task8Title}
                       onChange={(e) => setTask8Title(e.target.value)}
                       placeholder="Report Headline / Title (e.g., Grand Annual Sports Day Celebrated)..."
-                      className="w-full rounded-xl border border-[#d8dce6] bg-white px-4 py-2 text-sm font-black text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] outline-hidden"
+                      className="w-full rounded-xl border border-student-border bg-white px-4 py-2 text-sm font-black text-student-ink placeholder-student-muted focus:border-student-primary outline-hidden"
                     />
 
                     <input
@@ -1686,11 +1692,11 @@ export function WritingAssessmentView({
                       value={task8Byline}
                       onChange={(e) => setTask8Byline(e.target.value)}
                       placeholder="Byline (e.g. By: Student Reporter | Date: 12 Nov 2026 | Place: Pune)..."
-                      className="w-full rounded-xl border border-[#d8dce6] bg-[#fafbfd] px-4 py-1.5 text-xs font-semibold text-[#4f556d] placeholder-[#8c93a8] focus:border-[#5555d9] outline-hidden"
+                      className="w-full rounded-xl border border-student-border bg-student-canvas px-4 py-1.5 text-xs font-semibold text-student-muted placeholder-student-muted focus:border-student-primary outline-hidden"
                     />
 
                     <div className="flex items-center justify-between text-xs font-bold pt-1">
-                      <span className="text-[#73798b]">
+                      <span className="text-student-muted">
                         Report Body (Target: 150–200 Words · Intro, Main Activities, Conclusion):
                       </span>
                       <span
@@ -1709,7 +1715,7 @@ export function WritingAssessmentView({
                       value={task8Text}
                       onChange={(e) => setTask8Text(e.target.value)}
                       placeholder="Write your formal report here. Present factual chronological events, guest speeches, participant excitement, and final remarks..."
-                      className="w-full rounded-2xl border border-[#d8dce6] bg-white p-4 text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-3 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                      className="w-full rounded-2xl border border-student-border bg-white p-4 text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-3 focus:ring-student-soft outline-hidden leading-relaxed"
                     />
                   </div>
                 </div>
@@ -1721,7 +1727,7 @@ export function WritingAssessmentView({
               {activeTask.id === 9 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-[#73798b] block mb-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-student-muted block mb-2">
                       Choose Any ONE Essay Topic:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1734,12 +1740,12 @@ export function WritingAssessmentView({
                             onClick={() => setTask9SelectedTopic(top.id)}
                             className={`p-3 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                               isChosen
-                                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                                : 'bg-[#fafbfd] text-[#4f556d] border-[#e2e5ec] hover:bg-[#eeedff]'
+                                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                                : 'bg-student-canvas text-student-muted border-student-border hover:bg-student-soft'
                             }`}
                           >
                             <p className="leading-snug">{top.title}</p>
-                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-[#73798b]'}`}>
+                            <p className={`text-[10px] mt-0.5 ${isChosen ? 'text-white/80' : 'text-student-muted'}`}>
                               {top.hindiTitle}
                             </p>
                           </button>
@@ -1749,7 +1755,7 @@ export function WritingAssessmentView({
                   </div>
 
                   <div className="flex items-center justify-between text-xs font-bold pt-1">
-                    <span className="text-[#73798b]">
+                    <span className="text-student-muted">
                       Essay Composition (Target: 200–250 Words · Intro, Arguments, Conclusion):
                     </span>
                     <span
@@ -1768,7 +1774,7 @@ export function WritingAssessmentView({
                     value={task9Text}
                     onChange={(e) => setTask9Text(e.target.value)}
                     placeholder="Structure your essay with an engaging Introduction, analytical Body Paragraphs with balanced viewpoints, and a thoughtful Concluding synthesis..."
-                    className="w-full rounded-2xl border border-[#d8dce6] bg-white p-4 text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-3 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                    className="w-full rounded-2xl border border-student-border bg-white p-4 text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-3 focus:ring-student-soft outline-hidden leading-relaxed"
                   />
                 </div>
               )}
@@ -1779,14 +1785,14 @@ export function WritingAssessmentView({
               {activeTask.id === 10 && activeTask.professionalTask && (
                 <div className="space-y-5">
                   {/* Task A / Task B Subtabs */}
-                  <div className="flex items-center gap-2 border-b border-[#f1f3f7] pb-3">
+                  <div className="flex items-center gap-2 border-b border-student-border pb-3">
                     <button
                       type="button"
                       onClick={() => setTask10Tab('taskA')}
                       className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         task10Tab === 'taskA'
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'bg-[#f1f3f7] text-[#4f556d] hover:bg-[#e2e5ec]'
+                          ? 'bg-student-primary text-white shadow-xs'
+                          : 'bg-student-canvas text-student-muted hover:bg-student-border'
                       }`}
                     >
                       <UserCheck className="h-4 w-4" />
@@ -1797,8 +1803,8 @@ export function WritingAssessmentView({
                       onClick={() => setTask10Tab('taskB')}
                       className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         task10Tab === 'taskB'
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'bg-[#f1f3f7] text-[#4f556d] hover:bg-[#e2e5ec]'
+                          ? 'bg-student-primary text-white shadow-xs'
+                          : 'bg-student-canvas text-student-muted hover:bg-student-border'
                       }`}
                     >
                       <Mail className="h-4 w-4" />
@@ -1815,7 +1821,7 @@ export function WritingAssessmentView({
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                          <label className="text-xs font-extrabold text-[#202438]">
+                          <label className="text-xs font-extrabold text-student-ink">
                             1. Personal Details (नाम, ईमेल, फोन, पता):
                           </label>
                           <textarea
@@ -1825,12 +1831,12 @@ export function WritingAssessmentView({
                               setTask10Resume((prev) => ({ ...prev, personalDetails: e.target.value }))
                             }
                             placeholder="Full Name, Email, Phone Number, Location, LinkedIn URL..."
-                            className="w-full rounded-xl border border-[#d8dce6] p-3 text-xs bg-white focus:border-[#5555d9] outline-hidden"
+                            className="w-full rounded-xl border border-student-border p-3 text-xs bg-white focus:border-student-primary outline-hidden"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-extrabold text-[#202438]">
+                          <label className="text-xs font-extrabold text-student-ink">
                             2. Career Objective (कैरियर उद्देश्य):
                           </label>
                           <textarea
@@ -1840,12 +1846,12 @@ export function WritingAssessmentView({
                               setTask10Resume((prev) => ({ ...prev, careerObjective: e.target.value }))
                             }
                             placeholder="Enthusiastic Diploma graduate seeking to leverage hardware and networking skills..."
-                            className="w-full rounded-xl border border-[#d8dce6] p-3 text-xs bg-white focus:border-[#5555d9] outline-hidden"
+                            className="w-full rounded-xl border border-student-border p-3 text-xs bg-white focus:border-student-primary outline-hidden"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-extrabold text-[#202438]">
+                          <label className="text-xs font-extrabold text-student-ink">
                             3. Educational Qualifications (शैक्षणिक योग्यता):
                           </label>
                           <textarea
@@ -1855,12 +1861,12 @@ export function WritingAssessmentView({
                               setTask10Resume((prev) => ({ ...prev, education: e.target.value }))
                             }
                             placeholder="Diploma in Computer Engineering (College, Year, %)..."
-                            className="w-full rounded-xl border border-[#d8dce6] p-3 text-xs bg-white focus:border-[#5555d9] outline-hidden"
+                            className="w-full rounded-xl border border-student-border p-3 text-xs bg-white focus:border-student-primary outline-hidden"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-extrabold text-[#202438]">
+                          <label className="text-xs font-extrabold text-student-ink">
                             4. Technical Skills (तकनीकी कौशल):
                           </label>
                           <textarea
@@ -1870,12 +1876,12 @@ export function WritingAssessmentView({
                               setTask10Resume((prev) => ({ ...prev, technicalSkills: e.target.value }))
                             }
                             placeholder="OS (Windows, Linux), Hardware troubleshooting, Networking (TCP/IP), Tools..."
-                            className="w-full rounded-xl border border-[#d8dce6] p-3 text-xs bg-white focus:border-[#5555d9] outline-hidden"
+                            className="w-full rounded-xl border border-student-border p-3 text-xs bg-white focus:border-student-primary outline-hidden"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-extrabold text-[#202438]">
+                          <label className="text-xs font-extrabold text-student-ink">
                             5. Academic Projects (प्रोजेक्ट):
                           </label>
                           <textarea
@@ -1885,12 +1891,12 @@ export function WritingAssessmentView({
                               setTask10Resume((prev) => ({ ...prev, projects: e.target.value }))
                             }
                             placeholder="Campus Lab Networking Setup, Hardware Maintenance Project..."
-                            className="w-full rounded-xl border border-[#d8dce6] p-3 text-xs bg-white focus:border-[#5555d9] outline-hidden"
+                            className="w-full rounded-xl border border-student-border p-3 text-xs bg-white focus:border-student-primary outline-hidden"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-extrabold text-[#202438]">
+                          <label className="text-xs font-extrabold text-student-ink">
                             6. Certifications & Strengths (प्रमाणपत्र व ताकत):
                           </label>
                           <textarea
@@ -1900,7 +1906,7 @@ export function WritingAssessmentView({
                               setTask10Resume((prev) => ({ ...prev, certifications: e.target.value }))
                             }
                             placeholder="CompTIA A+, Cisco Networking, Problem Solving, Quick Learner..."
-                            className="w-full rounded-xl border border-[#d8dce6] p-3 text-xs bg-white focus:border-[#5555d9] outline-hidden"
+                            className="w-full rounded-xl border border-student-border p-3 text-xs bg-white focus:border-student-primary outline-hidden"
                           />
                         </div>
                       </div>
@@ -1908,27 +1914,27 @@ export function WritingAssessmentView({
                   ) : (
                     /* ── FORMAL JOB APPLICATION EMAIL COMPOSER ── */
                     <div className="space-y-4">
-                      <div className="rounded-2xl border border-[#d8dce6] bg-[#fafbfd] p-4 space-y-3">
+                      <div className="rounded-2xl border border-student-border bg-student-canvas p-4 space-y-3">
                         <div className="flex items-center gap-3">
-                          <span className="text-xs font-bold text-[#73798b] w-24">To:</span>
-                          <span className="text-xs font-bold text-[#111322]">
+                          <span className="text-xs font-bold text-student-muted w-24">To:</span>
+                          <span className="text-xs font-bold text-student-ink">
                             {activeTask.professionalTask.taskB.recipient}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-3">
-                          <span className="text-xs font-bold text-[#73798b] w-24">Subject:</span>
+                          <span className="text-xs font-bold text-student-muted w-24">Subject:</span>
                           <input
                             type="text"
                             value={task10EmailSubject}
                             onChange={(e) => setTask10EmailSubject(e.target.value)}
-                            className="flex-1 rounded-lg border border-[#e2e5ec] bg-white px-3 py-1.5 text-xs font-bold text-[#111322] focus:border-[#5555d9] outline-hidden"
+                            className="flex-1 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink focus:border-student-primary outline-hidden"
                           />
                         </div>
 
                         <div>
                           <div className="flex items-center justify-between text-xs font-bold py-1">
-                            <span className="text-[#73798b]">Formal Application Cover Letter Body:</span>
+                            <span className="text-student-muted">Formal Application Cover Letter Body:</span>
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">
                               {countWords(task10EmailBody)} words
                             </span>
@@ -1938,7 +1944,7 @@ export function WritingAssessmentView({
                             value={task10EmailBody}
                             onChange={(e) => setTask10EmailBody(e.target.value)}
                             placeholder={`Dear HR Manager,\n\nI am writing to formally apply for the position of IT Support Executive at your company...\n\nHighlight your educational background, key technical skills, project experience, and keen interest in this position...\n\nSincerely,\n[Your Name]`}
-                            className="w-full rounded-xl border border-[#d8dce6] bg-white p-3.5 text-sm text-[#111322] placeholder-[#8c93a8] focus:border-[#5555d9] focus:ring-2 focus:ring-[#eeedff] outline-hidden leading-relaxed"
+                            className="w-full rounded-xl border border-student-border bg-white p-3.5 text-sm text-student-ink placeholder-student-muted focus:border-student-primary focus:ring-2 focus:ring-student-soft outline-hidden leading-relaxed"
                           />
                         </div>
                       </div>
@@ -1949,11 +1955,11 @@ export function WritingAssessmentView({
 
               {/* ── MODEL ANSWER DRAWER (COLLAPSIBLE) ── */}
               {showModelAnswer[activeTask.id] && (
-                <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-[#fafbff] to-indigo-50/40 p-5 space-y-3 animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between border-b border-indigo-100 pb-2">
+                <div className="rounded-2xl border-2 border-student-primary/25 bg-gradient-to-br from-student-canvas to-student-soft/40 p-5 space-y-3 animate-in fade-in duration-200">
+                  <div className="flex items-center justify-between border-b border-student-primary/25 pb-2">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-[#5555d9]" />
-                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+                      <Sparkles className="h-4 w-4 text-student-primary" />
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
                         Reference Model Answer (आदर्श उत्तर)
                       </h4>
                     </div>
@@ -1984,7 +1990,7 @@ export function WritingAssessmentView({
                           }
                           speakText(textToSpeak);
                         }}
-                        className="p-1.5 rounded-lg border border-indigo-200 bg-white text-[#5555d9] hover:bg-indigo-50 cursor-pointer"
+                        className="p-1.5 rounded-lg border border-student-primary/25 bg-white text-student-primary hover:bg-student-soft cursor-pointer"
                         title="Listen to model answer"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -1993,12 +1999,12 @@ export function WritingAssessmentView({
                   </div>
 
                   {/* Render Model Content */}
-                  <div className="text-xs leading-relaxed text-[#202438] font-medium bg-white p-4 rounded-xl border border-indigo-100 shadow-2xs">
+                  <div className="text-xs leading-relaxed text-student-ink font-medium bg-white p-4 rounded-xl border border-student-primary/25 shadow-card">
                     {activeTask.id === 1 && (
                       <div className="space-y-2">
                         {activeTask.wordsList?.map((w) => (
                           <div key={w.word} className="pb-1">
-                            <strong className="text-[#5555d9] font-bold">{w.word}:</strong> {w.modelSentence}
+                            <strong className="text-student-primary font-bold">{w.word}:</strong> {w.modelSentence}
                           </div>
                         ))}
                       </div>
@@ -2026,7 +2032,7 @@ export function WritingAssessmentView({
                       <div className="space-y-1.5 font-mono text-xs">
                         {activeTask.dialogueSituations?.find((d) => d.id === task7SelectedSituation)?.modelDialogue.map((line, idx) => (
                           <div key={idx}>
-                            <strong className="text-[#5555d9]">{line.speaker}:</strong> {line.text}
+                            <strong className="text-student-primary">{line.speaker}:</strong> {line.text}
                           </div>
                         ))}
                       </div>
@@ -2035,7 +2041,7 @@ export function WritingAssessmentView({
                     {activeTask.id === 10 && activeTask.professionalTask && (
                       <div className="space-y-3">
                         <div className="border-b pb-2">
-                          <span className="font-bold text-[#5555d9] block">Task A Sample Resume:</span>
+                          <span className="font-bold text-student-primary block">Task A Sample Resume:</span>
                           <p className="font-mono text-[11px] whitespace-pre-line mt-1">
                             {activeTask.professionalTask.taskA.modelResume.personalDetails}
                             {'\n\n'}
@@ -2047,7 +2053,7 @@ export function WritingAssessmentView({
                           </p>
                         </div>
                         <div>
-                          <span className="font-bold text-[#5555d9] block">Task B Sample Cover Email:</span>
+                          <span className="font-bold text-student-primary block">Task B Sample Cover Email:</span>
                           <p className="font-mono text-[11px] whitespace-pre-line mt-1">
                             {activeTask.professionalTask.taskB.modelEmail}
                           </p>
@@ -2059,12 +2065,12 @@ export function WritingAssessmentView({
               )}
 
               {/* ── TASK FOOTER NAVIGATION & ACTIONS ── */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#f1f3f7]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-student-border">
                 <button
                   type="button"
                   disabled={selectedTaskIdx === 0}
                   onClick={() => handleSelectTask(selectedTaskIdx - 1)}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#e2e5ec] bg-[#f8f9fb] text-xs font-bold text-[#44495e] hover:bg-[#eeedff] hover:text-[#5555d9] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-student-border bg-student-canvas text-xs font-bold text-[#44495e] hover:bg-student-soft hover:text-student-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Previous Task</span>
@@ -2074,7 +2080,7 @@ export function WritingAssessmentView({
                   <button
                     type="button"
                     onClick={() => handleCheckGrammar(activeTask.id)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all cursor-pointer shadow-2xs"
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-student-primary/25 bg-student-soft/70 text-xs font-bold text-student-primary hover:bg-student-primary hover:text-white transition-all cursor-pointer shadow-card"
                   >
                     <Wand2 className="h-4 w-4" />
                     <span>Check Accuracy & Grammar</span>
@@ -2082,9 +2088,9 @@ export function WritingAssessmentView({
                   <button
                     type="button"
                     onClick={() => handleMarkTaskComplete(activeTask.id)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#d8dce6] bg-white text-xs font-bold text-[#3d4255] hover:bg-[#fafbff] hover:border-[#5555d9] transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-student-border bg-white text-xs font-bold text-[#3d4255] hover:bg-student-canvas hover:border-student-primary transition-all cursor-pointer"
                   >
-                    <FileCheck2 className="h-4 w-4 text-[#5555d9]" />
+                    <FileCheck2 className="h-4 w-4 text-student-primary" />
                     <span>
                       {submittedTasks[activeTask.id]
                         ? `Update Task ${activeTask.taskNumber}`
@@ -2109,7 +2115,7 @@ export function WritingAssessmentView({
                       setMaxUnlockedTaskIdx((prev) => Math.max(prev, nextIdx));
                       handleSelectTask(nextIdx);
                     }}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                   >
                     <span>Next: Task {selectedTaskIdx + 2}</span>
                     <ChevronRight className="h-4 w-4" />
@@ -2118,7 +2124,7 @@ export function WritingAssessmentView({
                   <button
                     type="button"
                     onClick={handleFinishAssessment}
-                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
                     <span>Submit Assessment</span>
@@ -2131,11 +2137,11 @@ export function WritingAssessmentView({
 
         {/* ── END OF PAGE ACTIONS (Shown after assessment is submitted) ── */}
         {isAssessmentFinished && (
-          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-student-border">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -2145,7 +2151,7 @@ export function WritingAssessmentView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Mark lesson done and proceed to next lesson"
             >
               <span>Next Lesson</span>
@@ -2169,3 +2175,14 @@ export function WritingAssessmentView({
   );
 }
 
+
+type WritingAssessmentViewBlocks = WritingAssessmentDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function WritingAssessmentView(props: WritingAssessmentViewProps) {
+  return (
+    <LessonContentGate<WritingAssessmentViewBlocks> lessonKey="10_wr_tasks">
+      {(content) => <WritingAssessmentViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

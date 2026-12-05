@@ -12,22 +12,7 @@
 
 ## 1. Design Intent
 
-A calm, warm, editorial console: a cream canvas holding off-white cards, with
-deep green reserved for **chrome and commitment** — the sidebar, primary
-buttons, active states, the one panel that matters most on a screen. Cream is
-the highlight that answers the green: an active nav item, a secondary button,
-a badge.
-
-**Why this fits a lab-control console.** A teacher scans 41 seats and several
-live sessions for long stretches. A cream canvas is low-glare and easy to sit
-in front of for an hour; green appears rarely enough that when it does appear
-— an active route, a primary action, a live session — it genuinely means
-something.
-
-**The accent budget.** `--color-accent` is a *hover/focus surface*, not a
-shout. Roughly one full-strength green element per screen region: one primary
-CTA, one active nav item, one emphasised panel. Green everywhere is green
-nowhere.
+A calm, high-clarity workspace unified around the Student Home reference palette: a charcoal sidebar (`#141316`) beside an off-white light-neutral canvas (`#F7F7F5`) holding pure white cards (`#FFFFFF`) with crisp `1px` borders (`#E7E9E7`), while deep forest green (`#053D2E`) anchors primary CTAs, active chips, and quiet soft-green highlights (`#E8F0EC`).
 
 ---
 
@@ -41,31 +26,31 @@ writes a hex value.
 
 | Token | Value | Use |
 |---|---|---|
-| `--color-brand` | `#064E3B` | Chrome, primary CTAs, active states |
-| `--color-brand-hover` | `#053D2E` | Hover/pressed on green fills |
-| `--color-brand-muted` | `#0A6B51` | Icons, secondary marks on green |
-| `--color-brand-ink` | `#F8E7C9` | Text/icons **on** green |
+| `--color-brand` | `#053D2E` | Primary CTAs, brand highlights |
+| `--color-brand-hover` | `#032A20` | Hover/pressed on green fills |
+| `--color-brand-muted` | `#0A6B51` | Secondary marks on green |
+| `--color-brand-ink` | `#FFFFFF` | White text/icons **on** primary green fills |
 | `--color-brand-ink-muted` | `#AFC6B8` | De-emphasised text on green |
-| `--color-brand-soft` | `#E7EFEA` | Green-tinted chip on a light surface |
-| `--color-cream` | `#F8E7C9` | Highlight chips, active nav fill |
+| `--color-brand-soft` | `#E8F0EC` | Soft green highlight surface on light canvas |
+| `--color-cream` | `#F8E7C9` | Optional warm highlight plate |
 | `--color-cream-deep` | `#F1DCB8` | Hover on cream fills |
 
 ### Semantic
 
 | Token | Value | Notes |
 |---|---|---|
-| `--color-background` | `#FDF6E9` | The cream **canvas**, not a card colour |
-| `--color-foreground` | `#0B2E22` | Green-black ink |
-| `--color-card` / `--color-popover` | `#FFFDF8` | Warm off-white |
-| `--color-primary` | `#064E3B` | fg `#F8E7C9` |
-| `--color-secondary` | `#F8E7C9` | fg `#064E3B` |
-| `--color-muted` | `#F2EADA` | fg `#5C6B63` |
+| `--color-background` | `#F7F7F5` | Main light-neutral page **canvas** |
+| `--color-foreground` | `#202124` | Primary charcoal-black ink |
+| `--color-card` / `--color-popover` | `#FFFFFF` | Pure white card & surface fill |
+| `--color-primary` | `#053D2E` | fg `#FFFFFF` |
+| `--color-secondary` | `#E8F0EC` | fg `#053D2E` |
+| `--color-muted` | `#EFEFEB` | fg `#727477` |
 | `--color-destructive` | `#B3402E` | Terracotta, not a pure red |
-| `--color-accent` | `#F1E3CB` | **Hover/focus surface** |
-| `--color-accent-foreground` | `#064E3B` | Text on an accent surface |
-| `--color-border` | `rgba(11,46,34,.10)` | |
-| `--color-input` | `rgba(11,46,34,.16)` | |
-| `--color-ring` | `#064E3B` | Focus ring |
+| `--color-accent` | `#E8F0EC` | **Hover/focus soft-green surface** |
+| `--color-accent-foreground` | `#053D2E` | Text on an accent surface |
+| `--color-border` | `#E7E9E7` | Crisp card & divider border |
+| `--color-input` | `#D6DAD7` | Field border |
+| `--color-ring` | `#053D2E` | Focus ring |
 
 ### Status
 
@@ -78,17 +63,13 @@ status dot still reads when placed on the green chrome.
 ### Aliases
 
 `--color-canvas`, `--color-surface-light[-ink][-muted]`,
-`--color-surface-dark[-ink][-muted]`, `--color-hairline[-on-dark]` are kept
-from the previous system and re-pointed at the new palette. `surface-dark` is
-now the **brand green** — it is the high-emphasis surface, not a near-black.
-They exist so `components/bento/*` and `ui/card.tsx` re-skin without edits;
-prefer the semantic names above in new code.
+`--color-surface-dark[-ink][-muted]`, `--color-hairline[-on-dark]` remain aligned
+with the unified Home Page palette so legacy wrappers inherit `#F7F7F5` canvas,
+`#FFFFFF` cards, `#202124` ink, and `#141316` dark sidebar surfaces cleanly.
 
 **Rules**
 
-- Never pure black (`#000`) or pure white (`#FFF`) for text or surfaces. The
-  one exception is video: `bg-black` behind a `<video>` is correct
-  letterboxing, and `StudentConsole` uses it deliberately.
+- Avoid pure black (`#000`) for text or UI surfaces (`#202124` and `#141316` are used instead). Video letterboxing uses `bg-black` deliberately inside `StudentConsole`.
 - Status colour comes from `status-*` only — never `emerald-*` / `amber-*` /
   `sky-*`, so a badge and a dot for the same state can't drift apart.
 

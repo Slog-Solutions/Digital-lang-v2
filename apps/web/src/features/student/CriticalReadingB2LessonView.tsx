@@ -38,11 +38,13 @@ import {
   ListOrdered,
   Edit3,
 } from 'lucide-react';
-import {
-  CRITICAL_READING_B2_DATA,
-  type CriticalReadingPassage,
-  type CriticalReadingMCQ,
-} from './criticalReadingB2Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b2_u04_critical_reading).
+// Original import, kept for reference:
+// import {
+//   CRITICAL_READING_B2_DATA,
+//   type CriticalReadingPassage,
+//   type CriticalReadingMCQ,
+// } from './criticalReadingB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
@@ -50,6 +52,8 @@ import {
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { CriticalReadingPassage, CriticalReadingMCQ, CriticalReadingB2DataContent } from './content/types/criticalReadingB2Data';
 
 interface CriticalReadingB2LessonViewProps {
   onBackToDashboard: () => void;
@@ -59,13 +63,15 @@ interface CriticalReadingB2LessonViewProps {
   studentName?: string;
 }
 
-export function CriticalReadingB2LessonView({
+function CriticalReadingB2LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: CriticalReadingB2LessonViewProps) {
+  content,
+}: CriticalReadingB2LessonViewProps & { content: CriticalReadingB2LessonViewBlocks }) {
+  const { CRITICAL_READING_B2_DATA } = content;
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -398,9 +404,9 @@ export function CriticalReadingB2LessonView({
   }, [activePassage, activePassageAnswers]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── STICKY TOP APP BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -408,21 +414,21 @@ export function CriticalReadingB2LessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {CRITICAL_READING_B2_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {CRITICAL_READING_B2_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({CRITICAL_READING_B2_DATA.hindiTitle})
               </span>
             </div>
@@ -432,14 +438,14 @@ export function CriticalReadingB2LessonView({
         {/* Right side controls */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Active Lesson Duration */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1 text-xs font-bold text-student-ink">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           {/* Voice speed selector */}
-          <div className="flex items-center gap-1 bg-[#f1f3f7] rounded-lg p-0.5 text-[11px] font-medium text-[#50576b]">
-            <span className="px-1 text-[10px] text-[#73798b]">Speech:</span>
+          <div className="flex items-center gap-1 bg-student-canvas rounded-lg p-0.5 text-[11px] font-medium text-student-muted">
+            <span className="px-1 text-[10px] text-student-muted">Speech:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -447,8 +453,8 @@ export function CriticalReadingB2LessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded px-1.5 py-0.5 transition-all ${
                   audioSpeed === spd
-                    ? 'bg-white font-bold text-[#5555d9] shadow-2xs'
-                    : 'hover:text-[#202438]'
+                    ? 'bg-white font-bold text-student-primary shadow-card'
+                    : 'hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -471,22 +477,22 @@ export function CriticalReadingB2LessonView({
 
       <div className="w-full px-6 py-6 space-y-8">
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-xs">
-          <div className="flex items-center justify-between border-b border-[#e2e4ea] bg-[#fafbfd] px-5 py-3.5">
+        <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-xs">
+          <div className="flex items-center justify-between border-b border-student-border bg-student-canvas px-5 py-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-[#5555d9]/10 p-2 text-[#5555d9]">
+              <div className="rounded-lg bg-student-primary/10 p-2 text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {CRITICAL_READING_B2_DATA.video.title}
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {CRITICAL_READING_B2_DATA.video.hindiTitle}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[11px] font-bold text-[#5555d9]">
+            <span className="rounded-full bg-student-soft border border-student-primary/25 px-2.5 py-1 text-[11px] font-bold text-student-primary">
               {CRITICAL_READING_B2_DATA.video.tag} · {CRITICAL_READING_B2_DATA.video.durationText}
             </span>
           </div>
@@ -505,7 +511,7 @@ export function CriticalReadingB2LessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-xl hover:scale-110 hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-student-primary text-white shadow-xl hover:scale-110 hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Play className="h-7 w-7 ml-1" />
                 </button>
@@ -523,7 +529,7 @@ export function CriticalReadingB2LessonView({
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="text-white hover:text-indigo-300 transition-colors cursor-pointer"
+                className="text-white hover:text-student-soft transition-colors cursor-pointer"
               >
                 {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
@@ -541,7 +547,7 @@ export function CriticalReadingB2LessonView({
                 max="100"
                 value={videoProgress}
                 onChange={handleVideoSeek}
-                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
               />
 
               <button
@@ -556,18 +562,18 @@ export function CriticalReadingB2LessonView({
         </div>
 
         {/* ── SECTION 1: WHAT IS CRITICAL READING? ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 1
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   What is Critical Reading? (आलोचनात्मक पठन क्या है?)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Moving beyond surface-level reading into active analysis, evidence evaluation, and reasoning.
               </p>
             </div>
@@ -579,7 +585,7 @@ export function CriticalReadingB2LessonView({
                   `${CRITICAL_READING_B2_DATA.explanation.english} ${CRITICAL_READING_B2_DATA.explanation.simpleMeaningEnglish}`
                 )
               }
-              className="shrink-0 flex items-center gap-2 rounded-xl bg-[#5555d9]/10 border border-[#5555d9]/20 px-3.5 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9]/20 transition-all cursor-pointer self-start sm:self-center"
+              className="shrink-0 flex items-center gap-2 rounded-xl bg-student-primary/10 border border-student-primary/20 px-3.5 py-2 text-xs font-bold text-student-primary hover:bg-student-primary/20 transition-all cursor-pointer self-start sm:self-center"
             >
               <Volume2 className="h-4 w-4" />
               <span>Listen to Definition</span>
@@ -587,12 +593,12 @@ export function CriticalReadingB2LessonView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-2">
-              <span className="text-xs font-bold text-[#50576b] uppercase tracking-wider flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-2">
+              <span className="text-xs font-bold text-student-muted uppercase tracking-wider flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5 text-student-primary" />
                 <span>English Definition</span>
               </span>
-              <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="text-sm font-semibold text-student-ink leading-relaxed">
                 {CRITICAL_READING_B2_DATA.explanation.english}
               </p>
             </div>
@@ -602,25 +608,25 @@ export function CriticalReadingB2LessonView({
                 <Sparkles className="h-3.5 w-3.5 text-amber-600" />
                 <span>हिंदी व्याख्या</span>
               </span>
-              <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="text-sm font-semibold text-student-ink leading-relaxed">
                 {CRITICAL_READING_B2_DATA.explanation.hindi}
               </p>
             </div>
           </div>
 
           {/* Simple Meaning Highlight Card */}
-          <div className="rounded-xl bg-linear-to-r from-indigo-50 to-purple-50 border border-indigo-100 p-4 flex items-start gap-3">
-            <div className="rounded-lg bg-[#5555d9] p-2 text-white shrink-0 mt-0.5">
+          <div className="rounded-xl bg-linear-to-r from-student-soft to-student-soft border border-student-primary/25 p-4 flex items-start gap-3">
+            <div className="rounded-lg bg-student-primary p-2 text-white shrink-0 mt-0.5">
               <Lightbulb className="h-4 w-4" />
             </div>
             <div className="space-y-0.5 text-xs">
-              <h4 className="font-bold text-[#202438]">
+              <h4 className="font-bold text-student-ink">
                 Simple Meaning (सरल अर्थ):
               </h4>
-              <p className="text-sm font-semibold text-[#5555d9]">
+              <p className="text-sm font-semibold text-student-primary">
                 "{CRITICAL_READING_B2_DATA.explanation.simpleMeaningEnglish}"
               </p>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 "{CRITICAL_READING_B2_DATA.explanation.simpleMeaningHindi}"
               </p>
             </div>
@@ -628,17 +634,17 @@ export function CriticalReadingB2LessonView({
         </div>
 
         {/* ── SECTION 2: WHY IS CRITICAL READING IMPORTANT? ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 2
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Why is Critical Reading Important? (महत्व)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               6 core cognitive advantages of applying critical analysis to reading material.
             </p>
           </div>
@@ -647,16 +653,16 @@ export function CriticalReadingB2LessonView({
             {CRITICAL_READING_B2_DATA.importancePoints.map((pt) => (
               <div
                 key={pt.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 flex items-start gap-3 hover:border-[#5555d9]/40 transition-colors"
+                className="rounded-xl border border-student-border bg-student-canvas p-4 flex items-start gap-3 hover:border-student-primary/40 transition-colors"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5555d9]/10 text-xs font-bold text-[#5555d9] shrink-0 mt-0.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-primary/10 text-xs font-bold text-student-primary shrink-0 mt-0.5">
                   0{pt.id}
                 </div>
                 <div className="space-y-0.5">
-                  <p className="text-sm font-bold text-[#202438]">
+                  <p className="text-sm font-bold text-student-ink">
                     {pt.english}
                   </p>
-                  <p className="text-xs text-[#5555d9] font-medium">
+                  <p className="text-xs text-student-primary font-medium">
                     {pt.hindi}
                   </p>
                 </div>
@@ -666,17 +672,17 @@ export function CriticalReadingB2LessonView({
         </div>
 
         {/* ── SECTION 3: MAIN SKILLS OF CRITICAL READING (6 SKILLS) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 3
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Main Skills of Critical Reading (6 मुख्य कौशल)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Practical techniques to dissect passages, evaluate author intentions, and test assumptions.
             </p>
           </div>
@@ -685,11 +691,11 @@ export function CriticalReadingB2LessonView({
             {CRITICAL_READING_B2_DATA.skills.map((skill) => (
               <div
                 key={skill.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 flex flex-col justify-between space-y-4"
+                className="rounded-xl border border-student-border bg-student-canvas p-5 flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                       SKILL 0{skill.id}
                     </span>
                     <button
@@ -701,37 +707,37 @@ export function CriticalReadingB2LessonView({
                           }`
                         )
                       }
-                      className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                      className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                       title="Listen"
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>
                   </div>
 
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {skill.titleEnglish}
                   </h3>
-                  <p className="text-xs font-semibold text-[#5555d9]">
+                  <p className="text-xs font-semibold text-student-primary">
                     {skill.titleHindi}
                   </p>
 
-                  <p className="text-xs text-[#50576b] leading-relaxed pt-1">
+                  <p className="text-xs text-student-muted leading-relaxed pt-1">
                     {skill.descriptionEnglish}
                   </p>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     {skill.descriptionHindi}
                   </p>
                 </div>
 
                 {/* Subcategories (e.g. Purpose types or Fact vs Opinion) */}
                 {skill.subCategories && (
-                  <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 space-y-2 text-xs">
+                  <div className="rounded-lg bg-white border border-student-border p-3 space-y-2 text-xs">
                     {skill.subCategories.map((sub, sIdx) => (
-                      <div key={sIdx} className="flex items-start gap-2 border-b border-[#f1f3f7] pb-1.5 last:border-none last:pb-0">
-                        <span className="font-bold text-[#5555d9] shrink-0">
+                      <div key={sIdx} className="flex items-start gap-2 border-b border-student-border pb-1.5 last:border-none last:pb-0">
+                        <span className="font-bold text-student-primary shrink-0">
                           • {sub.term}:
                         </span>
-                        <span className="text-[#50576b]">
+                        <span className="text-student-muted">
                           {sub.hindi} — {sub.meaning}
                         </span>
                       </div>
@@ -741,22 +747,22 @@ export function CriticalReadingB2LessonView({
 
                 {/* Example Passage & Q&A */}
                 {skill.examplePassage && (
-                  <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 text-xs space-y-1.5">
-                    <p className="font-semibold text-[#202438] italic">
+                  <div className="rounded-lg bg-white border border-student-border p-3 text-xs space-y-1.5">
+                    <p className="font-semibold text-student-ink italic">
                       {skill.examplePassage}
                     </p>
                     {skill.exampleQuestion && (
-                      <p className="font-bold text-[#5555d9]">
+                      <p className="font-bold text-student-primary">
                         Q: {skill.exampleQuestion}
                       </p>
                     )}
                     {skill.exampleAnswerEnglish && (
-                      <p className="text-[#202438]">
+                      <p className="text-student-ink">
                         <span className="font-semibold">Answer:</span> {skill.exampleAnswerEnglish}
                       </p>
                     )}
                     {skill.exampleAnswerHindi && (
-                      <p className="text-[#73798b]">
+                      <p className="text-student-muted">
                         <span className="font-semibold">हिंदी:</span> {skill.exampleAnswerHindi}
                       </p>
                     )}
@@ -769,13 +775,13 @@ export function CriticalReadingB2LessonView({
                     <p className="font-bold text-amber-900">
                       Critical Question: {skill.criticalCheck.question}
                     </p>
-                    <p className="text-[11px] text-[#73798b]">
+                    <p className="text-[11px] text-student-muted">
                       {skill.criticalCheck.hindiQuestion}
                     </p>
-                    <p className="font-semibold text-[#202438] pt-1">
+                    <p className="font-semibold text-student-ink pt-1">
                       Answer: {skill.criticalCheck.answer}
                     </p>
-                    <p className="text-[11px] text-[#73798b]">
+                    <p className="text-[11px] text-student-muted">
                       {skill.criticalCheck.hindiAnswer}
                     </p>
                   </div>
@@ -788,26 +794,26 @@ export function CriticalReadingB2LessonView({
         {/* ── SECTION 4 & 5: QUESTIONS TO ASK & ROADMAP STEPS ── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Section 4: Questions to Ask */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-4">
-            <div className="border-b border-[#f1f3f7] pb-3">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-4">
+            <div className="border-b border-student-border pb-3">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold text-student-primary">
                 SECTION 4
               </span>
-              <h3 className="text-base font-bold text-[#202438] mt-1">
+              <h3 className="text-base font-bold text-student-ink mt-1">
                 Important Questions to Ask While Reading
               </h3>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 पठन करते समय स्वयं से पूछे जाने वाले महत्वपूर्ण प्रश्न
               </p>
             </div>
 
-            <div className="divide-y divide-[#f1f3f7]">
+            <div className="divide-y divide-student-border">
               {CRITICAL_READING_B2_DATA.questionsToAsk.map((q) => (
                 <div key={q.id} className="py-2 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#202438]">
+                  <span className="font-semibold text-student-ink">
                     {q.id}. {q.english}
                   </span>
-                  <span className="text-[#5555d9] font-medium text-right pl-3">
+                  <span className="text-student-primary font-medium text-right pl-3">
                     {q.hindi}
                   </span>
                 </div>
@@ -816,15 +822,15 @@ export function CriticalReadingB2LessonView({
           </div>
 
           {/* Section 5: Steps to Improve */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-4">
-            <div className="border-b border-[#f1f3f7] pb-3">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-4">
+            <div className="border-b border-student-border pb-3">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold text-student-primary">
                 SECTION 5
               </span>
-              <h3 className="text-base font-bold text-[#202438] mt-1">
+              <h3 className="text-base font-bold text-student-ink mt-1">
                 Steps to Improve Critical Reading
               </h3>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 आलोचनात्मक पठन में सुधार के 7 व्यावहारिक कदम
               </p>
             </div>
@@ -833,14 +839,14 @@ export function CriticalReadingB2LessonView({
               {CRITICAL_READING_B2_DATA.stepsToImprove.map((st) => (
                 <div
                   key={st.step}
-                  className="flex items-center gap-3 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-2.5 text-xs"
+                  className="flex items-center gap-3 rounded-xl border border-student-border bg-student-canvas p-2.5 text-xs"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-[11px] font-bold text-white shrink-0">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-[11px] font-bold text-white shrink-0">
                     {st.step}
                   </span>
                   <div>
-                    <span className="font-bold text-[#202438]">{st.english}</span>
-                    <span className="text-[#73798b] ml-1.5">— {st.hindi}</span>
+                    <span className="font-bold text-student-ink">{st.english}</span>
+                    <span className="text-student-muted ml-1.5">— {st.hindi}</span>
                   </div>
                 </div>
               ))}
@@ -849,24 +855,24 @@ export function CriticalReadingB2LessonView({
         </div>
 
         {/* ── SECTION 6: CRITICAL READING PRACTICE PASSAGES (3 TIERS) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 6
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   Critical Reading Practice Passages (3 अभ्यास स्तर)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Passages graduated across Easy, Medium, and Hard tiers with dual Hindi translations and MCQs.
               </p>
             </div>
 
             {/* Passage Level Tabs */}
-            <div className="flex items-center gap-1.5 bg-[#f1f3f7] p-1 rounded-xl">
+            <div className="flex items-center gap-1.5 bg-student-canvas p-1 rounded-xl">
               {CRITICAL_READING_B2_DATA.passages.map((p) => {
                 const isSelected = activePassageId === p.id;
                 const isSubmitted = Boolean(quizSubmitted[p.id]);
@@ -881,8 +887,8 @@ export function CriticalReadingB2LessonView({
                     }}
                     className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-white text-[#5555d9] shadow-xs font-bold'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-primary shadow-xs font-bold'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     <span>{p.level}</span>
@@ -894,18 +900,18 @@ export function CriticalReadingB2LessonView({
           </div>
 
           {/* Active Passage Container */}
-          <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ea] pb-4">
+          <div className="rounded-xl border border-student-border bg-student-canvas p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
               <div>
                 <div className="flex items-center gap-2">
                   <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${activePassage.badgeColor}`}>
                     {activePassage.level.toUpperCase()} LEVEL · {activePassage.levelHindi}
                   </span>
-                  <span className="text-xs text-[#73798b]">
+                  <span className="text-xs text-student-muted">
                     ⏱️ {activePassage.suggestedTime} · {activePassage.wordCount} words
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-[#202438] mt-1">
+                <h3 className="text-lg font-bold text-student-ink mt-1">
                   Topic: {activePassage.topicEnglish} ({activePassage.topicHindi})
                 </h3>
               </div>
@@ -913,7 +919,7 @@ export function CriticalReadingB2LessonView({
               <button
                 type="button"
                 onClick={() => speakText(activePassage.englishPassage)}
-                className="shrink-0 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer self-start sm:self-center"
+                className="shrink-0 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer self-start sm:self-center"
               >
                 <Volume2 className="h-4 w-4" />
                 <span>
@@ -926,12 +932,12 @@ export function CriticalReadingB2LessonView({
 
             {/* Passage Text & Hindi Translation Side-by-Side */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl bg-white border border-[#e2e4ea] p-5 space-y-2">
-                <span className="text-xs font-bold text-[#50576b] uppercase tracking-wider flex items-center gap-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
+              <div className="rounded-xl bg-white border border-student-border p-5 space-y-2">
+                <span className="text-xs font-bold text-student-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-student-primary" />
                   <span>English Passage</span>
                 </span>
-                <p className="text-sm text-[#202438] leading-relaxed whitespace-pre-line font-serif">
+                <p className="text-sm text-student-ink leading-relaxed whitespace-pre-line font-sans">
                   {activePassage.englishPassage}
                 </p>
               </div>
@@ -941,32 +947,32 @@ export function CriticalReadingB2LessonView({
                   <Sparkles className="h-3.5 w-3.5 text-amber-600" />
                   <span>हिंदी अनुवाद</span>
                 </span>
-                <p className="text-sm text-[#202438] leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-student-ink leading-relaxed whitespace-pre-line">
                   {activePassage.hindiTranslation}
                 </p>
               </div>
             </div>
 
             {/* Key Vocabulary Chips */}
-            <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-[#50576b]">Key Terms:</span>
+            <div className="rounded-lg bg-white border border-student-border p-3 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-student-muted">Key Terms:</span>
               {activePassage.keyVocabulary.map((kv, kvIdx) => (
                 <span
                   key={kvIdx}
-                  className="rounded-md bg-[#f1f3f7] px-2.5 py-1 text-xs text-[#202438] border border-[#e2e4ea]"
+                  className="rounded-md bg-student-canvas px-2.5 py-1 text-xs text-student-ink border border-student-border"
                   title={kv.definition}
                 >
-                  <span className="font-semibold text-[#5555d9]">{kv.word}</span>{' '}
-                  <span className="text-[#73798b]">({kv.hindi})</span>
+                  <span className="font-semibold text-student-primary">{kv.word}</span>{' '}
+                  <span className="text-student-muted">({kv.hindi})</span>
                 </span>
               ))}
             </div>
 
             {/* Interactive MCQs */}
-            <div className="rounded-xl bg-white border border-[#e2e4ea] p-5 space-y-5">
-              <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
-                <h4 className="text-sm font-bold text-[#202438] flex items-center gap-2">
-                  <CheckCheck className="h-4 w-4 text-[#5555d9]" />
+            <div className="rounded-xl bg-white border border-student-border p-5 space-y-5">
+              <div className="flex items-center justify-between border-b border-student-border pb-3">
+                <h4 className="text-sm font-bold text-student-ink flex items-center gap-2">
+                  <CheckCheck className="h-4 w-4 text-student-primary" />
                   <span>
                     MCQ Questions ({activePassage.questions.length} बहुविकल्पीय प्रश्न)
                   </span>
@@ -981,13 +987,13 @@ export function CriticalReadingB2LessonView({
                     <button
                       type="button"
                       onClick={() => handleResetPassageQuiz(activePassage.id)}
-                      className="text-xs font-semibold text-[#50576b] hover:text-[#202438] underline cursor-pointer"
+                      className="text-xs font-semibold text-student-muted hover:text-student-ink underline cursor-pointer"
                     >
                       Retake
                     </button>
                   </div>
                 ) : (
-                  <span className="text-xs text-[#73798b]">
+                  <span className="text-xs text-student-muted">
                     Select the most accurate option for each question
                   </span>
                 )}
@@ -1008,16 +1014,16 @@ export function CriticalReadingB2LessonView({
                             ? 'border-emerald-200 bg-emerald-50/20'
                             : 'border-red-200 bg-red-50/20'
                           : isAnswered
-                          ? 'border-[#5555d9]/40 bg-[#eeedff]/10'
-                          : 'border-[#e2e4ea] bg-white'
+                          ? 'border-student-primary/40 bg-student-soft/10'
+                          : 'border-student-border bg-white'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3 mb-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f1f3f7] text-[11px] font-bold text-[#50576b]">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-canvas text-[11px] font-bold text-student-muted">
                             {idx + 1}
                           </span>
-                          <span className="text-sm font-semibold text-[#202438]">
+                          <span className="text-sm font-semibold text-student-ink">
                             {q.question}
                           </span>
                         </div>
@@ -1043,7 +1049,7 @@ export function CriticalReadingB2LessonView({
                           const isThisSelected = userAnswer === opt.key;
                           const isThisCorrect = opt.key === q.correctKey;
 
-                          let btnStyle = 'border-[#d3d6e0] bg-white text-[#202438] hover:bg-[#f8f9fb]';
+                          let btnStyle = 'border-student-border bg-white text-student-ink hover:bg-student-canvas';
 
                           if (isCurrentPassageSubmitted) {
                             if (isThisCorrect) {
@@ -1051,10 +1057,10 @@ export function CriticalReadingB2LessonView({
                             } else if (isThisSelected && !isThisCorrect) {
                               btnStyle = 'border-red-400 bg-red-500 text-white font-bold';
                             } else {
-                              btnStyle = 'border-[#e2e4ea] bg-white text-[#73798b] opacity-60';
+                              btnStyle = 'border-student-border bg-white text-student-muted opacity-60';
                             }
                           } else if (isThisSelected) {
-                            btnStyle = 'border-[#5555d9] bg-[#5555d9] text-white font-bold shadow-xs';
+                            btnStyle = 'border-student-primary bg-student-primary text-white font-bold shadow-xs';
                           }
 
                           return (
@@ -1074,8 +1080,8 @@ export function CriticalReadingB2LessonView({
 
                       {/* Explanation Feedback */}
                       {isCurrentPassageSubmitted && (
-                        <div className="mt-3 ml-7 rounded-lg bg-white border border-[#e2e4ea] p-2.5 text-xs text-[#50576b]">
-                          💡 <span className="font-semibold text-[#5555d9]">Explanation:</span> {q.explanation}
+                        <div className="mt-3 ml-7 rounded-lg bg-white border border-student-border p-2.5 text-xs text-student-muted">
+                          💡 <span className="font-semibold text-student-primary">Explanation:</span> {q.explanation}
                         </div>
                       )}
                     </div>
@@ -1089,7 +1095,7 @@ export function CriticalReadingB2LessonView({
                     type="button"
                     onClick={() => handleSubmitPassageQuiz(activePassage)}
                     disabled={Object.keys(activePassageAnswers).length < activePassage.questions.length}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-40 transition-all cursor-pointer"
                   >
                     <CheckCheck className="h-4 w-4" />
                     <span>
@@ -1104,20 +1110,20 @@ export function CriticalReadingB2LessonView({
         </div>
 
         {/* ── SECTION 8: CLASSROOM ACTIVITY: THINK, QUESTION AND EXPLAIN ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9] px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <span className="rounded-md bg-student-primary px-2.5 py-0.5 text-[11px] font-bold text-white">
                 SECTION 8 · WORKSHOP
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 {CRITICAL_READING_B2_DATA.classroomActivity.title}
               </h2>
             </div>
-            <p className="text-xs text-[#5555d9] font-medium mt-0.5">
+            <p className="text-xs text-student-primary font-medium mt-0.5">
               {CRITICAL_READING_B2_DATA.classroomActivity.titleHindi}
             </p>
-            <p className="text-xs text-[#73798b] mt-1">
+            <p className="text-xs text-student-muted mt-1">
               {CRITICAL_READING_B2_DATA.classroomActivity.instructionEnglish} (
               {CRITICAL_READING_B2_DATA.classroomActivity.instructionHindi})
             </p>
@@ -1126,10 +1132,10 @@ export function CriticalReadingB2LessonView({
           {/* Guided Response Prompts */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {CRITICAL_READING_B2_DATA.classroomActivity.prompts.map((p) => (
-              <div key={p.id} className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 space-y-2">
+              <div key={p.id} className="rounded-xl border border-student-border bg-student-canvas p-4 space-y-2">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-bold text-[#202438]">{p.promptEnglish}</span>
-                  <p className="text-[11px] text-[#73798b]">{p.promptHindi}</p>
+                  <span className="text-xs font-bold text-student-ink">{p.promptEnglish}</span>
+                  <p className="text-[11px] text-student-muted">{p.promptHindi}</p>
                 </div>
                 <textarea
                   rows={2}
@@ -1139,17 +1145,17 @@ export function CriticalReadingB2LessonView({
                     setActivityInputs((prev) => ({ ...prev, [p.id]: e.target.value }))
                   }
                   placeholder="Write your analysis here..."
-                  className="w-full rounded-lg border border-[#d3d6e0] bg-white p-2.5 text-xs text-[#202438] placeholder-[#9aa0b0] focus:border-[#5555d9] focus:outline-none transition-all disabled:bg-[#f1f3f7]"
+                  className="w-full rounded-lg border border-student-border bg-white p-2.5 text-xs text-student-ink placeholder-[#9aa0b0] focus:border-student-primary focus:outline-none transition-all disabled:bg-student-canvas"
                 />
               </div>
             ))}
           </div>
 
           {/* Submit / Results Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#f1f3f7] pt-4">
-            <div className="text-xs text-[#73798b]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-student-border pt-4">
+            <div className="text-xs text-student-muted">
               Word count:{' '}
-              <span className="font-semibold text-[#202438]">
+              <span className="font-semibold text-student-ink">
                 {Object.values(activityInputs)
                   .join(' ')
                   .trim()
@@ -1168,7 +1174,7 @@ export function CriticalReadingB2LessonView({
                 <button
                   type="button"
                   onClick={handleResetActivity}
-                  className="text-xs font-semibold text-[#50576b] hover:text-[#202438] underline cursor-pointer"
+                  className="text-xs font-semibold text-student-muted hover:text-student-ink underline cursor-pointer"
                 >
                   Edit Responses
                 </button>
@@ -1177,7 +1183,7 @@ export function CriticalReadingB2LessonView({
               <button
                 type="button"
                 onClick={handleSubmitActivity}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
               >
                 <Send className="h-4 w-4" />
                 <span>Submit Critical Reflection</span>
@@ -1187,11 +1193,11 @@ export function CriticalReadingB2LessonView({
         </div>
 
         {hasSubmittedSection6 && (
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-student-border pt-5 pb-4">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink shadow-card hover:border-student-primary hover:text-student-primary transition-all cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               <span>Save & Quit</span>
@@ -1199,7 +1205,7 @@ export function CriticalReadingB2LessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
             >
               <span>Next Lesson</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -1211,3 +1217,14 @@ export function CriticalReadingB2LessonView({
   );
 }
 
+
+type CriticalReadingB2LessonViewBlocks = CriticalReadingB2DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function CriticalReadingB2LessonView(props: CriticalReadingB2LessonViewProps) {
+  return (
+    <LessonContentGate<CriticalReadingB2LessonViewBlocks> lessonKey="b2_u04_critical_reading">
+      {(content) => <CriticalReadingB2LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

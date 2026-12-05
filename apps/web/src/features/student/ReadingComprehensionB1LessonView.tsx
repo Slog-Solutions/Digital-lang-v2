@@ -32,17 +32,21 @@ import {
   Lock,
   Send,
 } from 'lucide-react';
-import {
-  READING_COMPREHENSION_B1_DATA,
-  type ReadingExercise,
-  type ReadingQuestion,
-} from './readingComprehensionB1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b1_u05_reading_comp).
+// Original import, kept for reference:
+// import {
+//   READING_COMPREHENSION_B1_DATA,
+//   type ReadingExercise,
+//   type ReadingQuestion,
+// } from './readingComprehensionB1Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ReadingExercise, ReadingQuestion, ReadingComprehensionB1DataContent } from './content/types/readingComprehensionB1Data';
 
 interface ReadingComprehensionB1LessonViewProps {
   onBackToDashboard: () => void;
@@ -52,13 +56,15 @@ interface ReadingComprehensionB1LessonViewProps {
   studentName?: string;
 }
 
-export function ReadingComprehensionB1LessonView({
+function ReadingComprehensionB1LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: ReadingComprehensionB1LessonViewProps) {
+  content,
+}: ReadingComprehensionB1LessonViewProps & { content: ReadingComprehensionB1LessonViewBlocks }) {
+  const { READING_COMPREHENSION_B1_DATA } = content;
   // Active lesson duration tracking
   const lessonOpenedAtRef = useRef<number>(Date.now());
   const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
@@ -420,9 +426,9 @@ export function ReadingComprehensionB1LessonView({
   );
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -430,21 +436,21 @@ export function ReadingComprehensionB1LessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {READING_COMPREHENSION_B1_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {READING_COMPREHENSION_B1_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({READING_COMPREHENSION_B1_DATA.hindiTitle})
               </span>
             </div>
@@ -454,15 +460,15 @@ export function ReadingComprehensionB1LessonView({
         {/* Right side controls: Lesson Time, 60-min Timer, Audio speed & Combined Score/Progress */}
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Active Lesson Duration */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           {/* Audio speed toggle */}
-          <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
-            <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
-            <span className="text-[11px] font-medium text-[#73798b] mr-1">Speed:</span>
+          <div className="flex items-center gap-1 rounded-xl border border-student-border bg-student-canvas p-1 text-xs">
+            <Volume2 className="h-3.5 w-3.5 text-student-muted ml-1" />
+            <span className="text-[11px] font-medium text-student-muted mr-1">Speed:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -470,8 +476,8 @@ export function ReadingComprehensionB1LessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-all ${
                   audioSpeed === spd
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#50576b] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -491,13 +497,13 @@ export function ReadingComprehensionB1LessonView({
           )}
 
           {/* Combined Progress & Score Badge (50 Marks) */}
-          <div className="flex items-center gap-2 rounded-xl bg-[#5555d9]/10 px-3 py-1.5 border border-[#5555d9]/20">
-            <Award className="h-4 w-4 text-[#5555d9]" />
-            <span className="text-xs font-bold text-[#5555d9]">
+          <div className="flex items-center gap-2 rounded-xl bg-student-primary/10 px-3 py-1.5 border border-student-primary/20">
+            <Award className="h-4 w-4 text-student-primary" />
+            <span className="text-xs font-bold text-student-primary">
               Answered: {overallStats.totalAnsweredQuestions}/{overallStats.totalQuestions}
             </span>
             {isTestSubmitted && (
-              <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-black text-[#5555d9] shadow-xs">
+              <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-black text-student-primary shadow-xs">
                 Score: {overallStats.totalScore}/{overallStats.totalQuestions} ({overallStats.percentage}%)
               </span>
             )}
@@ -510,17 +516,17 @@ export function ReadingComprehensionB1LessonView({
         <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#1e2238] via-[#2a2f4c] to-[#3a3768] p-6 text-white shadow-xl">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-indigo-200">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-student-soft">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                 <span>B1 Intermediate • 10 Extensive Comprehension Workshops</span>
               </div>
               <h2 className="text-2xl font-black tracking-tight text-white md:text-3xl">
                 {READING_COMPREHENSION_B1_DATA.title}
               </h2>
-              <p className="text-sm font-medium text-indigo-100/90 leading-relaxed">
+              <p className="text-sm font-medium text-student-soft/90 leading-relaxed">
                 {READING_COMPREHENSION_B1_DATA.subtitle}
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-indigo-200/80">
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-student-soft/80">
                 <span className="flex items-center gap-1.5">
                   <BookOpen className="h-4 w-4 text-emerald-400" />
                   10 Bilingual Passages
@@ -542,7 +548,7 @@ export function ReadingComprehensionB1LessonView({
                 <div className="text-2xl font-black text-amber-300">
                   {overallStats.completedCount}/10
                 </div>
-                <div className="text-[11px] text-indigo-200 font-medium">Exercises Answered</div>
+                <div className="text-[11px] text-student-soft font-medium">Exercises Answered</div>
               </div>
               <div className="h-px w-full bg-white/10 hidden md:block" />
               <div className="text-center">
@@ -551,7 +557,7 @@ export function ReadingComprehensionB1LessonView({
                     ? `${overallStats.totalScore}/${overallStats.totalQuestions}`
                     : `${overallStats.totalAnsweredQuestions}/${overallStats.totalQuestions}`}
                 </div>
-                <div className="text-[11px] text-indigo-200 font-medium">
+                <div className="text-[11px] text-student-soft font-medium">
                   {isTestSubmitted ? `Final Score (${overallStats.percentage}%)` : 'Questions Answered'}
                 </div>
               </div>
@@ -560,22 +566,22 @@ export function ReadingComprehensionB1LessonView({
         </div>
 
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#e2e4ea] px-5 py-3.5 bg-[#fafbfd]">
+        <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-student-border px-5 py-3.5 bg-student-canvas">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-[#5555d9]/10 p-2 text-[#5555d9]">
+              <div className="rounded-lg bg-student-primary/10 p-2 text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {READING_COMPREHENSION_B1_DATA.video.title}
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {READING_COMPREHENSION_B1_DATA.video.description}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-[#5555d9] border border-indigo-100">
+            <span className="rounded-full bg-student-soft px-2.5 py-1 text-[11px] font-bold text-student-primary border border-student-primary/25">
               Masterclass Video
             </span>
           </div>
@@ -595,7 +601,7 @@ export function ReadingComprehensionB1LessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-xl hover:scale-110 hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-student-primary text-white shadow-xl hover:scale-110 hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Play className="h-7 w-7 ml-1" />
                 </button>
@@ -610,7 +616,7 @@ export function ReadingComprehensionB1LessonView({
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="text-white hover:text-indigo-300 transition-colors"
+                className="text-white hover:text-student-soft transition-colors"
               >
                 {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
@@ -628,7 +634,7 @@ export function ReadingComprehensionB1LessonView({
                 max="100"
                 value={videoProgress}
                 onChange={handleVideoSeek}
-                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
               />
 
               <button
@@ -645,8 +651,8 @@ export function ReadingComprehensionB1LessonView({
         {/* ── SECTION 1: READING STRATEGIES CHEAT SHEET ── */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <Compass className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               4 Proven Reading Strategies (सटीक पठन तकनीकें)
             </h3>
           </div>
@@ -654,15 +660,15 @@ export function ReadingComprehensionB1LessonView({
             {READING_COMPREHENSION_B1_DATA.readingStrategies.map((strategy, idx) => (
               <div
                 key={idx}
-                className="rounded-2xl border border-[#e2e4ea] bg-white p-4 shadow-xs hover:border-[#5555d9]/40 hover:shadow-md transition-all"
+                className="rounded-2xl border border-student-border bg-white p-4 shadow-xs hover:border-student-primary/40 hover:shadow-md transition-all"
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5555d9]/10 text-xs font-black text-[#5555d9]">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-student-primary/10 text-xs font-black text-student-primary">
                     {idx + 1}
                   </div>
-                  <h4 className="text-xs font-bold text-[#202438]">{strategy.name}</h4>
+                  <h4 className="text-xs font-bold text-student-ink">{strategy.name}</h4>
                 </div>
-                <p className="text-[11px] text-[#50576b] leading-relaxed">
+                <p className="text-[11px] text-student-muted leading-relaxed">
                   {strategy.description}
                 </p>
               </div>
@@ -674,12 +680,12 @@ export function ReadingComprehensionB1LessonView({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <Layers className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 Select Reading Exercise (अभ्यास चुनें - 1 से 10)
               </h3>
             </div>
-            <span className="text-xs font-medium text-[#73798b]">
+            <span className="text-xs font-medium text-student-muted">
               Click any exercise pill to read and solve
             </span>
           </div>
@@ -704,20 +710,20 @@ export function ReadingComprehensionB1LessonView({
                     !isUnlocked
                       ? 'border-slate-200 bg-slate-100/80 text-slate-400 opacity-60 cursor-not-allowed'
                       : isSelected
-                      ? 'border-[#5555d9] bg-[#5555d9] text-white shadow-md shadow-[#5555d9]/25 scale-105 cursor-pointer'
+                      ? 'border-student-primary bg-student-primary text-white shadow-md shadow-student-primary/25 scale-105 cursor-pointer'
                       : isDone
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70 cursor-pointer'
-                      : 'border-[#e2e4ea] bg-white text-[#50576b] hover:border-[#5555d9]/40 hover:bg-[#fafbfd] cursor-pointer'
+                      : 'border-student-border bg-white text-student-muted hover:border-student-primary/40 hover:bg-student-canvas cursor-pointer'
                   }`}
                 >
                   <span className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-0.5 ${
-                    !isUnlocked ? 'text-slate-400' : isSelected ? 'text-white/80' : 'text-[#73798b]'
+                    !isUnlocked ? 'text-slate-400' : isSelected ? 'text-white/80' : 'text-student-muted'
                   }`}>
                     {!isUnlocked && <Lock className="h-2.5 w-2.5" />}
                     <span>Ex {ex.id}</span>
                   </span>
                   <span className={`text-xs font-bold truncate max-w-full mt-0.5 ${
-                    !isUnlocked ? 'text-slate-400' : isSelected ? 'text-white' : 'text-[#202438]'
+                    !isUnlocked ? 'text-slate-400' : isSelected ? 'text-white' : 'text-student-ink'
                   }`}>
                     {ex.titleEnglish.split(' ')[0]}
                   </span>
@@ -750,23 +756,23 @@ export function ReadingComprehensionB1LessonView({
         {/* ── SECTION 3: ACTIVE EXERCISE DISPLAY ── */}
         <div className="space-y-6">
           {/* Active Exercise Header Card */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-student-border bg-white p-5 shadow-xs">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="rounded-lg bg-[#5555d9] px-2.5 py-1 text-xs font-black text-white shadow-xs">
+                <span className="rounded-lg bg-student-primary px-2.5 py-1 text-xs font-black text-white shadow-xs">
                   Exercise {currentExercise.id} of 10
                 </span>
-                <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-[#5555d9] border border-indigo-100">
+                <span className="rounded-lg bg-student-soft px-2.5 py-1 text-xs font-bold text-student-primary border border-student-primary/25">
                   {currentExercise.category}
                 </span>
-                <span className="text-xs text-[#73798b] font-medium flex items-center gap-1">
+                <span className="text-xs text-student-muted font-medium flex items-center gap-1">
                   <Clock3 className="h-3.5 w-3.5" />
                   ~{currentExercise.wordCount} words • 3 min read
                 </span>
               </div>
-              <h2 className="text-xl font-black text-[#202438]">
+              <h2 className="text-xl font-black text-student-ink">
                 {currentExercise.titleEnglish}{' '}
-                <span className="text-base font-bold text-[#73798b]">
+                <span className="text-base font-bold text-student-muted">
                   ({currentExercise.titleHindi})
                 </span>
               </h2>
@@ -783,7 +789,7 @@ export function ReadingComprehensionB1LessonView({
                     ? 'border-rose-300 bg-rose-50 text-rose-700 animate-pulse'
                     : timerStarted
                     ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-[#e2e4ea] bg-[#f8f9fb] text-[#50576b]'
+                    : 'border-student-border bg-student-canvas text-student-muted'
                 }`}
               >
                 <Timer className="h-3.5 w-3.5" />
@@ -792,7 +798,7 @@ export function ReadingComprehensionB1LessonView({
                   <button
                     type="button"
                     onClick={handleStartTimer}
-                    className="ml-1 flex items-center gap-1 rounded-lg bg-[#5555d9] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer shadow-2xs"
+                    className="ml-1 flex items-center gap-1 rounded-lg bg-student-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer shadow-card"
                   >
                     <Play className="h-3 w-3 fill-current" />
                     <span>Start Timer</span>
@@ -801,15 +807,15 @@ export function ReadingComprehensionB1LessonView({
               </div>
 
               {/* Font size toggles */}
-              <div className="flex items-center rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1">
-                <Type className="h-3.5 w-3.5 text-[#73798b] ml-1 mr-1.5" />
+              <div className="flex items-center rounded-xl border border-student-border bg-student-canvas p-1">
+                <Type className="h-3.5 w-3.5 text-student-muted ml-1 mr-1.5" />
                 <button
                   type="button"
                   onClick={() => setFontSize('normal')}
                   className={`rounded-lg px-2 py-0.5 text-xs font-bold transition-all ${
                     fontSize === 'normal'
-                      ? 'bg-white text-[#5555d9] shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-white text-student-primary shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   A
@@ -819,8 +825,8 @@ export function ReadingComprehensionB1LessonView({
                   onClick={() => setFontSize('large')}
                   className={`rounded-lg px-2 py-0.5 text-xs font-bold transition-all ${
                     fontSize === 'large'
-                      ? 'bg-white text-[#5555d9] shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-white text-student-primary shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   A+
@@ -830,8 +836,8 @@ export function ReadingComprehensionB1LessonView({
                   onClick={() => setFontSize('xlarge')}
                   className={`rounded-lg px-2 py-0.5 text-xs font-bold transition-all ${
                     fontSize === 'xlarge'
-                      ? 'bg-white text-[#5555d9] shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-white text-student-primary shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   A++
@@ -839,14 +845,14 @@ export function ReadingComprehensionB1LessonView({
               </div>
 
               {/* View layout mode */}
-              <div className="flex items-center rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
+              <div className="flex items-center rounded-xl border border-student-border bg-student-canvas p-1 text-xs">
                 <button
                   type="button"
                   onClick={() => setViewMode('sideBySide')}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                     viewMode === 'sideBySide'
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#50576b] hover:text-[#202438]'
+                      ? 'bg-student-primary text-white shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   Side by Side
@@ -856,8 +862,8 @@ export function ReadingComprehensionB1LessonView({
                   onClick={() => setViewMode('tabbed')}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                     viewMode === 'tabbed'
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#50576b] hover:text-[#202438]'
+                      ? 'bg-student-primary text-white shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   Tabbed View
@@ -871,7 +877,7 @@ export function ReadingComprehensionB1LessonView({
                 className={`flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                   isPlayingAudio && currentAudioText === currentExercise.englishPassage
                     ? 'bg-red-500 text-white shadow-md animate-pulse'
-                    : 'bg-[#5555d9] text-white hover:bg-[#4343c4] shadow-xs'
+                    : 'bg-student-primary text-white hover:bg-student-primary-hover shadow-xs'
                 }`}
               >
                 {isPlayingAudio && currentAudioText === currentExercise.englishPassage ? (
@@ -891,15 +897,15 @@ export function ReadingComprehensionB1LessonView({
 
           {/* ── PASSAGE DISPLAY (SIDE-BY-SIDE OR TABBED) ── */}
           {viewMode === 'tabbed' ? (
-            <div className="rounded-2xl border border-[#e2e4ea] bg-white shadow-sm overflow-hidden">
-              <div className="flex border-b border-[#e2e4ea] bg-[#f8f9fb]">
+            <div className="rounded-2xl border border-student-border bg-white shadow-sm overflow-hidden">
+              <div className="flex border-b border-student-border bg-student-canvas">
                 <button
                   type="button"
                   onClick={() => setActiveTabLang('en')}
                   className={`flex items-center gap-2 px-6 py-3 text-xs font-bold border-b-2 transition-all ${
                     activeTabLang === 'en'
-                      ? 'border-[#5555d9] bg-white text-[#5555d9]'
-                      : 'border-transparent text-[#73798b] hover:text-[#202438]'
+                      ? 'border-student-primary bg-white text-student-primary'
+                      : 'border-transparent text-student-muted hover:text-student-ink'
                   }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
@@ -910,8 +916,8 @@ export function ReadingComprehensionB1LessonView({
                   onClick={() => setActiveTabLang('hi')}
                   className={`flex items-center gap-2 px-6 py-3 text-xs font-bold border-b-2 transition-all ${
                     activeTabLang === 'hi'
-                      ? 'border-[#5555d9] bg-white text-[#5555d9]'
-                      : 'border-transparent text-[#73798b] hover:text-[#202438]'
+                      ? 'border-student-primary bg-white text-student-primary'
+                      : 'border-transparent text-student-muted hover:text-student-ink'
                   }`}
                 >
                   <Eye className="h-3.5 w-3.5" />
@@ -920,7 +926,7 @@ export function ReadingComprehensionB1LessonView({
               </div>
               <div className="p-6">
                 <div
-                  className={`whitespace-pre-line text-[#202438] leading-relaxed font-sans ${
+                  className={`whitespace-pre-line text-student-ink leading-relaxed font-sans ${
                     fontSize === 'normal'
                       ? 'text-sm'
                       : fontSize === 'large'
@@ -937,24 +943,24 @@ export function ReadingComprehensionB1LessonView({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* English Passage Card */}
-              <div className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm flex flex-col justify-between">
+              <div className="rounded-2xl border border-student-primary/25 bg-white p-6 shadow-sm flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-indigo-50 mb-4">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#5555d9]">
+                  <div className="flex items-center justify-between pb-3 border-b border-student-primary/25 mb-4">
+                    <div className="flex items-center gap-2 text-xs font-bold text-student-primary">
                       <BookOpen className="h-4 w-4" />
                       <span>English Passage</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => speakText(currentExercise.englishPassage)}
-                      className="text-[11px] font-semibold text-[#5555d9] hover:underline flex items-center gap-1"
+                      className="text-[11px] font-semibold text-student-primary hover:underline flex items-center gap-1"
                     >
                       <Volume2 className="h-3 w-3" />
                       Listen
                     </button>
                   </div>
                   <p
-                    className={`whitespace-pre-line text-[#202438] leading-relaxed font-sans ${
+                    className={`whitespace-pre-line text-student-ink leading-relaxed font-sans ${
                       fontSize === 'normal'
                         ? 'text-sm leading-6'
                         : fontSize === 'large'
@@ -998,8 +1004,8 @@ export function ReadingComprehensionB1LessonView({
           {/* Key Vocabulary & Reading Tips */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Key Vocabulary */}
-            <div className="rounded-2xl border border-[#e2e4ea] bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#5555d9] mb-3">
+            <div className="rounded-2xl border border-student-border bg-white p-4 shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-bold text-student-primary mb-3">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Key Vocabulary for Exercise {currentExercise.id}</span>
               </div>
@@ -1007,23 +1013,23 @@ export function ReadingComprehensionB1LessonView({
                 {currentExercise.keyVocabulary.map((vocab, vIdx) => (
                   <div
                     key={vIdx}
-                    className="flex items-baseline justify-between gap-2 rounded-xl bg-[#f8f9fb] px-3 py-2 border border-[#f0f1f5]"
+                    className="flex items-baseline justify-between gap-2 rounded-xl bg-student-canvas px-3 py-2 border border-student-border"
                   >
                     <div>
-                      <span className="text-xs font-black text-[#202438]">
+                      <span className="text-xs font-black text-student-ink">
                         {vocab.word}
                       </span>
-                      <span className="text-xs text-[#73798b] ml-2">
+                      <span className="text-xs text-student-muted ml-2">
                         ({vocab.meaningHindi})
                       </span>
-                      <p className="text-[11px] text-[#50576b] italic mt-0.5">
+                      <p className="text-[11px] text-student-muted italic mt-0.5">
                         "{vocab.example}"
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => speakText(vocab.word)}
-                      className="text-[#73798b] hover:text-[#5555d9] p-1 transition-colors"
+                      className="text-student-muted hover:text-student-primary p-1 transition-colors"
                       title="Pronounce word"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
@@ -1051,16 +1057,16 @@ export function ReadingComprehensionB1LessonView({
           </div>
 
           {/* ── SECTION 4: 5 COMPREHENSION QUESTIONS FOR THIS EXERCISE ── */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] pb-4">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-4">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <HelpCircle className="h-4 w-4 text-[#5555d9]" />
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <HelpCircle className="h-4 w-4 text-student-primary" />
+                  <h3 className="text-base font-bold text-student-ink">
                     Questions / प्रश्न ({currentExercise.questions.length} Total)
                   </h3>
                 </div>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Read each question carefully and select the best option based strictly on the text.
                 </p>
               </div>
@@ -1092,20 +1098,20 @@ export function ReadingComprehensionB1LessonView({
                         ? isCorrect
                           ? 'border-emerald-200 bg-emerald-50/40'
                           : 'border-red-200 bg-red-50/40'
-                        : 'border-[#e2e4ea] bg-[#fafbfd]'
+                        : 'border-student-border bg-student-canvas'
                     }`}
                   >
                     {/* Question Header */}
                     <div className="flex items-start justify-between gap-3 mb-3">
                       <div className="flex items-start gap-2.5">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5555d9] text-xs font-black text-white shrink-0 mt-0.5">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-student-primary text-xs font-black text-white shrink-0 mt-0.5">
                           {question.questionNumber}
                         </span>
                         <div>
-                          <p className="text-sm font-bold text-[#202438]">
+                          <p className="text-sm font-bold text-student-ink">
                             {question.questionEnglish}
                           </p>
-                          <p className="text-xs text-[#50576b] font-medium mt-0.5">
+                          <p className="text-xs text-student-muted font-medium mt-0.5">
                             {question.questionHindi}
                           </p>
                         </div>
@@ -1114,7 +1120,7 @@ export function ReadingComprehensionB1LessonView({
                       <button
                         type="button"
                         onClick={() => speakText(question.questionEnglish)}
-                        className="text-[#73798b] hover:text-[#5555d9] p-1 rounded-lg hover:bg-white transition-all shrink-0"
+                        className="text-student-muted hover:text-student-primary p-1 rounded-lg hover:bg-white transition-all shrink-0"
                         title="Listen to question"
                       >
                         <Volume2 className="h-4 w-4" />
@@ -1127,7 +1133,7 @@ export function ReadingComprehensionB1LessonView({
                         const isThisSelected = selectedOption === opt.key;
                         const isThisCorrect = question.correctKey === opt.key;
 
-                        let optionStyle = 'border-[#e2e4ea] bg-white text-[#50576b] hover:border-[#5555d9]/60 hover:bg-white';
+                        let optionStyle = 'border-student-border bg-white text-student-muted hover:border-student-primary/60 hover:bg-white';
 
                         if (isSubmitted) {
                           if (isThisCorrect) {
@@ -1135,10 +1141,10 @@ export function ReadingComprehensionB1LessonView({
                           } else if (isThisSelected && !isThisCorrect) {
                             optionStyle = 'border-red-400 bg-red-100 text-red-900 line-through';
                           } else {
-                            optionStyle = 'border-[#e2e4ea] bg-white/70 text-[#73798b] opacity-60';
+                            optionStyle = 'border-student-border bg-white/70 text-student-muted opacity-60';
                           }
                         } else if (isThisSelected) {
-                          optionStyle = 'border-[#5555d9] bg-[#5555d9]/10 text-[#5555d9] font-bold ring-2 ring-[#5555d9]';
+                          optionStyle = 'border-student-primary bg-student-primary/10 text-student-primary font-bold ring-2 ring-student-primary';
                         }
 
                         return (
@@ -1157,14 +1163,14 @@ export function ReadingComprehensionB1LessonView({
                                 : isSubmitted && isThisSelected && !isThisCorrect
                                 ? 'bg-red-500 text-white'
                                 : isThisSelected
-                                ? 'bg-[#5555d9] text-white'
-                                : 'bg-[#e2e4ea] text-[#50576b]'
+                                ? 'bg-student-primary text-white'
+                                : 'bg-student-border text-student-muted'
                             }`}>
                               {opt.key}
                             </span>
                             <div className="flex-1 text-xs">
                               <span className="font-semibold block">{opt.english}</span>
-                              <span className="text-[#73798b] font-normal block mt-0.5">
+                              <span className="text-student-muted font-normal block mt-0.5">
                                 {opt.hindi}
                               </span>
                             </div>
@@ -1202,7 +1208,7 @@ export function ReadingComprehensionB1LessonView({
                         <p className="leading-relaxed">
                           <span className="font-semibold">Explanation:</span> {question.explanationEnglish}
                         </p>
-                        <p className="text-[11px] text-[#50576b] mt-0.5">
+                        <p className="text-[11px] text-student-muted mt-0.5">
                           {question.explanationHindi}
                         </p>
                       </div>
@@ -1213,12 +1219,12 @@ export function ReadingComprehensionB1LessonView({
             </div>
 
             {/* Bottom Actions for current exercise */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#e2e4ea]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-student-border">
               <button
                 type="button"
                 disabled={activeExerciseIndex === 0}
                 onClick={() => setActiveExerciseIndex((prev) => Math.max(0, prev - 1))}
-                className="flex items-center gap-1 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-3.5 py-2 text-xs font-bold text-student-muted hover:bg-student-canvas disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>Previous Exercise</span>
@@ -1234,7 +1240,7 @@ export function ReadingComprehensionB1LessonView({
                       setMaxUnlockedExIdx((prev) => Math.max(prev, nextIdx));
                       setActiveExerciseIndex(nextIdx);
                     }}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-black text-white shadow-md hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-black text-white shadow-md hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <span>
                       {isTestSubmitted || allQuestionsAnsweredInCurrentEx
@@ -1248,7 +1254,7 @@ export function ReadingComprehensionB1LessonView({
                     type="button"
                     disabled={!timerStarted || overallStats.totalAnsweredQuestions === 0}
                     onClick={() => handleSubmitCombinedAssessment(false)}
-                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-6 py-2.5 text-xs font-black text-white shadow-md hover:from-[#4343c4] hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-6 py-2.5 text-xs font-black text-white shadow-md hover:from-student-primary-hover hover:to-student-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
                     <span>
@@ -1260,7 +1266,7 @@ export function ReadingComprehensionB1LessonView({
                     <button
                       type="button"
                       onClick={handleResetAll}
-                      className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       <span>Retake Test</span>
@@ -1268,7 +1274,7 @@ export function ReadingComprehensionB1LessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndQuit}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                       <span>Save &amp; Quit</span>
@@ -1276,7 +1282,7 @@ export function ReadingComprehensionB1LessonView({
                     <button
                       type="button"
                       onClick={handleNextLesson}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                     >
                       <span>Next Lesson</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -1289,20 +1295,20 @@ export function ReadingComprehensionB1LessonView({
         </div>
 
         {/* ── SECTION 5: MASTER SUMMARY & ALL 10 EXERCISES OVERVIEW ── */}
-        <div className="rounded-3xl border border-[#e2e4ea] bg-white p-6 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e2e4ea] pb-4">
+        <div className="rounded-3xl border border-student-border bg-white p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4">
             <div>
-              <h3 className="text-base font-bold text-[#202438]">
+              <h3 className="text-base font-bold text-student-ink">
                 All 10 Reading Exercises Overview (समग्र प्रगति रिपोर्ट)
               </h3>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {wasAutoSubmitted
                   ? 'Time expired (60:00) — Assessment was automatically submitted.'
                   : 'Complete Exercises 1 to 10 sequentially (50 questions, 1 mark each) and submit on Exercise 10.'}
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-[#5555d9]">
+              <span className="text-xs font-bold text-student-primary">
                 {isTestSubmitted
                   ? `Combined Score: ${overallStats.totalScore} / ${overallStats.totalQuestions} (${overallStats.percentage}%)`
                   : `Progress: ${overallStats.totalAnsweredQuestions} / ${overallStats.totalQuestions} Answered`}
@@ -1325,14 +1331,14 @@ export function ReadingComprehensionB1LessonView({
                     !isUnlocked
                       ? 'border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed'
                       : activeExerciseIndex === idx
-                      ? 'border-[#5555d9] bg-[#5555d9]/5 ring-2 ring-[#5555d9]/30 cursor-pointer'
+                      ? 'border-student-primary bg-student-primary/5 ring-2 ring-student-primary/30 cursor-pointer'
                       : isTestSubmitted
                       ? 'border-emerald-200 bg-emerald-50/40 hover:border-emerald-300 cursor-pointer'
-                      : 'border-[#e2e4ea] bg-[#fafbfd] hover:border-[#5555d9]/40 cursor-pointer'
+                      : 'border-student-border bg-student-canvas hover:border-student-primary/40 cursor-pointer'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-black uppercase text-[#73798b]">
+                    <span className="text-[10px] font-black uppercase text-student-muted">
                       Exercise {ex.id}
                     </span>
                     {!isUnlocked ? (
@@ -1345,18 +1351,18 @@ export function ReadingComprehensionB1LessonView({
                         {exScore}/5 ⭐
                       </span>
                     ) : (
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-[#73798b]">
+                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-student-muted">
                         {answeredCount}/5
                       </span>
                     )}
                   </div>
-                  <h4 className="text-xs font-bold text-[#202438] line-clamp-1">
+                  <h4 className="text-xs font-bold text-student-ink line-clamp-1">
                     {ex.titleEnglish}
                   </h4>
-                  <p className="text-[11px] text-[#73798b] line-clamp-1 mt-0.5">
+                  <p className="text-[11px] text-student-muted line-clamp-1 mt-0.5">
                     {ex.titleHindi}
                   </p>
-                  <div className="mt-3 flex items-center justify-between text-[10px] text-[#5555d9] font-bold">
+                  <div className="mt-3 flex items-center justify-between text-[10px] text-student-primary font-bold">
                     <span>{!isUnlocked ? 'Locked' : activeExerciseIndex === idx ? 'Current' : 'Go to exercise'}</span>
                     {isUnlocked && <ChevronRight className="h-3 w-3" />}
                   </div>
@@ -1368,8 +1374,8 @@ export function ReadingComprehensionB1LessonView({
 
         {/* ── END OF PAGE ACTIONS (Shown after combined assessment is submitted) ── */}
         {isTestSubmitted && (
-          <div className="mt-8 mb-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#e2e4ea]">
-            <div className="text-xs font-bold text-[#5555d9]">
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-student-border">
+            <div className="text-xs font-bold text-student-primary">
               Combined Score: {overallStats.totalScore} / {overallStats.totalQuestions} Marks ({overallStats.percentage}%)
               {wasAutoSubmitted ? ' · Auto-submitted when 60m timer ended' : ''}
             </div>
@@ -1377,7 +1383,7 @@ export function ReadingComprehensionB1LessonView({
               <button
                 type="button"
                 onClick={handleSaveAndQuit}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                 title="Save progress and return to dashboard"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1387,7 +1393,7 @@ export function ReadingComprehensionB1LessonView({
               <button
                 type="button"
                 onClick={handleNextLesson}
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                 title="Mark lesson done and proceed to next lesson"
               >
                 <span>Next Lesson</span>
@@ -1398,5 +1404,16 @@ export function ReadingComprehensionB1LessonView({
         )}
       </div>
     </div>
+  );
+}
+
+type ReadingComprehensionB1LessonViewBlocks = ReadingComprehensionB1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ReadingComprehensionB1LessonView(props: ReadingComprehensionB1LessonViewProps) {
+  return (
+    <LessonContentGate<ReadingComprehensionB1LessonViewBlocks> lessonKey="b1_u05_reading_comp">
+      {(content) => <ReadingComprehensionB1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

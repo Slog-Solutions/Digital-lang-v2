@@ -27,12 +27,14 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import {
-  LISTENING_READING_DATA,
-  type ComprehensionQuestion,
-  type ListeningPassage,
-  type ReadingPassage,
-} from './listeningReadingData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a2_u06_listening_reading).
+// Original import, kept for reference:
+// import {
+//   LISTENING_READING_DATA,
+//   type ComprehensionQuestion,
+//   type ListeningPassage,
+//   type ReadingPassage,
+// } from './listeningReadingData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
@@ -40,6 +42,8 @@ import {
   formatDurationCompact,
 } from './resultTracker';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ComprehensionQuestion, ListeningPassage, ReadingPassage, ListeningReadingDataContent } from './content/types/listeningReadingData';
 
 interface ListeningReadingLessonViewProps {
   onBackToDashboard: () => void;
@@ -49,13 +53,15 @@ interface ListeningReadingLessonViewProps {
   studentName?: string;
 }
 
-export function ListeningReadingLessonView({
+function ListeningReadingLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: ListeningReadingLessonViewProps) {
+  content,
+}: ListeningReadingLessonViewProps & { content: ListeningReadingLessonViewBlocks }) {
+  const { LISTENING_READING_DATA } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'foundation' | 'listening' | 'reading'
@@ -296,9 +302,9 @@ export function ListeningReadingLessonView({
   const answeredCount = Object.keys(selectedAnswers).length;
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] p-4 lg:p-6 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas p-4 lg:p-6 text-student-ink">
       {/* ── HEADER BANNER ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs mb-6">
+      <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -307,23 +313,23 @@ export function ListeningReadingLessonView({
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to dashboard</span>
             </button>
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary">
               {LISTENING_READING_DATA.header.badge}
             </span>
           </div>
 
           {/* Audio Controls */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#73798b]">Audio speed:</span>
+            <span className="text-xs font-semibold text-student-muted">Audio speed:</span>
             {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
               <button
                 key={speed}
@@ -331,8 +337,8 @@ export function ListeningReadingLessonView({
                 onClick={() => setAudioSpeed(speed)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                   audioSpeed === speed
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {speed}
@@ -352,16 +358,16 @@ export function ListeningReadingLessonView({
         </div>
 
         <div className="mt-4">
-          <h1 className="text-2xl font-black tracking-tight text-[#202438]">
+          <h1 className="text-2xl font-black tracking-tight text-student-ink">
             {LISTENING_READING_DATA.header.displayName}
           </h1>
-          <p className="mt-1 text-sm text-[#73798b]">
+          <p className="mt-1 text-sm text-student-muted">
             {LISTENING_READING_DATA.learningObjectives}
           </p>
         </div>
 
         {/* Section Navigation Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-[#f0f1f6] pt-4">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-student-border pt-4">
           {[
             { id: 'all', label: 'All Content (50 Marks)', icon: Layers },
             { id: 'video', label: 'Video Masterclass', icon: VideoIcon },
@@ -378,8 +384,8 @@ export function ListeningReadingLessonView({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                   isActive
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -392,17 +398,17 @@ export function ListeningReadingLessonView({
 
       {/* ── VIDEO MASTERCLASS SECTION ── */}
       {(activeTab === 'all' || activeTab === 'video') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {LISTENING_READING_DATA.video.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {LISTENING_READING_DATA.video.description}
                 </p>
               </div>
@@ -428,9 +434,9 @@ export function ListeningReadingLessonView({
                 Your browser does not support HTML5 video.
               </video>
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                 <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                  <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                  <VideoIcon className="h-8 w-8 text-student-primary" />
                 </div>
                 <h3 className="text-xl font-black">Listening & Reading Masterclass</h3>
                 <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -445,7 +451,7 @@ export function ListeningReadingLessonView({
                     setVideoHasError(false);
                     if (videoRef.current) videoRef.current.load();
                   }}
-                  className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                  className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retry loading video</span>
@@ -475,26 +481,26 @@ export function ListeningReadingLessonView({
 
       {/* ── 1. LISTENING SKILLS FOUNDATION ── */}
       {(activeTab === 'all' || activeTab === 'foundation') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <Sparkles className="h-4 w-4" />
             </div>
-            <h2 className="text-lg font-black text-[#202438]">
+            <h2 className="text-lg font-black text-student-ink">
               {LISTENING_READING_DATA.definition.title}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-            <div className="rounded-xl border border-indigo-100 bg-[#eeedff]/40 p-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9]">In English</span>
-              <p className="mt-1.5 text-sm font-semibold text-[#202438] leading-relaxed">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-4">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-student-primary">In English</span>
+              <p className="mt-1.5 text-sm font-semibold text-student-ink leading-relaxed">
                 {LISTENING_READING_DATA.definition.meaningEn}
               </p>
               <button
                 type="button"
                 onClick={() => playTTSAudio(LISTENING_READING_DATA.definition.meaningEn, 'foundation_en')}
-                className="mt-3 flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline"
+                className="mt-3 flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
               >
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Listen pronunciation</span>
@@ -510,21 +516,21 @@ export function ListeningReadingLessonView({
           </div>
 
           {/* Everyday Listening Examples */}
-          <div className="rounded-xl border border-[#e7e9ef] bg-white p-4 shadow-2xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#73798b] block mb-2">
+          <div className="rounded-xl border border-student-border bg-white p-4 shadow-card">
+            <span className="text-xs font-bold uppercase tracking-wider text-student-muted block mb-2">
               Everyday Listening Situations (उदाहरण):
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {LISTENING_READING_DATA.definition.examples.map((ex, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-[#e7e9ef]"
+                  className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-student-border"
                 >
-                  <span className="text-xs font-medium text-[#202438]">{ex}</span>
+                  <span className="text-xs font-medium text-student-ink">{ex}</span>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(ex, `ex_${idx}`)}
-                    className="p-1 text-[#5555d9] hover:bg-[#eeedff] rounded-lg shrink-0"
+                    className="p-1 text-student-primary hover:bg-student-soft rounded-lg shrink-0"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                   </button>
@@ -536,13 +542,13 @@ export function ListeningReadingLessonView({
       )}
 
       {/* ── EXAM STATUS & FILTER CONTROLS ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-4 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl border border-student-border bg-white p-4 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-student-soft text-student-primary">
             <Award className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-[#202438]">Comprehension Battery (50 MCQs • 50 Marks)</h3>
+            <h3 className="text-sm font-black text-student-ink">Comprehension Battery (50 MCQs • 50 Marks)</h3>
             <p className="text-xs text-slate-500">
               Part 1: Listening (Q1–Q25) • Part 2: Reading (Q26–Q50)
             </p>
@@ -551,7 +557,7 @@ export function ListeningReadingLessonView({
 
         <div className="flex items-center gap-3">
           {/* Answered Counter */}
-          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#202438]">
+          <div className="rounded-xl border border-student-border bg-slate-50 px-3 py-1.5 text-xs font-bold text-student-ink">
             <span>{answeredCount} / 50 answered</span>
           </div>
 
@@ -577,7 +583,7 @@ export function ListeningReadingLessonView({
               <button
                 type="button"
                 onClick={handleStartQuiz}
-                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-card transition-all cursor-pointer"
                 title="Click to start 49-minute comprehension battery timer"
               >
                 <Play className="h-3 w-3 fill-current" />
@@ -587,7 +593,7 @@ export function ListeningReadingLessonView({
               <button
                 type="button"
                 onClick={() => setIsTimerRunning((r) => !r)}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                 title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
               >
                 {isTimerRunning ? (
@@ -607,7 +613,7 @@ export function ListeningReadingLessonView({
             <button
               type="button"
               onClick={handleResetTest}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Retake Test</span>
@@ -622,8 +628,8 @@ export function ListeningReadingLessonView({
           <div className="flex items-center gap-2.5">
             <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
             <div>
-              <span className="font-bold block text-sm text-[#202438]">Comprehension Battery is Locked</span>
-              <span className="text-[#64748b]">
+              <span className="font-bold block text-sm text-student-ink">Comprehension Battery is Locked</span>
+              <span className="text-student-muted">
                 Questions will unlock and the 49-minute timer will begin once you click <strong>Start Timer</strong>.
               </span>
             </div>
@@ -641,14 +647,14 @@ export function ListeningReadingLessonView({
 
       {/* ── TEST SCORE SUMMARY (When Submitted) ── */}
       {isTestSubmitted && testScore !== null && (
-        <div className="mb-6 rounded-2xl border border-indigo-100 bg-gradient-to-r from-[#eeedff]/70 to-purple-50 p-5">
+        <div className="mb-6 rounded-2xl border border-student-primary/25 bg-gradient-to-r from-student-soft/70 to-student-soft p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5555d9] text-white">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-student-primary text-white">
                 <GraduationCap className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="text-base font-black text-[#202438]">Assessment Complete!</h3>
+                <h3 className="text-base font-black text-student-ink">Assessment Complete!</h3>
                 <p className="text-xs text-slate-600">Review your answers and detailed explanations below.</p>
               </div>
             </div>
@@ -656,13 +662,13 @@ export function ListeningReadingLessonView({
             <div className="flex items-center gap-6">
               <div className="text-center">
                 <span className="text-[10px] uppercase font-bold text-slate-500">Score</span>
-                <p className="text-xl font-black text-[#5555d9]">
+                <p className="text-xl font-black text-student-primary">
                   {testScore} / 50
                 </p>
               </div>
               <div className="text-center">
                 <span className="text-[10px] uppercase font-bold text-slate-500">Percentage</span>
-                <p className="text-xl font-black text-[#202438]">
+                <p className="text-xl font-black text-student-ink">
                   {Math.round((testScore / 50) * 100)}%
                 </p>
               </div>
@@ -679,16 +685,16 @@ export function ListeningReadingLessonView({
 
       {/* ── PART 1: LISTENING COMPREHENSION (5 Passages, TEXT HIDDEN) ── */}
       {(activeTab === 'all' || activeTab === 'listening') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
               <Headphones className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 Part 1: Listening Comprehension (सुनने का अभ्यास)
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {LISTENING_READING_DATA.instructions.listening}
               </p>
             </div>
@@ -709,16 +715,16 @@ export function ListeningReadingLessonView({
               return (
                 <div
                   key={passage.id}
-                  className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs hover:border-[#5555d9]/40 transition-all"
+                  className="rounded-2xl border border-student-border bg-white p-5 shadow-card hover:border-student-primary/40 transition-all"
                 >
                   {/* Passage Audio Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-4 mb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-4 mb-4">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="rounded-md bg-sky-100 text-sky-800 text-[10px] font-bold px-2 py-0.5">
                           {passage.difficulty}
                         </span>
-                        <h3 className="text-sm font-black text-[#202438]">{passage.title}</h3>
+                        <h3 className="text-sm font-black text-student-ink">{passage.title}</h3>
                       </div>
                       <span className="text-[11px] text-slate-500 mt-0.5 block">
                         Suggested time: {passage.suggestedTime} • 5 Questions
@@ -733,7 +739,7 @@ export function ListeningReadingLessonView({
                         className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-xs ${
                           isPlayingThisPassage
                             ? 'bg-amber-600 text-white hover:bg-amber-700 animate-pulse'
-                            : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                            : 'bg-student-primary text-white hover:bg-student-primary-hover'
                         }`}
                       >
                         {isPlayingThisPassage ? (
@@ -796,13 +802,13 @@ export function ListeningReadingLessonView({
                                 ? 'border-emerald-200 bg-emerald-50/20'
                                 : 'border-red-200 bg-red-50/20'
                               : selected
-                                ? 'border-[#5555d9]/40 bg-white shadow-2xs'
-                                : 'border-[#e7e9ef] bg-white'
+                                ? 'border-student-primary/40 bg-white shadow-card'
+                                : 'border-student-border bg-white'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2 mb-2.5">
-                            <h4 className="text-xs font-bold text-[#202438]">
-                              <span className="text-[#5555d9] mr-1.5">Q{q.id}.</span>
+                            <h4 className="text-xs font-bold text-student-ink">
+                              <span className="text-student-primary mr-1.5">Q{q.id}.</span>
                               {q.question}
                             </h4>
 
@@ -823,7 +829,7 @@ export function ListeningReadingLessonView({
                               const isSelected = selected === optKey;
                               const isOptionCorrect = q.correctAnswer === optKey;
 
-                              let btnStyle = 'border-[#e7e9ef] bg-white hover:bg-slate-50 text-[#202438]';
+                              let btnStyle = 'border-student-border bg-white hover:bg-slate-50 text-student-ink';
                               if (isTestSubmitted) {
                                 if (isOptionCorrect) {
                                   btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -833,7 +839,7 @@ export function ListeningReadingLessonView({
                                   btnStyle = 'border-slate-200 bg-slate-50 text-slate-400';
                                 }
                               } else if (isSelected) {
-                                btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold';
+                                btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold';
                               }
 
                               return (
@@ -848,7 +854,7 @@ export function ListeningReadingLessonView({
                                 >
                                   <span
                                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold ${
-                                      isSelected ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                                      isSelected ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                                     }`}
                                   >
                                     {optKey}
@@ -860,8 +866,8 @@ export function ListeningReadingLessonView({
                           </div>
 
                           {isTestSubmitted && (
-                            <div className="mt-2.5 rounded-lg border border-indigo-100 bg-[#eeedff]/30 p-2 text-[11px] text-[#202438]">
-                              <span className="font-bold text-[#5555d9]">Explanation: </span>
+                            <div className="mt-2.5 rounded-lg border border-student-primary/25 bg-student-soft/30 p-2 text-[11px] text-student-ink">
+                              <span className="font-bold text-student-primary">Explanation: </span>
                               <span>{q.explanation}</span>
                             </div>
                           )}
@@ -878,16 +884,16 @@ export function ListeningReadingLessonView({
 
       {/* ── PART 2: READING COMPREHENSION (5 Passages, TEXT VISIBLE) ── */}
       {(activeTab === 'all' || activeTab === 'reading') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-800">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <BookOpen className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 Part 2: Reading Comprehension (पढ़ने का अभ्यास)
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {LISTENING_READING_DATA.instructions.reading}
               </p>
             </div>
@@ -900,16 +906,16 @@ export function ListeningReadingLessonView({
               return (
                 <div
                   key={passage.id}
-                  className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs hover:border-[#5555d9]/40 transition-all"
+                  className="rounded-2xl border border-student-border bg-white p-5 shadow-card hover:border-student-primary/40 transition-all"
                 >
                   {/* Reading Passage Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-purple-100 text-purple-800 text-[10px] font-bold px-2 py-0.5">
+                        <span className="rounded-md bg-student-soft text-student-primary text-[10px] font-bold px-2 py-0.5">
                           {passage.difficulty}
                         </span>
-                        <h3 className="text-sm font-black text-[#202438]">{passage.title}</h3>
+                        <h3 className="text-sm font-black text-student-ink">{passage.title}</h3>
                       </div>
                       <span className="text-[11px] text-slate-500 mt-0.5 block">
                         Suggested time: {passage.suggestedTime} • 5 Questions
@@ -919,7 +925,7 @@ export function ListeningReadingLessonView({
                     <button
                       type="button"
                       onClick={() => playTTSAudio(passage.text, passage.id)}
-                      className="flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-800 hover:bg-purple-100 transition-all"
+                      className="flex items-center gap-1.5 rounded-xl border border-student-primary/25 bg-student-soft px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all"
                       title="Listen audio narration"
                     >
                       {isPlayingThisPassage ? (
@@ -937,11 +943,11 @@ export function ListeningReadingLessonView({
                   </div>
 
                   {/* Visible Reading Passage Text Container (PROMINENTLY DISPLAYED) */}
-                  <div className="mb-5 rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50/40 via-white to-slate-50 p-5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block mb-2">
+                  <div className="mb-5 rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-slate-50 p-5 shadow-card">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-2">
                       Reading Passage:
                     </span>
-                    <p className="text-sm font-medium text-[#202438] leading-relaxed whitespace-pre-line">
+                    <p className="text-sm font-medium text-student-ink leading-relaxed whitespace-pre-line">
                       {passage.text}
                     </p>
                   </div>
@@ -961,13 +967,13 @@ export function ListeningReadingLessonView({
                                 ? 'border-emerald-200 bg-emerald-50/20'
                                 : 'border-red-200 bg-red-50/20'
                               : selected
-                                ? 'border-[#5555d9]/40 bg-white shadow-2xs'
-                                : 'border-[#e7e9ef] bg-white'
+                                ? 'border-student-primary/40 bg-white shadow-card'
+                                : 'border-student-border bg-white'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2 mb-2.5">
-                            <h4 className="text-xs font-bold text-[#202438]">
-                              <span className="text-[#5555d9] mr-1.5">Q{q.id}.</span>
+                            <h4 className="text-xs font-bold text-student-ink">
+                              <span className="text-student-primary mr-1.5">Q{q.id}.</span>
                               {q.question}
                             </h4>
 
@@ -988,7 +994,7 @@ export function ListeningReadingLessonView({
                               const isSelected = selected === optKey;
                               const isOptionCorrect = q.correctAnswer === optKey;
 
-                              let btnStyle = 'border-[#e7e9ef] bg-white hover:bg-slate-50 text-[#202438]';
+                              let btnStyle = 'border-student-border bg-white hover:bg-slate-50 text-student-ink';
                               if (isTestSubmitted) {
                                 if (isOptionCorrect) {
                                   btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -998,7 +1004,7 @@ export function ListeningReadingLessonView({
                                   btnStyle = 'border-slate-200 bg-slate-50 text-slate-400';
                                 }
                               } else if (isSelected) {
-                                btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold';
+                                btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold';
                               }
 
                               return (
@@ -1013,7 +1019,7 @@ export function ListeningReadingLessonView({
                                 >
                                   <span
                                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold ${
-                                      isSelected ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                                      isSelected ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                                     }`}
                                   >
                                     {optKey}
@@ -1025,8 +1031,8 @@ export function ListeningReadingLessonView({
                           </div>
 
                           {isTestSubmitted && (
-                            <div className="mt-2.5 rounded-lg border border-indigo-100 bg-[#eeedff]/30 p-2 text-[11px] text-[#202438]">
-                              <span className="font-bold text-[#5555d9]">Explanation: </span>
+                            <div className="mt-2.5 rounded-lg border border-student-primary/25 bg-student-soft/30 p-2 text-[11px] text-student-ink">
+                              <span className="font-bold text-student-primary">Explanation: </span>
                               <span>{q.explanation}</span>
                             </div>
                           )}
@@ -1043,7 +1049,7 @@ export function ListeningReadingLessonView({
 
       {/* ── BOTTOM ACTIONS (End of Quiz - shown once timer is started or test submitted) ── */}
       {(timerStarted || isTestSubmitted) && (
-        <div className="mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e9ef] bg-white p-4 shadow-xs">
+        <div className="mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-student-border bg-white p-4 shadow-xs">
           <span className="text-xs text-slate-500">
             {!isTestSubmitted
               ? `${answeredCount} of 50 answered · Ensure questions are answered before submitting.`
@@ -1055,7 +1061,7 @@ export function ListeningReadingLessonView({
               type="button"
               onClick={() => setShowSubmitModal(true)}
               disabled={answeredCount === 0}
-              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
             >
               <Check className="h-4 w-4" />
               <span>Submit Test</span>
@@ -1065,7 +1071,7 @@ export function ListeningReadingLessonView({
               <button
                 type="button"
                 onClick={handleResetTest}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Retake Test</span>
@@ -1074,7 +1080,7 @@ export function ListeningReadingLessonView({
               <button
                 type="button"
                 onClick={handleSaveAndQuit}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                 title="Save progress and return to dashboard"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1084,7 +1090,7 @@ export function ListeningReadingLessonView({
               <button
                 type="button"
                 onClick={handleNextLesson}
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                 title="Mark lesson done and proceed to next lesson"
               >
                 <span>Next Lesson</span>
@@ -1098,10 +1104,10 @@ export function ListeningReadingLessonView({
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e7e9ef]">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-student-border">
             <div className="flex items-center gap-3 text-amber-600 mb-2">
               <AlertCircle className="h-6 w-6" />
-              <h3 className="text-base font-black text-[#202438]">Submit Comprehension Battery?</h3>
+              <h3 className="text-base font-black text-student-ink">Submit Comprehension Battery?</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               You have answered <strong>{answeredCount} of 50</strong> questions.
@@ -1116,14 +1122,14 @@ export function ListeningReadingLessonView({
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
               >
                 Keep working
               </button>
               <button
                 type="button"
                 onClick={evaluateTest}
-                className="rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs"
+                className="rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs"
               >
                 Confirm & Submit
               </button>
@@ -1135,3 +1141,14 @@ export function ListeningReadingLessonView({
   );
 }
 
+
+type ListeningReadingLessonViewBlocks = ListeningReadingDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ListeningReadingLessonView(props: ListeningReadingLessonViewProps) {
+  return (
+    <LessonContentGate<ListeningReadingLessonViewBlocks> lessonKey="a2_u06_listening_reading">
+      {(content) => <ListeningReadingLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

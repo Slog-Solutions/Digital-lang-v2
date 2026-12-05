@@ -121,7 +121,7 @@ export const NARRATION_EXPERIENCES_DATA = {
         roleEnglish: 'Explain who was with you and why you were there.',
         roleHindi: 'बताएँ कि आपके साथ कौन था और आप वहाँ क्यों गए थे।',
         exampleEnglish: 'I went there with my family to enjoy the weekend.',
-        colorClass: 'border-indigo-200 bg-indigo-50/60 text-indigo-900',
+        colorClass: 'border-student-primary/25 bg-student-soft/70 text-student-primary',
       },
       {
         partNumber: 3,
@@ -130,7 +130,7 @@ export const NARRATION_EXPERIENCES_DATA = {
         roleEnglish: 'Explain what happened step by step.',
         roleHindi: 'पूरी घटना को क्रम से समझाएँ।',
         exampleEnglish: 'We played games, took photographs, and enjoyed snacks.',
-        colorClass: 'border-purple-200 bg-purple-50/60 text-purple-900',
+        colorClass: 'border-teal-200 bg-teal-50/70 text-teal-900',
       },
       {
         partNumber: 4,
@@ -276,7 +276,7 @@ export const NARRATION_EXPERIENCES_DATA = {
       titleEnglish: 'An Experience That Changed My Thinking',
       titleHindi: 'एक अनुभव जिसने मेरी सोच बदल दी',
       difficulty: 'Advanced',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+      badgeColor: 'bg-student-soft text-student-primary border-student-primary/25',
       englishText: 'A few months ago, I participated in a group activity at my college. Initially, I was hesitant to speak in front of others because I lacked confidence. My teammates encouraged me to share my ideas. I slowly started participating in discussions and expressing my opinions. At first, I made a few mistakes, but nobody laughed at me. Instead, everyone supported me and helped me improve. By the end of the activity, I felt more confident and comfortable communicating with others. This experience changed my thinking about making mistakes. I realized that mistakes are a natural part of learning and that confidence develops through practice.',
       hindiText: 'कुछ महीने पहले मैंने अपने कॉलेज में एक समूह गतिविधि में भाग लिया। शुरुआत में मैं दूसरों के सामने बोलने से हिचकिचा रहा था क्योंकि मुझमें आत्मविश्वास की कमी थी। मेरे साथियों ने मुझे अपने विचार साझा करने के लिए प्रोत्साहित किया। धीरे-धीरे मैंने चर्चाओं में भाग लेना और अपनी राय व्यक्त करना शुरू किया। शुरुआत में मुझसे कुछ गलतियाँ हुईं, लेकिन किसी ने मेरा मजाक नहीं उड़ाया। इसके बजाय सभी ने मेरा समर्थन किया और मुझे बेहतर बनने में मदद की। गतिविधि के अंत तक मैं अधिक आत्मविश्वासी हो गया और दूसरों से बातचीत करने में सहज महसूस करने लगा। इस अनुभव ने गलतियों के प्रति मेरी सोच बदल दी। मुझे एहसास हुआ कि गलतियाँ सीखने का स्वाभाविक हिस्सा हैं और अभ्यास से आत्मविश्वास विकसित होता है।',
       audioKey: 'ex_thinking',

@@ -418,7 +418,7 @@ function Overview({ r, onInspectAttempt }: { r: StudentReport; onInspectAttempt:
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="truncate text-sm font-semibold text-foreground">{a.title}</p>
                           {isWritten && (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                            <span className="inline-flex items-center gap-0.5 rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand">
                               <PenTool className="h-2.5 w-2.5" aria-hidden /> Written
                             </span>
                           )}

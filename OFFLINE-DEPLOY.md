@@ -7,14 +7,15 @@ live (`online-prod`) app with everything kept as it is, except:
 |---|---|---|
 | Live class translation | Azure / GPU translator | **Removed** - no tab, no toggle, no language selector, no translator container, no cloud key |
 | Server address | VPS public IP | **Fixed `192.168.1.100`**, baked into the station installer |
-| Internet at run time | Needed for translation | **None** |
+| Internet at run time | Needed for translation | **Not needed for the core lab.** Some lesson pictures and videos are not part of the build - see [What works without internet](#what-works-without-internet) |
 | Internet at install time | - | Needed **once** (Docker pulls images, npm, voice files) |
 
 Everything else - classes, broadcast, recording, LMS, assessments, dictionary,
-pronunciation, English course, round table - works exactly as in the live version.
+pronunciation, English course, round table - works as in the live version, except for the
+lesson media and practice sites listed in [What works without internet](#what-works-without-internet).
 
 ```
-                 192.168.1.x LAN (no internet needed after install)
+                 192.168.1.x LAN (core lab needs no internet after install)
    ┌───────────────────────────────┐        ┌──────────────────────────┐
    │ SERVER PC   192.168.1.100     │        │ STATION PCs (x40)        │
    │  Docker: web(nginx) + API     │◄──────►│  LabPortal installer     │
@@ -24,6 +25,22 @@ pronunciation, English course, round table - works exactly as in the live versio
    │  https://192.168.1.100/  ◄────┼────────│ Teacher / admin browser  │
    └───────────────────────────────┘ HTTPS  └──────────────────────────┘
 ```
+
+## What works without internet
+
+The server PC runs everything the lab needs, but some lesson media and two practice sites are not part
+of the build:
+
+| | Feature | Notes |
+|---|---|---|
+| **Works with no internet** | Sign-in, class control (seats, input lock, remote control), recording, assignments, assessments and timed tests, gradebook and reports, round table, pronunciation and text-to-speech, and the lesson text and exercises stored in the database | Served by the Docker stack on the server PC. The pronunciation voices (Piper, eSpeak-NG) are built into the server image during the install. |
+| **Needs the local services set up** | Class audio, screen broadcast and other live audio/video | Runs on the self-hosted **LiveKit** container. Works only when the stack is running, `HOST_IP` is the server's real address (`192.168.1.100`), the LiveKit key and secret are set in `.env` (`Install-Server.ps1` generates them) and TCP 7881 + UDP 7882-7892 are open. Teachers must use `https://` for the microphone and screen-share (step 8). |
+| | Student dictionary | Needs `dictionary.db` copied to the server (step 4); otherwise it reports "unavailable". |
+| **Loads from the internet - missing when offline** | Some lesson pictures | Pictures in the conversation & role-play, daily routines, describing people & places, shopping & travel and writing-assessment lessons are stored as links to `images.openai.com`. Offline, these pictures do not load. |
+| | Lesson videos | The lessons look for video files under `/videos/` and `/data/`, which are not in the project, the web image or the station installer. Ten B2/C1 lessons then fall back to a copy on `commondatastorage.googleapis.com`, which needs internet. Without internet, or in lessons that have no such fallback, the video does not play. |
+| **Not included in this build** | The **Loecsen** speaking-practice pages and the **LingoHut** language games in the student console | The `loecsen/` and `LingoHut/` folders are not packaged in the web image or the station installer, so those panels do not show their content, with or without internet. |
+
+Live class translation is removed from this build (see the table above), so it never needs internet.
 
 ---
 
@@ -119,19 +136,23 @@ docker compose logs server | Select-String "dictionary"   # "dictionary.db loade
 ```
 
 Then, from **another PC** on the LAN, open `https://192.168.1.100/` and sign in as
-`ADMIN-001` / `Admin@12345`. The browser warns about the certificate (it is self-signed) -
+`ADMIN-001` with the initial admin password (step 7). The browser warns about the certificate (it is self-signed) -
 continue once, or trust it as in step 8. There must be **no "Speech Translation" entry**
 in the left menu and no "Live translation" row in the class broadcast panel.
 
 ### 7. Change the demo passwords
 
-| Service number | Password (default) | Role |
-|---|---|---|
-| `ADMIN-001` | `Admin@12345` | Admin |
-| `TCH-001`..`TCH-003` | `Teacher@12345` | Teacher |
-| `STU-001`..`STU-040` | `Student@12345` | Student |
+The first install creates these demo accounts:
 
-Change them from the admin console (*Users*) before real use.
+| Service number | Initial password | Role |
+|---|---|---|
+| `ADMIN-001` | `<initial admin password>` | Admin |
+| `TCH-001`..`TCH-003` | `<initial teacher password>` | Teacher |
+| `STU-001`..`STU-040` | `<initial student password>` | Student |
+
+The initial passwords are deliberately not written in this guide. `Install-Server.ps1` prints them in
+its final summary, and they are defined in `apps/server/prisma/seed.ts`. Change them from the admin
+console (*Users*) before real use.
 
 ### 8. (Optional) Stop the certificate warning on teacher PCs
 
@@ -205,7 +226,9 @@ uplink to your router's WAN, or disable the gateway) and check:
 3. Recording, the dictionary, pronunciation, an assignment and the gradebook all work.
 4. No "Speech Translation" menu item, no language selector on the student screen.
 
-If all four pass, the lab is fully offline-ready.
+If all four pass, the lab's core functions are offline-ready. The internet-hosted lesson media and
+the unpackaged Loecsen/LingoHut panels listed in [What works without internet](#what-works-without-internet)
+will still not show.
 
 ---
 

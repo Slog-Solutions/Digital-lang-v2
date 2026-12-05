@@ -407,7 +407,7 @@ export const GROUP_DISCUSSION_DATA = {
       titleEnglish: 'Should Students Use Mobile Phones in College?',
       titleHindi: 'क्या विद्यार्थियों को कॉलेज में मोबाइल फोन का उपयोग करना चाहिए?',
       difficulty: 'Advanced',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+      badgeColor: 'bg-student-soft text-student-primary border-student-primary/25',
       turns: [
         {
           id: 't5_1',

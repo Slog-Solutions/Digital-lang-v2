@@ -45,20 +45,22 @@ import {
   Layers,
   ArrowRight,
 } from 'lucide-react';
-import {
-  CONNECTED_SPEECH_B2_DATA,
-  type ConnectedSpeechTypeItem,
-  type LinkingItem,
-  type AssimilationItem,
-  type ElisionItem,
-  type WeakFormItem,
-  type ContractionItem,
-  type DailyConversationItem,
-  type IdentifyExerciseItem,
-  type ReadAloudSentenceItem,
-  type ListeningExerciseItem,
-  type ConnectedSpeechMCQ,
-} from './connectedSpeechB2Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b2_u06_connected_speech).
+// Original import, kept for reference:
+// import {
+//   CONNECTED_SPEECH_B2_DATA,
+//   type ConnectedSpeechTypeItem,
+//   type LinkingItem,
+//   type AssimilationItem,
+//   type ElisionItem,
+//   type WeakFormItem,
+//   type ContractionItem,
+//   type DailyConversationItem,
+//   type IdentifyExerciseItem,
+//   type ReadAloudSentenceItem,
+//   type ListeningExerciseItem,
+//   type ConnectedSpeechMCQ,
+// } from './connectedSpeechB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
@@ -66,6 +68,8 @@ import {
   formatDurationCompact,
   type ExerciseAttemptError,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ConnectedSpeechTypeItem, LinkingItem, AssimilationItem, ElisionItem, WeakFormItem, ContractionItem, DailyConversationItem, IdentifyExerciseItem, ReadAloudSentenceItem, ListeningExerciseItem, ConnectedSpeechMCQ, ConnectedSpeechB2DataContent } from './content/types/connectedSpeechB2Data';
 
 interface ConnectedSpeechB2LessonViewProps {
   onBackToDashboard: () => void;
@@ -75,13 +79,15 @@ interface ConnectedSpeechB2LessonViewProps {
   studentName?: string;
 }
 
-export function ConnectedSpeechB2LessonView({
+function ConnectedSpeechB2LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: ConnectedSpeechB2LessonViewProps) {
+  content,
+}: ConnectedSpeechB2LessonViewProps & { content: ConnectedSpeechB2LessonViewBlocks }) {
+  const { CONNECTED_SPEECH_B2_DATA } = content;
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -283,21 +289,21 @@ export function ConnectedSpeechB2LessonView({
     onReset: () => void;
     progressLabel: string;
   }) => (
-    <div className="flex items-center justify-between border-t border-[#f1f3f7] pt-4 flex-wrap gap-2">
+    <div className="flex items-center justify-between border-t border-student-border pt-4 flex-wrap gap-2">
       {submitted ? (
         <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
           Score: {score} / {totalCount} ({Math.round((score / totalCount) * 100)}%)
         </span>
       ) : (
         <>
-          <span className="text-xs text-[#73798b]">
+          <span className="text-xs text-student-muted">
             {progressLabel} {answeredCount} of {totalCount} — submit all exercises together at the end of Section 11.
           </span>
           {answeredCount > 0 && (
             <button
               type="button"
               onClick={onReset}
-              className="flex items-center gap-1 text-xs font-semibold text-[#5555d9] hover:underline cursor-pointer"
+              className="flex items-center gap-1 text-xs font-semibold text-student-primary hover:underline cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Clear</span>
@@ -338,7 +344,7 @@ export function ConnectedSpeechB2LessonView({
     const ex1Errors: ExerciseAttemptError[] = CONNECTED_SPEECH_B2_DATA.exercises.ex1.items
       .filter((item) => ex1Answers[item.id] !== item.correctType)
       .map((item) => ({
-        prompt: `Ex 1: ${item.phrase}`,
+        prompt: `Ex 1: ${item.exampleText}`,
         given: ex1Answers[item.id] || 'Not answered',
         correct: item.correctType,
         section: 'Section 10 Exercise 1',
@@ -447,38 +453,38 @@ export function ConnectedSpeechB2LessonView({
   }, [activeLinkingTab]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <div className="sticky top-0 z-20 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 backdrop-blur-md shadow-xs">
+      <div className="sticky top-0 z-20 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 backdrop-blur-md shadow-xs">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackToDashboard}
-              className="flex items-center gap-1.5 rounded-lg border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#50576b] transition-all hover:bg-[#f1f3f7] hover:text-[#202438] cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted transition-all hover:bg-student-canvas hover:text-student-ink cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Dashboard</span>
             </button>
-            <div className="h-4 w-px bg-[#e2e4ea]" />
-            <span className="rounded-full bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+            <div className="h-4 w-px bg-student-border" />
+            <span className="rounded-full bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
               {CONNECTED_SPEECH_B2_DATA.level}
             </span>
-            <span className="text-sm font-bold text-[#202438]">
+            <span className="text-sm font-bold text-student-ink">
               {CONNECTED_SPEECH_B2_DATA.title}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Active Lesson Duration */}
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1 text-xs font-bold text-student-ink">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
 
             {/* Speed Control for TTS */}
-            <div className="hidden sm:flex items-center gap-1 rounded-lg border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-[11px]">
-              <span className="px-1 text-[#73798b] font-medium">Voice Speed:</span>
+            <div className="hidden sm:flex items-center gap-1 rounded-lg border border-student-border bg-student-canvas p-1 text-[11px]">
+              <span className="px-1 text-student-muted font-medium">Voice Speed:</span>
               {[0.75, 1.0, 1.25].map((rate) => (
                 <button
                   key={rate}
@@ -486,8 +492,8 @@ export function ConnectedSpeechB2LessonView({
                   onClick={() => setSpeechRate(rate)}
                   className={`rounded px-1.5 py-0.5 font-bold transition-all cursor-pointer ${
                     speechRate === rate
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#50576b] hover:bg-white'
+                      ? 'bg-student-primary text-white shadow-xs'
+                      : 'text-student-muted hover:bg-white'
                   }`}
                 >
                   {rate}×
@@ -512,24 +518,24 @@ export function ConnectedSpeechB2LessonView({
       {/* ── MAIN CONTENT CONTAINER ── */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 space-y-8">
         {/* ── HEADER BANNER ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-gradient-to-br from-white via-[#fbfbfe] to-[#f4f4fd] p-6 sm:p-8 shadow-xs">
+        <div className="rounded-2xl border border-student-border bg-gradient-to-br from-white via-student-canvas to-[#f4f4fd] p-6 sm:p-8 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-3xl">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9] px-2.5 py-1 text-xs font-extrabold text-white">
+                <span className="rounded-md bg-student-primary px-2.5 py-1 text-xs font-extrabold text-white">
                   UNIT 06
                 </span>
-                <span className="text-xs font-bold text-[#5555d9] uppercase tracking-wider">
+                <span className="text-xs font-bold text-student-primary uppercase tracking-wider">
                   CEFR B2 Pronunciation & Fluency
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#202438] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-student-ink tracking-tight">
                 {CONNECTED_SPEECH_B2_DATA.title}
-                <span className="ml-3 text-lg sm:text-xl font-bold text-[#5555d9]">
+                <span className="ml-3 text-lg sm:text-xl font-bold text-student-primary">
                   ({CONNECTED_SPEECH_B2_DATA.hindiTitle})
                 </span>
               </h1>
-              <p className="text-sm text-[#50576b] leading-relaxed">
+              <p className="text-sm text-student-muted leading-relaxed">
                 {CONNECTED_SPEECH_B2_DATA.subheading}
               </p>
             </div>
@@ -542,7 +548,7 @@ export function ConnectedSpeechB2LessonView({
                     'Connected speech is the way people naturally join words together while speaking. Learn linking, assimilation, elision, weak forms, and contractions.'
                   )
                 }
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] transition-colors cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-colors cursor-pointer"
               >
                 <Volume2 className="h-4 w-4" />
                 <span>Audio Intro</span>
@@ -552,22 +558,22 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 0: MASTERCLASS VIDEO CARD ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-student-border pb-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5555d9]/10 text-[#5555d9]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-primary/10 text-student-primary">
                 <VideoIcon className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-[#202438]">
+                <h2 className="text-lg font-bold text-student-ink">
                   {CONNECTED_SPEECH_B2_DATA.video.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {CONNECTED_SPEECH_B2_DATA.video.hindiTitle} · {CONNECTED_SPEECH_B2_DATA.video.durationText}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-[11px] font-bold text-indigo-700">
+            <span className="rounded-full bg-student-soft border border-student-primary/25 px-3 py-1 text-[11px] font-bold text-student-primary">
               {CONNECTED_SPEECH_B2_DATA.video.tag}
             </span>
           </div>
@@ -619,7 +625,7 @@ export function ConnectedSpeechB2LessonView({
                   max="100"
                   value={videoProgress}
                   onChange={handleSeekVideo}
-                  className="w-full h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                  className="w-full h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
                 />
 
                 <div className="flex items-center justify-between text-white">
@@ -651,7 +657,7 @@ export function ConnectedSpeechB2LessonView({
                         onClick={() => handleChangePlaybackRate(rate)}
                         className={`px-1.5 py-0.5 text-[10px] rounded font-bold transition-all cursor-pointer ${
                           videoPlaybackRate === rate
-                            ? 'bg-[#5555d9] text-white'
+                            ? 'bg-student-primary text-white'
                             : 'bg-black/50 text-white/70 hover:bg-black/80'
                         }`}
                       >
@@ -663,52 +669,52 @@ export function ConnectedSpeechB2LessonView({
               </div>
             </div>
           </div>
-          <p className="text-xs text-[#73798b] leading-relaxed">
+          <p className="text-xs text-student-muted leading-relaxed">
             {CONNECTED_SPEECH_B2_DATA.video.description}
           </p>
         </div>
 
         {/* ── SECTION 1: WHAT IS CONNECTED SPEECH? ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 1
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 1. What is Connected Speech? (Connected Speech क्या होता है?)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               The fundamental mechanism of natural English spoken rhythm and fluidity.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-5 space-y-2">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#5555d9] uppercase tracking-wider">
+                <span className="text-xs font-bold text-student-primary uppercase tracking-wider">
                   English Explanation
                 </span>
                 <button
                   type="button"
                   onClick={() => speakText(CONNECTED_SPEECH_B2_DATA.explanation.english)}
-                  className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                  className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                   title="Listen"
                 >
                   <Volume2 className="h-4 w-4" />
                 </button>
               </div>
-              <p className="text-sm text-[#202438] leading-relaxed">
+              <p className="text-sm text-student-ink leading-relaxed">
                 {CONNECTED_SPEECH_B2_DATA.explanation.english}
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-2">
-              <span className="text-xs font-bold text-[#50576b] uppercase tracking-wider">
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-2">
+              <span className="text-xs font-bold text-student-muted uppercase tracking-wider">
                 हिंदी में समझें
               </span>
-              <p className="text-sm text-[#202438] leading-relaxed">
+              <p className="text-sm text-student-ink leading-relaxed">
                 {CONNECTED_SPEECH_B2_DATA.explanation.hindi}
               </p>
             </div>
@@ -739,13 +745,13 @@ export function ConnectedSpeechB2LessonView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-lg bg-white border border-amber-200/80 p-3.5 space-y-1">
-                <span className="text-[11px] font-bold text-[#73798b] uppercase">
+                <span className="text-[11px] font-bold text-student-muted uppercase">
                   Separate / Robot Speech:
                 </span>
                 <p className="text-sm font-mono font-bold text-red-600">
                   {CONNECTED_SPEECH_B2_DATA.explanation.simpleExample.separate}
                 </p>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Words are disconnected with unnatural robotic pauses.
                 </p>
               </div>
@@ -760,7 +766,7 @@ export function ConnectedSpeechB2LessonView({
                     ➔ "{CONNECTED_SPEECH_B2_DATA.explanation.simpleExample.naturalSound}"
                   </span>
                 </p>
-                <p className="text-xs font-semibold text-[#202438]">
+                <p className="text-xs font-semibold text-student-ink">
                   {CONNECTED_SPEECH_B2_DATA.explanation.simpleExample.hindi}
                 </p>
               </div>
@@ -777,17 +783,17 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 2: WHY IS CONNECTED SPEECH IMPORTANT? ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 2
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 2. Why is Connected Speech Important? (Connected Speech क्यों महत्वपूर्ण है?)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               The 6 core advantages of mastering continuous speech patterns.
             </p>
           </div>
@@ -796,25 +802,25 @@ export function ConnectedSpeechB2LessonView({
             {CONNECTED_SPEECH_B2_DATA.importancePoints.map((point) => (
               <div
                 key={point.id}
-                className="group rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4.5 space-y-2 transition-all hover:border-[#5555d9]/40 hover:bg-white hover:shadow-xs"
+                className="group rounded-xl border border-student-border bg-student-canvas p-4.5 space-y-2 transition-all hover:border-student-primary/40 hover:bg-white hover:shadow-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5555d9]/10 text-xs font-bold text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-primary/10 text-xs font-bold text-student-primary">
                     0{point.id}
                   </span>
                   <button
                     type="button"
                     onClick={() => speakText(point.english)}
-                    className="text-[#73798b] group-hover:text-[#5555d9] transition-colors cursor-pointer"
+                    className="text-student-muted group-hover:text-student-primary transition-colors cursor-pointer"
                     title="Listen"
                   >
                     <Volume2 className="h-4 w-4" />
                   </button>
                 </div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {point.english}
                 </h3>
-                <p className="text-xs font-semibold text-[#5555d9]">
+                <p className="text-xs font-semibold text-student-primary">
                   {point.hindi}
                 </p>
               </div>
@@ -823,17 +829,17 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 3: 5 MAIN TYPES OF CONNECTED SPEECH ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 3
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 3. Main Types of Connected Speech (Connected Speech के 5 प्रकार)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               The five key phonetic processes that govern natural conversational English.
             </p>
           </div>
@@ -842,7 +848,7 @@ export function ConnectedSpeechB2LessonView({
             {CONNECTED_SPEECH_B2_DATA.mainTypes.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 flex flex-col justify-between space-y-3"
+                className="rounded-xl border border-student-border bg-student-canvas p-5 flex flex-col justify-between space-y-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -856,28 +862,28 @@ export function ConnectedSpeechB2LessonView({
                       onClick={() =>
                         speakText(`${item.titleEnglish}. ${item.definitionEnglish}`)
                       }
-                      className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                      className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                       title="Listen"
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>
                   </div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {item.titleEnglish}
                   </h3>
-                  <p className="text-xs font-bold text-[#5555d9]">
+                  <p className="text-xs font-bold text-student-primary">
                     {item.titleHindi}
                   </p>
-                  <p className="text-xs text-[#50576b] leading-relaxed">
+                  <p className="text-xs text-student-muted leading-relaxed">
                     {item.definitionEnglish}
                   </p>
-                  <p className="text-xs text-[#73798b] italic">
+                  <p className="text-xs text-student-muted italic">
                     {item.definitionHindi}
                   </p>
                 </div>
 
-                <div className="rounded-lg bg-white border border-[#e2e4ea] px-3 py-2 text-[11px] font-medium text-[#202438]">
-                  <span className="font-bold text-[#5555d9]">Summary: </span>
+                <div className="rounded-lg bg-white border border-student-border px-3 py-2 text-[11px] font-medium text-student-ink">
+                  <span className="font-bold text-student-primary">Summary: </span>
                   {item.summary}
                 </div>
               </div>
@@ -886,20 +892,20 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 4: LINKING (SUB-TYPES & EXAMPLES) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 4
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   4. Linking (शब्दों को जोड़ना)
                 </h2>
               </div>
 
               {/* Sub-tabs */}
-              <div className="flex items-center gap-1 rounded-lg bg-[#f1f3f7] p-1 text-xs">
+              <div className="flex items-center gap-1 rounded-lg bg-student-canvas p-1 text-xs">
                 {(
                   [
                     { key: 'all', label: 'All Linking (13)' },
@@ -914,8 +920,8 @@ export function ConnectedSpeechB2LessonView({
                     onClick={() => setActiveLinkingTab(tab.key)}
                     className={`rounded-md px-2.5 py-1 font-semibold transition-all cursor-pointer ${
                       activeLinkingTab === tab.key
-                        ? 'bg-white text-[#202438] shadow-xs'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-ink shadow-xs'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     {tab.label}
@@ -925,10 +931,10 @@ export function ConnectedSpeechB2LessonView({
             </div>
 
             <div className="mt-2 space-y-1">
-              <p className="text-xs text-[#202438] font-medium">
+              <p className="text-xs text-student-ink font-medium">
                 {CONNECTED_SPEECH_B2_DATA.linkingData.definitionEnglish}
               </p>
-              <p className="text-xs text-[#5555d9] font-medium">
+              <p className="text-xs text-student-primary font-medium">
                 {CONNECTED_SPEECH_B2_DATA.linkingData.definitionHindi}
               </p>
             </div>
@@ -937,7 +943,7 @@ export function ConnectedSpeechB2LessonView({
           {/* Linking Items Table / Cards */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f8f9fb] border-b border-[#e2e4ea] text-[#50576b] uppercase text-[11px]">
+              <thead className="bg-student-canvas border-b border-student-border text-student-muted uppercase text-[11px]">
                 <tr>
                   <th className="py-3 px-4 font-bold">Category</th>
                   <th className="py-3 px-4 font-bold">Written Words</th>
@@ -946,21 +952,21 @@ export function ConnectedSpeechB2LessonView({
                   <th className="py-3 px-4 font-bold text-right">Audio</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
+              <tbody className="divide-y divide-student-border">
                 {filteredLinkingItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#fbfbfe] transition-colors">
+                  <tr key={item.id} className="hover:bg-student-canvas transition-colors">
                     <td className="py-3 px-4">
-                      <span className="rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                      <span className="rounded-md bg-student-soft border border-student-primary/25 px-2 py-0.5 text-[10px] font-bold text-student-primary">
                         {item.subTypeLabelEnglish}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-semibold text-[#202438]">
+                    <td className="py-3 px-4 font-semibold text-student-ink">
                       {item.words}
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-[#5555d9]">
+                    <td className="py-3 px-4 font-mono font-bold text-student-primary">
                       {item.naturalGuide}
                     </td>
-                    <td className="py-3 px-4 font-medium text-[#50576b]">
+                    <td className="py-3 px-4 font-medium text-student-muted">
                       {item.hindiMeaning}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -971,7 +977,7 @@ export function ConnectedSpeechB2LessonView({
                             `${item.words}. Pronounced as: ${item.naturalGuide}`
                           )
                         }
-                        className="rounded-lg border border-[#e2e4ea] bg-white p-1.5 text-[#50576b] hover:border-[#5555d9] hover:text-[#5555d9] transition-colors cursor-pointer"
+                        className="rounded-lg border border-student-border bg-white p-1.5 text-student-muted hover:border-student-primary hover:text-student-primary transition-colors cursor-pointer"
                         title="Listen"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -983,12 +989,12 @@ export function ConnectedSpeechB2LessonView({
             </table>
           </div>
 
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 text-xs text-indigo-950 space-y-1">
+          <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-4 text-xs text-student-primary space-y-1">
             <p className="font-bold flex items-center gap-1.5">
-              <Lightbulb className="h-4 w-4 text-indigo-600" />
+              <Lightbulb className="h-4 w-4 text-student-primary" />
               <span>Vowel-to-Vowel Glide Rules:</span>
             </p>
-            <p className="text-indigo-900 leading-relaxed">
+            <p className="text-student-primary leading-relaxed">
               {CONNECTED_SPEECH_B2_DATA.linkingData.vowelToVowel.noteEnglish} —{' '}
               <span className="font-semibold">
                 {CONNECTED_SPEECH_B2_DATA.linkingData.vowelToVowel.noteHindi}
@@ -998,23 +1004,23 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 5: ASSIMILATION ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 5
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 5. Assimilation (ध्वनि का बदलना)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Phonetic harmony: when a sound transforms under the gravitational pull of adjacent consonants.
             </p>
           </div>
 
           <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 text-xs space-y-1">
-            <p className="text-[#202438] font-medium leading-relaxed">
+            <p className="text-student-ink font-medium leading-relaxed">
               {CONNECTED_SPEECH_B2_DATA.assimilationData.definitionEnglish}
             </p>
             <p className="text-amber-900 font-semibold leading-relaxed">
@@ -1026,14 +1032,14 @@ export function ConnectedSpeechB2LessonView({
             {CONNECTED_SPEECH_B2_DATA.assimilationData.items.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-3"
+                className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-3"
               >
-                <div className="flex items-center justify-between border-b border-[#e2e4ea] pb-2.5">
+                <div className="flex items-center justify-between border-b border-student-border pb-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-[#202438]">
+                    <span className="font-mono text-sm font-bold text-student-ink">
                       {item.written}
                     </span>
-                    <ArrowRight className="h-4 w-4 text-[#73798b]" />
+                    <ArrowRight className="h-4 w-4 text-student-muted" />
                     <span className="font-mono text-sm font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                       {item.naturalGuide}
                     </span>
@@ -1045,7 +1051,7 @@ export function ConnectedSpeechB2LessonView({
                         `${item.written}. In connected speech: ${item.naturalGuide}`
                       )
                     }
-                    className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                    className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                     title="Listen"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -1053,13 +1059,13 @@ export function ConnectedSpeechB2LessonView({
                 </div>
 
                 <div className="space-y-1">
-                  <p className="text-xs font-bold text-[#5555d9]">
+                  <p className="text-xs font-bold text-student-primary">
                     हिंदी अर्थ: {item.hindiMeaning}
                   </p>
-                  <p className="text-xs text-[#50576b]">
+                  <p className="text-xs text-student-muted">
                     {item.explanationEnglish}
                   </p>
-                  <p className="text-xs text-[#73798b] italic">
+                  <p className="text-xs text-student-muted italic">
                     {item.explanationHindi}
                   </p>
                 </div>
@@ -1067,13 +1073,13 @@ export function ConnectedSpeechB2LessonView({
             ))}
           </div>
 
-          <div className="rounded-xl bg-[#f8f9fb] border border-[#e2e4ea] p-4 text-xs text-[#50576b] space-y-1">
-            <span className="font-bold text-[#202438]">Key Explanations (महत्वपूर्ण बिंदु):</span>
+          <div className="rounded-xl bg-student-canvas border border-student-border p-4 text-xs text-student-muted space-y-1">
+            <span className="font-bold text-student-ink">Key Explanations (महत्वपूर्ण बिंदु):</span>
             <ul className="list-disc list-inside space-y-1 pt-1">
               {CONNECTED_SPEECH_B2_DATA.assimilationData.notesEnglish.map((note, idx) => (
                 <li key={idx} className="leading-relaxed">
                   {note} —{' '}
-                  <span className="text-[#73798b]">
+                  <span className="text-student-muted">
                     {CONNECTED_SPEECH_B2_DATA.assimilationData.notesHindi[idx]}
                   </span>
                 </li>
@@ -1083,23 +1089,23 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 6: ELISION ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 6
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 6. Elision (ध्वनि का हट जाना)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Economy of effort: dropping cumbersome consonant stops in rapid speech.
             </p>
           </div>
 
           <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4 text-xs space-y-1">
-            <p className="text-[#202438] font-medium leading-relaxed">
+            <p className="text-student-ink font-medium leading-relaxed">
               {CONNECTED_SPEECH_B2_DATA.elisionData.definitionEnglish}
             </p>
             <p className="text-rose-900 font-semibold leading-relaxed">
@@ -1111,7 +1117,7 @@ export function ConnectedSpeechB2LessonView({
             {CONNECTED_SPEECH_B2_DATA.elisionData.items.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4.5 space-y-2.5"
+                className="rounded-xl border border-student-border bg-student-canvas p-4.5 space-y-2.5"
               >
                 <div className="flex items-center justify-between">
                   <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
@@ -1124,7 +1130,7 @@ export function ConnectedSpeechB2LessonView({
                         `${item.written}. In rapid speech: ${item.naturalGuide}`
                       )
                     }
-                    className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                    className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                     title="Listen"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -1132,15 +1138,15 @@ export function ConnectedSpeechB2LessonView({
                 </div>
 
                 <div>
-                  <p className="text-xs text-[#73798b]">Written Word:</p>
-                  <p className="text-sm font-bold text-[#202438]">{item.written}</p>
+                  <p className="text-xs text-student-muted">Written Word:</p>
+                  <p className="text-sm font-bold text-student-ink">{item.written}</p>
                 </div>
 
-                <div className="rounded-lg bg-white border border-[#e2e4ea] p-2.5 space-y-1">
+                <div className="rounded-lg bg-white border border-student-border p-2.5 space-y-1">
                   <p className="text-[11px] font-bold text-rose-700">
                     Natural pronunciation: <span className="font-mono">{item.naturalGuide}</span>
                   </p>
-                  <p className="text-xs font-semibold text-[#50576b]">
+                  <p className="text-xs font-semibold text-student-muted">
                     हिंदी अर्थ: {item.hindiMeaning}
                   </p>
                 </div>
@@ -1160,23 +1166,23 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 7: WEAK FORMS ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 7
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 7. Weak Forms (शब्दों का कमजोर उच्चारण)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Unstressed grammatical reductions creating the natural heartbeat of English rhythm.
             </p>
           </div>
 
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-xs space-y-1">
-            <p className="text-[#202438] font-medium leading-relaxed">
+            <p className="text-student-ink font-medium leading-relaxed">
               {CONNECTED_SPEECH_B2_DATA.weakFormsData.definitionEnglish}
             </p>
             <p className="text-emerald-900 font-semibold leading-relaxed">
@@ -1187,7 +1193,7 @@ export function ConnectedSpeechB2LessonView({
           {/* Weak Forms Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f8f9fb] border-b border-[#e2e4ea] text-[#50576b] uppercase text-[11px]">
+              <thead className="bg-student-canvas border-b border-student-border text-student-muted uppercase text-[11px]">
                 <tr>
                   <th className="py-3 px-4 font-bold">Word</th>
                   <th className="py-3 px-4 font-bold">Strong Form (Stressed)</th>
@@ -1196,19 +1202,19 @@ export function ConnectedSpeechB2LessonView({
                   <th className="py-3 px-4 font-bold text-right">Hear Contrast</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
+              <tbody className="divide-y divide-student-border">
                 {CONNECTED_SPEECH_B2_DATA.weakFormsData.words.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#fbfbfe] transition-colors">
-                    <td className="py-3 px-4 font-extrabold text-[#202438]">
+                  <tr key={item.id} className="hover:bg-student-canvas transition-colors">
+                    <td className="py-3 px-4 font-extrabold text-student-ink">
                       {item.word}
                     </td>
-                    <td className="py-3 px-4 font-mono font-semibold text-[#50576b]">
+                    <td className="py-3 px-4 font-mono font-semibold text-student-muted">
                       {item.strongForm}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-emerald-700 bg-emerald-50/30">
                       {item.weakForm}
                     </td>
-                    <td className="py-3 px-4 font-medium text-[#50576b]">
+                    <td className="py-3 px-4 font-medium text-student-muted">
                       {item.hindiMeaning}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -1219,7 +1225,7 @@ export function ConnectedSpeechB2LessonView({
                             `${item.word}. Strong: ${item.strongForm}. Weak: ${item.weakForm}`
                           )
                         }
-                        className="rounded-lg border border-[#e2e4ea] bg-white p-1.5 text-[#50576b] hover:border-[#5555d9] hover:text-[#5555d9] transition-colors cursor-pointer"
+                        className="rounded-lg border border-student-border bg-white p-1.5 text-student-muted hover:border-student-primary hover:text-student-primary transition-colors cursor-pointer"
                         title="Listen"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -1233,7 +1239,7 @@ export function ConnectedSpeechB2LessonView({
 
           {/* Sentence Examples */}
           <div className="space-y-3 pt-2">
-            <h3 className="text-sm font-bold text-[#202438]">
+            <h3 className="text-sm font-bold text-student-ink">
               Sentence Examples with Weak Forms (वाक्य में प्रयोग):
             </h3>
 
@@ -1241,7 +1247,7 @@ export function ConnectedSpeechB2LessonView({
               {CONNECTED_SPEECH_B2_DATA.weakFormsData.sentences.map((sent) => (
                 <div
                   key={sent.id}
-                  className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4.5 space-y-2"
+                  className="rounded-xl border border-student-border bg-student-canvas p-4.5 space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="rounded bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">
@@ -1254,7 +1260,7 @@ export function ConnectedSpeechB2LessonView({
                           `${sent.written}. Natural speech: ${sent.naturalSpeech}`
                         )
                       }
-                      className="text-[#73798b] hover:text-[#5555d9] transition-colors cursor-pointer"
+                      className="text-student-muted hover:text-student-primary transition-colors cursor-pointer"
                       title="Listen"
                     >
                       <Volume2 className="h-4 w-4" />
@@ -1262,19 +1268,19 @@ export function ConnectedSpeechB2LessonView({
                   </div>
 
                   <div>
-                    <p className="text-xs text-[#73798b]">Written sentence:</p>
-                    <p className="text-sm font-bold text-[#202438]">{sent.written}</p>
+                    <p className="text-xs text-student-muted">Written sentence:</p>
+                    <p className="text-sm font-bold text-student-ink">{sent.written}</p>
                   </div>
 
                   <div className="rounded-lg bg-white border border-emerald-200/80 p-3 space-y-1">
                     <p className="text-xs font-bold text-emerald-700">
                       Natural speech: <span className="font-mono">{sent.naturalSpeech}</span>
                     </p>
-                    <p className="text-xs font-semibold text-[#202438]">
+                    <p className="text-xs font-semibold text-student-ink">
                       हिंदी: {sent.hindiMeaning}
                     </p>
                     {sent.weakNote && (
-                      <p className="text-[11px] text-[#73798b] italic pt-1 border-t border-[#f1f3f7]">
+                      <p className="text-[11px] text-student-muted italic pt-1 border-t border-student-border">
                         {sent.weakNote}
                       </p>
                     )}
@@ -1286,26 +1292,26 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 8: CONTRACTIONS ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 8
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 8. Contractions (संक्षिप्त शब्द)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               12 essential spoken contractions used daily by fluent English speakers.
             </p>
           </div>
 
-          <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 text-xs space-y-1">
-            <p className="text-[#202438] font-medium leading-relaxed">
+          <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-4 text-xs space-y-1">
+            <p className="text-student-ink font-medium leading-relaxed">
               {CONNECTED_SPEECH_B2_DATA.contractionsData.definitionEnglish}
             </p>
-            <p className="text-purple-900 font-semibold leading-relaxed">
+            <p className="text-student-primary font-semibold leading-relaxed">
               {CONNECTED_SPEECH_B2_DATA.contractionsData.definitionHindi}
             </p>
           </div>
@@ -1314,10 +1320,10 @@ export function ConnectedSpeechB2LessonView({
             {CONNECTED_SPEECH_B2_DATA.contractionsData.items.map((item) => (
               <div
                 key={item.id}
-                className="group rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-3.5 space-y-2 transition-all hover:border-[#5555d9]/40 hover:bg-white"
+                className="group rounded-xl border border-student-border bg-student-canvas p-3.5 space-y-2 transition-all hover:border-student-primary/40 hover:bg-white"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-[#73798b]">
+                  <span className="text-[11px] font-semibold text-student-muted">
                     {item.fullForm}
                   </span>
                   <button
@@ -1325,18 +1331,18 @@ export function ConnectedSpeechB2LessonView({
                     onClick={() =>
                       speakText(`${item.fullForm} becomes ${item.contraction}`)
                     }
-                    className="text-[#73798b] group-hover:text-[#5555d9] transition-colors cursor-pointer"
+                    className="text-student-muted group-hover:text-student-primary transition-colors cursor-pointer"
                     title="Listen"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
-                <div className="rounded-lg bg-white border border-[#e2e4ea] px-2.5 py-1.5 flex items-center justify-between">
-                  <span className="font-mono text-sm font-extrabold text-[#5555d9]">
+                <div className="rounded-lg bg-white border border-student-border px-2.5 py-1.5 flex items-center justify-between">
+                  <span className="font-mono text-sm font-extrabold text-student-primary">
                     {item.contraction}
                   </span>
-                  <span className="text-[11px] font-bold text-[#50576b]">
+                  <span className="text-[11px] font-bold text-student-muted">
                     {item.hindiMeaning}
                   </span>
                 </div>
@@ -1344,29 +1350,29 @@ export function ConnectedSpeechB2LessonView({
             ))}
           </div>
 
-          <div className="rounded-xl border border-purple-300 bg-purple-100/60 p-4 text-xs text-purple-950 space-y-1">
+          <div className="rounded-xl border border-student-primary bg-student-soft/60 p-4 text-xs text-student-primary space-y-1">
             <p className="font-bold flex items-center gap-1.5">
-              <AlertCircle className="h-4 w-4 text-purple-700" />
+              <AlertCircle className="h-4 w-4 text-student-primary" />
               <span>{CONNECTED_SPEECH_B2_DATA.contractionsData.cautionEnglish}</span>
             </p>
-            <p className="text-purple-900">
+            <p className="text-student-primary">
               {CONNECTED_SPEECH_B2_DATA.contractionsData.cautionHindi}
             </p>
           </div>
         </div>
 
         {/* ── SECTION 9: CONNECTED SPEECH IN DAILY CONVERSATIONS ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 9
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 9. Connected Speech in Daily Conversations (दैनिक बातचीत में अभ्यास)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               {CONNECTED_SPEECH_B2_DATA.dailyConversations.instructionHindi} (
               {CONNECTED_SPEECH_B2_DATA.dailyConversations.instructionEnglish})
             </p>
@@ -1374,7 +1380,7 @@ export function ConnectedSpeechB2LessonView({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f8f9fb] border-b border-[#e2e4ea] text-[#50576b] uppercase text-[11px]">
+              <thead className="bg-student-canvas border-b border-student-border text-student-muted uppercase text-[11px]">
                 <tr>
                   <th className="py-3 px-4 font-bold">#</th>
                   <th className="py-3 px-4 font-bold">Written English</th>
@@ -1383,19 +1389,19 @@ export function ConnectedSpeechB2LessonView({
                   <th className="py-3 px-4 font-bold text-right">Natural Audio</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
+              <tbody className="divide-y divide-student-border">
                 {CONNECTED_SPEECH_B2_DATA.dailyConversations.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#fbfbfe] transition-colors">
-                    <td className="py-3 px-4 font-bold text-[#73798b]">
+                  <tr key={item.id} className="hover:bg-student-canvas transition-colors">
+                    <td className="py-3 px-4 font-bold text-student-muted">
                       {item.id}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#202438]">
+                    <td className="py-3 px-4 font-bold text-student-ink">
                       {item.written}
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-[#5555d9]">
+                    <td className="py-3 px-4 font-mono font-bold text-student-primary">
                       {item.naturalGuide}
                     </td>
-                    <td className="py-3 px-4 font-medium text-[#50576b]">
+                    <td className="py-3 px-4 font-medium text-student-muted">
                       {item.hindiMeaning}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -1403,7 +1409,7 @@ export function ConnectedSpeechB2LessonView({
                         <button
                           type="button"
                           onClick={() => speakText(item.written, 1.15)}
-                          className="flex items-center gap-1.5 rounded-md bg-[#5555d9] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#4343b2] transition-colors cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-md bg-student-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-student-primary-hover transition-colors cursor-pointer"
                           title="Natural connected speech"
                         >
                           <Volume2 className="h-3 w-3" />
@@ -1417,39 +1423,39 @@ export function ConnectedSpeechB2LessonView({
             </table>
           </div>
 
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 text-xs text-indigo-950 space-y-1">
+          <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-4 text-xs text-student-primary space-y-1">
             <p className="font-bold flex items-center gap-1.5">
-              <Lightbulb className="h-4 w-4 text-[#5555d9]" />
+              <Lightbulb className="h-4 w-4 text-student-primary" />
               <span>{CONNECTED_SPEECH_B2_DATA.dailyConversations.footnoteEnglish}</span>
             </p>
-            <p className="text-indigo-900">
+            <p className="text-student-primary">
               {CONNECTED_SPEECH_B2_DATA.dailyConversations.footnoteHindi}
             </p>
           </div>
         </div>
 
         {/* ── SECTION 10: CLASSROOM PRACTICE EXERCISES ── */}
-        <div id="section-10-classroom-practice" className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div id="section-10-classroom-practice" className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 10
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   10. Classroom Practice Exercises (कक्षा अभ्यास कार्यशाला)
                 </h2>
               </div>
 
               {/* Exercise Switcher Tabs */}
-              <div className="flex items-center gap-1 rounded-xl bg-[#f1f3f7] p-1 text-xs font-semibold">
+              <div className="flex items-center gap-1 rounded-xl bg-student-canvas p-1 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setActiveExerciseTab('ex1')}
                   className={`rounded-lg px-3 py-1.5 transition-all cursor-pointer ${
                     activeExerciseTab === 'ex1'
-                      ? 'bg-white text-[#5555d9] shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-white text-student-primary shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   Ex 1: Identify Type (10)
@@ -1459,8 +1465,8 @@ export function ConnectedSpeechB2LessonView({
                   onClick={() => setActiveExerciseTab('ex2')}
                   className={`rounded-lg px-3 py-1.5 transition-all cursor-pointer ${
                     activeExerciseTab === 'ex2'
-                      ? 'bg-white text-[#5555d9] shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-white text-student-primary shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   Ex 2: Read Aloud (8)
@@ -1470,8 +1476,8 @@ export function ConnectedSpeechB2LessonView({
                   onClick={() => setActiveExerciseTab('ex3')}
                   className={`rounded-lg px-3 py-1.5 transition-all cursor-pointer ${
                     activeExerciseTab === 'ex3'
-                      ? 'bg-white text-[#5555d9] shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-white text-student-primary shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                   }`}
                 >
                   Ex 3: Listening Studio (4)
@@ -1485,10 +1491,10 @@ export function ConnectedSpeechB2LessonView({
             <div className="space-y-6">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {CONNECTED_SPEECH_B2_DATA.exercises.ex1.titleEnglish}
                   </h3>
-                  <p className="text-xs text-[#50576b]">
+                  <p className="text-xs text-student-muted">
                     {CONNECTED_SPEECH_B2_DATA.exercises.ex1.instructionHindi}
                   </p>
                 </div>
@@ -1501,7 +1507,7 @@ export function ConnectedSpeechB2LessonView({
                     <button
                       type="button"
                       onClick={handleEx1Reset}
-                      className="text-xs font-semibold text-[#5555d9] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-student-primary hover:underline cursor-pointer"
                     >
                       Reset Exercise
                     </button>
@@ -1511,7 +1517,7 @@ export function ConnectedSpeechB2LessonView({
                     type="button"
                     onClick={handleEx1Submit}
                     disabled={Object.keys(ex1Answers).length === 0}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
                     <span>Submit Answers ({Object.keys(ex1Answers).length}/10)</span>
@@ -1534,16 +1540,16 @@ export function ConnectedSpeechB2LessonView({
                             ? 'border-emerald-200 bg-emerald-50/20'
                             : 'border-red-200 bg-red-50/20'
                           : isAnswered
-                          ? 'border-[#5555d9]/40 bg-[#eeedff]/10'
-                          : 'border-[#e2e4ea] bg-[#f8f9fb]'
+                          ? 'border-student-primary/40 bg-student-soft/10'
+                          : 'border-student-border bg-student-canvas'
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white border border-[#e2e4ea] text-xs font-bold text-[#50576b]">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white border border-student-border text-xs font-bold text-student-muted">
                             {item.id}
                           </span>
-                          <span className="font-mono text-sm font-bold text-[#202438]">
+                          <span className="font-mono text-sm font-bold text-student-ink">
                             {item.exampleText}
                           </span>
                         </div>
@@ -1554,17 +1560,17 @@ export function ConnectedSpeechB2LessonView({
                             const isThisSelected = userAnswer === opt;
                             const isThisCorrect = opt === item.correctType;
 
-                            let btnStyle = 'border-[#e2e4ea] bg-white text-[#50576b] hover:bg-[#f1f3f7]';
+                            let btnStyle = 'border-student-border bg-white text-student-muted hover:bg-student-canvas';
                             if (ex1Submitted) {
                               if (isThisCorrect) {
                                 btnStyle = 'border-emerald-500 bg-emerald-500 text-white font-bold';
                               } else if (isThisSelected && !isThisCorrect) {
                                 btnStyle = 'border-red-500 bg-red-500 text-white font-bold';
                               } else {
-                                btnStyle = 'border-[#e2e4ea] bg-white text-[#73798b] opacity-50';
+                                btnStyle = 'border-student-border bg-white text-student-muted opacity-50';
                               }
                             } else if (isThisSelected) {
-                              btnStyle = 'border-[#5555d9] bg-[#5555d9] text-white font-bold shadow-xs';
+                              btnStyle = 'border-student-primary bg-student-primary text-white font-bold shadow-xs';
                             }
 
                             return (
@@ -1583,7 +1589,7 @@ export function ConnectedSpeechB2LessonView({
                       </div>
 
                       {ex1Submitted && (
-                        <div className="mt-2.5 pt-2 border-t border-[#f1f3f7] flex items-center justify-between text-xs">
+                        <div className="mt-2.5 pt-2 border-t border-student-border flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
                             {isCorrect ? (
                               <span className="flex items-center gap-1 font-bold text-emerald-700">
@@ -1594,9 +1600,9 @@ export function ConnectedSpeechB2LessonView({
                                 <XCircle className="h-3.5 w-3.5" /> Correct Answer: {item.correctType}
                               </span>
                             )}
-                            <span className="text-[#73798b]">· {item.explanation}</span>
+                            <span className="text-student-muted">· {item.explanation}</span>
                           </div>
-                          <span className="text-[11px] text-[#5555d9] font-medium hidden sm:inline">
+                          <span className="text-[11px] text-student-primary font-medium hidden sm:inline">
                             {item.explanationHindi}
                           </span>
                         </div>
@@ -1621,10 +1627,10 @@ export function ConnectedSpeechB2LessonView({
           {activeExerciseTab === 'ex2' && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-base font-bold text-[#202438]">
+                <h3 className="text-base font-bold text-student-ink">
                   {CONNECTED_SPEECH_B2_DATA.exercises.ex2.titleEnglish}
                 </h3>
-                <p className="text-xs text-[#50576b]">
+                <p className="text-xs text-student-muted">
                   {CONNECTED_SPEECH_B2_DATA.exercises.ex2.instructionHindi}
                 </p>
               </div>
@@ -1639,11 +1645,11 @@ export function ConnectedSpeechB2LessonView({
                       className={`rounded-xl border p-4.5 space-y-3 transition-all ${
                         isDone
                           ? 'border-emerald-200 bg-emerald-50/20'
-                          : 'border-[#e2e4ea] bg-[#f8f9fb]'
+                          : 'border-student-border bg-student-canvas'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5555d9]/10 text-xs font-bold text-[#5555d9]">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-student-primary/10 text-xs font-bold text-student-primary">
                           {sent.id}
                         </span>
                         <div className="flex items-center gap-2">
@@ -1653,7 +1659,7 @@ export function ConnectedSpeechB2LessonView({
                             className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
                               isDone
                                 ? 'bg-emerald-600 text-white'
-                                : 'bg-white border border-[#e2e4ea] text-[#73798b] hover:text-[#202438]'
+                                : 'bg-white border border-student-border text-student-muted hover:text-student-ink'
                             }`}
                           >
                             <Check className="h-3 w-3" />
@@ -1663,29 +1669,29 @@ export function ConnectedSpeechB2LessonView({
                       </div>
 
                       <div>
-                        <p className="text-sm font-bold text-[#202438]">
+                        <p className="text-sm font-bold text-student-ink">
                           {sent.english}
                         </p>
-                        <p className="text-xs font-semibold text-[#5555d9]">
+                        <p className="text-xs font-semibold text-student-primary">
                           {sent.hindi}
                         </p>
                       </div>
 
                       {/* 3 Step Guides */}
-                      <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 space-y-2 text-xs">
+                      <div className="rounded-lg bg-white border border-student-border p-3 space-y-2 text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="text-[#73798b] font-medium">1. Slowly:</span>
-                          <span className="font-mono text-[#50576b]">{sent.slowGuide}</span>
+                          <span className="text-student-muted font-medium">1. Slowly:</span>
+                          <span className="font-mono text-student-muted">{sent.slowGuide}</span>
                           <button
                             type="button"
                             onClick={() => speakText(sent.english, 0.7)}
-                            className="text-[#5555d9] hover:underline cursor-pointer"
+                            className="text-student-primary hover:underline cursor-pointer"
                           >
                             <Volume1 className="h-3.5 w-3.5" />
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-[#f1f3f7] pt-1.5">
+                        <div className="flex items-center justify-between border-t border-student-border pt-1.5">
                           <span className="text-emerald-700 font-bold">2. Naturally:</span>
                           <span className="font-mono font-bold text-emerald-800">
                             {sent.naturalGuide}
@@ -1699,8 +1705,8 @@ export function ConnectedSpeechB2LessonView({
                           </button>
                         </div>
 
-                        <div className="border-t border-[#f1f3f7] pt-1 text-[11px] text-[#73798b] italic">
-                          <span className="font-bold text-[#202438]">3. Rhythm Note: </span>
+                        <div className="border-t border-student-border pt-1 text-[11px] text-student-muted italic">
+                          <span className="font-bold text-student-ink">3. Rhythm Note: </span>
                           {sent.rhythmNote}
                         </div>
                       </div>
@@ -1710,8 +1716,8 @@ export function ConnectedSpeechB2LessonView({
               </div>
 
               {/* Exercise 2 Footer: Progress & Mark All */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#f1f3f7] flex-wrap gap-3">
-                <span className="text-xs font-semibold text-[#50576b]">
+              <div className="flex items-center justify-between pt-4 border-t border-student-border flex-wrap gap-3">
+                <span className="text-xs font-semibold text-student-muted">
                   {Object.values(ex2CompletedSentences).filter(Boolean).length} of{' '}
                   {CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.length} sentences practiced
                   {ex2Submitted ? ' ✓' : ' — submitted together in Section 11'}
@@ -1726,7 +1732,7 @@ export function ConnectedSpeechB2LessonView({
                       });
                       setEx2CompletedSentences(allDone);
                     }}
-                    className="rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-indigo-50/50 transition-all cursor-pointer"
+                    className="rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft/50 transition-all cursor-pointer"
                   >
                     Mark All Practiced
                   </button>
@@ -1738,10 +1744,10 @@ export function ConnectedSpeechB2LessonView({
           {/* ── TAB 3: EXERCISE 3 (LISTENING STUDIO) ── */}
           {activeExerciseTab === 'ex3' && (
             <div className="space-y-6">
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-2">
+              <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-4 space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h3 className="text-sm font-bold text-indigo-950 flex items-center gap-2">
-                    <Headphones className="h-4 w-4 text-[#5555d9]" />
+                  <h3 className="text-sm font-bold text-student-primary flex items-center gap-2">
+                    <Headphones className="h-4 w-4 text-student-primary" />
                     <span>{CONNECTED_SPEECH_B2_DATA.exercises.ex3.titleEnglish}</span>
                   </h3>
 
@@ -1750,15 +1756,15 @@ export function ConnectedSpeechB2LessonView({
                       Score: {ex3Score} / {ex3Items.length} ({Math.round((ex3Score / ex3Items.length) * 100)}%)
                     </span>
                   ) : (
-                    <span className="text-xs font-bold text-[#73798b]">
+                    <span className="text-xs font-bold text-student-muted">
                       {ex3AnsweredCount} / {ex3Items.length} transcribed
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-indigo-900">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-student-primary">
                   <div>
                     <span className="font-bold">Teacher/Student Instructions:</span>
-                    <ul className="list-disc list-inside space-y-0.5 pt-1 text-[#50576b]">
+                    <ul className="list-disc list-inside space-y-0.5 pt-1 text-student-muted">
                       {CONNECTED_SPEECH_B2_DATA.exercises.ex3.teacherInstructionsEnglish.map(
                         (ins, i) => (
                           <li key={i}>{ins}</li>
@@ -1768,7 +1774,7 @@ export function ConnectedSpeechB2LessonView({
                   </div>
                   <div>
                     <span className="font-bold">शिक्षक के निर्देश:</span>
-                    <ul className="list-disc list-inside space-y-0.5 pt-1 text-[#50576b]">
+                    <ul className="list-disc list-inside space-y-0.5 pt-1 text-student-muted">
                       {CONNECTED_SPEECH_B2_DATA.exercises.ex3.teacherInstructionsHindi.map(
                         (ins, i) => (
                           <li key={i}>{ins}</li>
@@ -1794,15 +1800,15 @@ export function ConnectedSpeechB2LessonView({
                           ? isMatch
                             ? 'border-emerald-200 bg-emerald-50/20'
                             : 'border-red-200 bg-red-50/20'
-                          : 'border-[#e2e4ea] bg-[#f8f9fb]'
+                          : 'border-student-border bg-student-canvas'
                       }`}
                     >
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                             AUDIO TASK 0{item.id}
                           </span>
-                          <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                          <span className="rounded-md border border-student-primary/25 bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                             {item.typeBadge}
                           </span>
                           {ex3Submitted && (
@@ -1829,7 +1835,7 @@ export function ConnectedSpeechB2LessonView({
                         <button
                           type="button"
                           onClick={() => speakText(item.originalSentence, 1.15)}
-                          className="flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] transition-colors cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-lg bg-student-primary px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-colors cursor-pointer"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
                           <span>Play Natural Audio</span>
@@ -1838,7 +1844,7 @@ export function ConnectedSpeechB2LessonView({
 
                       {/* Student text input area */}
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-[#50576b]">
+                        <label className="text-xs font-bold text-student-muted">
                           What do you hear? Transcribe the standard sentence:
                         </label>
                         <input
@@ -1852,12 +1858,12 @@ export function ConnectedSpeechB2LessonView({
                             }))
                           }
                           placeholder="Type the full English sentence here..."
-                          className={`w-full rounded-lg border px-3 py-2 text-xs text-[#202438] focus:outline-none ${
+                          className={`w-full rounded-lg border px-3 py-2 text-xs text-student-ink focus:outline-none ${
                             ex3Submitted
                               ? isMatch
                                 ? 'border-emerald-400 bg-emerald-50/40 font-semibold'
                                 : 'border-red-300 bg-red-50/40'
-                              : 'border-[#e2e4ea] bg-white focus:border-[#5555d9]'
+                              : 'border-student-border bg-white focus:border-student-primary'
                           }`}
                         />
                       </div>
@@ -1865,22 +1871,22 @@ export function ConnectedSpeechB2LessonView({
                       {ex3Submitted && (
                         <div className="rounded-lg bg-white border border-emerald-200 p-3.5 space-y-2 text-xs">
                           <div>
-                            <span className="font-bold text-[#73798b]">Original Sentence: </span>
-                            <span className="font-bold text-[#202438]">
+                            <span className="font-bold text-student-muted">Original Sentence: </span>
+                            <span className="font-bold text-student-ink">
                               {item.originalSentence}
                             </span>
-                            <span className="ml-2 font-semibold text-[#5555d9]">
+                            <span className="ml-2 font-semibold text-student-primary">
                               ({item.hindiMeaning})
                             </span>
                           </div>
                           <div>
-                            <span className="font-bold text-[#73798b]">Connected Guide: </span>
+                            <span className="font-bold text-student-muted">Connected Guide: </span>
                             <span className="font-mono font-bold text-emerald-700">
                               "{item.naturalAudioGuide}"
                             </span>
                           </div>
-                          <div className="border-t border-[#f1f3f7] pt-1.5 text-[11px] text-[#50576b]">
-                            <span className="font-bold text-indigo-700">Connected Words: </span>
+                          <div className="border-t border-student-border pt-1.5 text-[11px] text-student-muted">
+                            <span className="font-bold text-student-primary">Connected Words: </span>
                             {item.connectedWords}
                           </div>
                         </div>
@@ -1903,21 +1909,21 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {/* ── SECTION 11: CONNECTED SPEECH FINAL TEST (8 MCQs) ── */}
-        <div id="section-11-final-test" className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4 flex items-center justify-between flex-wrap gap-2">
+        <div id="section-11-final-test" className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4 flex items-center justify-between flex-wrap gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 11
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   {CONNECTED_SPEECH_B2_DATA.finalTest.titleEnglish}
-                  <span className="ml-2 text-base font-bold text-[#5555d9]">
+                  <span className="ml-2 text-base font-bold text-student-primary">
                     ({CONNECTED_SPEECH_B2_DATA.finalTest.titleHindi})
                   </span>
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {CONNECTED_SPEECH_B2_DATA.finalTest.subtitle}
               </p>
             </div>
@@ -1940,13 +1946,13 @@ export function ConnectedSpeechB2LessonView({
                 <button
                   type="button"
                   onClick={handleResetFinalTest}
-                  className="text-xs font-semibold text-[#5555d9] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-student-primary hover:underline cursor-pointer"
                 >
                   Retake Test
                 </button>
               </div>
             ) : (
-              <span className="text-xs font-bold text-[#73798b]">
+              <span className="text-xs font-bold text-student-muted">
                 {testAnsweredCount} / {CONNECTED_SPEECH_B2_DATA.finalTest.totalQuestions} answered
               </span>
             )}
@@ -1967,16 +1973,16 @@ export function ConnectedSpeechB2LessonView({
                         ? 'border-emerald-200 bg-emerald-50/20'
                         : 'border-red-200 bg-red-50/20'
                       : isAnswered
-                      ? 'border-[#5555d9]/40 bg-[#eeedff]/10'
-                      : 'border-[#e2e4ea] bg-[#f8f9fb]'
+                      ? 'border-student-primary/40 bg-student-soft/10'
+                      : 'border-student-border bg-student-canvas'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3 mb-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f1f3f7] text-[11px] font-bold text-[#50576b]">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-canvas text-[11px] font-bold text-student-muted">
                         {idx + 1}
                       </span>
-                      <span className="text-sm font-semibold text-[#202438]">
+                      <span className="text-sm font-semibold text-student-ink">
                         {q.question}
                       </span>
                     </div>
@@ -2002,7 +2008,7 @@ export function ConnectedSpeechB2LessonView({
                       const isThisSelected = userAnswer === opt.key;
                       const isThisCorrect = opt.key === q.correctKey;
 
-                      let btnStyle = 'border-[#d3d6e0] bg-white text-[#202438] hover:bg-[#f8f9fb]';
+                      let btnStyle = 'border-student-border bg-white text-student-ink hover:bg-student-canvas';
 
                       if (testSubmitted) {
                         if (isThisCorrect) {
@@ -2010,10 +2016,10 @@ export function ConnectedSpeechB2LessonView({
                         } else if (isThisSelected && !isThisCorrect) {
                           btnStyle = 'border-red-400 bg-red-500 text-white font-bold';
                         } else {
-                          btnStyle = 'border-[#e2e4ea] bg-white text-[#73798b] opacity-60';
+                          btnStyle = 'border-student-border bg-white text-student-muted opacity-60';
                         }
                       } else if (isThisSelected) {
-                        btnStyle = 'border-[#5555d9] bg-[#5555d9] text-white font-bold shadow-xs';
+                        btnStyle = 'border-student-primary bg-student-primary text-white font-bold shadow-xs';
                       }
 
                       return (
@@ -2034,12 +2040,12 @@ export function ConnectedSpeechB2LessonView({
                   </div>
 
                   {testSubmitted && (
-                    <div className="mt-3 pl-7 pt-2.5 border-t border-[#f1f3f7] text-xs space-y-0.5">
-                      <p className="font-semibold text-[#50576b]">
-                        <span className="font-bold text-[#202438]">Explanation: </span>
+                    <div className="mt-3 pl-7 pt-2.5 border-t border-student-border text-xs space-y-0.5">
+                      <p className="font-semibold text-student-muted">
+                        <span className="font-bold text-student-ink">Explanation: </span>
                         {q.explanation}
                       </p>
-                      <p className="text-[#5555d9] font-medium">
+                      <p className="text-student-primary font-medium">
                         {q.explanationHindi}
                       </p>
                     </div>
@@ -2051,8 +2057,8 @@ export function ConnectedSpeechB2LessonView({
 
           {/* Combined Submit Button & Summary (Ex 1 + Ex 2 + Ex 3 + Section 11 Quiz) */}
           {!testSubmitted ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#f1f3f7]">
-              <span className="text-xs font-medium text-[#73798b]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-student-border">
+              <span className="text-xs font-medium text-student-muted">
                 Ex 1: {Object.keys(ex1Answers).length}/{CONNECTED_SPEECH_B2_DATA.exercises.ex1.items.length} • Ex 2:{' '}
                 {Object.values(ex2CompletedSentences).filter(Boolean).length}/
                 {CONNECTED_SPEECH_B2_DATA.exercises.ex2.sentences.length} • Ex 3: {ex3AnsweredCount}/{ex3Items.length} • Section 11:{' '}
@@ -2066,38 +2072,38 @@ export function ConnectedSpeechB2LessonView({
                   ex3AnsweredCount === 0 &&
                   testAnsweredCount === 0
                 }
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343b2] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <CheckCheck className="h-4 w-4" />
                 <span>Submit All Exercises &amp; Section 11 Quiz (22 Marks)</span>
               </button>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#5555d9]/30 bg-indigo-50/60 p-5 space-y-3">
+            <div className="rounded-2xl border border-student-primary/30 bg-student-soft/60 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Award className="h-5 w-5 text-[#5555d9]" />
-                  <h5 className="text-sm font-black text-[#202438]">
+                  <Award className="h-5 w-5 text-student-primary" />
+                  <h5 className="text-sm font-black text-student-ink">
                     Combined Connected Speech Result (Saved to Score &amp; Progress)
                   </h5>
                 </div>
-                <span className="rounded-xl bg-[#5555d9] px-3 py-1 text-xs font-black text-white">
+                <span className="rounded-xl bg-student-primary px-3 py-1 text-xs font-black text-white">
                   Total: {ex1Score + ex3Score + testScore} / 22 (
                   {Math.round(((ex1Score + ex3Score + testScore) / 22) * 100)}%)
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
-                  <span className="text-[#50576b] font-medium">Section 10 Ex 1</span>
-                  <span className="font-black text-[#202438]">{ex1Score} / 10</span>
+                <div className="rounded-xl border border-student-primary/25 bg-white px-3 py-2 flex items-center justify-between">
+                  <span className="text-student-muted font-medium">Section 10 Ex 1</span>
+                  <span className="font-black text-student-ink">{ex1Score} / 10</span>
                 </div>
-                <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
-                  <span className="text-[#50576b] font-medium">Section 10 Ex 3</span>
-                  <span className="font-black text-[#202438]">{ex3Score} / 4</span>
+                <div className="rounded-xl border border-student-primary/25 bg-white px-3 py-2 flex items-center justify-between">
+                  <span className="text-student-muted font-medium">Section 10 Ex 3</span>
+                  <span className="font-black text-student-ink">{ex3Score} / 4</span>
                 </div>
-                <div className="rounded-xl border border-indigo-100 bg-white px-3 py-2 flex items-center justify-between">
-                  <span className="text-[#50576b] font-medium">Section 11 Quiz</span>
-                  <span className="font-black text-[#202438]">{testScore} / 8</span>
+                <div className="rounded-xl border border-student-primary/25 bg-white px-3 py-2 flex items-center justify-between">
+                  <span className="text-student-muted font-medium">Section 11 Quiz</span>
+                  <span className="font-black text-student-ink">{testScore} / 8</span>
                 </div>
               </div>
             </div>
@@ -2105,11 +2111,11 @@ export function ConnectedSpeechB2LessonView({
         </div>
 
         {testSubmitted && (
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-student-border pt-5 pb-4">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink shadow-card hover:border-student-primary hover:text-student-primary transition-all cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               <span>Save &amp; Quit</span>
@@ -2117,7 +2123,7 @@ export function ConnectedSpeechB2LessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
             >
               <span>Next Lesson</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -2126,5 +2132,16 @@ export function ConnectedSpeechB2LessonView({
         )}
       </div>
     </div>
+  );
+}
+
+type ConnectedSpeechB2LessonViewBlocks = ConnectedSpeechB2DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ConnectedSpeechB2LessonView(props: ConnectedSpeechB2LessonViewProps) {
+  return (
+    <LessonContentGate<ConnectedSpeechB2LessonViewBlocks> lessonKey="b2_u06_connected_speech">
+      {(content) => <ConnectedSpeechB2LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

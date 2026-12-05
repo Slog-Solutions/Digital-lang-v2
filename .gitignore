@@ -55,6 +55,11 @@ coverage/
 # Database dumps
 *.sql
 *.dump
+# ...but SQL that is source code must be committed: every Prisma migration
+# (a fresh database is built from these) and the documented rollback for the
+# learning-content migration (see docs/learning-content.md).
+!apps/server/prisma/migrations/*/migration.sql
+!apps/server/prisma/learning-content/rollback.sql
 
 # Local data (recordings, uploads) — never commit trainee data
 infra/data/
@@ -76,6 +81,13 @@ tools/dictionary-build/inputs/
 # Local-only dev overrides (not committed)
 .local/
 
+# Internal audits, reviews and working plans: kept on the development PC,
+# not published. Ask the project owner if you need them.
+/docs/audits/
+/docs/REPOSITORY_RESTRUCTURE_PLAN.md
+/MIGRATION_AUDIT_REMEDIATION_PLAN.md
+SECURITY_PRIVACY_REVIEW.md
+
 # Hand-made .env backups — these hold REAL secrets (JWT_SECRET, DATABASE_URL,
 # LiveKit keys) and the plain `.env` rule above does not match them.
 .env.backup*
@@ -83,3 +95,25 @@ tools/dictionary-build/inputs/
 
 # Local model caches - never commit.
 models/
+
+# ---------------------------------------------------------------------------
+# Language-learning content. It lives in the database (learning_* tables) and
+# is loaded by apps/server/prisma/learning-content — never commit or push it.
+# ---------------------------------------------------------------------------
+# Third-party offline website copies (licensing, very large)
+/loecsen/
+/LingoHut/
+# Lesson media (German audio, lesson images)
+apps/web/public/assets/
+apps/web/src/assets/german/
+# Content source files that were never committed
+apps/web/src/features/student/german-syllabus-data.ts
+apps/web/src/features/student/hollywoodReadingC1Data.ts
+# English Course A2 activities (source of the A2 pathway) and the internal
+# report that lists every A2 activity
+apps/server/src/modules/english-course/catalog/a2/
+/docs/a2-english-course-expansion.md
+# Generated content bundle, extracted lesson content and import reports
+apps/server/prisma/learning-content/bundle/
+apps/server/prisma/learning-content/reports/
+apps/web/src/features/student/content-source/

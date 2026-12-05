@@ -82,34 +82,41 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh w-full bg-[#fdf6e9] text-[#0a3028] overflow-x-hidden lg:h-dvh lg:overflow-hidden lg:p-4 select-none">
+    <div className="flex min-h-dvh w-full bg-student-canvas text-student-ink overflow-x-hidden lg:h-dvh lg:overflow-hidden select-none">
       {/* ── LEFT: SIGN-IN FORM PANEL ───────────────────────────────────── */}
-      <div className="flex w-full lg:w-[480px] xl:w-[530px] 2xl:w-[580px] shrink-0 flex-col justify-between py-6 sm:py-8 lg:py-8 px-6 sm:px-10 lg:pl-20 lg:pr-8 xl:pl-24 xl:pr-10 2xl:pl-28 bg-[#fdf6e9] z-20">
-        {/* Top Brand Logo */}
-        <header className="shrink-0 w-full max-w-[360px] mx-auto lg:mx-0">
-          <BrandLogo variant="full" className="h-10 sm:h-11 w-auto object-contain" />
-        </header>
-
+      <div className="relative flex w-full lg:w-[480px] xl:w-[530px] 2xl:w-[580px] shrink-0 flex-col justify-between py-6 sm:py-8 lg:py-8 px-6 sm:px-10 lg:pl-20 lg:pr-8 xl:pl-24 xl:pr-10 2xl:pl-28 bg-student-canvas z-20">
+        {/* Subtle left-side fade extension so the green mist begins softly before the panel seam */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-[84px] z-10"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(5,29,23,0) 0%, rgba(5,29,23,0.012) 25%, rgba(5,29,23,0.038) 50%, rgba(5,29,23,0.082) 75%, rgba(5,29,23,0.14) 100%)',
+          }}
+        />
         {/* Central Form Container */}
-        <main className="my-auto py-6 sm:py-8 w-full max-w-[360px] mx-auto lg:mx-0">
-          <span className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#527164]">
+        <main className="relative z-20 my-auto py-6 sm:py-8 w-full max-w-[360px] mx-auto lg:mx-0">
+          <div className="mb-8">
+            <BrandLogo variant="full" className="h-10 sm:h-11 w-auto object-contain" />
+          </div>
+          <span className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-student-primary">
             WELCOME BACK
           </span>
-          <h1 className="mt-2 text-[28px] sm:text-[30px] font-semibold leading-tight tracking-tight text-[#0a3028]">
+          <h1 className="mt-2 text-[28px] sm:text-[30px] font-semibold leading-tight tracking-tight text-student-ink">
             Sign in to your console
           </h1>
-          <p className="mt-1.5 text-sm text-[#65766d]">
+          <p className="mt-1.5 text-sm text-student-muted">
             Enter your service number and password to continue.
           </p>
 
           <form onSubmit={onSubmit} className="mt-7 space-y-4 sm:space-y-5">
             {/* Service Number Input */}
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#244438]" htmlFor="serviceNumber">
+              <label className="block text-[13px] font-medium text-student-ink" htmlFor="serviceNumber">
                 Service number
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#66796f]" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-student-muted" />
                 <input
                   id="serviceNumber"
                   name="username"
@@ -117,7 +124,7 @@ export function LoginPage() {
                   autoComplete="username"
                   autoCapitalize="characters"
                   spellCheck={false}
-                  className="h-[48px] w-full rounded-xl border border-[#d7ded5] bg-[#fffcf6] pl-10 pr-4 text-[14px] text-[#0a3028] placeholder-[#7b8980] shadow-2xs transition-all focus:border-[#064e3c] focus:outline-none focus:ring-2 focus:ring-[#064e3c]/20"
+                  className="h-[48px] w-full rounded-control border border-student-border bg-student-card pl-10 pr-4 text-[14px] text-student-ink placeholder:text-student-muted shadow-2xs transition-all focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20"
                   value={serviceNumber}
                   onChange={(e) => setServiceNumber(e.target.value)}
                   placeholder="e.g. TCH-001"
@@ -129,17 +136,17 @@ export function LoginPage() {
 
             {/* Password Input */}
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#244438]" htmlFor="password">
+              <label className="block text-[13px] font-medium text-student-ink" htmlFor="password">
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#66796f]" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-student-muted" />
                 <input
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="h-[48px] w-full rounded-xl border border-[#d7ded5] bg-[#fffcf6] pl-10 pr-12 text-[14px] text-[#0a3028] placeholder-[#7b8980] shadow-2xs transition-all focus:border-[#064e3c] focus:outline-none focus:ring-2 focus:ring-[#064e3c]/20"
+                  className="h-[48px] w-full rounded-control border border-student-border bg-student-card pl-10 pr-12 text-[14px] text-student-ink placeholder:text-student-muted shadow-2xs transition-all focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={trackCapsLock}
@@ -151,14 +158,14 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#66796f] hover:bg-slate-100 hover:text-[#0a3028] transition-colors cursor-pointer"
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-student-muted hover:bg-student-soft hover:text-student-primary transition-colors cursor-pointer"
                   title={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {capsLock && (
-                <p className="text-xs font-medium text-amber-600">
+                <p className="text-xs font-medium text-status-pending">
                   Caps Lock is on
                 </p>
               )}
@@ -168,7 +175,7 @@ export function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 animate-in fade-in"
+                className="flex items-center gap-2 rounded-control border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 animate-in fade-in"
               >
                 <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
                 <span>{error}</span>
@@ -179,45 +186,45 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-[50px] w-full items-center justify-between rounded-xl bg-[#064e3c] px-6 text-[15px] font-semibold text-[#f5f9e8] shadow-md hover:bg-[#085a45] active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex h-[50px] w-full items-center justify-between rounded-control bg-student-primary px-6 text-[15px] font-semibold text-white shadow-md hover:bg-student-primary-hover active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <span className="flex-1 text-center font-medium">
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#d8eeb2]" />
+                    <Loader2 className="h-4 w-4 animate-spin text-student-soft" />
                     <span>Signing in…</span>
                   </span>
                 ) : (
                   'Sign in'
                 )}
               </span>
-              <ArrowRight className="h-5 w-5 text-[#d8eeb2] shrink-0" />
+              <ArrowRight className="h-5 w-5 text-student-soft shrink-0" />
             </button>
           </form>
 
           {/* Password Assistance */}
-          <div className="mt-5 text-[13px] text-[#6c7c71] space-y-0.5">
+          <div className="mt-5 text-[13px] text-student-muted space-y-0.5">
             <p>Forgot your password?</p>
-            <p className="font-semibold text-[#174c3a]">Contact your lab administrator.</p>
+            <p className="font-semibold text-student-primary">Contact your lab administrator.</p>
           </div>
         </main>
 
         {/* Brand Footer */}
-        <div className="shrink-0 pt-4 border-t border-[#e0e4d9] max-w-[360px] w-full mx-auto lg:mx-0 flex items-center justify-between text-[11px] text-[#708074]">
+        <div className="relative z-20 shrink-0 pt-4 border-t border-student-border max-w-[360px] w-full mx-auto lg:mx-0 flex items-center justify-between text-[11px] text-student-muted">
           <span>Digital Language Lab</span>
           <span>Your learning starts here.</span>
         </div>
       </div>
 
       {/* ── RIGHT: VOICE EXPERIENCE HERO PANEL (DESKTOP ONLY) ─────────── */}
-      <aside className="relative hidden lg:flex flex-1 flex-col justify-between overflow-hidden rounded-r-[24px] bg-[radial-gradient(circle_at_54%_42%,#0e4435_0%,#051d17_70%,#03140f_100%)] py-8 xl:py-10 pr-8 xl:pr-14 pl-28 xl:pl-36 text-white">
-        {/* Extended Fade Overlay: Exact multi-stop curve extracted from Figma design */}
+      <aside className="relative hidden lg:flex flex-1 flex-col justify-between overflow-hidden bg-[radial-gradient(circle_at_54%_42%,#0e4435_0%,#051d17_70%,#03140f_100%)] py-8 xl:py-10 pr-8 xl:pr-14 pl-28 xl:pl-36 text-white">
+        {/* Extended Fade Overlay: Ultra-smooth continuous ramp joining the left-side mist */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-[34%] min-w-[260px] max-w-[380px] z-10"
+          className="pointer-events-none absolute inset-y-0 left-0 w-[40%] min-w-[280px] max-w-[420px] z-10"
           style={{
             background:
-              'linear-gradient(90deg, rgba(253,246,233,1) 0%, rgba(253,246,233,0.94) 10%, rgba(253,246,233,0.86) 20%, rgba(253,246,233,0.77) 30%, rgba(253,246,233,0.68) 40%, rgba(253,246,233,0.58) 50%, rgba(253,246,233,0.45) 60%, rgba(253,246,233,0.31) 70%, rgba(253,246,233,0.19) 80%, rgba(253,246,233,0.06) 90%, rgba(253,246,233,0) 100%)',
+              'linear-gradient(90deg, rgba(247,247,245,0.86) 0%, rgba(247,247,245,0.80) 7%, rgba(247,247,245,0.72) 15%, rgba(247,247,245,0.63) 24%, rgba(247,247,245,0.54) 33%, rgba(247,247,245,0.45) 42%, rgba(247,247,245,0.36) 51%, rgba(247,247,245,0.27) 60%, rgba(247,247,245,0.19) 69%, rgba(247,247,245,0.12) 77%, rgba(247,247,245,0.06) 85%, rgba(247,247,245,0.025) 92%, rgba(247,247,245,0.008) 96%, rgba(247,247,245,0) 100%)',
           }}
         />
 
@@ -271,9 +278,8 @@ export function LoginPage() {
                       height: `${Math.round(bar.h * 0.72)}px`,
                       animationDelay: bar.active ? `${i * 90}ms` : undefined,
                     }}
-                    className={`w-[2.5px] rounded-full transition-all duration-300 ${
-                      bar.active ? 'bg-[#c8e9a7] animate-voice-bar' : 'bg-[#668f78]'
-                    }`}
+                    className={`w-[2.5px] rounded-full transition-all duration-300 ${bar.active ? 'bg-[#c8e9a7] animate-voice-bar' : 'bg-[#668f78]'
+                      }`}
                   />
                 ))}
               </div>

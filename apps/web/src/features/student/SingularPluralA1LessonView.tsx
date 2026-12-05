@@ -14,28 +14,32 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import {
-  EXERCISE_1_ITEMS,
-  EXERCISE_2_ITEMS,
-  EXERCISE_3_ITEMS,
-  EXERCISE_4_ITEMS,
-  IS_ARE_SINGULAR_PLURAL,
-  NOUN_INTRO_EXAMPLES,
-  PLURAL_MORE_EXAMPLES,
-  PLURAL_PICTURE_CARDS,
-  RULE_1_ROWS,
-  RULE_2_ROWS,
-  RULE_3_ROWS,
-  RULE_3_VOWEL_ROWS,
-  RULE_4_ROWS,
-  RULE_5_ROWS,
-  RULE_6_ROWS,
-  SENTENCE_EXAMPLES,
-  SINGULAR_MORE_EXAMPLES,
-  SINGULAR_PICTURE_CARDS,
-  type PictureWordCard,
-  type PluralRuleRow,
-} from './singularPluralA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { PictureWordCard, PluralRuleRow, SingularPluralA1DataContent } from './content/types/singularPluralA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u07_singular_plural).
+// Original import, kept for reference:
+// import {
+//   EXERCISE_1_ITEMS,
+//   EXERCISE_2_ITEMS,
+//   EXERCISE_3_ITEMS,
+//   EXERCISE_4_ITEMS,
+//   IS_ARE_SINGULAR_PLURAL,
+//   NOUN_INTRO_EXAMPLES,
+//   PLURAL_MORE_EXAMPLES,
+//   PLURAL_PICTURE_CARDS,
+//   RULE_1_ROWS,
+//   RULE_2_ROWS,
+//   RULE_3_ROWS,
+//   RULE_3_VOWEL_ROWS,
+//   RULE_4_ROWS,
+//   RULE_5_ROWS,
+//   RULE_6_ROWS,
+//   SENTENCE_EXAMPLES,
+//   SINGULAR_MORE_EXAMPLES,
+//   SINGULAR_PICTURE_CARDS,
+//   type PictureWordCard,
+//   type PluralRuleRow,
+// } from './singularPluralA1Data';
 
 export interface SingularPluralCompletionPayload {
   score: number;
@@ -65,16 +69,16 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
       <div className="flex items-start gap-3 border-b border-slate-100 pb-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
           {icon ?? number}
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+          <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
             {number}. {title}
           </h2>
-          {subtitle && <p className="mt-0.5 text-xs text-[#73798b]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-student-muted">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -101,7 +105,7 @@ function PictureCardsGrid({
         return (
           <div
             key={card.word}
-            className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 text-center shadow-2xs"
+            className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 text-center shadow-card"
           >
             <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-lg bg-white p-2">
               <img
@@ -111,16 +115,16 @@ function PictureCardsGrid({
                 loading="lazy"
               />
             </div>
-            <p className="mt-2 text-sm font-extrabold text-[#202438]">
-              {card.word} <span className="font-semibold text-[#5a6072]">– {card.hindi}</span>
+            <p className="mt-2 text-sm font-extrabold text-student-ink">
+              {card.word} <span className="font-semibold text-student-muted">– {card.hindi}</span>
             </p>
             <button
               type="button"
               onClick={() => onSpeak(card.word, k)}
               className={`mt-2 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#5555d9] text-white'
-                  : 'border border-slate-200 bg-slate-50 text-[#5555d9] hover:bg-[#eeedff]'
+                  ? 'bg-student-primary text-white'
+                  : 'border border-slate-200 bg-slate-50 text-student-primary hover:bg-student-soft'
               }`}
             >
               <Volume2 className="h-3 w-3" />
@@ -149,12 +153,12 @@ function RuleTable({
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 space-y-3">
       <div>
-        <h3 className="text-sm font-extrabold text-[#5555d9]">{title}</h3>
-        <p className="text-xs text-[#3b4154] mt-0.5">{description}</p>
+        <h3 className="text-sm font-extrabold text-student-primary">{title}</h3>
+        <p className="text-xs text-student-ink mt-0.5">{description}</p>
       </div>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+          <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
             <tr>
               <th className="px-4 py-2">Singular</th>
               <th className="px-4 py-2">Plural</th>
@@ -164,9 +168,9 @@ function RuleTable({
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
               <tr key={`${row.singular}-${row.plural}`}>
-                <td className="px-4 py-2 font-semibold text-[#202438]">{row.singular}</td>
-                <td className="px-4 py-2 font-bold text-[#0c7a59]">{row.plural}</td>
-                {includeHindi && <td className="px-4 py-2 text-[#5a6072]">{row.hindi}</td>}
+                <td className="px-4 py-2 font-semibold text-student-ink">{row.singular}</td>
+                <td className="px-4 py-2 font-bold text-student-primary">{row.plural}</td>
+                {includeHindi && <td className="px-4 py-2 text-student-muted">{row.hindi}</td>}
               </tr>
             ))}
           </tbody>
@@ -181,11 +185,13 @@ function RuleTable({
   );
 }
 
-export function SingularPluralA1LessonView({
+function SingularPluralA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   initialMode = 'study',
-}: SingularPluralA1LessonViewProps) {
+  content,
+}: SingularPluralA1LessonViewProps & { content: SingularPluralA1LessonViewBlocks }) {
+  const { EXERCISE_1_ITEMS, EXERCISE_2_ITEMS, EXERCISE_3_ITEMS, EXERCISE_4_ITEMS, IS_ARE_SINGULAR_PLURAL, NOUN_INTRO_EXAMPLES, PLURAL_MORE_EXAMPLES, PLURAL_PICTURE_CARDS, RULE_1_ROWS, RULE_2_ROWS, RULE_3_ROWS, RULE_3_VOWEL_ROWS, RULE_4_ROWS, RULE_5_ROWS, RULE_6_ROWS, SENTENCE_EXAMPLES, SINGULAR_MORE_EXAMPLES, SINGULAR_PICTURE_CARDS } = content;
   const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
   const [audioSpeed, setAudioSpeed] = useState<'0.75×' | '1×' | '1.25×'>('1×');
 
@@ -346,7 +352,7 @@ export function SingularPluralA1LessonView({
   return (
     <main className="flex-1 overflow-y-auto bg-[#f8fafc] pb-24">
       {/* ── STICKY HEADER ── */}
-      <header className="sticky top-0 z-20 border-b border-[#e7e9ef] bg-white/95 px-4 py-3 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-20 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-3 backdrop-blur-md shadow-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -355,23 +361,23 @@ export function SingularPluralA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Dashboard</span>
             </button>
             <div>
-              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 A1 Foundation · Daily Life And Basic Grammar
               </span>
-              <h1 className="text-base font-black tracking-tight text-[#202438] sm:text-lg">
+              <h1 className="text-base font-black tracking-tight text-student-ink sm:text-lg">
                 SINGULAR AND PLURAL NOUNS (एकवचन और बहुवचन संज्ञा)
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1 rounded-xl border border-[#e7e9ef] bg-slate-50 p-1 text-[11px] font-semibold text-[#5a6072] sm:flex">
+            <div className="hidden items-center gap-1 rounded-xl border border-student-border bg-slate-50 p-1 text-[11px] font-semibold text-student-muted sm:flex">
               <span className="px-1 text-[10px] text-muted-foreground uppercase">Audio Speed:</span>
               {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
                 <button
@@ -379,14 +385,14 @@ export function SingularPluralA1LessonView({
                   type="button"
                   onClick={() => setAudioSpeed(speed)}
                   className={`rounded-lg px-2 py-0.5 transition-all cursor-pointer ${
-                    audioSpeed === speed ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                    audioSpeed === speed ? 'bg-white font-bold text-student-primary shadow-card' : 'hover:text-student-ink'
                   }`}
                 >
                   {speed}
                 </button>
               ))}
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9] tabular-nums">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary tabular-nums">
               {totalAttempted}/{totalQuestions} attempted
             </span>
           </div>
@@ -397,18 +403,18 @@ export function SingularPluralA1LessonView({
         {/* ── 1. WHAT IS A NOUN? ── */}
         <SectionCard number="1" title="What is a Noun? (संज्ञा क्या है?)" icon={<BookOpen className="h-4 w-4" />}>
           <div className="space-y-1 text-sm">
-            <p className="font-semibold text-[#202438]">
+            <p className="font-semibold text-student-ink">
               A Noun is the name of a person, place, animal, or thing.
             </p>
-            <p className="text-[#5a6072]">
+            <p className="text-student-muted">
               किसी व्यक्ति, स्थान, जानवर या वस्तु के नाम को Noun (संज्ञा) कहते हैं।
             </p>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <div className="overflow-hidden rounded-xl border border-slate-200">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+                <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                   <tr>
                     <th className="px-4 py-2">English</th>
                     <th className="px-4 py-2">Hindi</th>
@@ -421,14 +427,14 @@ export function SingularPluralA1LessonView({
                     const active = playingAudioKey === key;
                     return (
                       <tr key={row.en} className="bg-white">
-                        <td className="px-4 py-2.5 font-bold text-[#5555d9]">{row.en}</td>
-                        <td className="px-4 py-2.5 text-[#202438]">{row.hi}</td>
+                        <td className="px-4 py-2.5 font-bold text-student-primary">{row.en}</td>
+                        <td className="px-4 py-2.5 text-student-ink">{row.hi}</td>
                         <td className="px-4 py-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => speakText(row.en, key)}
                             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
-                              active ? 'bg-[#5555d9] text-white' : 'border border-slate-200 text-[#5555d9] hover:bg-[#eeedff]'
+                              active ? 'bg-student-primary text-white' : 'border border-slate-200 text-student-primary hover:bg-student-soft'
                             }`}
                           >
                             <Volume2 className="h-3 w-3" />
@@ -447,10 +453,10 @@ export function SingularPluralA1LessonView({
         {/* ── 2. WHAT IS A SINGULAR NOUN? ── */}
         <SectionCard number="2" title="What is a Singular Noun? (एकवचन संज्ञा)">
           <div className="space-y-1 text-sm">
-            <p className="font-semibold text-[#202438]">
+            <p className="font-semibold text-student-ink">
               A Singular Noun means only ONE person, animal, place, or thing.
             </p>
-            <p className="text-[#5a6072]">
+            <p className="text-student-muted">
               जब किसी संज्ञा से केवल एक व्यक्ति, जानवर, स्थान या वस्तु का पता चलता है, तो उसे Singular Noun कहते हैं।
             </p>
           </div>
@@ -461,16 +467,16 @@ export function SingularPluralA1LessonView({
             onSpeak={speakText}
           />
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">More examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">More examples</h3>
             <div className="flex flex-wrap gap-2">
               {SINGULAR_MORE_EXAMPLES.map((w) => (
                 <button
                   key={w.en}
                   type="button"
                   onClick={() => speakText(w.en, `sing-${w.en}`)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#202438] hover:border-[#5555d9] hover:bg-[#eeedff]/60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-student-ink hover:border-student-primary hover:bg-student-soft/60 cursor-pointer"
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+                  <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                   <span>
                     {w.en} – {w.hi}
                   </span>
@@ -478,7 +484,7 @@ export function SingularPluralA1LessonView({
               ))}
             </div>
           </div>
-          <p className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-sm font-extrabold text-[#5555d9]">
+          <p className="rounded-xl border border-student-primary/25 bg-student-soft/70 px-4 py-2.5 text-sm font-extrabold text-student-primary">
             Remember: One = Singular (एकवचन)
           </p>
         </SectionCard>
@@ -486,10 +492,10 @@ export function SingularPluralA1LessonView({
         {/* ── 3. WHAT IS A PLURAL NOUN? ── */}
         <SectionCard number="3" title="What is a Plural Noun? (बहुवचन संज्ञा)">
           <div className="space-y-1 text-sm">
-            <p className="font-semibold text-[#202438]">
+            <p className="font-semibold text-student-ink">
               A Plural Noun means MORE THAN ONE person, animal, place, or thing.
             </p>
-            <p className="text-[#5a6072]">
+            <p className="text-student-muted">
               जब किसी संज्ञा से एक से अधिक व्यक्ति, जानवर, स्थान या वस्तुओं का पता चलता है, तो उसे Plural Noun कहते हैं।
             </p>
           </div>
@@ -500,16 +506,16 @@ export function SingularPluralA1LessonView({
             onSpeak={speakText}
           />
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">More examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">More examples</h3>
             <div className="flex flex-wrap gap-2">
               {PLURAL_MORE_EXAMPLES.map((w) => (
                 <button
                   key={w.en}
                   type="button"
                   onClick={() => speakText(w.en, `plu-${w.en}`)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#202438] hover:border-[#0c7a59] hover:bg-emerald-50/60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-student-ink hover:border-student-primary hover:bg-emerald-50/60 cursor-pointer"
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-[#0c7a59]" />
+                  <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                   <span>
                     {w.en} – {w.hi}
                   </span>
@@ -517,7 +523,7 @@ export function SingularPluralA1LessonView({
               ))}
             </div>
           </div>
-          <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm font-extrabold text-[#0c7a59]">
+          <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm font-extrabold text-student-primary">
             Remember: More than one = Plural (बहुवचन)
           </p>
         </SectionCard>
@@ -572,17 +578,17 @@ export function SingularPluralA1LessonView({
         <SectionCard number="5" title="Singular vs Plural – Sentence Examples">
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
-                  <th className="px-4 py-2.5 text-[#5555d9]">Singular Sentence</th>
-                  <th className="px-4 py-2.5 text-[#0c7a59]">Plural Sentence</th>
+                  <th className="px-4 py-2.5 text-student-primary">Singular Sentence</th>
+                  <th className="px-4 py-2.5 text-student-primary">Plural Sentence</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {SENTENCE_EXAMPLES.map((row) => (
                   <tr key={row.singular} className="bg-white">
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.singular}</td>
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.plural}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.singular}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.plural}</td>
                   </tr>
                 ))}
               </tbody>
@@ -594,27 +600,27 @@ export function SingularPluralA1LessonView({
         <SectionCard number="6" title="Use of Is and Are with Singular and Plural" icon={<Sparkles className="h-4 w-4" />}>
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
-                  <th className="px-4 py-2.5 text-[#5555d9]">Singular</th>
-                  <th className="px-4 py-2.5 text-[#0c7a59]">Plural</th>
+                  <th className="px-4 py-2.5 text-student-primary">Singular</th>
+                  <th className="px-4 py-2.5 text-student-primary">Plural</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {IS_ARE_SINGULAR_PLURAL.map((row) => (
                   <tr key={row.singular} className="bg-white">
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.singular}</td>
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.plural}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.singular}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.plural}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-4 text-xs font-extrabold">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[#5555d9]">Singular + Is</div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[#0c7a59]">Plural + Are</div>
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[#5555d9]">Singular + This / That</div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[#0c7a59]">Plural + These / Those</div>
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/70 px-3 py-2 text-student-primary">Singular + Is</div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-student-primary">Plural + Are</div>
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/70 px-3 py-2 text-student-primary">Singular + This / That</div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-student-primary">Plural + These / Those</div>
           </div>
         </SectionCard>
 
@@ -643,7 +649,7 @@ export function SingularPluralA1LessonView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={`ex1-${item.id}`} className="text-sm font-bold text-[#202438]">
+                    <label htmlFor={`ex1-${item.id}`} className="text-sm font-bold text-student-ink">
                       {item.id}. {item.singular} =
                     </label>
                     {ex1Submitted && (
@@ -659,14 +665,14 @@ export function SingularPluralA1LessonView({
                     value={val}
                     onChange={(e) => setEx1Answers((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="Type plural…"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-[#202438] focus:border-[#5555d9] focus:outline-none disabled:bg-slate-100"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-student-ink focus:border-student-primary focus:outline-none disabled:bg-slate-100"
                   />
                 </div>
               );
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex1Submitted
                 ? `Submitted · Score: ${ex1Score}/${EXERCISE_1_ITEMS.length}`
                 : `${ex1FilledCount}/${EXERCISE_1_ITEMS.length} filled`}
@@ -676,7 +682,7 @@ export function SingularPluralA1LessonView({
                 type="button"
                 disabled={ex1FilledCount < EXERCISE_1_ITEMS.length}
                 onClick={() => setEx1Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 1 ({ex1FilledCount}/{EXERCISE_1_ITEMS.length})</span>
@@ -709,7 +715,7 @@ export function SingularPluralA1LessonView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#202438]">
+                    <span className="text-sm font-bold text-student-ink">
                       {item.id}. {item.word}
                     </span>
                     {ex2Submitted && (
@@ -732,8 +738,8 @@ export function SingularPluralA1LessonView({
                           onClick={() => setEx2Answers((prev) => ({ ...prev, [item.id]: opt.id }))}
                           className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer disabled:cursor-default ${
                             active
-                              ? 'border-[#5555d9] bg-[#5555d9] text-white'
-                              : 'border-slate-200 bg-white text-[#202438] hover:border-[#5555d9]/50'
+                              ? 'border-student-primary bg-student-primary text-white'
+                              : 'border-slate-200 bg-white text-student-ink hover:border-student-primary/50'
                           }`}
                         >
                           {opt.label}
@@ -746,7 +752,7 @@ export function SingularPluralA1LessonView({
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex2Submitted
                 ? `Submitted · Score: ${ex2Score}/${EXERCISE_2_ITEMS.length}`
                 : `${ex2FilledCount}/${EXERCISE_2_ITEMS.length} answered`}
@@ -756,7 +762,7 @@ export function SingularPluralA1LessonView({
                 type="button"
                 disabled={ex2FilledCount < EXERCISE_2_ITEMS.length}
                 onClick={() => setEx2Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 2 ({ex2FilledCount}/{EXERCISE_2_ITEMS.length})</span>
@@ -788,10 +794,10 @@ export function SingularPluralA1LessonView({
                         : 'border-slate-200 bg-slate-50/40'
                   }`}
                 >
-                  <p className="text-sm font-semibold text-[#202438]">
-                    <span className="mr-1.5 text-xs text-[#73798b]">{item.id}.</span>
+                  <p className="text-sm font-semibold text-student-ink">
+                    <span className="mr-1.5 text-xs text-student-muted">{item.id}.</span>
                     {item.before}{' '}
-                    <span className="inline-block min-w-16 border-b-2 border-[#5555d9] px-1 text-center font-extrabold text-[#5555d9]">
+                    <span className="inline-block min-w-16 border-b-2 border-student-primary px-1 text-center font-extrabold text-student-primary">
                       {selected ?? '_____'}
                     </span>
                     {item.after.startsWith('.') ? item.after : ` ${item.after}`}
@@ -805,8 +811,8 @@ export function SingularPluralA1LessonView({
                         onClick={() => setEx3Answers((prev) => ({ ...prev, [item.id]: choice }))}
                         className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer disabled:cursor-default ${
                           selected === choice
-                            ? 'bg-[#5555d9] text-white'
-                            : 'border border-slate-200 bg-white text-[#202438] hover:border-[#5555d9]/50'
+                            ? 'bg-student-primary text-white'
+                            : 'border border-slate-200 bg-white text-student-ink hover:border-student-primary/50'
                         }`}
                       >
                         {choice}
@@ -830,7 +836,7 @@ export function SingularPluralA1LessonView({
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex3Submitted
                 ? `Submitted · Score: ${ex3Score}/${EXERCISE_3_ITEMS.length}`
                 : `${ex3FilledCount}/${EXERCISE_3_ITEMS.length} answered`}
@@ -840,7 +846,7 @@ export function SingularPluralA1LessonView({
                 type="button"
                 disabled={ex3FilledCount < EXERCISE_3_ITEMS.length}
                 onClick={() => setEx3Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 3 ({ex3FilledCount}/{EXERCISE_3_ITEMS.length})</span>
@@ -872,7 +878,7 @@ export function SingularPluralA1LessonView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#202438]">
+                    <p className="text-sm font-bold text-student-ink">
                       {q.id}. {q.question}
                     </p>
                     {ex4Submitted && (
@@ -902,13 +908,13 @@ export function SingularPluralA1LessonView({
                               : showWrong
                                 ? 'border-rose-500 bg-rose-100 text-rose-900'
                                 : active
-                                  ? 'border-[#5555d9] bg-[#eeedff] text-[#202438] ring-1 ring-[#5555d9]'
-                                  : 'border-slate-200 bg-white text-[#3b4154] hover:border-slate-300'
+                                  ? 'border-student-primary bg-student-soft text-student-ink ring-1 ring-student-primary'
+                                  : 'border-slate-200 bg-white text-student-ink hover:border-slate-300'
                           }`}
                         >
                           <span
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${
-                              active ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                              active ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             {active ? <Check className="h-3 w-3" /> : opt.id}
@@ -925,7 +931,7 @@ export function SingularPluralA1LessonView({
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-[#5a6072]">
+            <span className="text-xs font-semibold text-student-muted">
               {ex4Submitted
                 ? `Submitted · Score: ${ex4Score}/${EXERCISE_4_ITEMS.length}`
                 : `${ex4FilledCount}/${EXERCISE_4_ITEMS.length} answered`}
@@ -935,7 +941,7 @@ export function SingularPluralA1LessonView({
                 type="button"
                 disabled={ex4FilledCount < EXERCISE_4_ITEMS.length}
                 onClick={() => setEx4Submitted(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Submit Exercise 4 ({ex4FilledCount}/{EXERCISE_4_ITEMS.length})</span>
@@ -946,8 +952,8 @@ export function SingularPluralA1LessonView({
 
         {/* ── LESSON PROGRESS GATE BEFORE ALL 4 EXERCISES ARE SUBMITTED ── */}
         {!allQuizzesSubmitted ? (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs space-y-2">
-            <p className="text-sm font-extrabold text-[#202438]">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-2">
+            <p className="text-sm font-extrabold text-student-ink">
               Attempt and submit all 4 exercises to unlock the Answer Key and Save &amp; Exit
             </p>
             <div className="flex flex-wrap gap-2 text-xs font-bold">
@@ -972,7 +978,7 @@ export function SingularPluralA1LessonView({
         ) : (
           /* ── FINAL SCORE CARD + 11. ANSWER KEY + SAVE & EXIT ── */
           <div className="space-y-6">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white">
@@ -1020,26 +1026,26 @@ export function SingularPluralA1LessonView({
             >
               <div className="space-y-4 text-xs">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 1:</h4>
-                  <p className="font-semibold text-[#0c7a59] leading-relaxed">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 1:</h4>
+                  <p className="font-semibold text-student-primary leading-relaxed">
                     {EXERCISE_1_ITEMS.map((item) => `${item.id}. ${item.plural}`).join(', ')}.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 2:</h4>
-                  <p className="font-bold text-[#202438]">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 2:</h4>
+                  <p className="font-bold text-student-ink">
                     1-B, 2-A, 3-B, 4-B, 5-A, 6-B, 7-B, 8-A, 9-B, 10-A and B (Sheep has the same form in singular and plural).
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 3:</h4>
-                  <p className="font-bold text-[#202438]">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 3:</h4>
+                  <p className="font-bold text-student-ink">
                     {EXERCISE_3_ITEMS.map((item) => `${item.id}. ${item.answer}`).join(', ')}.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-                  <h4 className="font-bold uppercase tracking-wider text-[#202438]">Exercise 4:</h4>
-                  <p className="font-bold text-[#202438]">
+                  <h4 className="font-bold uppercase tracking-wider text-student-ink">Exercise 4:</h4>
+                  <p className="font-bold text-student-ink">
                     {EXERCISE_4_ITEMS.map((q) => `${q.id}-${q.correctOption}`).join(', ')}.
                   </p>
                 </div>
@@ -1052,3 +1058,14 @@ export function SingularPluralA1LessonView({
   );
 }
 
+
+type SingularPluralA1LessonViewBlocks = SingularPluralA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function SingularPluralA1LessonView(props: SingularPluralA1LessonViewProps) {
+  return (
+    <LessonContentGate<SingularPluralA1LessonViewBlocks> lessonKey="a1_u07_singular_plural">
+      {(content) => <SingularPluralA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

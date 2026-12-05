@@ -32,13 +32,15 @@ import {
   Copy,
   History,
 } from 'lucide-react';
-import {
-  PARAGRAPH_WRITING_DATA,
-  evaluateParagraphSubmission,
-  type ParagraphEvaluationResult,
-  type ModelParagraph,
-  type WritingTaskTier,
-} from './paragraphWritingData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a2_u07_paragraph_writing).
+// Original import, kept for reference:
+// import {
+//   PARAGRAPH_WRITING_DATA,
+//   evaluateParagraphSubmission,
+//   type ParagraphEvaluationResult,
+//   type ModelParagraph,
+//   type WritingTaskTier,
+// } from './paragraphWritingData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
@@ -47,6 +49,9 @@ import {
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import { evaluateParagraphSubmission } from './content/scoring/paragraphWriting';
+import type { ParagraphEvaluationResult, ModelParagraph, WritingTaskTier, ParagraphWritingDataContent } from './content/types/paragraphWritingData';
 
 interface ParagraphWritingLessonViewProps {
   onBackToDashboard: () => void;
@@ -56,13 +61,15 @@ interface ParagraphWritingLessonViewProps {
   studentName?: string;
 }
 
-export function ParagraphWritingLessonView({
+function ParagraphWritingLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: ParagraphWritingLessonViewProps) {
+  content,
+}: ParagraphWritingLessonViewProps & { content: ParagraphWritingLessonViewBlocks }) {
+  const { PARAGRAPH_WRITING_DATA } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'concepts' | 'rules' | 'connectors' | 'examples' | 'practice_tasks' | 'writing_test'
@@ -385,9 +392,9 @@ export function ParagraphWritingLessonView({
   const currentTaskTier = PARAGRAPH_WRITING_DATA.section7Tasks.find((t) => t.id === activeTaskTierId) || PARAGRAPH_WRITING_DATA.section7Tasks[0];
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <header className="sticky top-0 z-30 border-b border-[#e7e9ef] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -396,39 +403,39 @@ export function ParagraphWritingLessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7] transition-all shadow-2xs"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-student-border bg-white text-student-muted hover:bg-student-canvas transition-all shadow-card"
               title="Back to dashboard"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#5555d9]">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-student-primary">
                   A2 · Elementary · Unit 07
                 </span>
-                <span className="text-xs text-[#73798b]">English Writing Lab</span>
+                <span className="text-xs text-student-muted">English Writing Lab</span>
               </div>
-              <h1 className="text-base sm:text-lg font-black text-[#202438]">
-                Paragraph Writing <span className="font-normal text-xs text-[#73798b]">(अनुच्छेद लेखन)</span>
+              <h1 className="text-base sm:text-lg font-black text-student-ink">
+                Paragraph Writing <span className="font-normal text-xs text-student-muted">(अनुच्छेद लेखन)</span>
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
 
             {/* Audio Speed Selector */}
-            <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-0.5 text-xs font-bold text-[#454954]">
+            <div className="flex items-center rounded-xl border border-student-border bg-student-canvas p-0.5 text-xs font-bold text-student-muted">
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                 <button
                   key={spd}
                   type="button"
                   onClick={() => setAudioSpeed(spd)}
                   className={`rounded-lg px-2 py-1 transition-all ${
-                    audioSpeed === spd ? 'bg-white text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                    audioSpeed === spd ? 'bg-white text-student-primary shadow-card' : 'hover:text-student-ink'
                   }`}
                 >
                   {spd}
@@ -456,7 +463,7 @@ export function ParagraphWritingLessonView({
                 const testEl = document.getElementById('section-practical-test');
                 if (testEl) testEl.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-[#4343c4] hover:to-indigo-700 transition-all"
+              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-student-primary-hover hover:to-student-primary transition-all"
             >
               <Edit3 className="h-3.5 w-3.5" />
               <span>Practice Test (20 Marks)</span>
@@ -482,8 +489,8 @@ export function ParagraphWritingLessonView({
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`whitespace-nowrap rounded-xl px-3 py-1.5 transition-all ${
                 activeTab === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] hover:bg-[#f1f3f7] hover:text-[#202438] border border-[#e7e9ef]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted hover:bg-student-canvas hover:text-student-ink border border-student-border'
               }`}
             >
               {tab.label}
@@ -496,17 +503,17 @@ export function ParagraphWritingLessonView({
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-8">
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <VideoIcon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {PARAGRAPH_WRITING_DATA.video.title}
                   </h2>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     {PARAGRAPH_WRITING_DATA.video.description}
                   </p>
                 </div>
@@ -532,9 +539,9 @@ export function ParagraphWritingLessonView({
                   Your browser does not support HTML5 video.
                 </video>
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                   <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                    <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                    <VideoIcon className="h-8 w-8 text-student-primary" />
                   </div>
                   <h3 className="text-xl font-black">Paragraph Writing Video Masterclass</h3>
                   <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -549,7 +556,7 @@ export function ParagraphWritingLessonView({
                       setVideoHasError(false);
                       if (videoRef.current) videoRef.current.load();
                     }}
-                    className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                    className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retry Loading Video</span>
@@ -564,17 +571,17 @@ export function ParagraphWritingLessonView({
         {(activeTab === 'all' || activeTab === 'concepts') && (
           <div className="space-y-6">
             {/* 1. What is Paragraph Writing? */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     1
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {PARAGRAPH_WRITING_DATA.section1Definition.headingEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {PARAGRAPH_WRITING_DATA.section1Definition.headingHindi}
                     </span>
                   </div>
@@ -588,24 +595,24 @@ export function ParagraphWritingLessonView({
                       `${PARAGRAPH_WRITING_DATA.section1Definition.english} For example: ${PARAGRAPH_WRITING_DATA.section1Definition.example.englishText}`
                     )
                   }
-                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs ${
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-card ${
                     activeAudioKey === 'def_paragraph' && isPlayingAudio
-                      ? 'border-indigo-400 bg-indigo-50 text-[#5555d9]'
-                      : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                      ? 'border-student-primary bg-student-soft text-student-primary'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+                  <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                   <span>{activeAudioKey === 'def_paragraph' && isPlayingAudio ? 'Speaking...' : 'Listen Audio'}</span>
                 </button>
               </div>
 
               {/* Definition Box */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                     English Definition
                   </span>
-                  <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+                  <p className="text-sm font-semibold text-student-ink leading-relaxed">
                     {PARAGRAPH_WRITING_DATA.section1Definition.english}
                   </p>
                 </div>
@@ -627,33 +634,33 @@ export function ParagraphWritingLessonView({
                     Example Topic: {PARAGRAPH_WRITING_DATA.section1Definition.example.topicEnglish} ({PARAGRAPH_WRITING_DATA.section1Definition.example.topicHindi})
                   </span>
                 </div>
-                <p className="text-sm font-medium text-[#202438] leading-relaxed mb-2">
+                <p className="text-sm font-medium text-student-ink leading-relaxed mb-2">
                   {PARAGRAPH_WRITING_DATA.section1Definition.example.englishText}
                 </p>
-                <p className="text-xs font-medium text-[#73798b] leading-relaxed border-t border-slate-200/80 pt-2">
+                <p className="text-xs font-medium text-student-muted leading-relaxed border-t border-slate-200/80 pt-2">
                   {PARAGRAPH_WRITING_DATA.section1Definition.example.hindiText}
                 </p>
               </div>
             </section>
 
             {/* 2. Structure of a Paragraph */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     2
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {PARAGRAPH_WRITING_DATA.section2Structure.headingEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {PARAGRAPH_WRITING_DATA.section2Structure.headingHindi}
                     </span>
                   </div>
                 </div>
 
-                <div className="text-xs text-[#73798b] italic">
+                <div className="text-xs text-student-muted italic">
                   {PARAGRAPH_WRITING_DATA.section2Structure.summaryEnglish} ({PARAGRAPH_WRITING_DATA.section2Structure.summaryHindi})
                 </div>
               </div>
@@ -663,7 +670,7 @@ export function ParagraphWritingLessonView({
                 {PARAGRAPH_WRITING_DATA.section2Structure.parts.map((part) => (
                   <div
                     key={part.id}
-                    className={`rounded-2xl border p-4 shadow-2xs transition-all ${part.colorClass}`}
+                    className={`rounded-2xl border p-4 shadow-card transition-all ${part.colorClass}`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/80 border border-current">
@@ -706,25 +713,25 @@ export function ParagraphWritingLessonView({
         {(activeTab === 'all' || activeTab === 'rules') && (
           <div className="space-y-6">
             {/* 3. Rules of Paragraph Writing */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex items-center gap-2.5 border-b border-[#f0f1f6] pb-3 mb-4">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex items-center gap-2.5 border-b border-student-border pb-3 mb-4">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   3
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {PARAGRAPH_WRITING_DATA.section3Rules.headingEnglish}
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {PARAGRAPH_WRITING_DATA.section3Rules.headingHindi}
                   </span>
                 </div>
               </div>
 
               {/* Rules Table */}
-              <div className="overflow-hidden rounded-2xl border border-[#e7e9ef]">
+              <div className="overflow-hidden rounded-2xl border border-student-border">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f8f9fb] border-b border-[#e7e9ef] text-[#73798b]">
+                  <thead className="bg-student-canvas border-b border-student-border text-student-muted">
                     <tr>
                       <th className="py-2.5 px-3 font-bold text-center w-12">#</th>
                       <th className="py-2.5 px-3 font-bold">Rule (नियम)</th>
@@ -733,18 +740,18 @@ export function ParagraphWritingLessonView({
                       <th className="py-2.5 px-3 text-center w-12">Audio</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f0f1f6] text-[#202438]">
+                  <tbody className="divide-y divide-student-border text-student-ink">
                     {PARAGRAPH_WRITING_DATA.section3Rules.rules.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-2.5 px-3 text-center font-bold text-[#5555d9]">{item.id}</td>
-                        <td className="py-2.5 px-3 font-black text-[#202438]">{item.rule}</td>
+                        <td className="py-2.5 px-3 text-center font-bold text-student-primary">{item.id}</td>
+                        <td className="py-2.5 px-3 font-black text-student-ink">{item.rule}</td>
                         <td className="py-2.5 px-4 font-medium text-slate-800">{item.englishExplanation}</td>
-                        <td className="py-2.5 px-4 font-medium text-[#73798b]">{item.hindiExplanation}</td>
+                        <td className="py-2.5 px-4 font-medium text-student-muted">{item.hindiExplanation}</td>
                         <td className="py-2.5 px-3 text-center">
                           <button
                             type="button"
                             onClick={() => playAudio(`rule_${item.id}`, `Rule ${item.id}: ${item.rule}. ${item.englishExplanation}`)}
-                            className="p-1 rounded-lg hover:bg-indigo-50 text-[#5555d9] transition-all"
+                            className="p-1 rounded-lg hover:bg-student-soft text-student-primary transition-all"
                             title={`Listen Rule ${item.id}`}
                           >
                             <Volume2 className="h-3.5 w-3.5" />
@@ -758,22 +765,22 @@ export function ParagraphWritingLessonView({
             </section>
 
             {/* 4. How to Write a Paragraph? (6 Easy Steps) */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     4
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {PARAGRAPH_WRITING_DATA.section4Steps.headingEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {PARAGRAPH_WRITING_DATA.section4Steps.headingHindi}
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-[#5555d9] bg-indigo-50 px-2.5 py-1 rounded-xl">
+                <span className="text-xs font-bold text-student-primary bg-student-soft px-2.5 py-1 rounded-xl">
                   {PARAGRAPH_WRITING_DATA.section4Steps.summaryEnglish} ({PARAGRAPH_WRITING_DATA.section4Steps.summaryHindi})
                 </span>
               </div>
@@ -783,29 +790,29 @@ export function ParagraphWritingLessonView({
                 {PARAGRAPH_WRITING_DATA.section4Steps.steps.map((st) => (
                   <div
                     key={st.stepNumber}
-                    className="group relative rounded-2xl border border-[#e7e9ef] bg-white p-4 shadow-2xs hover:border-[#5555d9]/40 hover:shadow-xs transition-all"
+                    className="group relative rounded-2xl border border-student-border bg-white p-4 shadow-card hover:border-student-primary/40 hover:shadow-xs transition-all"
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-100 text-[#5555d9] font-black text-xs">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-student-primary font-black text-xs">
                         {st.stepNumber}
                       </span>
                       <button
                         type="button"
                         onClick={() => playAudio(`step_${st.stepNumber}`, `Step ${st.stepNumber}: ${st.titleEnglish}. ${st.descEnglish}`)}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-[#5555d9] transition-all"
+                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-student-primary transition-all"
                         title="Listen step"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
-                    <h3 className="text-sm font-black text-[#202438] mb-0.5">
-                      {st.titleEnglish} <span className="text-xs font-semibold text-[#73798b]">({st.titleHindi})</span>
+                    <h3 className="text-sm font-black text-student-ink mb-0.5">
+                      {st.titleEnglish} <span className="text-xs font-semibold text-student-muted">({st.titleHindi})</span>
                     </h3>
                     <p className="text-xs font-medium text-slate-800 leading-relaxed mb-1.5">
                       {st.descEnglish}
                     </p>
-                    <p className="text-[11px] text-[#73798b] leading-relaxed">
+                    <p className="text-[11px] text-student-muted leading-relaxed">
                       {st.descHindi}
                     </p>
                   </div>
@@ -817,23 +824,23 @@ export function ParagraphWritingLessonView({
 
         {/* ── SECTION 5: USEFUL CONNECTING WORDS ── */}
         {(activeTab === 'all' || activeTab === 'connectors') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   5
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {PARAGRAPH_WRITING_DATA.section5ConnectingWords.headingEnglish}
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {PARAGRAPH_WRITING_DATA.section5ConnectingWords.headingHindi}
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs text-[#73798b] italic">
+              <div className="text-xs text-student-muted italic">
                 {PARAGRAPH_WRITING_DATA.section5ConnectingWords.summaryEnglish}
               </div>
             </div>
@@ -843,14 +850,14 @@ export function ParagraphWritingLessonView({
               {PARAGRAPH_WRITING_DATA.section5ConnectingWords.words.map((cw, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/30 p-3 hover:border-indigo-300 transition-all flex flex-col justify-between"
+                  className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-student-soft/30 p-3 hover:border-student-primary transition-all flex flex-col justify-between"
                 >
                   <div className="flex items-start justify-between">
-                    <span className="text-xs font-black text-[#5555d9]">{cw.word}</span>
+                    <span className="text-xs font-black text-student-primary">{cw.word}</span>
                     <button
                       type="button"
                       onClick={() => playAudio(`cw_${cw.word}`, `${cw.word}`)}
-                      className="text-slate-400 hover:text-[#5555d9] p-0.5"
+                      className="text-slate-400 hover:text-student-primary p-0.5"
                       title={`Listen ${cw.word}`}
                     >
                       <Volume2 className="h-3 w-3" />
@@ -864,9 +871,9 @@ export function ParagraphWritingLessonView({
             </div>
 
             {/* Connecting Words in Context Example */}
-            <div className="rounded-2xl border border-purple-200 bg-purple-50/40 p-4">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-purple-800">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-student-primary">
                   {PARAGRAPH_WRITING_DATA.section5ConnectingWords.example.titleEnglish}
                 </span>
                 <button
@@ -877,21 +884,21 @@ export function ParagraphWritingLessonView({
                       PARAGRAPH_WRITING_DATA.section5ConnectingWords.example.englishText
                     )
                   }
-                  className="flex items-center gap-1 text-xs font-bold text-purple-700 hover:underline"
+                  className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>Listen Example</span>
                 </button>
               </div>
 
-              <p className="text-sm font-semibold text-[#202438] leading-relaxed mb-2">
+              <p className="text-sm font-semibold text-student-ink leading-relaxed mb-2">
                 I wake up early in the morning.{' '}
-                <span className="font-black text-purple-700 underline decoration-purple-400">Firstly</span>, I brush my teeth.{' '}
-                <span className="font-black text-purple-700 underline decoration-purple-400">Then</span>, I take a bath.{' '}
-                <span className="font-black text-purple-700 underline decoration-purple-400">After that</span>, I have breakfast.{' '}
-                <span className="font-black text-purple-700 underline decoration-purple-400">Finally</span>, I go to college.
+                <span className="font-bold text-student-primary underline decoration-student-primary/40">Firstly</span>, I brush my teeth.{' '}
+                <span className="font-bold text-student-primary underline decoration-student-primary/40">Then</span>, I take a bath.{' '}
+                <span className="font-bold text-student-primary underline decoration-student-primary/40">After that</span>, I have breakfast.{' '}
+                <span className="font-bold text-student-primary underline decoration-student-primary/40">Finally</span>, I go to college.
               </p>
-              <p className="text-xs font-medium text-[#73798b] leading-relaxed border-t border-purple-200/80 pt-2">
+              <p className="text-xs font-medium text-student-muted leading-relaxed border-t border-student-primary/20 pt-2">
                 {PARAGRAPH_WRITING_DATA.section5ConnectingWords.example.hindiText}
               </p>
             </div>
@@ -900,23 +907,23 @@ export function ParagraphWritingLessonView({
 
         {/* ── SECTION 6: FIVE MODEL EXAMPLES WITH AUDIO ── */}
         {(activeTab === 'all' || activeTab === 'examples') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   6
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Five Examples of Paragraph Writing
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     पाँच आदर्श पैराग्राफ (English + Hindi)
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs text-[#73798b]">
+              <div className="text-xs text-student-muted">
                 Click an example below to study and listen.
               </div>
             </div>
@@ -933,8 +940,8 @@ export function ParagraphWritingLessonView({
                   }}
                   className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all border ${
                     selectedExampleId === ex.id
-                      ? 'border-[#5555d9] bg-indigo-50/70 text-[#5555d9] shadow-2xs'
-                      : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f8f9fb]'
+                      ? 'border-student-primary bg-student-soft/70 text-student-primary shadow-card'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
                   <span className="h-5 w-5 rounded-md bg-white flex items-center justify-center text-[10px] font-black border border-slate-200">
@@ -949,8 +956,8 @@ export function ParagraphWritingLessonView({
             </div>
 
             {/* Current Selected Example Display */}
-            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/30 via-white to-slate-50 p-5 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 pb-3 mb-4">
+            <div className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/30 via-white to-slate-50 p-5 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-primary/25 pb-3 mb-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${currentExample.badgeColor}`}>
@@ -958,21 +965,21 @@ export function ParagraphWritingLessonView({
                     </span>
                     <span className="text-xs text-slate-500 font-medium">~{currentExample.approxWords} words</span>
                   </div>
-                  <h3 className="text-base font-black text-[#202438] mt-1">
-                    {currentExample.titleEnglish} <span className="font-normal text-xs text-[#73798b]">({currentExample.titleHindi})</span>
+                  <h3 className="text-base font-black text-student-ink mt-1">
+                    {currentExample.titleEnglish} <span className="font-normal text-xs text-student-muted">({currentExample.titleHindi})</span>
                   </h3>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => playAudio(currentExample.audioKey, currentExample.englishText)}
-                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-2xs ${
+                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-card ${
                     activeAudioKey === currentExample.audioKey && isPlayingAudio
-                      ? 'border border-indigo-400 bg-indigo-50 text-[#5555d9] animate-pulse'
-                      : 'border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                      ? 'border border-student-primary bg-student-soft text-student-primary animate-pulse'
+                      : 'border border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
-                  <Volume2 className="h-4 w-4 text-[#5555d9]" />
+                  <Volume2 className="h-4 w-4 text-student-primary" />
                   <span>
                     {activeAudioKey === currentExample.audioKey && isPlayingAudio
                       ? 'Playing English Audio...'
@@ -983,10 +990,10 @@ export function ParagraphWritingLessonView({
 
               {/* English Version */}
               <div className="mb-4">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                   English Paragraph:
                 </span>
-                <p className="text-sm font-medium text-[#202438] leading-relaxed bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                <p className="text-sm font-medium text-student-ink leading-relaxed bg-white p-4 rounded-xl border border-slate-200 shadow-card">
                   {currentExample.englishText}
                 </p>
               </div>
@@ -1006,17 +1013,17 @@ export function ParagraphWritingLessonView({
 
         {/* ── SECTION 7: PARAGRAPH WRITING TASKS (PRACTICE) ── */}
         {(activeTab === 'all' || activeTab === 'practice_tasks') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   7
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Paragraph Writing Tasks
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     अभ्यास कार्य (Easy, Medium & Advanced Tiers)
                   </span>
                 </div>
@@ -1038,17 +1045,17 @@ export function ParagraphWritingLessonView({
                   }}
                   className={`flex flex-col text-left p-3.5 rounded-2xl border transition-all ${
                     activeTaskTierId === tier.id
-                      ? 'border-[#5555d9] bg-indigo-50/40 shadow-xs'
-                      : 'border-[#e7e9ef] bg-white hover:bg-slate-50'
+                      ? 'border-student-primary bg-student-soft/40 shadow-xs'
+                      : 'border-student-border bg-white hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-black text-[#202438]">{tier.level}</span>
+                    <span className="text-xs font-black text-student-ink">{tier.level}</span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${tier.badgeColor}`}>
                       {tier.targetWordRange}
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#73798b]">{tier.hindiLevel}</span>
+                  <span className="text-[11px] text-student-muted">{tier.hindiLevel}</span>
                 </button>
               ))}
             </div>
@@ -1059,7 +1066,7 @@ export function ParagraphWritingLessonView({
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-700">
                   Topics in {currentTaskTier.level} ({currentTaskTier.targetWordRange})
                 </h4>
-                <span className="text-xs text-[#73798b]">Select any topic to view guiding outline:</span>
+                <span className="text-xs text-student-muted">Select any topic to view guiding outline:</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
@@ -1070,17 +1077,17 @@ export function ParagraphWritingLessonView({
                     onClick={() => handleSelectTaskForPracticalTest(activeTaskTierId, top.id)}
                     className={`flex items-start justify-between gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       selectedTaskTopicId === top.id
-                        ? 'border-[#5555d9] bg-white shadow-2xs ring-1 ring-[#5555d9]/30'
-                        : 'border-[#e7e9ef] bg-white/70 hover:bg-white'
+                        ? 'border-student-primary bg-white shadow-card ring-1 ring-student-primary/30'
+                        : 'border-student-border bg-white/70 hover:bg-white'
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-[#5555d9] text-[10px] font-black">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-student-soft text-student-primary text-[10px] font-black">
                         {top.number}
                       </span>
                       <div>
-                        <div className="text-xs font-black text-[#202438]">{top.titleEnglish}</div>
-                        <div className="text-[11px] text-[#73798b]">{top.titleHindi}</div>
+                        <div className="text-xs font-black text-student-ink">{top.titleEnglish}</div>
+                        <div className="text-[11px] text-student-muted">{top.titleHindi}</div>
                       </div>
                     </div>
                     {practicalTaskTopicId === top.id && (
@@ -1096,18 +1103,18 @@ export function ParagraphWritingLessonView({
               {(() => {
                 const topic = currentTaskTier.topics.find((t) => t.id === selectedTaskTopicId) || currentTaskTier.topics[0];
                 return topic ? (
-                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 space-y-2.5">
+                  <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-3.5 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Lightbulb className="h-4 w-4 text-[#5555d9]" />
-                        <span className="text-xs font-bold text-[#5555d9]">
+                        <Lightbulb className="h-4 w-4 text-student-primary" />
+                        <span className="text-xs font-bold text-student-primary">
                           Guiding Questions for &ldquo;{topic.titleEnglish}&rdquo;:
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleSelectTaskForPracticalTest(activeTaskTierId, topic.id, true)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all shadow-2xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-3 py-1.5 text-[11px] font-bold text-white hover:bg-student-primary-hover transition-all shadow-card cursor-pointer"
                       >
                         <span>Write This Task in Practical Test</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -1129,13 +1136,13 @@ export function ParagraphWritingLessonView({
         {(activeTab === 'all' || activeTab === 'writing_test') && (
           <section
             id="section-practical-test"
-            className="rounded-3xl border-2 border-indigo-200 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
+            className="rounded-3xl border-2 border-student-primary/25 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
           >
             {/* Top decorative accent */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#5555d9] via-indigo-500 to-purple-600" />
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-student-primary via-student-primary to-student-primary" />
 
             {/* Test Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4 mb-5">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider">
@@ -1143,10 +1150,10 @@ export function ParagraphWritingLessonView({
                   </span>
                   <span className="text-xs font-bold text-slate-500">Evaluation Engine</span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   {PARAGRAPH_WRITING_DATA.section8Test.headingEnglish}
                 </h2>
-                <p className="text-xs font-medium text-[#73798b]">
+                <p className="text-xs font-medium text-student-muted">
                   {PARAGRAPH_WRITING_DATA.section8Test.headingHindi}
                 </p>
               </div>
@@ -1154,11 +1161,11 @@ export function ParagraphWritingLessonView({
               {/* Timer & Marks Widget */}
               <div className="flex items-center gap-3">
                 {/* 20 Total Marks */}
-                <div className="flex items-center gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/50 px-3.5 py-2">
-                  <Award className="h-4 w-4 text-[#5555d9]" />
+                <div className="flex items-center gap-2 rounded-2xl border border-student-primary/25 bg-student-soft/50 px-3.5 py-2">
+                  <Award className="h-4 w-4 text-student-primary" />
                   <div>
                     <div className="text-[10px] uppercase font-bold text-slate-500">Total Marks</div>
-                    <div className="text-sm font-black text-[#5555d9]">
+                    <div className="text-sm font-black text-student-primary">
                       {PARAGRAPH_WRITING_DATA.section8Test.totalMarks} Marks
                     </div>
                   </div>
@@ -1180,7 +1187,7 @@ export function ParagraphWritingLessonView({
                         setIsTimerRunning(!isTimerRunning);
                         setHasStartedTimer(true);
                       }}
-                      className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-2xs"
+                      className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-card"
                       title={isTimerRunning ? 'Pause timer' : 'Start timer'}
                     >
                       {isTimerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -1191,7 +1198,7 @@ export function ParagraphWritingLessonView({
                         setTimerSeconds(20 * 60);
                         setIsTimerRunning(false);
                       }}
-                      className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-2xs"
+                      className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-card"
                       title="Reset timer"
                     >
                       <RotateCcw className="h-3 w-3" />
@@ -1202,7 +1209,7 @@ export function ParagraphWritingLessonView({
             </div>
 
             {/* Test Prompt & Instructions */}
-            <div className="mb-5 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/50 via-white to-purple-50/30 p-4 sm:p-5">
+            <div className="mb-5 rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/50 via-white to-student-soft/30 p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
                 <div>
                   {selectedPracticalInfo && (
@@ -1217,13 +1224,13 @@ export function ParagraphWritingLessonView({
                           setEvaluationResult(null);
                           setIsSubmitted(false);
                         }}
-                        className="text-[11px] font-bold text-[#5555d9] hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-student-primary hover:underline cursor-pointer"
                       >
                         Reset to Default (My Future Goals)
                       </button>
                     </div>
                   )}
-                  <h3 className="text-base font-black text-[#202438]">
+                  <h3 className="text-base font-black text-student-ink">
                     {activeTestQuestionEn}
                   </h3>
                   <p className="text-xs font-semibold text-slate-600 mt-0.5">
@@ -1233,7 +1240,7 @@ export function ParagraphWritingLessonView({
 
                 {/* Inline Topic Switcher synced with Section 7 Writing Tasks */}
                 <div className="shrink-0">
-                  <label htmlFor="practical-test-topic-select" className="text-[10px] font-bold uppercase tracking-wider text-[#73798b] block mb-1">
+                  <label htmlFor="practical-test-topic-select" className="text-[10px] font-bold uppercase tracking-wider text-student-muted block mb-1">
                     Choose Test Topic:
                   </label>
                   <select
@@ -1254,7 +1261,7 @@ export function ParagraphWritingLessonView({
                         }
                       }
                     }}
-                    className="rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-hidden shadow-2xs"
+                    className="rounded-xl border border-student-primary/25 bg-white px-3 py-1.5 text-xs font-bold text-student-ink focus:border-student-primary focus:outline-hidden shadow-card"
                   >
                     <option value="default">Default: My Future Goals (100–120 words)</option>
                     {PARAGRAPH_WRITING_DATA.section7Tasks.map((tier) => (
@@ -1271,8 +1278,8 @@ export function ParagraphWritingLessonView({
               </div>
 
               {selectedPracticalInfo && (
-                <div className="mt-3 rounded-xl border border-indigo-100 bg-white/80 p-3">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] flex items-center gap-1 mb-1">
+                <div className="mt-3 rounded-xl border border-student-primary/25 bg-white/80 p-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary flex items-center gap-1 mb-1">
                     <Lightbulb className="h-3.5 w-3.5" />
                     Guiding Questions for &ldquo;{selectedPracticalInfo.topic.titleEnglish}&rdquo;:
                   </span>
@@ -1285,9 +1292,9 @@ export function ParagraphWritingLessonView({
               )}
 
               {/* Instructions list */}
-              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-indigo-100/80 pt-3">
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-student-primary/80 pt-3">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                     Instructions:
                   </span>
                   <ul className="text-xs text-slate-700 space-y-0.5">
@@ -1319,8 +1326,8 @@ export function ParagraphWritingLessonView({
             {/* ── INTERACTIVE WRITING AREA ── */}
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
-                <label htmlFor="student-paragraph-input" className="text-xs font-black text-[#202438] flex items-center gap-1.5">
-                  <Edit3 className="h-3.5 w-3.5 text-[#5555d9]" />
+                <label htmlFor="student-paragraph-input" className="text-xs font-black text-student-ink flex items-center gap-1.5">
+                  <Edit3 className="h-3.5 w-3.5 text-student-primary" />
                   <span>Write your paragraph on &ldquo;{activeTestTitle}&rdquo; here:</span>
                 </label>
 
@@ -1330,7 +1337,7 @@ export function ParagraphWritingLessonView({
                     <button
                       type="button"
                       onClick={handleLoadSampleAnswer}
-                      className="text-[11px] font-bold text-[#5555d9] hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] font-bold text-student-primary hover:underline flex items-center gap-1 cursor-pointer"
                       title="Load an exemplar model paragraph to study"
                     >
                       <BookOpen className="h-3 w-3" />
@@ -1361,7 +1368,7 @@ export function ParagraphWritingLessonView({
                   }
                 }}
                 placeholder={`Start writing your paragraph on '${activeTestTitle}' here... Introduce the topic clearly, develop details in the body, and conclude meaningfully using connecting words like Firstly, Secondly, Moreover, and In conclusion.`}
-                className="w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-sm font-medium text-[#202438] placeholder-slate-400 focus:border-[#5555d9] focus:outline-hidden focus:ring-4 focus:ring-[#5555d9]/10 transition-all leading-relaxed shadow-2xs"
+                className="w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-sm font-medium text-student-ink placeholder-slate-400 focus:border-student-primary focus:outline-hidden focus:ring-4 focus:ring-student-primary/10 transition-all leading-relaxed shadow-card"
               />
 
               {/* Dynamic Word Count & Metrics Bar */}
@@ -1373,9 +1380,9 @@ export function ParagraphWritingLessonView({
                       wordCount >= targetMinWords && wordCount <= targetMaxWords
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : wordCount >= targetMinWords - 15 && wordCount < targetMinWords
-                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                        ? 'bg-student-soft text-student-primary border border-student-primary/25'
                         : wordCount > targetMaxWords && wordCount <= targetMaxWords + 15
-                        ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                        ? 'bg-student-soft text-student-primary border border-student-primary/25'
                         : 'bg-slate-100 text-slate-700'
                     }`}
                   >
@@ -1384,10 +1391,10 @@ export function ParagraphWritingLessonView({
                   </div>
 
                   <span className="text-slate-400">·</span>
-                  <span className="text-[#73798b] font-medium">{charCount} characters</span>
+                  <span className="text-student-muted font-medium">{charCount} characters</span>
                 </div>
 
-                <div className="text-xs text-[#73798b]">
+                <div className="text-xs text-student-muted">
                   {wordCount < targetMinWords ? (
                     <span className="text-amber-700 font-semibold">
                       Need {targetMinWords - wordCount} more words to reach target range
@@ -1398,7 +1405,7 @@ export function ParagraphWritingLessonView({
                       Perfect word target achieved!
                     </span>
                   ) : (
-                    <span className="text-purple-700 font-semibold">
+                    <span className="text-student-primary font-semibold">
                       {wordCount - targetMaxWords} words above {targetMaxWords} (try to keep concise)
                     </span>
                   )}
@@ -1407,8 +1414,8 @@ export function ParagraphWritingLessonView({
             </div>
 
             {/* Action Buttons: Submit for Evaluation */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
-              <div className="text-xs text-[#73798b]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-student-border pt-4">
+              <div className="text-xs text-student-muted">
                 Click below to run automated evaluation across Word Count, Structure, Connecting Words, and Topic Relevance.
               </div>
 
@@ -1417,7 +1424,7 @@ export function ParagraphWritingLessonView({
                   <button
                     type="button"
                     onClick={handleResetTest}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-card"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Reset & Try Again</span>
@@ -1428,7 +1435,7 @@ export function ParagraphWritingLessonView({
                   type="button"
                   onClick={handleEvaluateTest}
                   disabled={isEvaluating}
-                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:from-[#4343c4] hover:to-indigo-700 transition-all disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:from-student-primary-hover hover:to-student-primary transition-all disabled:opacity-50"
                 >
                   {isEvaluating ? (
                     <>
@@ -1448,7 +1455,7 @@ export function ParagraphWritingLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndQuit}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                       title="Save progress and return to dashboard"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1458,7 +1465,7 @@ export function ParagraphWritingLessonView({
                     <button
                       type="button"
                       onClick={handleNextLesson}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                       title="Mark lesson done and proceed to next lesson"
                     >
                       <span>Next Lesson</span>
@@ -1471,17 +1478,17 @@ export function ParagraphWritingLessonView({
 
             {/* ── EVALUATION REPORT CARD ── */}
             {evaluationResult && (
-              <div className="mt-6 rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/20 p-5 shadow-xs animate-in fade-in-50 duration-300">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 pb-4 mb-4">
+              <div className="mt-6 rounded-2xl border-2 border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-student-soft/20 p-5 shadow-xs animate-in fade-in-50 duration-300">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-primary/25 pb-4 mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5555d9] text-white font-black text-lg shadow-xs">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-student-primary text-white font-black text-lg shadow-xs">
                       {evaluationResult.totalScore}
                       <span className="text-[10px] font-normal opacity-80">/20</span>
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-black text-[#202438]">Paragraph Evaluation Result</span>
-                        <span className="rounded-md bg-indigo-100 text-[#5555d9] px-2 py-0.5 text-xs font-black">
+                        <span className="text-sm font-black text-student-ink">Paragraph Evaluation Result</span>
+                        <span className="rounded-md bg-student-soft text-student-primary px-2 py-0.5 text-xs font-black">
                           Grade {evaluationResult.grade}
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
@@ -1489,7 +1496,7 @@ export function ParagraphWritingLessonView({
                           Saved in Attempt History
                         </span>
                       </div>
-                      <p className="text-xs font-semibold text-[#5555d9]">{evaluationResult.gradeLabel}</p>
+                      <p className="text-xs font-semibold text-student-primary">{evaluationResult.gradeLabel}</p>
                     </div>
                   </div>
 
@@ -1506,10 +1513,10 @@ export function ParagraphWritingLessonView({
                 {/* Score Breakdown Bars (5 Categories) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mb-5">
                   {/* 1. Word Limit */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-card">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="font-bold text-slate-700">1. Word Count Compliance</span>
-                      <span className="font-black text-[#5555d9]">
+                      <span className="font-black text-student-primary">
                         {evaluationResult.scoreBreakdown.wordCountScore} / 5
                       </span>
                     </div>
@@ -1523,10 +1530,10 @@ export function ParagraphWritingLessonView({
                   </div>
 
                   {/* 2. Structure */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-card">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="font-bold text-slate-700">2. Paragraph Structure</span>
-                      <span className="font-black text-[#5555d9]">
+                      <span className="font-black text-student-primary">
                         {evaluationResult.scoreBreakdown.structureScore} / 5
                       </span>
                     </div>
@@ -1540,16 +1547,16 @@ export function ParagraphWritingLessonView({
                   </div>
 
                   {/* 3. Connecting Words */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-card">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="font-bold text-slate-700">3. Connecting Words</span>
-                      <span className="font-black text-[#5555d9]">
+                      <span className="font-black text-student-primary">
                         {evaluationResult.scoreBreakdown.connectingWordsScore} / 4
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full bg-purple-500 rounded-full"
+                        className="h-full bg-student-primary rounded-full"
                         style={{ width: `${(evaluationResult.scoreBreakdown.connectingWordsScore / 4) * 100}%` }}
                       />
                     </div>
@@ -1559,10 +1566,10 @@ export function ParagraphWritingLessonView({
                   </div>
 
                   {/* 4. Topic Relevance */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-card">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="font-bold text-slate-700">4. Topic Relevance</span>
-                      <span className="font-black text-[#5555d9]">
+                      <span className="font-black text-student-primary">
                         {evaluationResult.scoreBreakdown.topicRelevanceScore} / 3
                       </span>
                     </div>
@@ -1576,16 +1583,16 @@ export function ParagraphWritingLessonView({
                   </div>
 
                   {/* 5. Mechanics & Punctuation */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-card">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="font-bold text-slate-700">5. Grammar & Punctuation</span>
-                      <span className="font-black text-[#5555d9]">
+                      <span className="font-black text-student-primary">
                         {evaluationResult.scoreBreakdown.mechanicsScore} / 3
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full bg-indigo-500 rounded-full"
+                        className="h-full bg-student-primary rounded-full"
                         style={{ width: `${(evaluationResult.scoreBreakdown.mechanicsScore / 3) * 100}%` }}
                       />
                     </div>
@@ -1595,15 +1602,15 @@ export function ParagraphWritingLessonView({
 
                 {/* Detected Connecting Words Badges */}
                 {evaluationResult.detectedConnectingWords.length > 0 && (
-                  <div className="mb-4 rounded-xl border border-purple-100 bg-purple-50/50 p-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-800 block mb-1.5">
+                  <div className="mb-4 rounded-xl border border-student-primary/25 bg-student-soft/50 p-3">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1.5">
                       Detected Connecting Words ({evaluationResult.connectingWordsCount}):
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {evaluationResult.detectedConnectingWords.map((cw, i) => (
                         <span
                           key={i}
-                          className="rounded-lg bg-white px-2 py-0.5 text-xs font-bold text-purple-800 border border-purple-200 shadow-2xs"
+                          className="rounded-lg bg-white px-2 py-0.5 text-xs font-bold text-student-primary border border-student-primary/25 shadow-card"
                         >
                           ✓ {cw}
                         </span>
@@ -1649,7 +1656,7 @@ export function ParagraphWritingLessonView({
 
                 {/* Hindi Teacher's Summary */}
                 <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs font-semibold text-slate-800">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-0.5">
                     शिक्षक का संदेश (Teacher&rsquo;s Remarks):
                   </span>
                   {evaluationResult.feedback.hindiSummary}
@@ -1665,7 +1672,7 @@ export function ParagraphWritingLessonView({
                       stopAudio();
                       openGrammarAttemptHistory();
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                   >
                     <History className="h-3.5 w-3.5" />
                     <span>View in Attempt History</span>
@@ -1676,11 +1683,11 @@ export function ParagraphWritingLessonView({
 
             {/* Model Answer Drawer Toggle (Shown for default My Future Goals exemplar) */}
             {!selectedPracticalInfo && (
-              <div className="mt-5 border-t border-[#f0f1f6] pt-4">
+              <div className="mt-5 border-t border-student-border pt-4">
                 <button
                   type="button"
                   onClick={() => setShowModelAnswer(!showModelAnswer)}
-                  className="flex items-center gap-2 text-xs font-bold text-[#5555d9] hover:text-[#4343c4] transition-all"
+                  className="flex items-center gap-2 text-xs font-bold text-student-primary hover:text-student-primary-hover transition-all"
                 >
                   {showModelAnswer ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   <span>
@@ -1691,7 +1698,7 @@ export function ParagraphWritingLessonView({
                 </button>
 
                 {showModelAnswer && (
-                  <div className="mt-3 rounded-2xl border border-indigo-100 bg-slate-50/80 p-4 space-y-3 animate-in fade-in-50 duration-200">
+                  <div className="mt-3 rounded-2xl border border-student-primary/25 bg-slate-50/80 p-4 space-y-3 animate-in fade-in-50 duration-200">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-black text-slate-800">
                         {PARAGRAPH_WRITING_DATA.section8Test.sampleModelAnswer.title}
@@ -1701,7 +1708,7 @@ export function ParagraphWritingLessonView({
                         onClick={() =>
                           playAudio('model_answer', PARAGRAPH_WRITING_DATA.section8Test.sampleModelAnswer.paragraphText)
                         }
-                        className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline"
+                        className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                         <span>Listen Model Paragraph</span>
@@ -1720,7 +1727,7 @@ export function ParagraphWritingLessonView({
                         </p>
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-purple-50/70 border border-purple-200 text-purple-900">
+                      <div className="p-2.5 rounded-xl bg-student-soft/70 border border-student-primary/25 text-student-primary">
                         <span className="font-bold text-[10px] uppercase block mb-1">2. Main Body (मुख्य भाग):</span>
                         <p className="text-[11px] font-medium leading-relaxed">
                           {PARAGRAPH_WRITING_DATA.section8Test.sampleModelAnswer.breakdown.body}
@@ -1743,11 +1750,11 @@ export function ParagraphWritingLessonView({
 
         {/* ── END OF PAGE ACTIONS (Shown after paragraph is submitted & evaluated) ── */}
         {evaluationResult && (
-          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-student-border">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1757,7 +1764,7 @@ export function ParagraphWritingLessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Mark lesson done and proceed to next lesson"
             >
               <span>Next Lesson</span>
@@ -1767,5 +1774,16 @@ export function ParagraphWritingLessonView({
         )}
       </main>
     </div>
+  );
+}
+
+type ParagraphWritingLessonViewBlocks = ParagraphWritingDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ParagraphWritingLessonView(props: ParagraphWritingLessonViewProps) {
+  return (
+    <LessonContentGate<ParagraphWritingLessonViewBlocks> lessonKey="a2_u07_paragraph_writing">
+      {(content) => <ParagraphWritingLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

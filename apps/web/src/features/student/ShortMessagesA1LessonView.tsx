@@ -34,6 +34,8 @@ import {
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
 import languageLabImg from '../../assets/language-lab.jpg';
+import { LessonContentGate } from './content/LessonContentGate';
+import { withIcons } from './content/lesson-icons';
 
 export interface ShortMessagesA1LessonViewProps {
   onBackToDashboard: () => void;
@@ -44,307 +46,41 @@ export interface ShortMessagesA1LessonViewProps {
 }
 
 // ── DATA: TYPES OF SHORT MESSAGES ──
-const MESSAGE_TYPES = [
-  {
-    titleEn: 'Personal Message',
-    titleHi: 'व्यक्तिगत संदेश',
-    descEn: 'Sent to friends or family for casual updates, greetings, or friendly notes.',
-    descHi: 'मित्रों या परिवार को अनौपचारिक बातचीत और जानकारी देने के लिए।',
-    icon: Users,
-    color: 'from-blue-500 to-indigo-600',
-    badgeBg: 'bg-blue-50 text-blue-700 border-blue-200',
-  },
-  {
-    titleEn: 'Professional Message',
-    titleHi: 'व्यावसायिक संदेश',
-    descEn: 'Brief official or academic messages to teachers, colleagues, or managers.',
-    descHi: 'शिक्षक, सहकर्मी या मैनेजर को औपचारिक कार्य हेतु लिखा जाने वाला संदेश।',
-    icon: Briefcase,
-    color: 'from-slate-600 to-slate-800',
-    badgeBg: 'bg-slate-100 text-slate-800 border-slate-300',
-  },
-  {
-    titleEn: 'Invitation Message',
-    titleHi: 'निमंत्रण संदेश',
-    descEn: 'Inviting someone to a party, birthday, college festival, or special gathering.',
-    descHi: 'किसी को जन्मदिन, पार्टी या कॉलेज कार्यक्रम में आमंत्रित करने के लिए।',
-    icon: Sparkles,
-    color: 'from-amber-500 to-orange-600',
-    badgeBg: 'bg-amber-50 text-amber-800 border-amber-200',
-  },
-  {
-    titleEn: 'Reminder Message',
-    titleHi: 'याद दिलाने वाला संदेश',
-    descEn: 'Reminding someone about a scheduled meeting, deadline, or household errand.',
-    descHi: 'किसी आवश्यक कार्य, मीटिंग या समय की याद दिलाने के लिए।',
-    icon: Bell,
-    color: 'from-purple-500 to-violet-600',
-    badgeBg: 'bg-purple-50 text-purple-700 border-purple-200',
-  },
-  {
-    titleEn: 'Apology Message',
-    titleHi: 'माफी का संदेश',
-    descEn: 'Politely saying sorry for delay, missing a call, or unforeseen absence.',
-    descHi: 'देर होने, कॉल न उठा पाने या किसी गलती के लिए विनम्र क्षमा याचना।',
-    icon: Smile,
-    color: 'from-rose-500 to-pink-600',
-    badgeBg: 'bg-rose-50 text-rose-700 border-rose-200',
-  },
-  {
-    titleEn: 'Thank You Message',
-    titleHi: 'धन्यवाद संदेश',
-    descEn: 'Expressing genuine gratitude and appreciation for support or guidance.',
-    descHi: 'किसी सहायता, मार्गदर्शन या उपहार के लिए कृतज्ञता प्रकट करना।',
-    icon: ThumbsUp,
-    color: 'from-emerald-500 to-teal-600',
-    badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  },
-];
+// MESSAGE_TYPES: lesson content, now loaded from the database (block "MESSAGE_TYPES").
+// The original constant is kept on this computer in content-source/ShortMessagesA1LessonView.content.ts (not in git).
 
 // ── DATA: 4-PART FORMAT ──
-const FORMAT_PARTS = [
-  {
-    step: 1,
-    titleEn: 'Date and Time',
-    titleHi: 'दिनांक और समय',
-    descEn: 'Tells the reader exactly when the message was sent or applies.',
-    descHi: 'संदेश भेजने की सटीक तारीख और समय दर्शाता है।',
-    sample: '23 Nov, 10:00 AM',
-  },
-  {
-    step: 2,
-    titleEn: "Receiver's Name",
-    titleHi: 'प्राप्तकर्ता का नाम',
-    descEn: 'Friendly or polite greeting with the name/title of the person.',
-    descHi: 'जिस व्यक्ति को संदेश भेजा जा रहा है उसका नाम या आदरसूचक संबोधन।',
-    sample: 'Hi Rahul, / Dear Sir,',
-  },
-  {
-    step: 3,
-    titleEn: 'Main Message',
-    titleHi: 'मुख्य संदेश',
-    descEn: 'Clear, concise sentence or two stating the core purpose without filler.',
-    descHi: 'मुख्य बात जो 1 से 2 वाक्यों में स्पष्ट और सीधे शब्दों में कही जाए।',
-    sample: "Don't forget our meeting at 10 AM tomorrow. Please arrive on time.",
-  },
-  {
-    step: 4,
-    titleEn: "Sender's Name",
-    titleHi: 'भेजने वाले का नाम',
-    descEn: 'Your name so the reader immediately identifies who sent the note.',
-    descHi: 'संदेश लिखने वाले का नाम ताकि प्राप्तकर्ता पहचान सके।',
-    sample: 'Amit / Rahul',
-  },
-];
+// FORMAT_PARTS: lesson content, now loaded from the database (block "FORMAT_PARTS").
+// The original constant is kept on this computer in content-source/ShortMessagesA1LessonView.content.ts (not in git).
 
 // ── DATA: 5 MODEL EXAMPLES ──
-const MODEL_EXAMPLES = [
-  {
-    id: 'ex1',
-    categoryEn: 'Meeting Reminder',
-    categoryHi: 'मीटिंग की याद दिलाना',
-    icon: Bell,
-    badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
-    en: `Hi Rahul,
-Don't forget our meeting at 10 AM tomorrow. Please arrive on time.
-Amit`,
-    hi: `नमस्ते राहुल,
-कल सुबह 10 बजे हमारी मीटिंग है। कृपया समय पर पहुँचना।
-अमित`,
-    context: 'Reminder to a colleague/classmate about scheduled meeting',
-  },
-  {
-    id: 'ex2',
-    categoryEn: 'Leave Information',
-    categoryHi: 'अवकाश की सूचना',
-    icon: Briefcase,
-    badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
-    en: `Dear Sir,
-I am unable to attend college today due to fever.
-Rahul`,
-    hi: `आदरणीय सर,
-बुखार के कारण मैं आज कॉलेज आने में असमर्थ हूँ।
-राहुल`,
-    context: 'Official absence notification sent to a teacher or professor',
-  },
-  {
-    id: 'ex3',
-    categoryEn: 'Birthday Invitation',
-    categoryHi: 'जन्मदिन का निमंत्रण',
-    icon: Sparkles,
-    badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
-    en: `Hi Amit,
-I am celebrating my birthday tomorrow. Please join us at 6 PM.
-Rahul`,
-    hi: `प्रिय अमित,
-कल मेरा जन्मदिन है। कृपया शाम 6 बजे पार्टी में जरूर आना।
-राहुल`,
-    context: 'Friendly celebration invitation to a close friend',
-  },
-  {
-    id: 'ex4',
-    categoryEn: 'Thank You Message',
-    categoryHi: 'धन्यवाद संदेश',
-    icon: ThumbsUp,
-    badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    en: `Thank you for helping me with my project. I really appreciate your support.`,
-    hi: `मेरे प्रोजेक्ट में मदद करने के लिए आपका बहुत धन्यवाद। मैं आपके सहयोग की सराहना करता हूँ।`,
-    context: 'Expressing gratitude to a project partner or mentor',
-  },
-  {
-    id: 'ex5',
-    categoryEn: 'Apology Message',
-    categoryHi: 'माफी का संदेश',
-    icon: Smile,
-    badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
-    en: `Sorry, I am late. I got stuck in traffic. I will reach soon.`,
-    hi: `माफ कीजिए, मुझे देर हो गई। मैं ट्रैफिक में फँस गया था। मैं जल्द पहुँच रहा हूँ।`,
-    context: 'Polite explanation for being held up on the road',
-  },
-];
+// MODEL_EXAMPLES: lesson content, now loaded from the database (block "MODEL_EXAMPLES").
+// The original constant is kept on this computer in content-source/ShortMessagesA1LessonView.content.ts (not in git).
 
 // ── DATA: 8 PRACTICE EXERCISES ──
-const PRACTICE_EXERCISES = [
-  {
-    id: 1,
-    topicEn: 'Inform your friend that you will be late.',
-    topicHi: 'अपने मित्र को सूचित करें कि आपको देर हो जाएगी।',
-    hintEn: 'Mention the reason (e.g. traffic) and when you will arrive.',
-    modelEn: 'Hi Rohan, I will be late by 20 minutes due to heavy traffic. Please wait for me. - Amit',
-    modelHi: 'नमस्ते रोहन, भारी ट्रैफिक के कारण मुझे 20 मिनट की देर हो जाएगी। कृपया मेरा इंतज़ार करना। - अमित',
-  },
-  {
-    id: 2,
-    topicEn: 'Invite your friend to a college function.',
-    topicHi: 'अपने मित्र को कॉलेज के कार्यक्रम में आमंत्रित करें।',
-    hintEn: 'State the event name, date, time, and venue.',
-    modelEn: 'Hi Priya, our college annual cultural fest is tomorrow at 5 PM in the auditorium. Please come and join us! - Neha',
-    modelHi: 'नमस्ते प्रिया, हमारे कॉलेज का वार्षिक सांस्कृतिक उत्सव कल शाम 5 बजे सभागार में है। कृपया ज़रूर आना! - नेहा',
-  },
-  {
-    id: 3,
-    topicEn: 'Inform your teacher that you are absent today.',
-    topicHi: 'अपने शिक्षक को सूचित करें कि आप आज अनुपस्थित हैं।',
-    hintEn: 'Use respectful formal salutation and state the reason (e.g. sick).',
-    modelEn: "Respected Ma'am, I am suffering from stomach ache and cannot attend classes today. Kindly excuse my absence. - Rahul",
-    modelHi: "आदरणीय मैम, पेट दर्द के कारण मैं आज कक्षा में उपस्थित नहीं हो सकूँगा। कृपया मेरी अनुपस्थिति क्षमा करें। - राहुल",
-  },
-  {
-    id: 4,
-    topicEn: 'Congratulate your friend on getting a new job.',
-    topicHi: 'अपने मित्र को नई नौकरी मिलने पर बधाई दें।',
-    hintEn: 'Share happy words, company name, and wish future success.',
-    modelEn: 'Congratulations Vikash on your new job at Infosys! Wishing you great success and growth. - Suresh',
-    modelHi: 'विकास, इंफोसिस में नई नौकरी मिलने पर बहुत-बहुत बधाई! तुम्हारी उज्ज्वल सफलता की कामना करता हूँ। - सुरेश',
-  },
-  {
-    id: 5,
-    topicEn: 'Remind your brother to bring groceries.',
-    topicHi: 'अपने भाई को राशन/सब्जी लाने की याद दिलाएँ।',
-    hintEn: 'List the items clearly and specify when to bring them.',
-    modelEn: "Hi Rohit, don't forget to buy milk, bread, and eggs on your way back home this evening. - Pooja",
-    modelHi: "रोहित, आज शाम घर आते समय दूध, ब्रेड और अंडे लाना मत भूलना। - पूजा",
-  },
-  {
-    id: 6,
-    topicEn: 'Thank your teacher for guidance.',
-    topicHi: 'मार्गदर्शन के लिए अपने शिक्षक को धन्यवाद दें।',
-    hintEn: 'Express sincere gratitude for their mentorship and time.',
-    modelEn: 'Dear Sir, thank you very much for your valuable guidance and encouragement throughout the semester. - Ananya',
-    modelHi: 'आदरणीय सर, पूरे सेमेस्टर में आपके बहुमूल्य मार्गदर्शन और प्रोत्साहन के लिए बहुत-बहुत धन्यवाद। - अनन्या',
-  },
-  {
-    id: 7,
-    topicEn: 'Inform your parents that you have reached safely.',
-    topicHi: 'अपने माता-पिता को सूचित करें कि आप सुरक्षित पहुँच गए हैं।',
-    hintEn: 'Reassure them, mention where you reached, and when you will call.',
-    modelEn: "Dear Mom and Dad, I have reached my hostel safely and comfortably. Don't worry, will call you at night. - Rahul",
-    modelHi: "प्रिय माता-पिता, मैं सुरक्षित और आराम से हॉस्टल पहुँच गया हूँ। चिंता मत करना, रात को कॉल करूँगा। - राहुल",
-  },
-  {
-    id: 8,
-    topicEn: 'Apologize to your friend for missing a call.',
-    topicHi: 'कॉल न उठा पाने के लिए अपने मित्र से माफी माँगें।',
-    hintEn: 'Say sorry, explain why you could not pick up, and say when you will call back.',
-    modelEn: "Sorry Ankit, I was in a lecture and couldn't answer your call. Will ring you back in 15 minutes. - Aman",
-    modelHi: "माफ करना अंकित, मैं लेक्चर में था इसलिए तुम्हारी कॉल नहीं उठा सका। 15 मिनट में वापस कॉल करता हूँ। - अमन",
-  },
-];
+// PRACTICE_EXERCISES: lesson content, now loaded from the database (block "PRACTICE_EXERCISES").
+// The original constant is kept on this computer in content-source/ShortMessagesA1LessonView.content.ts (not in git).
 
 // ── DATA: 5 IMPORTANT TIPS ──
-const IMPORTANT_TIPS = [
-  {
-    en: 'Keep the message short and clear.',
-    hi: 'संदेश छोटा और स्पष्ट रखें।',
-    detail: 'Get straight to the point. Most short messages are 1 to 3 sentences.',
-  },
-  {
-    en: 'Use simple language.',
-    hi: 'सरल भाषा का प्रयोग करें।',
-    detail: 'Avoid complex words. The recipient should understand it instantly on mobile or paper.',
-  },
-  {
-    en: 'Mention important details.',
-    hi: 'जरूरी जानकारी दें।',
-    detail: 'Always state time, date, place, or action required so there is no ambiguity.',
-  },
-  {
-    en: 'Avoid unnecessary information.',
-    hi: 'अनावश्यक जानकारी न लिखें।',
-    detail: 'Leave out long background stories; focus only on the actionable message.',
-  },
-  {
-    en: 'Use a polite tone.',
-    hi: 'विनम्र भाषा का प्रयोग करें।',
-    detail: 'Even in urgent reminders or apologies, words like "Please", "Kindly", and "Thank you" build trust.',
-  },
-];
+// IMPORTANT_TIPS: lesson content, now loaded from the database (block "IMPORTANT_TIPS").
+// The original constant is kept on this computer in content-source/ShortMessagesA1LessonView.content.ts (not in git).
 
 // ── DATA: QUICK QUIZ ──
-const QUIZ_QUESTIONS = [
-  {
-    id: 1,
-    questionEn: 'How long should a standard short message typically be?',
-    questionHi: 'एक सामान्य संक्षिप्त संदेश आमतौर पर कितना लंबा होना चाहिए?',
-    options: [
-      '1 to 3 sentences (1 से 3 वाक्य)',
-      '3 full paragraphs (3 पूरे पैराग्राफ)',
-      '10 pages (10 पृष्ठ)',
-      'Only 1 word with no details',
-    ],
-    correctIndex: 0,
-    explanation: 'A short message is designed to convey key information swiftly in just 1 to 3 concise sentences.',
-  },
-  {
-    id: 2,
-    questionEn: 'Which element is essential to avoid confusion about when an action takes place?',
-    questionHi: 'कार्य के समय के संबंध में भ्रम से बचने के लिए कौन सा तत्व आवश्यक है?',
-    options: ['Date and Time (दिनांक और समय)', 'Fancy decorations', 'Long greetings', 'Signature stamp'],
-    correctIndex: 0,
-    explanation: 'Including the date and time informs the recipient exactly when a meeting, event, or note applies.',
-  },
-  {
-    id: 3,
-    questionEn: 'Which of the following is an example of an Apology Message?',
-    questionHi: 'निम्नलिखित में से कौन सा माफी के संदेश (Apology Message) का उदाहरण है?',
-    options: [
-      'Sorry, I am late. I got stuck in traffic. I will reach soon.',
-      'Happy birthday! Please join my party.',
-      'Don’t forget our 10 AM meeting tomorrow.',
-      'Thank you for your guidance.',
-    ],
-    correctIndex: 0,
-    explanation: '"Sorry, I am late..." politely acknowledges the delay and states the expected arrival.',
-  },
-];
+// QUIZ_QUESTIONS: lesson content, now loaded from the database (block "QUIZ_QUESTIONS").
+// The original constant is kept on this computer in content-source/ShortMessagesA1LessonView.content.ts (not in git).
 
-export function ShortMessagesA1LessonView({
+function ShortMessagesA1LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: ShortMessagesA1LessonViewProps) {
+  content,
+}: ShortMessagesA1LessonViewProps & { content: ShortMessagesA1LessonViewBlocks }) {
+  const { FORMAT_PARTS, PRACTICE_EXERCISES, IMPORTANT_TIPS, QUIZ_QUESTIONS } = content;
+  // Icons are stored by name in the database; turn them back into icon components.
+  const MESSAGE_TYPES = useMemo(() => withIcons(content.MESSAGE_TYPES), [content.MESSAGE_TYPES]);
+  const MODEL_EXAMPLES = useMemo(() => withIcons(content.MODEL_EXAMPLES), [content.MODEL_EXAMPLES]);
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -441,29 +177,29 @@ export function ShortMessagesA1LessonView({
   }, [selectedAnswers]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f7f8fc] pb-16 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-16 text-student-ink">
       {/* ── STICKY TOP NAVIGATION BAR ── */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#e2e4ef] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-8 shadow-xs">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-3 backdrop-blur-md sm:px-8 shadow-xs">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBackToDashboard}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e2e4ef] bg-white text-[#5d6377] transition-all hover:border-[#5555d9] hover:text-[#5555d9] active:scale-95 cursor-pointer shadow-xs"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-student-border bg-white text-student-muted transition-all hover:border-student-primary hover:text-student-primary active:scale-95 cursor-pointer shadow-xs"
             title="Back to Dashboard"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-md bg-[#eeedff] px-2 py-0.5 text-[11px] font-extrabold text-[#5555d9]">
+              <span className="inline-flex items-center gap-1 rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-extrabold text-student-primary">
                 <BookOpen className="h-3 w-3" />
                 Level A1 Foundation
               </span>
-              <span className="text-xs text-[#8c92a4] font-medium hidden sm:inline">
+              <span className="text-xs text-student-muted font-medium hidden sm:inline">
                 • Basic Writing
               </span>
             </div>
-            <h1 className="text-sm sm:text-base font-extrabold text-[#202438] leading-tight">
+            <h1 className="text-sm sm:text-base font-extrabold text-student-ink leading-tight">
               Short Message Writing (संक्षिप्त संदेश लेखन)
             </h1>
           </div>
@@ -471,16 +207,16 @@ export function ShortMessagesA1LessonView({
 
         <div className="flex items-center gap-3">
           {/* Study Timer Badge */}
-          <div className="flex items-center gap-1.5 rounded-lg border border-[#e2e4ef] bg-[#f7f8fc] px-3 py-1.5 text-xs font-semibold text-[#5d6377]">
+          <div className="flex items-center gap-1.5 rounded-lg border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-semibold text-student-muted">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>Study Time:</span>
-            <span className="font-mono font-bold text-[#202438]">{formattedStudyTime}</span>
+            <span className="font-mono font-bold text-student-ink">{formattedStudyTime}</span>
           </div>
 
           <button
             type="button"
             onClick={onSaveAndExit}
-            className="rounded-xl border border-[#e2e4ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#5d6377] hover:border-emerald-500 hover:text-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer"
+            className="rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-muted hover:border-emerald-500 hover:text-emerald-700 active:scale-95 transition-all shadow-xs cursor-pointer"
           >
             Save & Exit
           </button>
@@ -490,7 +226,7 @@ export function ShortMessagesA1LessonView({
       {/* ── MAIN CONTENT CONTAINER ── */}
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-8">
         {/* ── 1. MASTERCLASS VIDEO SESSION ── */}
-        <section className="overflow-hidden rounded-3xl border border-[#e2e4ef] bg-white shadow-sm transition-all hover:shadow-md">
+        <section className="overflow-hidden rounded-3xl border border-student-border bg-white shadow-sm transition-all hover:shadow-md">
           <div className="flex flex-col lg:flex-row items-stretch">
             {/* Left: Video Area */}
             <div className="relative flex-1 bg-black min-h-[300px] sm:min-h-[360px] flex items-center justify-center overflow-hidden group">
@@ -530,7 +266,7 @@ export function ShortMessagesA1LessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-[#5555d9] shadow-2xl backdrop-blur-md transition-all hover:scale-110 active:scale-95 hover:bg-white cursor-pointer"
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-student-primary shadow-2xl backdrop-blur-md transition-all hover:scale-110 active:scale-95 hover:bg-white cursor-pointer"
                   title={isVideoPlaying ? 'Pause Masterclass' : 'Play Masterclass'}
                 >
                   {isVideoPlaying ? (
@@ -553,7 +289,7 @@ export function ShortMessagesA1LessonView({
                         onClick={() => handleVideoSpeedChange(speed)}
                         className={`rounded-md px-2 py-0.5 text-xs font-bold transition-all ${
                           activeSpeed === speed
-                            ? 'bg-[#5555d9] text-white shadow-xs'
+                            ? 'bg-student-primary text-white shadow-xs'
                             : 'bg-white/20 text-white/80 hover:bg-white/30'
                         }`}
                       >
@@ -570,38 +306,38 @@ export function ShortMessagesA1LessonView({
             </div>
 
             {/* Right: Masterclass Overview & Key Highlights */}
-            <div className="w-full lg:w-84 border-t lg:border-t-0 lg:border-l border-[#e2e4ef] p-6 flex flex-col justify-between bg-gradient-to-b from-white to-[#f7f8fc]">
+            <div className="w-full lg:w-84 border-t lg:border-t-0 lg:border-l border-student-border p-6 flex flex-col justify-between bg-gradient-to-b from-white to-student-canvas">
               <div>
-                <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold text-[#5555d9] mb-2">
+                <span className="inline-block rounded-full bg-student-soft px-3 py-1 text-xs font-extrabold text-student-primary mb-2">
                   Lesson Overview • पाठ विवरण
                 </span>
-                <h2 className="text-lg font-black text-[#202438] mb-2">
+                <h2 className="text-lg font-black text-student-ink mb-2">
                   Short Message Writing
                 </h2>
-                <p className="text-xs text-[#5d6377] leading-relaxed mb-4">
+                <p className="text-xs text-student-muted leading-relaxed mb-4">
                   Master the art of crafting short, polite, and effective written messages for everyday digital chat, notices, leaves, invitations, reminders, and apologies in English & Hindi.
                 </p>
 
                 <div className="space-y-2.5">
-                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-[#e2e4ef] shadow-xs">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-student-border shadow-xs">
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
                       <MessageSquare className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#202438]">6 Core Message Categories</h4>
-                      <p className="text-[11px] text-[#5d6377]">
+                      <h4 className="text-xs font-bold text-student-ink">6 Core Message Categories</h4>
+                      <p className="text-[11px] text-student-muted">
                         Personal, Professional, Invitation, Reminder, Apology, and Thank You notes.
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-[#e2e4ef] shadow-xs">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-white p-3 border border-student-border shadow-xs">
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
                       <Clock className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#202438]">4-Part Standard Format</h4>
-                      <p className="text-[11px] text-[#5d6377]">
+                      <h4 className="text-xs font-bold text-student-ink">4-Part Standard Format</h4>
+                      <p className="text-[11px] text-student-muted">
                         Date/Time, Receiver, Main Message, and Sender Signature.
                       </p>
                     </div>
@@ -609,25 +345,25 @@ export function ShortMessagesA1LessonView({
                 </div>
               </div>
 
-              <div className="mt-4 pt-4 border-t border-[#e2e4ef] flex items-center justify-between text-xs text-[#5d6377]">
-                <span>CEFR Level: <strong className="text-[#202438]">A1 Foundation</strong></span>
-                <span>Category: <strong className="text-[#202438]">Basic Writing</strong></span>
+              <div className="mt-4 pt-4 border-t border-student-border flex items-center justify-between text-xs text-student-muted">
+                <span>CEFR Level: <strong className="text-student-ink">A1 Foundation</strong></span>
+                <span>Category: <strong className="text-student-ink">Basic Writing</strong></span>
               </div>
             </div>
           </div>
         </section>
 
         {/* ── 2. INTRODUCTION SECTION ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs">
           <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#5555d9] to-indigo-500 text-white shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-student-primary to-student-primary text-white shadow-md">
               <Send className="h-5 w-5" />
             </div>
             <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
                 Introduction • परिचय
               </span>
-              <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+              <h2 className="text-lg sm:text-xl font-black text-student-ink">
                 What is a Short Message? (संक्षिप्त संदेश क्या है?)
               </h2>
             </div>
@@ -635,9 +371,9 @@ export function ShortMessagesA1LessonView({
 
           {/* Bilingual Definition Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-indigo-100 bg-[#fbfbff] p-5">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-canvas p-5">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-extrabold text-[#5555d9] uppercase tracking-wide">
+                <span className="text-xs font-extrabold text-student-primary uppercase tracking-wide">
                   English Definition
                 </span>
                 <button
@@ -647,14 +383,14 @@ export function ShortMessagesA1LessonView({
                       'A short message is a brief written communication used to share important information with someone.'
                     )
                   }
-                  className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#5555d9] border border-indigo-200 hover:bg-[#eeedff] transition-colors cursor-pointer"
+                  className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-student-primary border border-student-primary/25 hover:bg-student-soft transition-colors cursor-pointer"
                   title="Listen definition"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>Listen</span>
                 </button>
               </div>
-              <p className="text-sm font-medium text-[#202438] leading-relaxed">
+              <p className="text-sm font-medium text-student-ink leading-relaxed">
                 “A short message is a brief written communication used to share important information with someone.”
               </p>
             </div>
@@ -663,7 +399,7 @@ export function ShortMessagesA1LessonView({
               <span className="text-xs font-extrabold text-amber-700 uppercase tracking-wide block mb-2">
                 हिंदी में व्याख्या
               </span>
-              <p className="text-sm font-medium text-[#202438] leading-relaxed">
+              <p className="text-sm font-medium text-student-ink leading-relaxed">
                 “संक्षिप्त संदेश एक छोटा लिखित संदेश होता है, जिसका उपयोग किसी व्यक्ति तक महत्वपूर्ण जानकारी पहुँचाने के लिए किया जाता है।”
               </p>
             </div>
@@ -671,8 +407,8 @@ export function ShortMessagesA1LessonView({
         </section>
 
         {/* ── 3. SECTION 1: TYPES OF SHORT MESSAGES ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex items-center gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex items-center gap-3 border-b border-student-border pb-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white font-black text-lg shadow-md">
               1
             </div>
@@ -680,7 +416,7 @@ export function ShortMessagesA1LessonView({
               <span className="text-xs font-extrabold text-blue-600 uppercase tracking-wide">
                 Classification • वर्गीकरण
               </span>
-              <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+              <h2 className="text-lg sm:text-xl font-black text-student-ink">
                 Types of Short Messages (संक्षिप्त संदेश के प्रकार)
               </h2>
             </div>
@@ -692,7 +428,7 @@ export function ShortMessagesA1LessonView({
               return (
                 <div
                   key={idx}
-                  className="group rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-4.5 hover:border-blue-300 hover:bg-white hover:shadow-xs transition-all space-y-2.5"
+                  className="group rounded-2xl border border-student-border bg-student-canvas p-4.5 hover:border-blue-300 hover:bg-white hover:shadow-xs transition-all space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
                     <div
@@ -708,11 +444,11 @@ export function ShortMessagesA1LessonView({
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-extrabold text-[#202438]">{type.titleEn}</h3>
-                    <p className="text-xs font-bold text-[#5555d9] mt-0.5">{type.titleHi}</p>
+                    <h3 className="text-sm font-extrabold text-student-ink">{type.titleEn}</h3>
+                    <p className="text-xs font-bold text-student-primary mt-0.5">{type.titleHi}</p>
                   </div>
 
-                  <p className="text-xs text-[#5d6377] leading-relaxed">
+                  <p className="text-xs text-student-muted leading-relaxed">
                     {type.descEn} • {type.descHi}
                   </p>
                 </div>
@@ -722,8 +458,8 @@ export function ShortMessagesA1LessonView({
         </section>
 
         {/* ── 4. SECTION 2: FORMAT OF A SHORT MESSAGE ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-600 text-white font-black text-lg shadow-md">
                 2
@@ -732,7 +468,7 @@ export function ShortMessagesA1LessonView({
                 <span className="text-xs font-extrabold text-emerald-600 uppercase tracking-wide">
                   Structure • प्रारूप
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Format of a Short Message (संक्षिप्त संदेश का प्रारूप)
                 </h2>
               </div>
@@ -746,7 +482,7 @@ export function ShortMessagesA1LessonView({
             {FORMAT_PARTS.map((part) => (
               <div
                 key={part.step}
-                className="rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-4.5 space-y-2 hover:border-emerald-300 transition-all"
+                className="rounded-2xl border border-student-border bg-student-canvas p-4.5 space-y-2 hover:border-emerald-300 transition-all"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-black">
@@ -755,15 +491,15 @@ export function ShortMessagesA1LessonView({
                   <span className="text-xs font-bold text-emerald-700">{part.titleHi}</span>
                 </div>
                 <div>
-                  <h3 className="text-xs sm:text-sm font-extrabold text-[#202438]">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-student-ink">
                     {part.titleEn}
                   </h3>
-                  <p className="text-xs text-[#5d6377] mt-0.5">
+                  <p className="text-xs text-student-muted mt-0.5">
                     {part.descEn} • {part.descHi}
                   </p>
                 </div>
-                <div className="rounded-xl bg-white p-2.5 border border-[#e2e4ef] text-xs font-mono text-[#202438]">
-                  <span className="text-[#8c92a4] font-sans text-[11px] block">Example:</span>
+                <div className="rounded-xl bg-white p-2.5 border border-student-border text-xs font-mono text-student-ink">
+                  <span className="text-student-muted font-sans text-[11px] block">Example:</span>
                   {part.sample}
                 </div>
               </div>
@@ -779,46 +515,46 @@ export function ShortMessagesA1LessonView({
               <span className="text-[11px] text-emerald-700 font-semibold">Standard layout</span>
             </div>
 
-            <div className="rounded-xl bg-white p-4 border border-emerald-300 shadow-xs font-mono text-xs text-[#202438] space-y-2.5">
-              <div className="flex justify-between items-center text-[11px] text-[#8c92a4] border-b border-[#e2e4ef] pb-1.5">
+            <div className="rounded-xl bg-white p-4 border border-emerald-300 shadow-xs font-mono text-xs text-student-ink space-y-2.5">
+              <div className="flex justify-between items-center text-[11px] text-student-muted border-b border-student-border pb-1.5">
                 <span>[1. Date & Time] 23 Nov, 10:00 AM</span>
                 <span className="text-emerald-600 font-sans font-bold">SMS / Note</span>
               </div>
               <div className="text-blue-700 font-bold">[2. Receiver] Hi Rahul,</div>
-              <div className="text-[#202438] pl-2 border-l-2 border-emerald-400">
+              <div className="text-student-ink pl-2 border-l-2 border-emerald-400">
                 [3. Main Message] Don't forget our meeting at 10 AM tomorrow. Please arrive on time.
               </div>
-              <div className="text-indigo-700 font-bold text-right">[4. Sender] Amit</div>
+              <div className="text-student-primary font-bold text-right">[4. Sender] Amit</div>
             </div>
           </div>
         </section>
 
         {/* ── 5. SECTION 3: MODEL EXAMPLES (ENGLISH + HINDI) ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#5555d9] to-indigo-600 text-white font-black text-lg shadow-md">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-student-primary to-student-primary text-white font-black text-lg shadow-md">
                 3
               </div>
               <div>
-                <span className="text-xs font-extrabold text-[#5555d9] uppercase tracking-wide">
+                <span className="text-xs font-extrabold text-student-primary uppercase tracking-wide">
                   Model Examples • आदर्श उदाहरण
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Examples with English & Hindi (आदर्श संदेश)
                 </h2>
               </div>
             </div>
 
             {/* Language view toggle */}
-            <div className="flex rounded-xl bg-[#f0f2fa] p-1 border border-[#e2e4ef]">
+            <div className="flex rounded-xl bg-[#f0f2fa] p-1 border border-student-border">
               <button
                 type="button"
                 onClick={() => setExampleLangFilter('both')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                   exampleLangFilter === 'both'
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#5d6377] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 Both (दोनों)
@@ -828,8 +564,8 @@ export function ShortMessagesA1LessonView({
                 onClick={() => setExampleLangFilter('en')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                   exampleLangFilter === 'en'
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#5d6377] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 English
@@ -839,8 +575,8 @@ export function ShortMessagesA1LessonView({
                 onClick={() => setExampleLangFilter('hi')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                   exampleLangFilter === 'hi'
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#5d6377] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 हिंदी
@@ -854,18 +590,18 @@ export function ShortMessagesA1LessonView({
               return (
                 <div
                   key={ex.id}
-                  className="rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-5 hover:border-indigo-200 transition-all space-y-4"
+                  className="rounded-2xl border border-student-border bg-student-canvas p-5 hover:border-student-primary/25 transition-all space-y-4"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e2e4ef] pb-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-student-border pb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-[#5555d9]">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                         <IconComponent className="h-4 w-4" />
                       </div>
                       <div>
-                        <span className="text-xs font-extrabold text-[#202438]">
+                        <span className="text-xs font-extrabold text-student-ink">
                           Example {idx + 1}: {ex.categoryEn}
                         </span>
-                        <span className="text-xs text-[#5d6377] font-medium ml-1.5">
+                        <span className="text-xs text-student-muted font-medium ml-1.5">
                           ({ex.categoryHi})
                         </span>
                       </div>
@@ -875,7 +611,7 @@ export function ShortMessagesA1LessonView({
                       <button
                         type="button"
                         onClick={() => speakText(ex.en, 0.9)}
-                        className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#5555d9] border border-indigo-200 hover:bg-indigo-50 transition-colors cursor-pointer"
+                        className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-student-primary border border-student-primary/25 hover:bg-student-soft transition-colors cursor-pointer"
                         title="Listen message"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -885,7 +621,7 @@ export function ShortMessagesA1LessonView({
                       <button
                         type="button"
                         onClick={() => handleCopy(`${ex.en}\n\n${ex.hi}`, ex.id)}
-                        className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#5d6377] border border-[#e2e4ef] hover:border-[#5555d9] hover:text-[#5555d9] transition-colors cursor-pointer"
+                        className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-student-muted border border-student-border hover:border-student-primary hover:text-student-primary transition-colors cursor-pointer"
                         title="Copy text"
                       >
                         {copiedKey === ex.id ? (
@@ -909,7 +645,7 @@ export function ShortMessagesA1LessonView({
                         <span className="text-[11px] font-extrabold text-blue-700 uppercase tracking-wide block mb-1.5">
                           English Text
                         </span>
-                        <pre className="text-xs font-mono text-[#202438] whitespace-pre-wrap leading-relaxed">
+                        <pre className="text-xs font-mono text-student-ink whitespace-pre-wrap leading-relaxed">
                           {ex.en}
                         </pre>
                       </div>
@@ -920,14 +656,14 @@ export function ShortMessagesA1LessonView({
                         <span className="text-[11px] font-extrabold text-amber-700 uppercase tracking-wide block mb-1.5">
                           हिंदी अनुवाद (Hindi Translation)
                         </span>
-                        <pre className="text-xs font-sans text-[#202438] whitespace-pre-wrap leading-relaxed font-medium">
+                        <pre className="text-xs font-sans text-student-ink whitespace-pre-wrap leading-relaxed font-medium">
                           {ex.hi}
                         </pre>
                       </div>
                     )}
                   </div>
 
-                  <div className="text-[11px] text-[#8c92a4] italic">
+                  <div className="text-[11px] text-student-muted italic">
                     Context: {ex.context}
                   </div>
                 </div>
@@ -937,8 +673,8 @@ export function ShortMessagesA1LessonView({
         </section>
 
         {/* ── 6. SECTION 4: PRACTICE EXERCISES ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500 text-white font-black text-lg shadow-md">
                 4
@@ -947,12 +683,12 @@ export function ShortMessagesA1LessonView({
                 <span className="text-xs font-extrabold text-amber-700 uppercase tracking-wide">
                   Interactive Practice • अभ्यास कार्य
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Practice Exercises (8 Topics)
                 </h2>
               </div>
             </div>
-            <span className="text-xs text-[#5d6377]">
+            <span className="text-xs text-student-muted">
               Exercise {activePracticeIndex + 1} of {PRACTICE_EXERCISES.length}
             </span>
           </div>
@@ -966,8 +702,8 @@ export function ShortMessagesA1LessonView({
                 onClick={() => setActivePracticeIndex(idx)}
                 className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                   activePracticeIndex === idx
-                    ? 'bg-[#5555d9] text-white shadow-sm'
-                    : 'bg-[#f0f2fa] text-[#5d6377] hover:bg-[#e2e4ef]'
+                    ? 'bg-student-primary text-white shadow-sm'
+                    : 'bg-[#f0f2fa] text-student-muted hover:bg-student-border'
                 }`}
               >
                 <span>Task {item.id}</span>
@@ -979,24 +715,24 @@ export function ShortMessagesA1LessonView({
           </div>
 
           {/* Active Exercise Card */}
-          <div className="rounded-2xl border border-indigo-200 bg-gradient-to-b from-indigo-50/40 to-white p-5 sm:p-6 space-y-4">
+          <div className="rounded-2xl border border-student-primary/25 bg-gradient-to-b from-student-soft/40 to-white p-5 sm:p-6 space-y-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-[11px] font-black text-white">
+                <span className="rounded-md bg-student-primary px-2 py-0.5 text-[11px] font-black text-white">
                   Topic #{currentExercise.id}
                 </span>
-                <h3 className="text-sm sm:text-base font-extrabold text-[#202438]">
+                <h3 className="text-sm sm:text-base font-extrabold text-student-ink">
                   {currentExercise.topicEn}
                 </h3>
               </div>
-              <p className="text-xs font-bold text-[#5555d9]">{currentExercise.topicHi}</p>
-              <p className="text-xs text-[#5d6377] italic">💡 Tip: {currentExercise.hintEn}</p>
+              <p className="text-xs font-bold text-student-primary">{currentExercise.topicHi}</p>
+              <p className="text-xs text-student-muted italic">💡 Tip: {currentExercise.hintEn}</p>
             </div>
 
             {/* Student Typing Area */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#5d6377]">
-                <label htmlFor="student-msg-draft" className="font-bold text-[#202438]">
+              <div className="flex items-center justify-between text-xs text-student-muted">
+                <label htmlFor="student-msg-draft" className="font-bold text-student-ink">
                   Write your message here (English or Hindi):
                 </label>
                 <span>
@@ -1014,12 +750,12 @@ export function ShortMessagesA1LessonView({
                   }))
                 }
                 placeholder="Type your short message (e.g., Hi Rohan, I will be late by 20 minutes...)"
-                className="w-full rounded-xl border border-[#e2e4ef] bg-white p-3 text-xs sm:text-sm font-mono text-[#202438] placeholder:text-[#8c92a4] focus:border-[#5555d9] focus:outline-none"
+                className="w-full rounded-xl border border-student-border bg-white p-3 text-xs sm:text-sm font-mono text-student-ink placeholder:text-student-muted focus:border-student-primary focus:outline-none"
               />
             </div>
 
             {/* Model Answer Toggle */}
-            <div className="flex items-center justify-between pt-2 border-t border-[#e2e4ef]">
+            <div className="flex items-center justify-between pt-2 border-t border-student-border">
               <button
                 type="button"
                 onClick={() =>
@@ -1028,7 +764,7 @@ export function ShortMessagesA1LessonView({
                     [currentExercise.id]: !prev[currentExercise.id],
                   }))
                 }
-                className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-indigo-50 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-student-primary/25 bg-white px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all cursor-pointer"
               >
                 {revealedModels[currentExercise.id] ? (
                   <>
@@ -1048,7 +784,7 @@ export function ShortMessagesA1LessonView({
                   type="button"
                   disabled={activePracticeIndex === 0}
                   onClick={() => setActivePracticeIndex((prev) => Math.max(0, prev - 1))}
-                  className="rounded-xl border border-[#e2e4ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5d6377] hover:bg-[#f7f8fc] disabled:opacity-40 cursor-pointer"
+                  className="rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-muted hover:bg-student-canvas disabled:opacity-40 cursor-pointer"
                 >
                   Previous
                 </button>
@@ -1060,7 +796,7 @@ export function ShortMessagesA1LessonView({
                       Math.min(PRACTICE_EXERCISES.length - 1, prev + 1)
                     )
                   }
-                  className="rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer shadow-xs"
+                  className="rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover disabled:opacity-40 cursor-pointer shadow-xs"
                 >
                   Next Topic
                 </button>
@@ -1085,13 +821,13 @@ export function ShortMessagesA1LessonView({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="rounded-lg bg-white p-2.5 border border-emerald-200 font-mono text-xs text-[#202438]">
+                  <div className="rounded-lg bg-white p-2.5 border border-emerald-200 font-mono text-xs text-student-ink">
                     <span className="text-[11px] text-emerald-700 font-bold block mb-0.5">
                       English:
                     </span>
                     {currentExercise.modelEn}
                   </div>
-                  <div className="rounded-lg bg-white p-2.5 border border-emerald-200 font-sans text-xs text-[#202438]">
+                  <div className="rounded-lg bg-white p-2.5 border border-emerald-200 font-sans text-xs text-student-ink">
                     <span className="text-[11px] text-amber-700 font-bold block mb-0.5">
                       हिंदी:
                     </span>
@@ -1104,16 +840,16 @@ export function ShortMessagesA1LessonView({
         </section>
 
         {/* ── 7. SECTION 5: 5 IMPORTANT TIPS ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex items-center gap-3 border-b border-[#e2e4ef] pb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white font-black text-lg shadow-md">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex items-center gap-3 border-b border-student-border pb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-student-primary text-white font-black text-lg shadow-md">
               5
             </div>
             <div>
-              <span className="text-xs font-extrabold text-indigo-600 uppercase tracking-wide">
+              <span className="text-xs font-extrabold text-student-primary uppercase tracking-wide">
                 Best Practices • महत्वपूर्ण सुझाव
               </span>
-              <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+              <h2 className="text-lg sm:text-xl font-black text-student-ink">
                 5 Essential Tips for Short Message Writing
               </h2>
             </div>
@@ -1123,15 +859,15 @@ export function ShortMessagesA1LessonView({
             {IMPORTANT_TIPS.map((tip, idx) => (
               <div
                 key={idx}
-                className="flex items-start gap-3 rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-4 hover:border-indigo-300 hover:bg-white transition-all"
+                className="flex items-start gap-3 rounded-2xl border border-student-border bg-student-canvas p-4 hover:border-student-primary hover:bg-white transition-all"
               >
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-[#5555d9] font-black text-xs mt-0.5">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary font-black text-xs mt-0.5">
                   {idx + 1}
                 </div>
                 <div>
-                  <h4 className="text-xs font-extrabold text-[#202438]">{tip.en}</h4>
-                  <p className="text-xs font-bold text-[#5555d9] mt-0.5">{tip.hi}</p>
-                  <p className="text-[11px] text-[#5d6377] mt-1 leading-relaxed">{tip.detail}</p>
+                  <h4 className="text-xs font-extrabold text-student-ink">{tip.en}</h4>
+                  <p className="text-xs font-bold text-student-primary mt-0.5">{tip.hi}</p>
+                  <p className="text-[11px] text-student-muted mt-1 leading-relaxed">{tip.detail}</p>
                 </div>
               </div>
             ))}
@@ -1139,8 +875,8 @@ export function ShortMessagesA1LessonView({
         </section>
 
         {/* ── 8. SECTION 6: QUICK KNOWLEDGE CHECK (QUIZ) ── */}
-        <section className="rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ef] pb-4">
+        <section className="rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-600 text-white font-black text-lg shadow-md">
                 6
@@ -1149,7 +885,7 @@ export function ShortMessagesA1LessonView({
                 <span className="text-xs font-extrabold text-teal-700 uppercase tracking-wide">
                   Quick Check • स्व-मूल्यांकन
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Short Messages Knowledge Quiz
                 </h2>
               </div>
@@ -1166,14 +902,14 @@ export function ShortMessagesA1LessonView({
                     setSelectedAnswers({});
                     setShowQuizResults(false);
                   }}
-                  className="flex items-center gap-1 rounded-xl border border-[#e2e4ef] bg-white px-2.5 py-1.5 text-xs font-bold text-[#5d6377] hover:bg-[#f7f8fc] cursor-pointer"
+                  className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-2.5 py-1.5 text-xs font-bold text-student-muted hover:bg-student-canvas cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retry</span>
                 </button>
               </div>
             ) : (
-              <span className="text-xs text-[#5d6377] font-medium">
+              <span className="text-xs text-student-muted font-medium">
                 Answer all 3 questions to check your message-writing basics.
               </span>
             )}
@@ -1185,12 +921,12 @@ export function ShortMessagesA1LessonView({
               return (
                 <div
                   key={q.id}
-                  className="rounded-2xl border border-[#e2e4ef] bg-[#fbfbff] p-4 sm:p-5 space-y-3"
+                  className="rounded-2xl border border-student-border bg-student-canvas p-4 sm:p-5 space-y-3"
                 >
                   <div>
                     <span className="text-xs font-bold text-teal-700">Question {qIndex + 1} of 3</span>
-                    <h3 className="text-sm font-extrabold text-[#202438]">{q.questionEn}</h3>
-                    <p className="text-xs text-[#5d6377] mt-0.5">{q.questionHi}</p>
+                    <h3 className="text-sm font-extrabold text-student-ink">{q.questionEn}</h3>
+                    <p className="text-xs text-student-muted mt-0.5">{q.questionHi}</p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1199,7 +935,7 @@ export function ShortMessagesA1LessonView({
                       const isCorrect = optIdx === q.correctIndex;
 
                       let btnStyle =
-                        'border-[#e2e4ef] bg-white text-[#202438] hover:border-teal-300';
+                        'border-student-border bg-white text-student-ink hover:border-teal-300';
                       if (showQuizResults) {
                         if (isCorrect) {
                           btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -1230,8 +966,8 @@ export function ShortMessagesA1LessonView({
                   </div>
 
                   {showQuizResults && (
-                    <div className="rounded-xl bg-white p-3 border border-[#e2e4ef] text-xs text-[#5d6377] leading-relaxed">
-                      <strong className="text-[#202438]">Explanation: </strong>
+                    <div className="rounded-xl bg-white p-3 border border-student-border text-xs text-student-muted leading-relaxed">
+                      <strong className="text-student-ink">Explanation: </strong>
                       {q.explanation}
                     </div>
                   )}
@@ -1249,7 +985,7 @@ export function ShortMessagesA1LessonView({
                 className={`rounded-xl px-5 py-2.5 text-xs font-black transition-all ${
                   Object.keys(selectedAnswers).length === QUIZ_QUESTIONS.length
                     ? 'bg-teal-600 text-white shadow-md hover:bg-teal-700 cursor-pointer'
-                    : 'bg-[#e2e4ef] text-[#8c92a4] cursor-not-allowed'
+                    : 'bg-student-border text-student-muted cursor-not-allowed'
                 }`}
               >
                 Check Answers
@@ -1276,5 +1012,16 @@ export function ShortMessagesA1LessonView({
         />
       </main>
     </div>
+  );
+}
+
+type ShortMessagesA1LessonViewBlocks = { MESSAGE_TYPES: { titleEn: string; titleHi: string; descEn: string; descHi: string; icon: string; color: string; badgeBg: string; }[] } & { FORMAT_PARTS: { step: number; titleEn: string; titleHi: string; descEn: string; descHi: string; sample: string; }[] } & { MODEL_EXAMPLES: { id: string; categoryEn: string; categoryHi: string; icon: string; badgeColor: string; en: string; hi: string; context: string; }[] } & { PRACTICE_EXERCISES: { id: number; topicEn: string; topicHi: string; hintEn: string; modelEn: string; modelHi: string; }[] } & { IMPORTANT_TIPS: { en: string; hi: string; detail: string; }[] } & { QUIZ_QUESTIONS: { id: number; questionEn: string; questionHi: string; options: string[]; correctIndex: number; explanation: string; }[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ShortMessagesA1LessonView(props: ShortMessagesA1LessonViewProps) {
+  return (
+    <LessonContentGate<ShortMessagesA1LessonViewBlocks> lessonKey="a1_u10_short_messages">
+      {(content) => <ShortMessagesA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

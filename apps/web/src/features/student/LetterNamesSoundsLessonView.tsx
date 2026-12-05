@@ -13,15 +13,19 @@ import {
   RotateCcw,
   VolumeX,
 } from 'lucide-react';
-import {
-  LETTER_SOUNDS_MASTERCLASS_VIDEO,
-  LETTER_NAMES_AND_SOUNDS_DATA,
-  MULTI_SOUND_DATA,
-  PRACTICE_SOUND_ITEMS,
-  type LetterSoundRow,
-} from './letterNamesSoundsData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u01_letter_names_sounds).
+// Original import, kept for reference:
+// import {
+//   LETTER_SOUNDS_MASTERCLASS_VIDEO,
+//   LETTER_NAMES_AND_SOUNDS_DATA,
+//   MULTI_SOUND_DATA,
+//   PRACTICE_SOUND_ITEMS,
+//   type LetterSoundRow,
+// } from './letterNamesSoundsData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { LetterSoundRow, LetterNamesSoundsDataContent } from './content/types/letterNamesSoundsData';
 
 interface LetterNamesSoundsLessonViewProps {
   onBackToDashboard: () => void;
@@ -31,13 +35,15 @@ interface LetterNamesSoundsLessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function LetterNamesSoundsLessonView({
+function LetterNamesSoundsLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   studentId,
   studentName,
   initialMode = 'study',
-}: LetterNamesSoundsLessonViewProps) {
+  content,
+}: LetterNamesSoundsLessonViewProps & { content: LetterNamesSoundsLessonViewBlocks }) {
+  const { LETTER_SOUNDS_MASTERCLASS_VIDEO, LETTER_NAMES_AND_SOUNDS_DATA, MULTI_SOUND_DATA, PRACTICE_SOUND_ITEMS } = content;
   // Navigation / section tab
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'concept' | 'table' | 'examples' | 'multisound' | 'practice' | 'summary'
@@ -131,7 +137,7 @@ export function LetterNamesSoundsLessonView({
   });
 
   return (
-    <main className="flex-1 overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-4 h-full bg-[#fdf6e7]">
+    <main className="flex-1 overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-4 h-full bg-student-canvas">
       {/* ── TOP SUBHEADER ── */}
       <div className="flex items-center justify-between shrink-0">
         <button
@@ -140,14 +146,14 @@ export function LetterNamesSoundsLessonView({
             stopAudio();
             onBackToDashboard();
           }}
-          className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors cursor-pointer"
+          className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to dashboard</span>
         </button>
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs">
-            <span className="text-[#73798b] font-medium">Audio Speed:</span>
+          <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs">
+            <span className="text-student-muted font-medium">Audio Speed:</span>
             {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
               <button
                 key={spd}
@@ -155,8 +161,8 @@ export function LetterNamesSoundsLessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-all ${
                   audioSpeed === spd
-                    ? 'bg-[#5555d9] text-white'
-                    : 'text-[#73798b] hover:bg-slate-100'
+                    ? 'bg-student-primary text-white'
+                    : 'text-student-muted hover:bg-slate-100'
                 }`}
               >
                 {spd}
@@ -169,7 +175,7 @@ export function LetterNamesSoundsLessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer shadow-card"
           >
             <span>Save & exit</span>
           </button>
@@ -177,34 +183,34 @@ export function LetterNamesSoundsLessonView({
       </div>
 
       {/* ── LESSON BANNER ── */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#e7e9ef] bg-white px-5 py-3.5 shadow-2xs shrink-0">
+      <div className="flex items-center justify-between rounded-2xl border border-student-border bg-white px-5 py-3.5 shadow-card shrink-0">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
+            <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-bold text-student-primary">
               A1 · FOUNDATION
             </span>
             <span className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-bold">
               Level: Beginner (शुरुआती स्तर)
             </span>
-            <span className="text-xs font-medium text-[#73798b]">
+            <span className="text-xs font-medium text-student-muted">
               Unit 01 · Alphabet & Basic Sounds
             </span>
           </div>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#202438]">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-student-ink">
             Letter Names and Letter Sounds (अक्षरों के नाम और उनकी आवाज़)
           </h1>
         </div>
 
         <div className="hidden md:flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl bg-purple-50 border border-purple-200/80 px-3 py-1.5 text-xs font-bold text-purple-800">
-            <Music className="h-4 w-4 text-purple-600" />
+          <div className="flex items-center gap-1 rounded-xl bg-student-soft border border-student-primary/80 px-3 py-1.5 text-xs font-bold text-student-primary">
+            <Music className="h-4 w-4 text-student-primary" />
             <span>Phonics & Sound Rules</span>
           </div>
         </div>
       </div>
 
       {/* ── SECTION NAVIGATION TABS ── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-[#e7e9ef]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-student-border">
         {[
           { id: 'all', label: 'All Sections' },
           { id: 'video', label: '1. Masterclass Video', icon: VideoIcon },
@@ -224,8 +230,8 @@ export function LetterNamesSoundsLessonView({
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] border border-[#e7e9ef] hover:border-[#5555d9]/40 hover:text-[#202438]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted border border-student-border hover:border-student-primary/40 hover:text-student-ink'
               }`}
             >
               {Icon && <Icon className="h-3.5 w-3.5" />}
@@ -241,21 +247,21 @@ export function LetterNamesSoundsLessonView({
             VIDEO MASTERCLASS PLACEHOLDER & PLAYER
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3 flex-wrap gap-2">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-card space-y-4">
+            <div className="flex items-center justify-between border-b border-student-border pb-3 flex-wrap gap-2">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700 uppercase tracking-wide">
                     VIDEO MASTERCLASS
                   </span>
-                  <span className="text-xs text-[#73798b] font-medium">
+                  <span className="text-xs text-student-muted font-medium">
                     {LETTER_SOUNDS_MASTERCLASS_VIDEO.duration} • 1080p HD
                   </span>
                 </div>
-                <h2 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h2 className="text-base sm:text-lg font-bold text-student-ink">
                   {LETTER_SOUNDS_MASTERCLASS_VIDEO.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {LETTER_SOUNDS_MASTERCLASS_VIDEO.description}
                 </p>
               </div>
@@ -269,8 +275,8 @@ export function LetterNamesSoundsLessonView({
                     onClick={() => handleSpeedChange(speed)}
                     className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-all ${
                       videoPlaybackRate === speed
-                        ? 'bg-white text-[#5555d9] shadow-xs'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-primary shadow-xs'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     {speed}×
@@ -304,21 +310,21 @@ export function LetterNamesSoundsLessonView({
 
               {/* Video Takeaways */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">1. What is Name?</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">1. What is Name?</span>
+                  <p className="text-student-muted text-[11px]">
                     What we call the letter in the alphabet (e.g., A = ए, B = बी, C = सी).
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">2. What is Sound?</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">2. What is Sound?</span>
+                  <p className="text-student-muted text-[11px]">
                     The voice we hear inside a real word (e.g., Ball में B की आवाज़ /ब्/ है).
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-0.5">3. Reading Fluency</span>
-                  <p className="text-[#73798b] text-[11px]">
+                <div className="rounded-xl border border-student-border bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-student-primary block mb-0.5">3. Reading Fluency</span>
+                  <p className="text-student-muted text-[11px]">
                     We combine letter sounds to read words effortlessly.
                   </p>
                 </div>
@@ -333,24 +339,24 @@ export function LetterNamesSoundsLessonView({
         {(activeTab === 'all' || activeTab === 'concept') && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 1. What is a Letter Name? */}
-            <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-gradient-to-br from-[#eeedff]/30 via-white to-white p-5 space-y-4 shadow-2xs">
-              <div className="flex items-center gap-2 border-b border-[#e7e9ef] pb-3">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+            <div className="rounded-2xl border-2 border-student-primary/30 bg-gradient-to-br from-student-soft/30 via-white to-white p-5 space-y-4 shadow-card">
+              <div className="flex items-center gap-2 border-b border-student-border pb-3">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   1
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     What is a Letter Name?
                   </h3>
-                  <p className="text-xs text-[#73798b] font-medium">अक्षर का नाम क्या है?</p>
+                  <p className="text-xs text-student-muted font-medium">अक्षर का नाम क्या है?</p>
                 </div>
               </div>
 
-              <div className="space-y-2 text-xs text-[#202438]">
-                <p className="font-bold text-[#5555d9]">
+              <div className="space-y-2 text-xs text-student-ink">
+                <p className="font-bold text-student-primary">
                   Every letter has a name. (हर अक्षर का एक नाम होता है।)
                 </p>
-                <p className="text-[#73798b]">
+                <p className="text-student-muted">
                   जब हम A, B, C, D, E बोलते हैं, तो हम अक्षरों के नाम बोलते हैं:
                 </p>
 
@@ -368,8 +374,8 @@ export function LetterNamesSoundsLessonView({
                       onClick={() => playSpeech(item.l, `name_${item.l}`)}
                       className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                         playingAudioKey === `name_${item.l}`
-                          ? 'bg-[#5555d9] text-white shadow-xs'
-                          : 'bg-white border-[#e7e9ef] hover:border-[#5555d9]'
+                          ? 'bg-student-primary text-white shadow-xs'
+                          : 'bg-white border-student-border hover:border-student-primary'
                       }`}
                     >
                       <span className="text-lg font-black block">{item.l}</span>
@@ -379,34 +385,34 @@ export function LetterNamesSoundsLessonView({
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#eeedff]/40 p-3 text-xs text-[#5555d9] font-medium border border-[#5555d9]/20">
+              <div className="rounded-xl bg-student-soft/40 p-3 text-xs text-student-primary font-medium border border-student-primary/20">
                 When we say A, B, C, D, E, we are saying the names of letters.
                 <br />
-                <span className="text-[#73798b] text-[11px]">
+                <span className="text-student-muted text-[11px]">
                   (जब हम A, B, C, D, E बोलते हैं, तो हम अक्षरों के नाम बोलते हैं।)
                 </span>
               </div>
             </div>
 
             {/* 2. What is a Letter Sound? */}
-            <div className="rounded-2xl border-2 border-emerald-500/30 bg-gradient-to-br from-emerald-50/30 via-white to-white p-5 space-y-4 shadow-2xs">
-              <div className="flex items-center gap-2 border-b border-[#e7e9ef] pb-3">
+            <div className="rounded-2xl border-2 border-emerald-500/30 bg-gradient-to-br from-emerald-50/30 via-white to-white p-5 space-y-4 shadow-card">
+              <div className="flex items-center gap-2 border-b border-student-border pb-3">
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-xs font-black text-white">
                   2
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     What is a Letter Sound?
                   </h3>
-                  <p className="text-xs text-[#73798b] font-medium">अक्षर की आवाज़ क्या है?</p>
+                  <p className="text-xs text-student-muted font-medium">अक्षर की आवाज़ क्या है?</p>
                 </div>
               </div>
 
-              <div className="space-y-2 text-xs text-[#202438]">
+              <div className="space-y-2 text-xs text-student-ink">
                 <p className="font-bold text-emerald-800">
                   Every letter can make a sound. (हर अक्षर की अपनी एक आवाज़ हो सकती है।)
                 </p>
-                <p className="text-[#73798b]">
+                <p className="text-student-muted">
                   We hear this sound when we say a word. (जब हम कोई शब्द बोलते हैं, तो हमें अक्षर की आवाज़ सुनाई देती है।)
                 </p>
 
@@ -419,15 +425,15 @@ export function LetterNamesSoundsLessonView({
                   ].map((item) => (
                     <div
                       key={item.l}
-                      className="rounded-xl border border-[#e7e9ef] bg-white p-2.5 flex items-center justify-between gap-2"
+                      className="rounded-xl border border-student-border bg-white p-2.5 flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-black text-white">
                           {item.l}
                         </span>
                         <div>
-                          <span className="font-bold text-[#202438]">{item.l} makes {item.sound} in <strong>{item.word}</strong></span>
-                          <p className="text-[11px] text-[#73798b]">{item.hi}</p>
+                          <span className="font-bold text-student-ink">{item.l} makes {item.sound} in <strong>{item.word}</strong></span>
+                          <p className="text-[11px] text-student-muted">{item.hi}</p>
                         </div>
                       </div>
                       <button
@@ -450,17 +456,17 @@ export function LetterNamesSoundsLessonView({
             SECTION 3: DIFFERENCE BETWEEN LETTER NAME AND LETTER SOUND (A–Z)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'table') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#e7e9ef] pb-3 gap-3">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-student-border pb-3 gap-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   3
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     Difference Between Letter Name and Letter Sound
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     अक्षर के नाम और आवाज़ में अंतर (Letter • Name • Sound • Word)
                   </p>
                 </div>
@@ -468,22 +474,22 @@ export function LetterNamesSoundsLessonView({
 
               {/* Search in A-Z */}
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#73798b]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-student-muted" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search letter / sound / word..."
-                  className="w-full rounded-xl border border-[#e7e9ef] pl-8 pr-3 py-1.5 text-xs text-[#202438] placeholder:text-[#73798b] focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-xl border border-student-border pl-8 pr-3 py-1.5 text-xs text-student-ink placeholder:text-student-muted focus:border-student-primary focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Complete 26-Letter Comparison Table */}
-            <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+            <div className="overflow-x-auto rounded-xl border border-student-border">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-[#e7e9ef] text-[#73798b] font-bold uppercase text-[11px]">
+                  <tr className="bg-slate-50 border-b border-student-border text-student-muted font-bold uppercase text-[11px]">
                     <th className="py-2.5 px-4 w-16 text-center">Letter</th>
                     <th className="py-2.5 px-4 w-32">Name (नाम)</th>
                     <th className="py-2.5 px-4 w-32">Sound (आवाज़)</th>
@@ -492,21 +498,21 @@ export function LetterNamesSoundsLessonView({
                     <th className="py-2.5 px-4 text-center w-28">Listen Word</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e7e9ef]">
+                <tbody className="divide-y divide-student-border">
                   {filteredRows.map((row) => (
-                    <tr key={row.letter} className="hover:bg-[#eeedff]/20 transition-colors">
+                    <tr key={row.letter} className="hover:bg-student-soft/20 transition-colors">
                       <td className="py-2.5 px-4 text-center">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#eeedff] text-base font-black text-[#5555d9]">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-base font-black text-student-primary">
                           {row.letter}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-bold text-sm text-[#202438]">
+                      <td className="py-2.5 px-4 font-bold text-sm text-student-ink">
                         {row.name}
                       </td>
                       <td className="py-2.5 px-4 font-bold text-sm text-emerald-700 bg-emerald-50/40">
                         {row.sound}
                       </td>
-                      <td className="py-2.5 px-6 font-semibold text-[#202438]">
+                      <td className="py-2.5 px-6 font-semibold text-student-ink">
                         <span>{row.word}</span>{' '}
                         <span className="text-amber-800 font-bold">({row.hindiMeaning})</span>
                       </td>
@@ -516,8 +522,8 @@ export function LetterNamesSoundsLessonView({
                           onClick={() => playSpeech(row.letter, `name_tbl_${row.letter}`)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
                             playingAudioKey === `name_tbl_${row.letter}`
-                              ? 'bg-[#5555d9] text-white shadow-xs'
-                              : 'bg-slate-100 text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                              ? 'bg-student-primary text-white shadow-xs'
+                              : 'bg-slate-100 text-student-primary hover:bg-student-primary hover:text-white'
                           }`}
                         >
                           <Volume2 className="h-3 w-3" />
@@ -563,16 +569,16 @@ export function LetterNamesSoundsLessonView({
             SECTION 4: UNDERSTAND WITH SIMPLE EXAMPLES (B, M, S)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'examples') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-[#e7e9ef] pb-3">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex items-center gap-2 border-b border-student-border pb-3">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                 4
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h3 className="text-base sm:text-lg font-bold text-student-ink">
                   Understand with Simple Examples (आसान उदाहरणों से समझें)
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Deep dive into Letters B, M, and S
                 </p>
               </div>
@@ -580,39 +586,39 @@ export function LetterNamesSoundsLessonView({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Example 1: Letter B */}
-              <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/60 p-4 space-y-3">
+              <div className="rounded-2xl border border-student-border bg-slate-50/60 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5555d9] text-lg font-black text-white">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-primary text-lg font-black text-white">
                     B
                   </span>
-                  <span className="text-xs font-bold text-[#5555d9] bg-white px-2 py-0.5 rounded-md border border-[#e7e9ef]">
+                  <span className="text-xs font-bold text-student-primary bg-white px-2 py-0.5 rounded-md border border-student-border">
                     Example 1
                   </span>
                 </div>
 
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between border-b border-slate-200/60 pb-1">
-                    <span className="text-[#73798b]">Name (नाम):</span>
-                    <strong className="text-[#202438]">B (बी)</strong>
+                    <span className="text-student-muted">Name (नाम):</span>
+                    <strong className="text-student-ink">B (बी)</strong>
                   </div>
                   <div className="flex justify-between border-b border-slate-200/60 py-1">
-                    <span className="text-[#73798b]">Sound (आवाज़):</span>
+                    <span className="text-student-muted">Sound (आवाज़):</span>
                     <strong className="text-emerald-700">/ब्/</strong>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-[#73798b]">Word (शब्द):</span>
-                    <strong className="text-[#5555d9]">Ball (गेंद)</strong>
+                    <span className="text-student-muted">Word (शब्द):</span>
+                    <strong className="text-student-primary">Ball (गेंद)</strong>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-[#73798b] bg-white p-2.5 rounded-xl border border-[#e7e9ef] leading-relaxed">
+                <p className="text-[11px] text-student-muted bg-white p-2.5 rounded-xl border border-student-border leading-relaxed">
                   जब हम B का नाम बोलते हैं, तो <strong>बी</strong> कहते हैं। लेकिन Ball बोलते समय B की आवाज़ <strong>/ब्/</strong> होती है।
                 </p>
 
                 <button
                   type="button"
                   onClick={() => playSpeech('B is called Bee, but in Ball it sounds like buh', 'ex_b')}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5555d9] py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-student-primary py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>Listen Explanation</span>
@@ -620,32 +626,32 @@ export function LetterNamesSoundsLessonView({
               </div>
 
               {/* Example 2: Letter M */}
-              <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/60 p-4 space-y-3">
+              <div className="rounded-2xl border border-student-border bg-slate-50/60 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-lg font-black text-white">
                     M
                   </span>
-                  <span className="text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-[#e7e9ef]">
+                  <span className="text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-student-border">
                     Example 2
                   </span>
                 </div>
 
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between border-b border-slate-200/60 pb-1">
-                    <span className="text-[#73798b]">Name (नाम):</span>
-                    <strong className="text-[#202438]">M (एम)</strong>
+                    <span className="text-student-muted">Name (नाम):</span>
+                    <strong className="text-student-ink">M (एम)</strong>
                   </div>
                   <div className="flex justify-between border-b border-slate-200/60 py-1">
-                    <span className="text-[#73798b]">Sound (आवाज़):</span>
+                    <span className="text-student-muted">Sound (आवाज़):</span>
                     <strong className="text-emerald-700">/म्/</strong>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-[#73798b]">Word (शब्द):</span>
-                    <strong className="text-[#5555d9]">Mango (आम)</strong>
+                    <span className="text-student-muted">Word (शब्द):</span>
+                    <strong className="text-student-primary">Mango (आम)</strong>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-[#73798b] bg-white p-2.5 rounded-xl border border-[#e7e9ef] leading-relaxed">
+                <p className="text-[11px] text-student-muted bg-white p-2.5 rounded-xl border border-student-border leading-relaxed">
                   M का नाम <strong>एम</strong> है, लेकिन Mango में इसकी आवाज़ <strong>/म्/</strong> है।
                 </p>
 
@@ -660,39 +666,39 @@ export function LetterNamesSoundsLessonView({
               </div>
 
               {/* Example 3: Letter S */}
-              <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/60 p-4 space-y-3">
+              <div className="rounded-2xl border border-student-border bg-slate-50/60 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-600 text-lg font-black text-white">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-primary text-lg font-black text-white">
                     S
                   </span>
-                  <span className="text-xs font-bold text-purple-700 bg-white px-2 py-0.5 rounded-md border border-[#e7e9ef]">
+                  <span className="text-xs font-bold text-student-primary bg-white px-2 py-0.5 rounded-md border border-student-border">
                     Example 3
                   </span>
                 </div>
 
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between border-b border-slate-200/60 pb-1">
-                    <span className="text-[#73798b]">Name (नाम):</span>
-                    <strong className="text-[#202438]">S (एस)</strong>
+                    <span className="text-student-muted">Name (नाम):</span>
+                    <strong className="text-student-ink">S (एस)</strong>
                   </div>
                   <div className="flex justify-between border-b border-slate-200/60 py-1">
-                    <span className="text-[#73798b]">Sound (आवाज़):</span>
+                    <span className="text-student-muted">Sound (आवाज़):</span>
                     <strong className="text-emerald-700">/स्/</strong>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-[#73798b]">Word (शब्द):</span>
-                    <strong className="text-[#5555d9]">Sun (सूरज)</strong>
+                    <span className="text-student-muted">Word (शब्द):</span>
+                    <strong className="text-student-primary">Sun (सूरज)</strong>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-[#73798b] bg-white p-2.5 rounded-xl border border-[#e7e9ef] leading-relaxed">
+                <p className="text-[11px] text-student-muted bg-white p-2.5 rounded-xl border border-student-border leading-relaxed">
                   S का नाम <strong>एस</strong> है, लेकिन Sun में इसकी आवाज़ <strong>/स्/</strong> है।
                 </p>
 
                 <button
                   type="button"
                   onClick={() => playSpeech('S is called Ess, but in Sun it sounds like sss', 'ex_s')}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-600 py-2 text-xs font-bold text-white hover:bg-purple-700 transition-all cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-student-primary py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>Listen Explanation</span>
@@ -706,29 +712,29 @@ export function LetterNamesSoundsLessonView({
             SECTION 5: ONE LETTER CAN MAKE DIFFERENT SOUNDS
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'multisound') && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-[#e7e9ef] pb-3">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex items-center gap-2 border-b border-student-border pb-3">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                 5
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h3 className="text-base sm:text-lg font-bold text-student-ink">
                   One Letter Can Make Different Sounds
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   एक अक्षर की अलग-अलग आवाज़ें भी हो सकती हैं (Some letters make different sounds in different words)
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-[#73798b]">
+            <p className="text-xs text-student-muted">
               कुछ अक्षरों की आवाज़ अलग-अलग शब्दों में बदल जाती है। नीचे दिए गए उदाहरणों को ध्यान से पढ़ें और सुनें:
             </p>
 
-            <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+            <div className="overflow-x-auto rounded-xl border border-student-border">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-[#e7e9ef] text-[#73798b] font-bold uppercase text-[11px]">
+                  <tr className="bg-slate-50 border-b border-student-border text-student-muted font-bold uppercase text-[11px]">
                     <th className="py-2.5 px-4 w-20 text-center">Letter</th>
                     <th className="py-2.5 px-4 w-32">Word</th>
                     <th className="py-2.5 px-4 w-36">Hindi Meaning</th>
@@ -736,13 +742,13 @@ export function LetterNamesSoundsLessonView({
                     <th className="py-2.5 px-4 text-center w-28">Audio</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e7e9ef]">
+                <tbody className="divide-y divide-student-border">
                   {MULTI_SOUND_DATA.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-[#eeedff]/20 transition-colors">
-                      <td className="py-2.5 px-4 text-center font-black text-base text-[#5555d9]">
+                    <tr key={idx} className="hover:bg-student-soft/20 transition-colors">
+                      <td className="py-2.5 px-4 text-center font-black text-base text-student-primary">
                         {item.letter}
                       </td>
-                      <td className="py-2.5 px-4 font-bold text-sm text-[#202438]">
+                      <td className="py-2.5 px-4 font-bold text-sm text-student-ink">
                         {item.word}
                       </td>
                       <td className="py-2.5 px-4 font-bold text-sm text-amber-800">
@@ -752,13 +758,13 @@ export function LetterNamesSoundsLessonView({
                         <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200 mr-2">
                           {item.sound}
                         </span>
-                        <span className="text-[11px] text-[#73798b]">{item.soundExplanation}</span>
+                        <span className="text-[11px] text-student-muted">{item.soundExplanation}</span>
                       </td>
                       <td className="py-2.5 px-4 text-center">
                         <button
                           type="button"
                           onClick={() => playSpeech(item.word, `multi_${idx}`)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-[#5555d9] hover:text-white px-2.5 py-1 text-xs font-bold text-[#5555d9] transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-student-primary hover:text-white px-2.5 py-1 text-xs font-bold text-student-primary transition-all cursor-pointer"
                         >
                           <Volume2 className="h-3 w-3" />
                           <span>Speak</span>
@@ -776,24 +782,24 @@ export function LetterNamesSoundsLessonView({
             SECTION 6: PRACTICE (READ ALOUD)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'practice') && (
-          <div id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3 flex-wrap gap-2">
+          <div id="assessment-section" data-assessment-section="true" className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+            <div className="flex items-center justify-between border-b border-student-border pb-3 flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9] text-xs font-black text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary text-xs font-black text-white">
                   6
                 </span>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                  <h3 className="text-base sm:text-lg font-bold text-student-ink">
                     Practice (अभ्यास करें)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Read the letter name, sound and word aloud (अक्षर का नाम, आवाज़ और शब्द ज़ोर से बोलें।)
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#73798b]">
+                <span className="text-xs font-bold text-student-muted">
                   {Object.values(practicedLetters).filter(Boolean).length} of {PRACTICE_SOUND_ITEMS.length} completed
                 </span>
               </div>
@@ -807,19 +813,19 @@ export function LetterNamesSoundsLessonView({
                     key={item.letter}
                     className={`rounded-2xl border-2 p-4 transition-all flex flex-col justify-between space-y-3 ${
                       isPracticed
-                        ? 'border-[#31835f] bg-[#eaf5ed]/50'
-                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/50'
+                        ? 'border-student-primary bg-student-soft/50'
+                        : 'border-student-border bg-white hover:border-student-primary/50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-3xl font-black text-[#5555d9]">{item.letter}</span>
+                      <span className="text-3xl font-black text-student-primary">{item.letter}</span>
                       <button
                         type="button"
                         onClick={() => togglePracticed(item.letter)}
                         className={`flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
                           isPracticed
-                            ? 'bg-[#31835f] text-white'
-                            : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                            ? 'bg-student-primary text-white'
+                            : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                         }`}
                       >
                         <Check className="h-3 w-3" />
@@ -827,18 +833,18 @@ export function LetterNamesSoundsLessonView({
                       </button>
                     </div>
 
-                    <div className="rounded-xl bg-white border border-[#e7e9ef] p-2.5 space-y-1 text-xs">
+                    <div className="rounded-xl bg-white border border-student-border p-2.5 space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-[#73798b]">Name:</span>
-                        <strong className="text-[#202438]">{item.name}</strong>
+                        <span className="text-student-muted">Name:</span>
+                        <strong className="text-student-ink">{item.name}</strong>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#73798b]">Sound:</span>
+                        <span className="text-student-muted">Sound:</span>
                         <strong className="text-emerald-700">{item.sound}</strong>
                       </div>
                       <div className="flex justify-between border-t border-slate-100 pt-1">
-                        <span className="text-[#73798b]">Word:</span>
-                        <strong className="text-[#5555d9]">{item.word} ({item.hindiMeaning})</strong>
+                        <span className="text-student-muted">Word:</span>
+                        <strong className="text-student-primary">{item.word} ({item.hindiMeaning})</strong>
                       </div>
                     </div>
 
@@ -847,7 +853,7 @@ export function LetterNamesSoundsLessonView({
                       onClick={() =>
                         playSpeech(`${item.letter}. ${item.word}`, `prac_${item.letter}`)
                       }
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-[#5555d9] hover:text-white py-1.5 text-xs font-bold text-[#5555d9] transition-all cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-student-primary hover:text-white py-1.5 text-xs font-bold text-student-primary transition-all cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       <span>Read Aloud</span>
@@ -863,13 +869,13 @@ export function LetterNamesSoundsLessonView({
             SECTION 7: REMEMBER (याद रखें)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'summary') && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-amber-50/40 p-6 shadow-2xs space-y-5">
+          <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-amber-50/40 p-6 shadow-card space-y-5">
             <div className="flex items-center gap-2 border-b border-amber-200 pb-3">
               <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-600 text-xs font-black text-white">
                 7
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#202438]">
+                <h3 className="text-base sm:text-lg font-bold text-student-ink">
                   Remember (याद रखें)
                 </h3>
                 <p className="text-xs text-amber-900 font-medium">
@@ -903,36 +909,36 @@ export function LetterNamesSoundsLessonView({
               ].map((rule) => (
                 <div
                   key={rule.no}
-                  className="rounded-xl border border-amber-200/80 bg-white p-3.5 space-y-1 shadow-2xs flex items-start gap-3"
+                  className="rounded-xl border border-amber-200/80 bg-white p-3.5 space-y-1 shadow-card flex items-start gap-3"
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-600 text-xs font-black text-white mt-0.5">
                     {rule.no}
                   </span>
                   <div>
-                    <h4 className="text-xs font-bold text-[#202438]">{rule.en}</h4>
-                    <p className="text-[11px] text-[#73798b] font-medium">{rule.hi}</p>
+                    <h4 className="text-xs font-bold text-student-ink">{rule.en}</h4>
+                    <p className="text-[11px] text-student-muted font-medium">{rule.hi}</p>
                   </div>
                 </div>
               ))}
             </div>
 
             {/* Formula Card */}
-            <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-white p-4 shadow-xs space-y-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5555d9]">
+            <div className="rounded-2xl border-2 border-student-primary/30 bg-white p-4 shadow-xs space-y-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-student-primary">
                 CORE FORMULA (मूल सूत्र)
               </span>
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-[#eeedff] p-3 border border-[#5555d9]/20">
-                  <span className="text-xl font-black text-[#5555d9] block">B = बी</span>
-                  <span className="text-xs font-bold text-[#73798b]">Name / नाम</span>
+                <div className="rounded-xl bg-student-soft p-3 border border-student-primary/20">
+                  <span className="text-xl font-black text-student-primary block">B = बी</span>
+                  <span className="text-xs font-bold text-student-muted">Name / नाम</span>
                 </div>
                 <div className="rounded-xl bg-emerald-50 p-3 border border-emerald-200">
                   <span className="text-xl font-black text-emerald-700 block">B = /ब्/</span>
-                  <span className="text-xs font-bold text-[#73798b]">Sound / आवाज़</span>
+                  <span className="text-xs font-bold text-student-muted">Sound / आवाज़</span>
                 </div>
                 <div className="rounded-xl bg-amber-50 p-3 border border-amber-200">
                   <span className="text-xl font-black text-amber-800 block">Ball = गेंद</span>
-                  <span className="text-xs font-bold text-[#73798b]">Word / शब्द</span>
+                  <span className="text-xs font-bold text-student-muted">Word / शब्द</span>
                 </div>
               </div>
             </div>
@@ -951,3 +957,14 @@ export function LetterNamesSoundsLessonView({
   );
 }
 
+
+type LetterNamesSoundsLessonViewBlocks = LetterNamesSoundsDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function LetterNamesSoundsLessonView(props: LetterNamesSoundsLessonViewProps) {
+  return (
+    <LessonContentGate<LetterNamesSoundsLessonViewBlocks> lessonKey="a1_u01_letter_names_sounds">
+      {(content) => <LetterNamesSoundsLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

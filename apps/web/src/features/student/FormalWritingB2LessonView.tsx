@@ -38,11 +38,13 @@ import {
   Copy,
   Lock,
 } from 'lucide-react';
-import {
-  FORMAL_WRITING_B2_DATA,
-  type FormalWritingTypeSample,
-  type WritingPracticeTask,
-} from './formalWritingB2Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b2_u05_formal_writing).
+// Original import, kept for reference:
+// import {
+//   FORMAL_WRITING_B2_DATA,
+//   type FormalWritingTypeSample,
+//   type WritingPracticeTask,
+// } from './formalWritingB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
@@ -50,6 +52,8 @@ import {
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { FormalWritingTypeSample, WritingPracticeTask, FormalWritingB2DataContent } from './content/types/formalWritingB2Data';
 
 interface FormalWritingB2LessonViewProps {
   onBackToDashboard: () => void;
@@ -59,13 +63,15 @@ interface FormalWritingB2LessonViewProps {
   studentName?: string;
 }
 
-export function FormalWritingB2LessonView({
+function FormalWritingB2LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: FormalWritingB2LessonViewProps) {
+  content,
+}: FormalWritingB2LessonViewProps & { content: FormalWritingB2LessonViewBlocks }) {
+  const { FORMAL_WRITING_B2_DATA } = content;
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -315,9 +321,9 @@ export function FormalWritingB2LessonView({
   }, [taskInputs, activePracticeTask]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── STICKY TOP APP BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -325,21 +331,21 @@ export function FormalWritingB2LessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {FORMAL_WRITING_B2_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {FORMAL_WRITING_B2_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({FORMAL_WRITING_B2_DATA.hindiTitle})
               </span>
             </div>
@@ -349,14 +355,14 @@ export function FormalWritingB2LessonView({
         {/* Right side controls */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Active Lesson Duration */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1 text-xs font-bold text-student-ink">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           {/* Voice speed selector */}
-          <div className="flex items-center gap-1 bg-[#f1f3f7] rounded-lg p-0.5 text-[11px] font-medium text-[#50576b]">
-            <span className="px-1 text-[10px] text-[#73798b]">Audio Speed:</span>
+          <div className="flex items-center gap-1 bg-student-canvas rounded-lg p-0.5 text-[11px] font-medium text-student-muted">
+            <span className="px-1 text-[10px] text-student-muted">Audio Speed:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -364,8 +370,8 @@ export function FormalWritingB2LessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded px-1.5 py-0.5 transition-all ${
                   audioSpeed === spd
-                    ? 'bg-white font-bold text-[#5555d9] shadow-2xs'
-                    : 'hover:text-[#202438]'
+                    ? 'bg-white font-bold text-student-primary shadow-card'
+                    : 'hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -388,22 +394,22 @@ export function FormalWritingB2LessonView({
 
       <div className="mx-auto max-w-6xl px-6 py-6 space-y-8">
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-xs">
-          <div className="flex items-center justify-between border-b border-[#e2e4ea] bg-[#fafbfd] px-5 py-3.5">
+        <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-xs">
+          <div className="flex items-center justify-between border-b border-student-border bg-student-canvas px-5 py-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-[#5555d9]/10 p-2 text-[#5555d9]">
+              <div className="rounded-lg bg-student-primary/10 p-2 text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {FORMAL_WRITING_B2_DATA.video.title}
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {FORMAL_WRITING_B2_DATA.video.hindiTitle}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[11px] font-bold text-[#5555d9]">
+            <span className="rounded-full bg-student-soft border border-student-primary/25 px-2.5 py-1 text-[11px] font-bold text-student-primary">
               {FORMAL_WRITING_B2_DATA.video.tag} · {FORMAL_WRITING_B2_DATA.video.durationText}
             </span>
           </div>
@@ -422,7 +428,7 @@ export function FormalWritingB2LessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-xl hover:scale-110 hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-student-primary text-white shadow-xl hover:scale-110 hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Play className="h-7 w-7 ml-1" />
                 </button>
@@ -440,7 +446,7 @@ export function FormalWritingB2LessonView({
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="text-white hover:text-indigo-300 transition-colors cursor-pointer"
+                className="text-white hover:text-student-soft transition-colors cursor-pointer"
               >
                 {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
@@ -458,7 +464,7 @@ export function FormalWritingB2LessonView({
                 max="100"
                 value={videoProgress}
                 onChange={handleVideoSeek}
-                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
               />
 
               <button
@@ -473,18 +479,18 @@ export function FormalWritingB2LessonView({
         </div>
 
         {/* ── SECTION 1: WHAT IS FORMAL WRITING? ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 1
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   What is Formal Writing? (औपचारिक लेखन क्या है?)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Official, professional, and educational writing conventions.
               </p>
             </div>
@@ -494,7 +500,7 @@ export function FormalWritingB2LessonView({
               onClick={() =>
                 speakText(FORMAL_WRITING_B2_DATA.explanation.english)
               }
-              className="shrink-0 flex items-center gap-2 rounded-xl bg-[#5555d9]/10 border border-[#5555d9]/20 px-3.5 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9]/20 transition-all cursor-pointer self-start sm:self-center"
+              className="shrink-0 flex items-center gap-2 rounded-xl bg-student-primary/10 border border-student-primary/20 px-3.5 py-2 text-xs font-bold text-student-primary hover:bg-student-primary/20 transition-all cursor-pointer self-start sm:self-center"
             >
               <Volume2 className="h-4 w-4" />
               <span>Listen to Definition</span>
@@ -502,12 +508,12 @@ export function FormalWritingB2LessonView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-2">
-              <span className="text-xs font-bold text-[#50576b] uppercase tracking-wider flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-2">
+              <span className="text-xs font-bold text-student-muted uppercase tracking-wider flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5 text-student-primary" />
                 <span>English Definition</span>
               </span>
-              <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="text-sm font-semibold text-student-ink leading-relaxed">
                 {FORMAL_WRITING_B2_DATA.explanation.english}
               </p>
             </div>
@@ -517,7 +523,7 @@ export function FormalWritingB2LessonView({
                 <Sparkles className="h-3.5 w-3.5 text-amber-600" />
                 <span>हिंदी व्याख्या</span>
               </span>
-              <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="text-sm font-semibold text-student-ink leading-relaxed">
                 {FORMAL_WRITING_B2_DATA.explanation.hindi}
               </p>
             </div>
@@ -525,21 +531,21 @@ export function FormalWritingB2LessonView({
 
           {/* 7 Real-world examples */}
           <div className="space-y-2 pt-2">
-            <h4 className="text-xs font-bold text-[#50576b] uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-student-muted uppercase tracking-wider">
               Examples of Formal Writing (औपचारिक लेखन के उदाहरण):
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {FORMAL_WRITING_B2_DATA.explanation.examples.map((eg) => (
                 <div
                   key={eg.id}
-                  className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-3 flex items-start gap-2.5"
+                  className="rounded-xl border border-student-border bg-student-canvas p-3 flex items-start gap-2.5"
                 >
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9]/10 text-[10px] font-bold text-[#5555d9] shrink-0 mt-0.5">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary/10 text-[10px] font-bold text-student-primary shrink-0 mt-0.5">
                     {eg.id}
                   </span>
                   <div className="space-y-0.5 text-xs">
-                    <p className="font-bold text-[#202438]">{eg.english}</p>
-                    <p className="text-[#73798b]">{eg.hindi}</p>
+                    <p className="font-bold text-student-ink">{eg.english}</p>
+                    <p className="text-student-muted">{eg.hindi}</p>
                   </div>
                 </div>
               ))}
@@ -548,40 +554,40 @@ export function FormalWritingB2LessonView({
         </div>
 
         {/* ── SECTION 2: FORMAL WRITING VS INFORMAL WRITING ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 2
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Formal Writing vs Informal Writing (तुलना)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Compare professional, respectful expressions against casual conversational equivalents.
             </p>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-[#e2e4ea]">
+          <div className="overflow-x-auto rounded-xl border border-student-border">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#f1f3f7] text-[#50576b] border-b border-[#e2e4ea]">
-                  <th className="px-5 py-3 font-bold text-[#5555d9]">
+                <tr className="bg-student-canvas text-student-muted border-b border-student-border">
+                  <th className="px-5 py-3 font-bold text-student-primary">
                     Formal Writing (औपचारिक)
                   </th>
-                  <th className="px-5 py-3 font-bold text-[#73798b]">
+                  <th className="px-5 py-3 font-bold text-student-muted">
                     Informal Writing (अनौपचारिक)
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
+              <tbody className="divide-y divide-student-border">
                 {FORMAL_WRITING_B2_DATA.formalVsInformal.map((pair) => (
-                  <tr key={pair.id} className="hover:bg-[#fafbfe]">
-                    <td className="px-5 py-3 font-semibold text-[#202438]">
+                  <tr key={pair.id} className="hover:bg-student-canvas">
+                    <td className="px-5 py-3 font-semibold text-student-ink">
                       {pair.formal}
                     </td>
-                    <td className="px-5 py-3 text-[#73798b] italic">
+                    <td className="px-5 py-3 text-student-muted italic">
                       {pair.informal}
                     </td>
                   </tr>
@@ -595,12 +601,12 @@ export function FormalWritingB2LessonView({
             {FORMAL_WRITING_B2_DATA.rememberNotes.map((rem, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 text-xs flex items-start gap-2.5"
+                className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-3.5 text-xs flex items-start gap-2.5"
               >
-                <Lightbulb className="h-4 w-4 text-[#5555d9] shrink-0 mt-0.5" />
+                <Lightbulb className="h-4 w-4 text-student-primary shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-[#202438]">{rem.term}:</span>{' '}
-                  <span className="text-[#50576b]">{rem.definition}</span>
+                  <span className="font-bold text-student-ink">{rem.term}:</span>{' '}
+                  <span className="text-student-muted">{rem.definition}</span>
                 </div>
               </div>
             ))}
@@ -608,33 +614,33 @@ export function FormalWritingB2LessonView({
         </div>
 
         {/* ── SECTION 3: IMPORTANT RULES OF FORMAL WRITING (5 RULES) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 3
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Important Rules of Formal Writing (5 मुख्य नियम)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Essential principles to avoid slang, contractions, and grammatical errors.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Rule 1: Polite Language */}
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-3">
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                   RULE 1
                 </span>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {FORMAL_WRITING_B2_DATA.rules.rule1.titleEnglish}
                 </h3>
               </div>
-              <p className="text-xs text-[#5555d9] font-medium">
+              <p className="text-xs text-student-primary font-medium">
                 {FORMAL_WRITING_B2_DATA.rules.rule1.titleHindi}
               </p>
               <div className="space-y-1.5 text-xs">
@@ -646,23 +652,23 @@ export function FormalWritingB2LessonView({
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>Correct: {FORMAL_WRITING_B2_DATA.rules.rule1.correct}</span>
                 </div>
-                <p className="text-[11px] text-[#73798b] pl-1">
+                <p className="text-[11px] text-student-muted pl-1">
                   हिंदी: {FORMAL_WRITING_B2_DATA.rules.rule1.hindiCorrect}
                 </p>
               </div>
             </div>
 
             {/* Rule 4: Correct Grammar */}
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-3">
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                   RULE 4
                 </span>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {FORMAL_WRITING_B2_DATA.rules.rule4.titleEnglish}
                 </h3>
               </div>
-              <p className="text-xs text-[#5555d9] font-medium">
+              <p className="text-xs text-student-primary font-medium">
                 {FORMAL_WRITING_B2_DATA.rules.rule4.titleHindi}
               </p>
               <div className="space-y-1.5 text-xs">
@@ -674,34 +680,34 @@ export function FormalWritingB2LessonView({
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>Correct: {FORMAL_WRITING_B2_DATA.rules.rule4.correct}</span>
                 </div>
-                <p className="text-[11px] text-[#73798b] pl-1">
+                <p className="text-[11px] text-student-muted pl-1">
                   हिंदी: {FORMAL_WRITING_B2_DATA.rules.rule4.hindiCorrect}
                 </p>
               </div>
             </div>
 
             {/* Rule 2: Avoid Short Forms (Contractions) */}
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-3">
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                   RULE 2
                 </span>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {FORMAL_WRITING_B2_DATA.rules.rule2.titleEnglish}
                 </h3>
               </div>
-              <p className="text-xs text-[#5555d9] font-medium">
+              <p className="text-xs text-student-primary font-medium">
                 {FORMAL_WRITING_B2_DATA.rules.rule2.titleHindi}
               </p>
-              <div className="overflow-x-auto rounded-lg border border-[#e2e4ea] bg-white">
+              <div className="overflow-x-auto rounded-lg border border-student-border bg-white">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="bg-[#f1f3f7] text-[#50576b]">
+                    <tr className="bg-student-canvas text-student-muted">
                       <th className="px-3 py-1.5 font-bold">Informal (Short Form)</th>
-                      <th className="px-3 py-1.5 font-bold text-[#5555d9]">Formal (Full Form)</th>
+                      <th className="px-3 py-1.5 font-bold text-student-primary">Formal (Full Form)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f1f3f7]">
+                  <tbody className="divide-y divide-student-border">
                     {FORMAL_WRITING_B2_DATA.rules.rule2.contractions.map((c, idx) => (
                       <tr key={idx}>
                         <td className="px-3 py-1.5 text-red-600 line-through">{c.informal}</td>
@@ -714,27 +720,27 @@ export function FormalWritingB2LessonView({
             </div>
 
             {/* Rule 3: Avoid Slang */}
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-3">
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                   RULE 3
                 </span>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {FORMAL_WRITING_B2_DATA.rules.rule3.titleEnglish}
                 </h3>
               </div>
-              <p className="text-xs text-[#5555d9] font-medium">
+              <p className="text-xs text-student-primary font-medium">
                 {FORMAL_WRITING_B2_DATA.rules.rule3.titleHindi}
               </p>
-              <div className="overflow-x-auto rounded-lg border border-[#e2e4ea] bg-white">
+              <div className="overflow-x-auto rounded-lg border border-student-border bg-white">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="bg-[#f1f3f7] text-[#50576b]">
+                    <tr className="bg-student-canvas text-student-muted">
                       <th className="px-3 py-1.5 font-bold">Informal / Slang</th>
-                      <th className="px-3 py-1.5 font-bold text-[#5555d9]">Formal Equivalent</th>
+                      <th className="px-3 py-1.5 font-bold text-student-primary">Formal Equivalent</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f1f3f7]">
+                  <tbody className="divide-y divide-student-border">
                     {FORMAL_WRITING_B2_DATA.rules.rule3.slangList.map((s, idx) => (
                       <tr key={idx}>
                         <td className="px-3 py-1.5 text-red-600 line-through">{s.informal}</td>
@@ -748,16 +754,16 @@ export function FormalWritingB2LessonView({
           </div>
 
           {/* Rule 5: Be Clear and Direct (Full width) */}
-          <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-3">
+          <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+              <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                 RULE 5
               </span>
-              <h3 className="text-sm font-bold text-[#202438]">
+              <h3 className="text-sm font-bold text-student-ink">
                 {FORMAL_WRITING_B2_DATA.rules.rule5.titleEnglish}
               </h3>
             </div>
-            <p className="text-xs text-[#73798b]">
+            <p className="text-xs text-student-muted">
               {FORMAL_WRITING_B2_DATA.rules.rule5.guidance}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -774,7 +780,7 @@ export function FormalWritingB2LessonView({
                   <span>Correct (Concise & Clear):</span>
                 </div>
                 <p className="font-semibold">"{FORMAL_WRITING_B2_DATA.rules.rule5.correct}"</p>
-                <p className="text-[11px] text-[#73798b]">
+                <p className="text-[11px] text-student-muted">
                   हिंदी: {FORMAL_WRITING_B2_DATA.rules.rule5.hindiCorrect}
                 </p>
               </div>
@@ -783,24 +789,24 @@ export function FormalWritingB2LessonView({
         </div>
 
         {/* ── SECTION 4: 5 COMMON TYPES OF FORMAL WRITING (SAMPLES) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 4
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   Common Types of Formal Writing (5 मुख्य प्रकार)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Emails, applications, complaint letters, official reports, and public notices with bilingual models.
               </p>
             </div>
 
             {/* Type Switcher Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 bg-[#f1f3f7] p-1 rounded-xl">
+            <div className="flex flex-wrap items-center gap-1.5 bg-student-canvas p-1 rounded-xl">
               {FORMAL_WRITING_B2_DATA.writingTypes.map((wt) => {
                 const isSelected = selectedTypeId === wt.id;
                 return (
@@ -813,8 +819,8 @@ export function FormalWritingB2LessonView({
                     }}
                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-white text-[#5555d9] shadow-xs font-bold'
-                        : 'text-[#73798b] hover:text-[#202438]'
+                        ? 'bg-white text-student-primary shadow-xs font-bold'
+                        : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     <span>{wt.typeNumber}. {wt.titleEnglish}</span>
@@ -825,18 +831,18 @@ export function FormalWritingB2LessonView({
           </div>
 
           {/* Active Writing Type Card */}
-          <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ea] pb-3">
+          <div className="rounded-xl border border-student-border bg-student-canvas p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                     TYPE {activeWritingType.typeNumber}
                   </span>
-                  <h3 className="text-lg font-bold text-[#202438]">
+                  <h3 className="text-lg font-bold text-student-ink">
                     {activeWritingType.titleEnglish} ({activeWritingType.titleHindi})
                   </h3>
                 </div>
-                <p className="text-xs text-[#50576b] mt-1">
+                <p className="text-xs text-student-muted mt-1">
                   {activeWritingType.purposeEnglish} ({activeWritingType.purposeHindi})
                 </p>
               </div>
@@ -844,7 +850,7 @@ export function FormalWritingB2LessonView({
               <button
                 type="button"
                 onClick={() => speakText(activeWritingType.sampleEnglish)}
-                className="shrink-0 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer self-start sm:self-center"
+                className="shrink-0 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer self-start sm:self-center"
               >
                 <Volume2 className="h-4 w-4" />
                 <span>Listen to Model</span>
@@ -853,9 +859,9 @@ export function FormalWritingB2LessonView({
 
             {/* Structure points if available */}
             {activeWritingType.structure && (
-              <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 text-xs space-y-1">
-                <span className="font-bold text-[#5555d9]">Structure (संरचना):</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[#50576b]">
+              <div className="rounded-lg bg-white border border-student-border p-3 text-xs space-y-1">
+                <span className="font-bold text-student-primary">Structure (संरचना):</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-student-muted">
                   {activeWritingType.structure.map((st, sIdx) => (
                     <div key={sIdx}>{st}</div>
                   ))}
@@ -865,16 +871,16 @@ export function FormalWritingB2LessonView({
 
             {/* Model Sample side-by-side */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold text-[#50576b] uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-student-muted uppercase tracking-wider">
                 {activeWritingType.sampleTitle}
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl bg-white border border-[#e2e4ea] p-4 space-y-2">
-                  <span className="text-xs font-bold text-[#50576b] uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5 text-[#5555d9]" />
+                <div className="rounded-xl bg-white border border-student-border p-4 space-y-2">
+                  <span className="text-xs font-bold text-student-muted uppercase tracking-wider flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5 text-student-primary" />
                     <span>English Model</span>
                   </span>
-                  <p className="text-xs text-[#202438] leading-relaxed whitespace-pre-line font-mono bg-[#fafbfd] p-3 rounded-lg border border-[#f1f3f7]">
+                  <p className="text-xs text-student-ink leading-relaxed whitespace-pre-line font-mono bg-student-canvas p-3 rounded-lg border border-student-border">
                     {activeWritingType.sampleEnglish}
                   </p>
                 </div>
@@ -884,7 +890,7 @@ export function FormalWritingB2LessonView({
                     <Sparkles className="h-3.5 w-3.5 text-amber-600" />
                     <span>हिंदी अनुवाद</span>
                   </span>
-                  <p className="text-xs text-[#202438] leading-relaxed whitespace-pre-line bg-amber-50/30 p-3 rounded-lg border border-amber-100">
+                  <p className="text-xs text-student-ink leading-relaxed whitespace-pre-line bg-amber-50/30 p-3 rounded-lg border border-amber-100">
                     {activeWritingType.sampleHindi}
                   </p>
                 </div>
@@ -893,9 +899,9 @@ export function FormalWritingB2LessonView({
 
             {/* Key takeaways */}
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="font-bold text-[#50576b]">Key Takeaways:</span>
+              <span className="font-bold text-student-muted">Key Takeaways:</span>
               {activeWritingType.keyTakeaways.map((take, tIdx) => (
-                <span key={tIdx} className="rounded-md bg-white border border-[#e2e4ea] px-2.5 py-1 text-[#202438]">
+                <span key={tIdx} className="rounded-md bg-white border border-student-border px-2.5 py-1 text-student-ink">
                   ✓ {take}
                 </span>
               ))}
@@ -904,17 +910,17 @@ export function FormalWritingB2LessonView({
         </div>
 
         {/* ── SECTION 5: USEFUL FORMAL ENGLISH PHRASES ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 5
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Useful Formal English Phrases (उपयोगी औपचारिक वाक्य)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               10 high-impact phrases with Hindi meanings and native pronunciation.
             </p>
           </div>
@@ -923,16 +929,16 @@ export function FormalWritingB2LessonView({
             {FORMAL_WRITING_B2_DATA.phrases.map((phrase) => (
               <div
                 key={phrase.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-3.5 flex items-center justify-between gap-3 hover:border-[#5555d9]/40 transition-colors"
+                className="rounded-xl border border-student-border bg-student-canvas p-3.5 flex items-center justify-between gap-3 hover:border-student-primary/40 transition-colors"
               >
                 <div className="space-y-0.5">
-                  <p className="text-sm font-bold text-[#202438]">
+                  <p className="text-sm font-bold text-student-ink">
                     {phrase.phrase}
                   </p>
-                  <p className="text-xs text-[#5555d9] font-medium">
+                  <p className="text-xs text-student-primary font-medium">
                     {phrase.hindi}
                   </p>
-                  <p className="text-[10px] text-[#73798b]">
+                  <p className="text-[10px] text-student-muted">
                     Context: {phrase.context}
                   </p>
                 </div>
@@ -940,7 +946,7 @@ export function FormalWritingB2LessonView({
                 <button
                   type="button"
                   onClick={() => speakText(phrase.phrase)}
-                  className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg bg-white border border-[#d3d6e0] text-[#50576b] hover:bg-[#5555d9] hover:text-white transition-colors cursor-pointer"
+                  className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg bg-white border border-student-border text-student-muted hover:bg-student-primary hover:text-white transition-colors cursor-pointer"
                   title="Listen"
                 >
                   <Volume2 className="h-4 w-4" />
@@ -951,24 +957,24 @@ export function FormalWritingB2LessonView({
         </div>
 
         {/* ── SECTION 6: FORMAL WRITING PRACTICE TASKS (STUDIO) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                <span className="rounded-md bg-student-primary px-2.5 py-0.5 text-[11px] font-bold text-white">
                   SECTION 6 · PRACTICE STUDIO
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   Formal Writing Practice Tasks (5 अभ्यास कार्य)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Students should attempt these writing activities independently with dedicated textareas and submission evaluation.
               </p>
             </div>
 
             {/* Task Switcher (Sequential 1 by 1) */}
-            <div className="flex flex-wrap items-center gap-1.5 bg-[#f1f3f7] p-1 rounded-xl">
+            <div className="flex flex-wrap items-center gap-1.5 bg-student-canvas p-1 rounded-xl">
               {FORMAL_WRITING_B2_DATA.practiceTasks.map((task, idx) => {
                 const isSelected = selectedTaskId === task.id;
                 const isDone = Boolean(taskSubmitted[task.id]);
@@ -986,8 +992,8 @@ export function FormalWritingB2LessonView({
                       !unlocked
                         ? 'text-[#9aa0b0] opacity-60 cursor-not-allowed'
                         : isSelected
-                        ? 'bg-white text-[#5555d9] shadow-xs font-bold cursor-pointer'
-                        : 'text-[#73798b] hover:text-[#202438] cursor-pointer'
+                        ? 'bg-white text-student-primary shadow-xs font-bold cursor-pointer'
+                        : 'text-student-muted hover:text-student-ink cursor-pointer'
                     }`}
                   >
                     {!unlocked && <Lock className="h-3 w-3" />}
@@ -1000,36 +1006,36 @@ export function FormalWritingB2LessonView({
           </div>
 
           {/* Active Task Studio */}
-          <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2e4ea] pb-3">
+          <div className="rounded-xl border border-student-border bg-student-canvas p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                     TASK 0{activePracticeTask.id}
                   </span>
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <h3 className="text-base font-bold text-student-ink">
                     {activePracticeTask.titleEnglish} ({activePracticeTask.titleHindi})
                   </h3>
                 </div>
-                <p className="text-xs font-semibold text-[#202438] mt-1.5">
+                <p className="text-xs font-semibold text-student-ink mt-1.5">
                   Prompt: {activePracticeTask.taskPromptEnglish}
                 </p>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   हिंदी: {activePracticeTask.taskPromptHindi}
                 </p>
               </div>
 
-              <span className="shrink-0 rounded-full bg-white border border-[#e2e4ea] px-3 py-1 text-xs font-bold text-[#5555d9] self-start sm:self-center">
+              <span className="shrink-0 rounded-full bg-white border border-student-border px-3 py-1 text-xs font-bold text-student-primary self-start sm:self-center">
                 Target: {activePracticeTask.suggestedWordCount}
               </span>
             </div>
 
             {/* Structural Checklist */}
-            <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 text-xs space-y-1">
-              <span className="font-bold text-[#5555d9]">Self-Check Elements to Include:</span>
-              <div className="flex flex-wrap items-center gap-2 text-[#50576b] pt-1">
+            <div className="rounded-lg bg-white border border-student-border p-3 text-xs space-y-1">
+              <span className="font-bold text-student-primary">Self-Check Elements to Include:</span>
+              <div className="flex flex-wrap items-center gap-2 text-student-muted pt-1">
                 {activePracticeTask.checklist.map((chk, cIdx) => (
-                  <span key={cIdx} className="rounded-md bg-[#f1f3f7] px-2 py-0.5 text-[11px]">
+                  <span key={cIdx} className="rounded-md bg-student-canvas px-2 py-0.5 text-[11px]">
                     ☐ {chk}
                   </span>
                 ))}
@@ -1039,13 +1045,13 @@ export function FormalWritingB2LessonView({
             {/* Textarea Studio */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#50576b] flex items-center gap-1.5">
-                  <Edit3 className="h-3.5 w-3.5 text-[#5555d9]" />
+                <span className="font-bold text-student-muted flex items-center gap-1.5">
+                  <Edit3 className="h-3.5 w-3.5 text-student-primary" />
                   <span>Your Written Response:</span>
                 </span>
-                <span className="text-[#73798b]">
-                  Words: <span className="font-bold text-[#202438]">{currentTaskWords}</span> | Characters:{' '}
-                  <span className="font-bold text-[#202438]">
+                <span className="text-student-muted">
+                  Words: <span className="font-bold text-student-ink">{currentTaskWords}</span> | Characters:{' '}
+                  <span className="font-bold text-student-ink">
                     {(taskInputs[activePracticeTask.id] || '').length}
                   </span>
                 </span>
@@ -1062,7 +1068,7 @@ export function FormalWritingB2LessonView({
                   }))
                 }
                 placeholder={activePracticeTask.placeholderText}
-                className="w-full rounded-xl border border-[#d3d6e0] bg-white p-4 text-xs font-mono text-[#202438] placeholder-[#9aa0b0] focus:border-[#5555d9] focus:outline-none transition-all disabled:bg-[#f1f3f7]"
+                className="w-full rounded-xl border border-student-border bg-white p-4 text-xs font-mono text-student-ink placeholder-[#9aa0b0] focus:border-student-primary focus:outline-none transition-all disabled:bg-student-canvas"
               />
             </div>
 
@@ -1077,7 +1083,7 @@ export function FormalWritingB2LessonView({
                     <button
                       type="button"
                       onClick={() => handleResetTask(activePracticeTask.id)}
-                      className="text-xs font-semibold text-[#50576b] hover:text-[#202438] underline cursor-pointer"
+                      className="text-xs font-semibold text-student-muted hover:text-student-ink underline cursor-pointer"
                     >
                       Edit Response
                     </button>
@@ -1091,7 +1097,7 @@ export function FormalWritingB2LessonView({
                           );
                           if (nextTask) setSelectedTaskId(nextTask.id);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
                       >
                         <span>Next Task</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -1103,7 +1109,7 @@ export function FormalWritingB2LessonView({
                     type="button"
                     onClick={() => handleSubmitTask(activePracticeTask)}
                     disabled={currentTaskWords < 10}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-40 transition-all cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
                     <span>Submit Task {activePracticeTask.id}</span>
@@ -1120,7 +1126,7 @@ export function FormalWritingB2LessonView({
                     [activePracticeTask.id]: !prev[activePracticeTask.id],
                   }))
                 }
-                className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-2 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-2 text-xs font-semibold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
               >
                 <Eye className="h-3.5 w-3.5" />
                 <span>
@@ -1133,16 +1139,16 @@ export function FormalWritingB2LessonView({
 
             {/* Model Answer Reveal Box */}
             {showModelAnswer[activePracticeTask.id] && (
-              <div className="rounded-xl border border-indigo-200 bg-white p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-2">
-                  <span className="text-xs font-bold text-[#5555d9] uppercase tracking-wider flex items-center gap-1.5">
+              <div className="rounded-xl border border-student-primary/25 bg-white p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-student-border pb-2">
+                  <span className="text-xs font-bold text-student-primary uppercase tracking-wider flex items-center gap-1.5">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     <span>Reference Model Answer (आदर्श उत्तर)</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => speakText(activePracticeTask.modelAnswer)}
-                    className="text-xs font-semibold text-[#5555d9] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-student-primary hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     <span>Listen</span>
@@ -1150,10 +1156,10 @@ export function FormalWritingB2LessonView({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                  <div className="bg-[#fafbfd] p-3.5 rounded-lg border border-[#e2e4ea] whitespace-pre-line text-[#202438]">
+                  <div className="bg-student-canvas p-3.5 rounded-lg border border-student-border whitespace-pre-line text-student-ink">
                     {activePracticeTask.modelAnswer}
                   </div>
-                  <div className="bg-amber-50/40 p-3.5 rounded-lg border border-amber-200/80 whitespace-pre-line text-[#202438] font-sans">
+                  <div className="bg-amber-50/40 p-3.5 rounded-lg border border-amber-200/80 whitespace-pre-line text-student-ink font-sans">
                     {activePracticeTask.modelAnswerHindi}
                   </div>
                 </div>
@@ -1163,11 +1169,11 @@ export function FormalWritingB2LessonView({
         </div>
 
         {allFiveTasksSubmitted && (
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-student-border pt-5 pb-4">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink shadow-card hover:border-student-primary hover:text-student-primary transition-all cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               <span>Save & Quit</span>
@@ -1175,7 +1181,7 @@ export function FormalWritingB2LessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
             >
               <span>Next Lesson</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -1187,3 +1193,14 @@ export function FormalWritingB2LessonView({
   );
 }
 
+
+type FormalWritingB2LessonViewBlocks = FormalWritingB2DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function FormalWritingB2LessonView(props: FormalWritingB2LessonViewProps) {
+  return (
+    <LessonContentGate<FormalWritingB2LessonViewBlocks> lessonKey="b2_u05_formal_writing">
+      {(content) => <FormalWritingB2LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

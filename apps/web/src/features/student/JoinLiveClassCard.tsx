@@ -41,9 +41,9 @@ export function JoinLiveClassCard({ stationToken }: { stationToken: string | nul
   }
 
   return (
-    <Card className="w-full max-w-2xl">
+    <Card className="w-full max-w-5xl rounded-card border-student-border bg-student-card shadow-card">
       <CardHeader>
-        <CardTitle className="text-base">Join a live class</CardTitle>
+        <CardTitle className="text-lg font-bold text-student-ink">Join a live class</CardTitle>
         <CardDescription>Your teacher will give you a short code when the class starts.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">

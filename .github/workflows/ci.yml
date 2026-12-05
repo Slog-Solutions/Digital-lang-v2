@@ -28,4 +28,14 @@ jobs:
 
       - run: npm ci
 
+      # Server typecheck/test run in parallel with its build (the only task that
+      # runs prisma generate), so create the Prisma client before turbo starts.
+      - run: npm run prisma:generate
+
+      # tools/dictionary-build needs the git-ignored OEWN download (see its README).
+      # fetch also rewrites dictionary-sources.json; put the committed copy back so
+      # the build checks the download against the committed SHA-256.
+      - run: npm run fetch --workspace=tools/dictionary-build
+      - run: git checkout -- tools/dictionary-build/dictionary-sources.json
+
       - run: npx turbo run build typecheck lint test

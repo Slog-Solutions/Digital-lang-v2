@@ -313,7 +313,7 @@ export function NextLessonButton({
         ref={btnRef}
         type="button"
         onClick={handleClick}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:from-[#4343c4] hover:to-indigo-700 active:scale-95 transition-all shadow-md shrink-0 cursor-pointer ${className}`}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:from-student-primary-hover hover:to-student-primary active:scale-95 transition-all shadow-md shrink-0 cursor-pointer ${className}`}
         title="Save progress and open the next upcoming lesson"
       >
         <span>{buttonLabel}</span>
@@ -414,7 +414,7 @@ export function LessonSaveQuitButton({
         ref={btnRef}
         type="button"
         onClick={handleClick}
-        className={`flex items-center gap-1.5 rounded-xl bg-[#31835f] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-all shadow-sm cursor-pointer shrink-0 ${className}`}
+        className={`flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white hover:bg-student-primary transition-all shadow-sm cursor-pointer shrink-0 ${className}`}
       >
         <CheckCircle2 className="h-4 w-4" />
         <span>{buttonLabel}</span>
@@ -558,7 +558,7 @@ export function LessonSaveExitFooter({
     <section
       ref={footerRef}
       data-lesson-footer
-      className={`rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/85 via-white to-[#eeedff]/60 p-5 shadow-xs mt-6 shrink-0 ${className}`}
+      className={`rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/85 via-white to-student-soft/60 p-5 shadow-xs mt-6 shrink-0 ${className}`}
     >
       {/* ── PENDING TASK WARNING BANNER ── */}
       {pendingWarning && (
@@ -585,18 +585,18 @@ export function LessonSaveExitFooter({
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-            <h3 className="text-sm sm:text-base font-extrabold text-[#202438]">
+            <h3 className="text-sm sm:text-base font-extrabold text-student-ink">
               Complete {lessonTitle}
             </h3>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#5d6377]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-student-muted">
             <span>
               Click <strong>{buttonLabel}</strong> to save your progress and return to dashboard, or click{' '}
-              <strong className="text-[#5555d9]">Next Lesson</strong> to proceed directly.
+              <strong className="text-student-primary">Next Lesson</strong> to proceed directly.
             </span>
             {elapsedSeconds > 0 && (
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#5555d9] bg-[#eeedff] px-2.5 py-0.5 rounded-md border border-[#5555d9]/20">
-                <Clock className="h-3.5 w-3.5 text-[#5555d9]" />
+              <span className="inline-flex items-center gap-1.5 font-bold text-student-primary bg-student-soft px-2.5 py-0.5 rounded-md border border-student-primary/20">
+                <Clock className="h-3.5 w-3.5 text-student-primary" />
                 <span>Active Lesson Duration: {formattedElapsed}</span>
               </span>
             )}
@@ -617,7 +617,7 @@ export function LessonSaveExitFooter({
           <button
             type="button"
             onClick={handleNextClick}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:from-[#4343c4] hover:to-indigo-700 active:scale-95 transition-all shadow-md shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:from-student-primary-hover hover:to-student-primary active:scale-95 transition-all shadow-md shrink-0 cursor-pointer"
             title={resolvedNextTitle ? `Save progress and proceed to: ${resolvedNextTitle}` : 'Save progress and open next lesson'}
           >
             <span>Next Lesson</span>

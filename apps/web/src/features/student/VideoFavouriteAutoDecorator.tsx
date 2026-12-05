@@ -88,7 +88,7 @@ export const VideoFavouriteAutoDecorator: React.FC<VideoFavouriteAutoDecoratorPr
           mountDiv.setAttribute('data-video-favourite-mount', 'true');
           mountDiv.setAttribute('data-video-favourite-button', 'true');
           mountDiv.className =
-            'mt-3 mb-2 flex items-center justify-between rounded-xl bg-slate-50/80 px-3.5 py-2 border border-slate-200/80 shadow-2xs';
+            'mt-3 mb-2 flex items-center justify-between rounded-xl bg-slate-50/80 px-3.5 py-2 border border-slate-200/80 shadow-card';
 
           // Insert directly below video outer box
           if (outerBox.parentNode) {

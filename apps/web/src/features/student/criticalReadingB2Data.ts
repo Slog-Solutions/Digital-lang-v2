@@ -399,7 +399,7 @@ export const CRITICAL_READING_B2_DATA = {
       id: 'passage_hard',
       level: 'Hard',
       levelHindi: 'कठिन स्तर',
-      badgeColor: 'bg-purple-50 text-purple-800 border-purple-200',
+      badgeColor: 'bg-student-soft text-student-primary border-student-primary/25',
       topicEnglish: 'Artificial Intelligence in Education',
       topicHindi: 'शिक्षा में आर्टिफिशियल इंटेलिजेंस',
       suggestedTime: '8–10 minutes',

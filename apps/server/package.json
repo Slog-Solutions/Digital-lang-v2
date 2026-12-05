@@ -13,7 +13,10 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "content:extract": "node --import ./prisma/learning-content/asset-hook.mjs --import tsx prisma/learning-content/extract.ts",
+    "content:import": "tsx prisma/learning-content/import.ts",
+    "content:verify": "node --import ./prisma/learning-content/asset-hook.mjs --import tsx prisma/learning-content/verify.ts"
   },
   "dependencies": {
     "@lab/shared": "*",

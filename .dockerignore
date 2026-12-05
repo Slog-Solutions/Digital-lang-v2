@@ -21,3 +21,17 @@ docs
 *.txt
 !apps/server/content-packs/**
 deploy
+# --- added 2026-12-03 (repository audit) ---
+# Hand-made env backups hold real secrets; the .env rules above match exact names only.
+**/.env.*
+!**/.env.example
+!.env.docker.example
+**/*.env.backup*
+# Local-only material that no Dockerfile copies (root level only; Prisma
+# migrations under apps/server/prisma/migrations/*.sql are NOT affected).
+/*.sql
+/*.dump
+loecsen
+LingoHut
+models
+.local

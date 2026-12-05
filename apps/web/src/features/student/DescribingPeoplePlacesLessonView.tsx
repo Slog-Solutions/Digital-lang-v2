@@ -31,14 +31,16 @@ import {
   Filter,
   History,
 } from 'lucide-react';
-import {
-  DESCRIBING_PEOPLE_PLACES_DATA,
-  type DescribingVisualCard,
-  type VocabWord,
-  type DescribingParagraph,
-  type SentenceStructureRule,
-  type DescribingMCQQuestion,
-} from './describingPeoplePlacesData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a2_u03_describing_people).
+// Original import, kept for reference:
+// import {
+//   DESCRIBING_PEOPLE_PLACES_DATA,
+//   type DescribingVisualCard,
+//   type VocabWord,
+//   type DescribingParagraph,
+//   type SentenceStructureRule,
+//   type DescribingMCQQuestion,
+// } from './describingPeoplePlacesData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
@@ -48,6 +50,8 @@ import {
   formatDurationCompact,
 } from './resultTracker';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { DescribingVisualCard, VocabWord, DescribingParagraph, SentenceStructureRule, DescribingMCQQuestion, DescribingPeoplePlacesDataContent } from './content/types/describingPeoplePlacesData';
 
 interface DescribingPeoplePlacesLessonViewProps {
   onBackToDashboard: () => void;
@@ -57,13 +61,15 @@ interface DescribingPeoplePlacesLessonViewProps {
   studentName?: string;
 }
 
-export function DescribingPeoplePlacesLessonView({
+function DescribingPeoplePlacesLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: DescribingPeoplePlacesLessonViewProps) {
+  content,
+}: DescribingPeoplePlacesLessonViewProps & { content: DescribingPeoplePlacesLessonViewBlocks }) {
+  const { DESCRIBING_PEOPLE_PLACES_DATA } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'all' | 'video' | 'people' | 'places' | 'structures' | 'writing' | 'quiz'>('all');
 
@@ -394,9 +400,9 @@ export function DescribingPeoplePlacesLessonView({
   const wordCount = selfDescriptionText.trim() ? selfDescriptionText.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] p-4 lg:p-6 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas p-4 lg:p-6 text-student-ink">
       {/* ── HEADER BANNER ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs mb-6">
+      <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -405,23 +411,23 @@ export function DescribingPeoplePlacesLessonView({
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to dashboard</span>
             </button>
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary">
               {DESCRIBING_PEOPLE_PLACES_DATA.header.badge}
             </span>
           </div>
 
           {/* Audio Controls */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#73798b]">Audio speed:</span>
+            <span className="text-xs font-semibold text-student-muted">Audio speed:</span>
             {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
               <button
                 key={speed}
@@ -429,8 +435,8 @@ export function DescribingPeoplePlacesLessonView({
                 onClick={() => setAudioSpeed(speed)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                   audioSpeed === speed
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {speed}
@@ -450,16 +456,16 @@ export function DescribingPeoplePlacesLessonView({
         </div>
 
         <div className="mt-4">
-          <h1 className="text-2xl font-black tracking-tight text-[#202438]">
+          <h1 className="text-2xl font-black tracking-tight text-student-ink">
             {DESCRIBING_PEOPLE_PLACES_DATA.header.displayName}
           </h1>
-          <p className="mt-1 text-sm text-[#73798b]">
+          <p className="mt-1 text-sm text-student-muted">
             {DESCRIBING_PEOPLE_PLACES_DATA.learningObjectives}
           </p>
         </div>
 
         {/* Section Navigation Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-[#f0f1f6] pt-4">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-student-border pt-4">
           {[
             { id: 'all', label: 'All Content', icon: BookOpen },
             { id: 'video', label: 'Video Masterclass', icon: VideoIcon },
@@ -478,8 +484,8 @@ export function DescribingPeoplePlacesLessonView({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                   isActive
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -492,26 +498,26 @@ export function DescribingPeoplePlacesLessonView({
 
       {/* ── 1. WHAT IS DESCRIBING? (DEFINITION & ADJECTIVES) ── */}
       {(activeTab === 'all' || activeTab === 'people') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <Sparkles className="h-4 w-4" />
             </div>
-            <h2 className="text-lg font-black text-[#202438]">
+            <h2 className="text-lg font-black text-student-ink">
               {DESCRIBING_PEOPLE_PLACES_DATA.definition.title}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-            <div className="rounded-xl border border-indigo-100 bg-[#eeedff]/40 p-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9]">In English</span>
-              <p className="mt-1.5 text-sm font-semibold text-[#202438] leading-relaxed">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-4">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-student-primary">In English</span>
+              <p className="mt-1.5 text-sm font-semibold text-student-ink leading-relaxed">
                 {DESCRIBING_PEOPLE_PLACES_DATA.definition.english}
               </p>
               <button
                 type="button"
                 onClick={() => playTTSAudio(DESCRIBING_PEOPLE_PLACES_DATA.definition.english)}
-                className="mt-3 flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline"
+                className="mt-3 flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
               >
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Listen in English</span>
@@ -527,19 +533,19 @@ export function DescribingPeoplePlacesLessonView({
           </div>
 
           {/* Quick Examples */}
-          <div className="mt-4 rounded-xl border border-[#e7e9ef] bg-slate-50 p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#73798b] mb-2">Examples (उदाहरण):</div>
+          <div className="mt-4 rounded-xl border border-student-border bg-slate-50 p-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-student-muted mb-2">Examples (उदाहरण):</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {DESCRIBING_PEOPLE_PLACES_DATA.definition.examples.map((ex, idx) => (
-                <div key={idx} className="flex items-center justify-between rounded-lg bg-white p-3 border border-[#e7e9ef]">
+                <div key={idx} className="flex items-center justify-between rounded-lg bg-white p-3 border border-student-border">
                   <div>
-                    <p className="text-sm font-bold text-[#202438]">{ex.en}</p>
+                    <p className="text-sm font-bold text-student-ink">{ex.en}</p>
                     <p className="text-xs font-medium text-slate-500">{ex.hi}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(ex.en)}
-                    className="p-1.5 rounded-lg text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                    className="p-1.5 rounded-lg text-student-primary hover:bg-student-soft transition-all"
                     title="Pronounce"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -569,7 +575,7 @@ export function DescribingPeoplePlacesLessonView({
                       key={adj}
                       type="button"
                       onClick={() => playTTSAudio(adj)}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200 hover:border-emerald-400 hover:shadow-2xs transition-all"
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200 hover:border-emerald-400 hover:shadow-card transition-all"
                     >
                       <span>{adj}</span>
                       <Volume2 className="h-3 w-3 text-emerald-600" />
@@ -584,17 +590,17 @@ export function DescribingPeoplePlacesLessonView({
 
       {/* ── VIDEO MASTERCLASS SECTION ── */}
       {(activeTab === 'all' || activeTab === 'video') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {DESCRIBING_PEOPLE_PLACES_DATA.video.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {DESCRIBING_PEOPLE_PLACES_DATA.video.description}
                 </p>
               </div>
@@ -620,9 +626,9 @@ export function DescribingPeoplePlacesLessonView({
                 Your browser does not support HTML5 video.
               </video>
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                 <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                  <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                  <VideoIcon className="h-8 w-8 text-student-primary" />
                 </div>
                 <h3 className="text-xl font-black">Describing People & Places Video Masterclass</h3>
                 <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -637,7 +643,7 @@ export function DescribingPeoplePlacesLessonView({
                     setVideoHasError(false);
                     if (videoRef.current) videoRef.current.load();
                   }}
-                  className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                  className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retry loading video</span>
@@ -667,16 +673,16 @@ export function DescribingPeoplePlacesLessonView({
 
       {/* ── 2. DESCRIBING PEOPLE (APPEARANCE, PERSONALITY, BEHAVIOUR) ── */}
       {(activeTab === 'all' || activeTab === 'people') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <UserCheck className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {DESCRIBING_PEOPLE_PLACES_DATA.people.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {DESCRIBING_PEOPLE_PLACES_DATA.people.subtitle}
               </p>
             </div>
@@ -685,20 +691,20 @@ export function DescribingPeoplePlacesLessonView({
           {/* 4 Dimensions Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-5">
             {DESCRIBING_PEOPLE_PLACES_DATA.people.dimensions.map((dim, idx) => (
-              <div key={dim.id} className="rounded-xl border border-indigo-100 bg-[#eeedff]/30 p-3.5">
-                <span className="text-[10px] font-bold text-[#5555d9] uppercase tracking-wider">Dimension {idx + 1}</span>
-                <h3 className="mt-1 text-sm font-bold text-[#202438]">{dim.nameEn}</h3>
+              <div key={dim.id} className="rounded-xl border border-student-primary/25 bg-student-soft/30 p-3.5">
+                <span className="text-[10px] font-bold text-student-primary uppercase tracking-wider">Dimension {idx + 1}</span>
+                <h3 className="mt-1 text-sm font-bold text-student-ink">{dim.nameEn}</h3>
                 <p className="text-xs text-slate-500 font-medium">{dim.nameHi}</p>
-                <p className="mt-1.5 text-[11px] text-[#73798b]">{dim.desc}</p>
+                <p className="mt-1.5 text-[11px] text-student-muted">{dim.desc}</p>
               </div>
             ))}
           </div>
 
           {/* A. Physical Appearance Visual Cards */}
           <div className="mt-6">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438] flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-100 text-[#5555d9] text-xs font-bold">A</span>
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-bold">A</span>
                 Physical Appearance (शारीरिक बनावट)
               </h3>
               <span className="text-xs text-slate-500">Visual Cards with Native Pronunciation</span>
@@ -708,7 +714,7 @@ export function DescribingPeoplePlacesLessonView({
               {DESCRIBING_PEOPLE_PLACES_DATA.people.appearanceCards.map((card) => (
                 <div
                   key={card.id}
-                  className="rounded-2xl border border-[#e7e9ef] bg-white overflow-hidden shadow-2xs hover:shadow-sm hover:border-[#5555d9]/60 transition-all group flex flex-col"
+                  className="rounded-2xl border border-student-border bg-white overflow-hidden shadow-card hover:shadow-sm hover:border-student-primary/60 transition-all group flex flex-col"
                 >
                   <div className="relative aspect-4/3 w-full bg-slate-100 overflow-hidden">
                     <img
@@ -728,19 +734,19 @@ export function DescribingPeoplePlacesLessonView({
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between">
-                        <h4 className="text-base font-black text-[#202438]">{card.word}</h4>
-                        <span className="text-xs font-bold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded-md">
+                        <h4 className="text-base font-black text-student-ink">{card.word}</h4>
+                        <span className="text-xs font-bold text-student-primary bg-student-soft px-2 py-0.5 rounded-md">
                           {card.hindiMeaning}
                         </span>
                       </div>
-                      <p className="mt-2 text-xs font-bold text-[#202438]">{card.sentence}</p>
+                      <p className="mt-2 text-xs font-bold text-student-ink">{card.sentence}</p>
                       <p className="text-[11px] font-medium text-slate-500">{card.sentenceHindi}</p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => playTTSAudio(`${card.word}. ${card.sentence}`)}
-                      className="mt-3.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                      className="mt-3.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2 text-xs font-bold text-student-primary hover:bg-student-soft transition-all"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       <span>Listen & Repeat</span>
@@ -751,8 +757,8 @@ export function DescribingPeoplePlacesLessonView({
             </div>
 
             {/* More Appearance Words Table */}
-            <div className="mt-6 rounded-xl border border-[#e7e9ef] bg-slate-50/50 p-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b] mb-3">
+            <div className="mt-6 rounded-xl border border-student-border bg-slate-50/50 p-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted mb-3">
                 More Useful Words for Physical Appearance (अन्य उपयोगी शब्द):
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
@@ -761,11 +767,11 @@ export function DescribingPeoplePlacesLessonView({
                     key={w.english}
                     type="button"
                     onClick={() => playTTSAudio(w.english)}
-                    className="flex flex-col items-start rounded-xl border border-[#e7e9ef] bg-white p-2.5 text-left hover:border-[#5555d9] hover:bg-[#eeedff]/20 transition-all shadow-2xs group"
+                    className="flex flex-col items-start rounded-xl border border-student-border bg-white p-2.5 text-left hover:border-student-primary hover:bg-student-soft/20 transition-all shadow-card group"
                   >
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-xs font-black text-[#202438] group-hover:text-[#5555d9]">{w.english}</span>
-                      <Volume2 className="h-3 w-3 text-slate-400 group-hover:text-[#5555d9]" />
+                      <span className="text-xs font-black text-student-ink group-hover:text-student-primary">{w.english}</span>
+                      <Volume2 className="h-3 w-3 text-slate-400 group-hover:text-student-primary" />
                     </div>
                     <span className="text-[11px] font-medium text-slate-500 mt-0.5">{w.hindi}</span>
                   </button>
@@ -776,8 +782,8 @@ export function DescribingPeoplePlacesLessonView({
 
           {/* B. Personality Words Table & Examples */}
           <div className="mt-8">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438] flex items-center gap-2">
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold">B</span>
                 Personality (व्यक्तित्व / स्वभाव)
               </h3>
@@ -790,7 +796,7 @@ export function DescribingPeoplePlacesLessonView({
                   key={w.english}
                   type="button"
                   onClick={() => playTTSAudio(w.english)}
-                  className="flex flex-col items-start rounded-xl border border-emerald-100 bg-emerald-50/30 p-2.5 text-left hover:border-emerald-500 hover:bg-emerald-50 transition-all shadow-2xs group"
+                  className="flex flex-col items-start rounded-xl border border-emerald-100 bg-emerald-50/30 p-2.5 text-left hover:border-emerald-500 hover:bg-emerald-50 transition-all shadow-card group"
                 >
                   <div className="flex items-center justify-between w-full">
                     <span className="text-xs font-black text-emerald-950 group-hover:text-emerald-700">{w.english}</span>
@@ -802,22 +808,22 @@ export function DescribingPeoplePlacesLessonView({
             </div>
 
             {/* Personality Sentence Examples */}
-            <div className="mt-4 rounded-xl border border-[#e7e9ef] bg-white p-4 shadow-2xs">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">Personality Examples (उदाहरण):</span>
+            <div className="mt-4 rounded-xl border border-student-border bg-white p-4 shadow-card">
+              <span className="text-xs font-bold uppercase tracking-wider text-student-muted">Personality Examples (उदाहरण):</span>
               <div className="mt-2.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {DESCRIBING_PEOPLE_PLACES_DATA.people.personalityExamples.map((ex, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-[#e7e9ef]"
+                    className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-student-border"
                   >
                     <div>
-                      <p className="text-xs font-bold text-[#202438]">{ex.en}</p>
+                      <p className="text-xs font-bold text-student-ink">{ex.en}</p>
                       <p className="text-[11px] text-slate-500 font-medium">{ex.hi}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => playTTSAudio(ex.en)}
-                      className="p-1 rounded-lg text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                      className="p-1 rounded-lg text-student-primary hover:bg-student-soft transition-all"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
@@ -829,8 +835,8 @@ export function DescribingPeoplePlacesLessonView({
 
           {/* C. Behaviour Words Table & Examples */}
           <div className="mt-8">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438] flex items-center gap-2">
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">C</span>
                 Behaviour (व्यवहार)
               </h3>
@@ -843,7 +849,7 @@ export function DescribingPeoplePlacesLessonView({
                   key={w.english}
                   type="button"
                   onClick={() => playTTSAudio(w.english)}
-                  className="flex flex-col items-start rounded-xl border border-amber-200 bg-amber-50/40 p-2.5 text-left hover:border-amber-400 hover:bg-amber-50 transition-all shadow-2xs group"
+                  className="flex flex-col items-start rounded-xl border border-amber-200 bg-amber-50/40 p-2.5 text-left hover:border-amber-400 hover:bg-amber-50 transition-all shadow-card group"
                 >
                   <div className="flex items-center justify-between w-full">
                     <span className="text-xs font-black text-amber-950 group-hover:text-amber-800">{w.english}</span>
@@ -855,22 +861,22 @@ export function DescribingPeoplePlacesLessonView({
             </div>
 
             {/* Behaviour Sentence Examples */}
-            <div className="mt-4 rounded-xl border border-[#e7e9ef] bg-white p-4 shadow-2xs">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">Behaviour Examples (उदाहरण):</span>
+            <div className="mt-4 rounded-xl border border-student-border bg-white p-4 shadow-card">
+              <span className="text-xs font-bold uppercase tracking-wider text-student-muted">Behaviour Examples (उदाहरण):</span>
               <div className="mt-2.5 grid grid-cols-1 md:grid-cols-3 gap-2.5">
                 {DESCRIBING_PEOPLE_PLACES_DATA.people.behaviourExamples.map((ex, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-[#e7e9ef]"
+                    className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-student-border"
                   >
                     <div>
-                      <p className="text-xs font-bold text-[#202438]">{ex.en}</p>
+                      <p className="text-xs font-bold text-student-ink">{ex.en}</p>
                       <p className="text-[11px] text-slate-500 font-medium">{ex.hi}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => playTTSAudio(ex.en)}
-                      className="p-1 rounded-lg text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                      className="p-1 rounded-lg text-student-primary hover:bg-student-soft transition-all"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
@@ -884,16 +890,16 @@ export function DescribingPeoplePlacesLessonView({
 
       {/* ── 3. DESCRIBING PLACES (VISUAL CARDS, VOCABULARY, SAMPLE PARAGRAPHS) ── */}
       {(activeTab === 'all' || activeTab === 'places') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <Building2 className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {DESCRIBING_PEOPLE_PLACES_DATA.places.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {DESCRIBING_PEOPLE_PLACES_DATA.places.subtitle}
               </p>
             </div>
@@ -904,7 +910,7 @@ export function DescribingPeoplePlacesLessonView({
             {DESCRIBING_PEOPLE_PLACES_DATA.places.dimensions.map((dim) => (
               <span
                 key={dim.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-[#eeedff]/60 px-3 py-1 text-xs font-bold text-[#5555d9]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-student-primary/25 bg-student-soft/60 px-3 py-1 text-xs font-bold text-student-primary"
               >
                 <span>{dim.nameEn}</span>
                 <span className="text-[11px] text-slate-500 font-medium">({dim.nameHi})</span>
@@ -914,9 +920,9 @@ export function DescribingPeoplePlacesLessonView({
 
           {/* A. Words Used to Describe Places (Visual Cards) */}
           <div className="mt-5">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438] flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-100 text-[#5555d9] text-xs font-bold">A</span>
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-bold">A</span>
                 Words Used to Describe Places (जगहों का वर्णन करने वाले शब्द)
               </h3>
               <span className="text-xs text-slate-500">Visual Cards with Native Pronunciation</span>
@@ -926,7 +932,7 @@ export function DescribingPeoplePlacesLessonView({
               {DESCRIBING_PEOPLE_PLACES_DATA.places.placeCards.map((card) => (
                 <div
                   key={card.id}
-                  className="rounded-2xl border border-[#e7e9ef] bg-white overflow-hidden shadow-2xs hover:shadow-sm hover:border-[#5555d9]/60 transition-all group flex flex-col"
+                  className="rounded-2xl border border-student-border bg-white overflow-hidden shadow-card hover:shadow-sm hover:border-student-primary/60 transition-all group flex flex-col"
                 >
                   <div className="relative aspect-4/3 w-full bg-slate-100 overflow-hidden">
                     <img
@@ -945,19 +951,19 @@ export function DescribingPeoplePlacesLessonView({
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between">
-                        <h4 className="text-base font-black text-[#202438]">{card.word}</h4>
-                        <span className="text-xs font-bold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded-md">
+                        <h4 className="text-base font-black text-student-ink">{card.word}</h4>
+                        <span className="text-xs font-bold text-student-primary bg-student-soft px-2 py-0.5 rounded-md">
                           {card.hindiMeaning}
                         </span>
                       </div>
-                      <p className="mt-2 text-xs font-bold text-[#202438]">{card.sentence}</p>
+                      <p className="mt-2 text-xs font-bold text-student-ink">{card.sentence}</p>
                       <p className="text-[11px] font-medium text-slate-500">{card.sentenceHindi}</p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => playTTSAudio(`${card.word}. ${card.sentence}`)}
-                      className="mt-3.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                      className="mt-3.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2 text-xs font-bold text-student-primary hover:bg-student-soft transition-all"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       <span>Listen & Repeat</span>
@@ -968,8 +974,8 @@ export function DescribingPeoplePlacesLessonView({
             </div>
 
             {/* B. More Useful Words for Places */}
-            <div className="mt-6 rounded-xl border border-[#e7e9ef] bg-slate-50/50 p-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b] mb-3">
+            <div className="mt-6 rounded-xl border border-student-border bg-slate-50/50 p-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted mb-3">
                 More Useful Words for Describing Places (अन्य उपयोगी शब्द):
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-2">
@@ -978,11 +984,11 @@ export function DescribingPeoplePlacesLessonView({
                     key={w.english}
                     type="button"
                     onClick={() => playTTSAudio(w.english)}
-                    className="flex flex-col items-start rounded-xl border border-[#e7e9ef] bg-white p-2.5 text-left hover:border-[#5555d9] hover:bg-[#eeedff]/20 transition-all shadow-2xs group"
+                    className="flex flex-col items-start rounded-xl border border-student-border bg-white p-2.5 text-left hover:border-student-primary hover:bg-student-soft/20 transition-all shadow-card group"
                   >
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-xs font-black text-[#202438] group-hover:text-[#5555d9]">{w.english}</span>
-                      <Volume2 className="h-3 w-3 text-slate-400 group-hover:text-[#5555d9]" />
+                      <span className="text-xs font-black text-student-ink group-hover:text-student-primary">{w.english}</span>
+                      <Volume2 className="h-3 w-3 text-slate-400 group-hover:text-student-primary" />
                     </div>
                     <span className="text-[11px] font-medium text-slate-500 mt-0.5">{w.hindi}</span>
                   </button>
@@ -993,9 +999,9 @@ export function DescribingPeoplePlacesLessonView({
 
           {/* C. Examples of Describing Places (Paragraphs with Audio) */}
           <div className="mt-8">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438] flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-purple-100 text-purple-700 text-xs font-bold">C</span>
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-bold">C</span>
                 Examples of Describing Places (स्थानों के वर्णन के उदाहरण)
               </h3>
               <span className="text-xs text-slate-500">Read & Listen Practice</span>
@@ -1005,30 +1011,30 @@ export function DescribingPeoplePlacesLessonView({
               {DESCRIBING_PEOPLE_PLACES_DATA.places.paragraphs.map((p) => (
                 <div
                   key={p.id}
-                  className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs flex flex-col justify-between hover:border-[#5555d9]/60 transition-all"
+                  className="rounded-2xl border border-student-border bg-white p-5 shadow-card flex flex-col justify-between hover:border-student-primary/60 transition-all"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
                         <span className="text-2xl">{p.icon}</span>
                         <div>
-                          <h4 className="text-sm font-black text-[#202438]">{p.title}</h4>
+                          <h4 className="text-sm font-black text-student-ink">{p.title}</h4>
                           <span className="text-[11px] font-medium text-slate-500">{p.hindiTitle}</span>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(p.textEn)}
-                        className="p-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 transition-all"
+                        className="p-2 rounded-xl bg-student-soft text-student-primary hover:bg-student-soft transition-all"
                         title="Listen to full passage"
                       >
                         <Volume2 className="h-4 w-4" />
                       </button>
                     </div>
 
-                    <div className="rounded-xl border border-purple-100 bg-purple-50/30 p-3.5 mb-3">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">English</span>
-                      <p className="mt-1 text-xs text-[#202438] font-medium leading-relaxed">
+                    <div className="rounded-xl border border-student-primary/25 bg-student-soft/30 p-3.5 mb-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary">English</span>
+                      <p className="mt-1 text-xs text-student-ink font-medium leading-relaxed">
                         {p.textEn}
                       </p>
                     </div>
@@ -1044,7 +1050,7 @@ export function DescribingPeoplePlacesLessonView({
                   <button
                     type="button"
                     onClick={() => playTTSAudio(p.textEn)}
-                    className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 py-2 text-xs font-bold text-purple-700 hover:bg-purple-100 transition-all"
+                    className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-student-primary/25 bg-student-soft py-2 text-xs font-bold text-student-primary hover:bg-student-soft transition-all"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     <span>Listen narration</span>
@@ -1058,16 +1064,16 @@ export function DescribingPeoplePlacesLessonView({
 
       {/* ── 4. HOW TO MAKE DESCRIPTIVE SENTENCES ── */}
       {(activeTab === 'all' || activeTab === 'structures') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {DESCRIBING_PEOPLE_PLACES_DATA.sentenceStructures.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {DESCRIBING_PEOPLE_PLACES_DATA.sentenceStructures.subtitle}
               </p>
             </div>
@@ -1077,27 +1083,27 @@ export function DescribingPeoplePlacesLessonView({
             {DESCRIBING_PEOPLE_PLACES_DATA.sentenceStructures.rules.map((rule, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-[#e7e9ef] bg-white p-4 shadow-2xs hover:border-[#5555d9] transition-all flex flex-col justify-between"
+                className="rounded-xl border border-student-border bg-white p-4 shadow-card hover:border-student-primary transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                    <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                       Rule #{idx + 1}
                     </span>
                     <button
                       type="button"
                       onClick={() => playTTSAudio(rule.example)}
-                      className="p-1 rounded-md text-[#5555d9] hover:bg-[#eeedff]"
+                      className="p-1 rounded-md text-student-primary hover:bg-student-soft"
                       title="Pronounce"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <code className="text-xs font-bold text-indigo-900 bg-indigo-50/80 px-2 py-1 rounded block">
+                  <code className="text-xs font-bold text-student-primary bg-student-soft/80 px-2 py-1 rounded block">
                     {rule.structure}
                   </code>
                   <div className="mt-3">
-                    <p className="text-sm font-bold text-[#202438]">{rule.example}</p>
+                    <p className="text-sm font-bold text-student-ink">{rule.example}</p>
                     <p className="text-xs text-slate-500 font-medium">{rule.hindi}</p>
                   </div>
                 </div>
@@ -1115,8 +1121,8 @@ export function DescribingPeoplePlacesLessonView({
                 </h4>
                 <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {DESCRIBING_PEOPLE_PLACES_DATA.sentenceStructures.rememberBox.map((box) => (
-                    <div key={box.word} className="rounded-lg bg-white p-2.5 border border-amber-200 text-center shadow-2xs">
-                      <span className="text-xs font-black text-[#202438]">{box.word}</span>
+                    <div key={box.word} className="rounded-lg bg-white p-2.5 border border-amber-200 text-center shadow-card">
+                      <span className="text-xs font-black text-student-ink">{box.word}</span>
                       <span className="text-[11px] text-amber-900 block font-medium mt-0.5">= {box.hindi}</span>
                     </div>
                   ))}
@@ -1132,31 +1138,31 @@ export function DescribingPeoplePlacesLessonView({
         <section
           id="section-describe-yourself"
           data-task-submitted={isSelfDescriptionSubmitted ? 'true' : undefined}
-          className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6"
+          className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6"
         >
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <PenTool className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {DESCRIBING_PEOPLE_PLACES_DATA.practiceWriting.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {DESCRIBING_PEOPLE_PLACES_DATA.practiceWriting.subtitle}
               </p>
             </div>
           </div>
 
           {/* Guided prompt hints */}
-          <div className="my-4 rounded-xl border border-[#eeedff] bg-[#eeedff]/40 p-4">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9] mb-1.5 block">
+          <div className="my-4 rounded-xl border border-student-soft bg-student-soft/40 p-4">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-student-primary mb-1.5 block">
               Guiding Questions to Help You Write:
             </span>
-            <ul className="space-y-1 text-xs text-[#202438]">
+            <ul className="space-y-1 text-xs text-student-ink">
               {DESCRIBING_PEOPLE_PLACES_DATA.practiceWriting.prompts.map((prompt, idx) => (
                 <li key={idx} className="flex items-center gap-2">
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#5555d9] text-[9px] font-bold text-white">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-student-primary text-[9px] font-bold text-white">
                     {idx + 1}
                   </span>
                   <span>{prompt}</span>
@@ -1175,12 +1181,12 @@ export function DescribingPeoplePlacesLessonView({
                 setIsSelfDescriptionSubmitted(false);
               }}
               placeholder={DESCRIBING_PEOPLE_PLACES_DATA.practiceWriting.placeholder}
-              className="w-full rounded-xl border border-[#e7e9ef] p-4 text-sm font-medium text-[#202438] placeholder:text-slate-400 focus:border-[#5555d9] focus:outline-hidden focus:ring-2 focus:ring-[#5555d9]/20 transition-all leading-relaxed"
+              className="w-full rounded-xl border border-student-border p-4 text-sm font-medium text-student-ink placeholder:text-slate-400 focus:border-student-primary focus:outline-hidden focus:ring-2 focus:ring-student-primary/20 transition-all leading-relaxed"
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
               <div className="flex items-center gap-3">
-                <span>Words: <strong className="text-[#202438]">{wordCount}</strong></span>
-                <span>Characters: <strong className="text-[#202438]">{selfDescriptionText.length}</strong></span>
+                <span>Words: <strong className="text-student-ink">{wordCount}</strong></span>
+                <span>Characters: <strong className="text-student-ink">{selfDescriptionText.length}</strong></span>
               </div>
               <div className="flex items-center gap-2">
                 {isSelfDescriptionSubmitted && (
@@ -1194,7 +1200,7 @@ export function DescribingPeoplePlacesLessonView({
                   onClick={handleSaveSelfDescription}
                   disabled={!selfDescriptionText.trim()}
                   data-task-submitted={isSelfDescriptionSubmitted ? 'true' : undefined}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs"
+                  className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{isSelfDescriptionSubmitted ? 'Update Description' : 'Submit Description'}</span>
@@ -1212,7 +1218,7 @@ export function DescribingPeoplePlacesLessonView({
               <button
                 type="button"
                 onClick={() => openGrammarAttemptHistory()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-student-primary px-3 py-1.5 text-[11px] font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer"
               >
                 <History className="h-3.5 w-3.5" />
                 <span>View in Attempt History</span>
@@ -1227,18 +1233,18 @@ export function DescribingPeoplePlacesLessonView({
         <section
           id="section-describing-test"
           data-task-submitted={isQuizSubmitted ? 'true' : undefined}
-          className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6"
+          className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4 mb-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                 <Award className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {DESCRIBING_PEOPLE_PLACES_DATA.quiz.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {DESCRIBING_PEOPLE_PLACES_DATA.quiz.subtitle}
                 </p>
               </div>
@@ -1246,13 +1252,13 @@ export function DescribingPeoplePlacesLessonView({
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Progress Count */}
-              <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438]">
+              <div className="rounded-xl border border-student-border bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-student-ink">
                 <span>{answeredCount} / {DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions} answered</span>
               </div>
 
               {/* Timer */}
               <div
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-2xs ${
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-card ${
                   timeRemainingSeconds <= 60 && isTimerRunning
                     ? 'border-rose-300 bg-rose-50 text-rose-900 animate-pulse'
                     : 'border-amber-200 bg-amber-50 text-amber-800'
@@ -1272,7 +1278,7 @@ export function DescribingPeoplePlacesLessonView({
                   <button
                     type="button"
                     onClick={handleStartQuiz}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-card transition-all cursor-pointer"
                     title="Click to start 10-minute MCQ test"
                   >
                     <Play className="h-3 w-3 fill-current" />
@@ -1282,7 +1288,7 @@ export function DescribingPeoplePlacesLessonView({
                   <button
                     type="button"
                     onClick={() => setIsTimerRunning((r) => !r)}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                     title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
                   >
                     {isTimerRunning ? (
@@ -1302,7 +1308,7 @@ export function DescribingPeoplePlacesLessonView({
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake</span>
@@ -1313,14 +1319,14 @@ export function DescribingPeoplePlacesLessonView({
 
           {/* Quiz Score Summary (When Submitted) */}
           {isQuizSubmitted && quizScore !== null && (
-            <div className="mb-6 rounded-2xl border border-indigo-100 bg-gradient-to-r from-[#eeedff]/60 to-purple-50 p-5">
+            <div className="mb-6 rounded-2xl border border-student-primary/25 bg-gradient-to-r from-student-soft/60 to-student-soft p-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5555d9] text-white">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-student-primary text-white">
                     <GraduationCap className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-[#202438]">Assessment Complete!</h3>
+                    <h3 className="text-base font-black text-student-ink">Assessment Complete!</h3>
                     <p className="text-xs text-slate-600">Review your answers and detailed explanations below.</p>
                   </div>
                 </div>
@@ -1328,13 +1334,13 @@ export function DescribingPeoplePlacesLessonView({
                 <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                   <div className="text-center">
                     <span className="text-[10px] uppercase font-bold text-slate-500">Score</span>
-                    <p className="text-xl font-black text-[#5555d9]">
+                    <p className="text-xl font-black text-student-primary">
                       {quizScore} / {DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions}
                     </p>
                   </div>
                   <div className="text-center">
                     <span className="text-[10px] uppercase font-bold text-slate-500">Percentage</span>
-                    <p className="text-xl font-black text-[#202438]">
+                    <p className="text-xl font-black text-student-ink">
                       {Math.round((quizScore / DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions) * 100)}%
                     </p>
                   </div>
@@ -1348,7 +1354,7 @@ export function DescribingPeoplePlacesLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndQuit}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                       title="Save progress and return to dashboard"
                     >
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -1357,7 +1363,7 @@ export function DescribingPeoplePlacesLessonView({
                     <button
                       type="button"
                       onClick={handleNextLesson}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                       title="Mark lesson done and proceed to next lesson"
                     >
                       <span>Next Lesson</span>
@@ -1375,8 +1381,8 @@ export function DescribingPeoplePlacesLessonView({
               <div className="flex items-center gap-2.5">
                 <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
                 <div>
-                  <span className="font-bold block text-sm text-[#202438]">Test is Locked</span>
-                  <span className="text-[#64748b]">
+                  <span className="font-bold block text-sm text-student-ink">Test is Locked</span>
+                  <span className="text-student-muted">
                     Questions will unlock and the 10-minute timer will begin once you click <strong>Start Test</strong>.
                   </span>
                 </div>
@@ -1407,8 +1413,8 @@ export function DescribingPeoplePlacesLessonView({
                         ? 'border-emerald-200 bg-emerald-50/20'
                         : 'border-red-200 bg-red-50/20'
                       : selected
-                        ? 'border-[#5555d9]/40 bg-white shadow-2xs'
-                        : 'border-[#e7e9ef] bg-white'
+                        ? 'border-student-primary/40 bg-white shadow-card'
+                        : 'border-student-border bg-white'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -1416,7 +1422,7 @@ export function DescribingPeoplePlacesLessonView({
                       <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-black text-slate-700">
                         {idx + 1}
                       </span>
-                      <h4 className="text-sm font-bold text-[#202438]">{q.question}</h4>
+                      <h4 className="text-sm font-bold text-student-ink">{q.question}</h4>
                     </div>
 
                     {isQuizSubmitted && (
@@ -1447,7 +1453,7 @@ export function DescribingPeoplePlacesLessonView({
                       const isOptionSelected = selected === optKey;
                       const isOptionCorrect = q.correctAnswer === optKey;
 
-                      let btnStyle = 'border-[#e7e9ef] bg-white hover:bg-slate-50 text-[#202438]';
+                      let btnStyle = 'border-student-border bg-white hover:bg-slate-50 text-student-ink';
                       if (!timerStarted && !isQuizSubmitted) {
                         btnStyle = 'border-slate-200 bg-slate-50/70 text-slate-400 cursor-not-allowed opacity-75';
                       } else if (isQuizSubmitted) {
@@ -1459,7 +1465,7 @@ export function DescribingPeoplePlacesLessonView({
                           btnStyle = 'border-slate-200 bg-slate-50 text-slate-400';
                         }
                       } else if (isOptionSelected) {
-                        btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs';
+                        btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card';
                       }
 
                       return (
@@ -1473,7 +1479,7 @@ export function DescribingPeoplePlacesLessonView({
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                               isOptionSelected
-                                ? 'bg-[#5555d9] text-white'
+                                ? 'bg-student-primary text-white'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -1487,8 +1493,8 @@ export function DescribingPeoplePlacesLessonView({
 
                   {/* Explanation (Shown when submitted) */}
                   {isQuizSubmitted && (
-                    <div className="mt-3 rounded-xl border border-indigo-100 bg-[#eeedff]/30 p-3 text-xs text-[#202438]">
-                      <span className="font-bold text-[#5555d9]">Explanation: </span>
+                    <div className="mt-3 rounded-xl border border-student-primary/25 bg-student-soft/30 p-3 text-xs text-student-ink">
+                      <span className="font-bold text-student-primary">Explanation: </span>
                       <span>{q.explanation}</span>
                     </div>
                   )}
@@ -1498,7 +1504,7 @@ export function DescribingPeoplePlacesLessonView({
           </div>
 
           {/* Bottom Actions */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-student-border pt-4">
             <span className="text-xs text-slate-500">
               {!isQuizSubmitted ? (
                 !timerStarted ? (
@@ -1522,7 +1528,7 @@ export function DescribingPeoplePlacesLessonView({
                   }
                 }}
                 disabled={timerStarted && answeredCount === 0}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
               >
                 {!timerStarted ? (
                   <>
@@ -1541,7 +1547,7 @@ export function DescribingPeoplePlacesLessonView({
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake test</span>
@@ -1550,7 +1556,7 @@ export function DescribingPeoplePlacesLessonView({
                 <button
                   type="button"
                   onClick={handleSaveAndQuit}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                   title="Save progress and return to dashboard"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1560,7 +1566,7 @@ export function DescribingPeoplePlacesLessonView({
                 <button
                   type="button"
                   onClick={handleNextLesson}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                   title="Mark lesson done and proceed to next lesson"
                 >
                   <span>Next Lesson</span>
@@ -1575,10 +1581,10 @@ export function DescribingPeoplePlacesLessonView({
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e7e9ef]">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-student-border">
             <div className="flex items-center gap-3 text-amber-600 mb-2">
               <AlertCircle className="h-6 w-6" />
-              <h3 className="text-base font-black text-[#202438]">Submit Practice Test?</h3>
+              <h3 className="text-base font-black text-student-ink">Submit Practice Test?</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               You have answered <strong>{answeredCount} of {DESCRIBING_PEOPLE_PLACES_DATA.quiz.totalQuestions}</strong> questions.
@@ -1593,14 +1599,14 @@ export function DescribingPeoplePlacesLessonView({
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
               >
                 Keep working
               </button>
               <button
                 type="button"
                 onClick={evaluateQuiz}
-                className="rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs"
+                className="rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs"
               >
                 Confirm & Submit
               </button>
@@ -1612,3 +1618,14 @@ export function DescribingPeoplePlacesLessonView({
   );
 }
 
+
+type DescribingPeoplePlacesLessonViewBlocks = DescribingPeoplePlacesDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function DescribingPeoplePlacesLessonView(props: DescribingPeoplePlacesLessonViewProps) {
+  return (
+    <LessonContentGate<DescribingPeoplePlacesLessonViewBlocks> lessonKey="a2_u03_describing_people">
+      {(content) => <DescribingPeoplePlacesLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

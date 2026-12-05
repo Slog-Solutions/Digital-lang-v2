@@ -66,7 +66,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         {/* Modal Top Bar */}
         <div className="flex items-center justify-between px-5 py-3.5 bg-slate-950/80 border-b border-slate-800/80 text-white">
           <div className="flex items-center gap-2.5 min-w-0 pr-4">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#5555d9]/30 text-[#a5a4ff] border border-white/10">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-primary/30 text-student-soft border border-white/10">
               <VideoIcon className="h-4 w-4" />
             </div>
             <div className="min-w-0">
@@ -75,7 +75,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               </h3>
               <div className="flex items-center gap-2 text-[11px] text-slate-400">
                 {video.levelBadge && (
-                  <span className="rounded bg-indigo-900/60 text-indigo-300 px-1.5 py-0.2 font-semibold border border-indigo-700/40">
+                  <span className="rounded bg-student-primary-hover/60 text-student-soft px-1.5 py-0.2 font-semibold border border-student-primary/40">
                     {video.levelBadge}
                   </span>
                 )}
@@ -92,7 +92,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   onClose();
                   onLaunchLesson(video);
                 }}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-student-primary px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>Go to Lesson</span>
@@ -127,9 +127,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               Your browser does not support HTML5 video.
             </video>
           ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-tr from-slate-950 via-slate-900 to-indigo-950 text-white">
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-tr from-slate-950 via-slate-900 to-student-primary text-white">
               <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                <VideoIcon className="h-8 w-8 text-student-primary" />
               </div>
               <h3 className="text-lg sm:text-xl font-black text-white">
                 {video.title || video.lessonTitle}
@@ -164,7 +164,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                       onClose();
                       onLaunchLesson(video);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
                     <span>Open Full Lesson</span>
@@ -192,7 +192,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   onClose();
                   onLaunchLesson(video);
                 }}
-                className="inline-flex items-center gap-1 text-[#a5a4ff] hover:text-white font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-student-soft hover:text-white font-bold transition-colors cursor-pointer"
               >
                 <span>Launch Lesson View</span>
                 <ExternalLink className="h-3.5 w-3.5" />

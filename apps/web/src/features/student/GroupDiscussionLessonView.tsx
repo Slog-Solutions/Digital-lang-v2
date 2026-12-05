@@ -31,14 +31,18 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import {
-  GROUP_DISCUSSION_DATA,
-  type GDSampleDiscussion,
-  type GDPhraseCategory,
-} from './groupDiscussionData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b1_u03_group_discussion).
+// Original import, kept for reference:
+// import {
+//   GROUP_DISCUSSION_DATA,
+//   type GDSampleDiscussion,
+//   type GDPhraseCategory,
+// } from './groupDiscussionData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import { recordExerciseAttempt } from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { GDSampleDiscussion, GDPhraseCategory, GroupDiscussionDataContent } from './content/types/groupDiscussionData';
 
 interface GroupDiscussionLessonViewProps {
   onBackToDashboard: () => void;
@@ -47,12 +51,14 @@ interface GroupDiscussionLessonViewProps {
   studentName?: string;
 }
 
-export function GroupDiscussionLessonView({
+function GroupDiscussionLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   studentId,
   studentName,
-}: GroupDiscussionLessonViewProps) {
+  content,
+}: GroupDiscussionLessonViewProps & { content: GroupDiscussionLessonViewBlocks }) {
+  const { GROUP_DISCUSSION_DATA } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'concepts' | 'rules' | 'starters' | 'phrases' | 'samples' | 'activities' | 'challenge'
@@ -159,7 +165,7 @@ export function GroupDiscussionLessonView({
   // Play full discussion sequentially
   function playFullDiscussion(discussion: GDSampleDiscussion) {
     stopTTSAudio();
-    let currentIdx = 0;
+    const currentIdx = 0;
 
     function playTurn(idx: number) {
       if (idx >= discussion.turns.length) {
@@ -292,25 +298,7 @@ export function GroupDiscussionLessonView({
       const detectedPhrases: string[] = [];
 
       // Check for polite discussion phrases
-      const targetPhrases = [
-        'in my opinion',
-        'i think',
-        'i believe',
-        'i agree',
-        'i respect your opinion',
-        'i have a different opinion',
-        'for example',
-        'moreover',
-        'to conclude',
-        'finally',
-        'according to me',
-        'on the other hand',
-        'human teachers',
-        'artificial intelligence',
-        'emotions',
-        'skills',
-        'work together',
-      ];
+      const targetPhrases = content.targetPhrases /* lesson content from the database; original in content-source/GroupDiscussionLessonView.content.ts */;
 
       targetPhrases.forEach((p) => {
         if (lower.includes(p)) {
@@ -336,10 +324,7 @@ export function GroupDiscussionLessonView({
       ];
       if (recordedAudioUrl) strengths.push('Participated actively with oral audio recording.');
 
-      const tips = [
-        'Remember to invite others to speak after making your point ("What are your thoughts on this?").',
-        'Provide specific real-world examples from classroom or online learning experiences.',
-      ];
+      const tips = content.tips /* lesson content from the database; original in content-source/GroupDiscussionLessonView.content.ts */;
 
       const hindiRemarks =
         score >= 18
@@ -409,9 +394,9 @@ export function GroupDiscussionLessonView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <header className="sticky top-0 z-30 border-b border-[#e7e9ef] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -420,34 +405,34 @@ export function GroupDiscussionLessonView({
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7] transition-all shadow-2xs"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-student-border bg-white text-student-muted hover:bg-student-canvas transition-all shadow-card"
               title="Back to dashboard"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#5555d9]">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-student-primary">
                   B1 · Intermediate · Unit 03
                 </span>
-                <span className="text-xs text-[#73798b]">Collegiate Debate & Speaking Lab</span>
+                <span className="text-xs text-student-muted">Collegiate Debate & Speaking Lab</span>
               </div>
-              <h1 className="text-base sm:text-lg font-black text-[#202438]">
-                Group Discussion <span className="font-normal text-xs text-[#73798b]">(समूह चर्चा)</span>
+              <h1 className="text-base sm:text-lg font-black text-student-ink">
+                Group Discussion <span className="font-normal text-xs text-student-muted">(समूह चर्चा)</span>
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {/* Audio Speed Selector */}
-            <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-0.5 text-xs font-bold text-[#454954]">
+            <div className="flex items-center rounded-xl border border-student-border bg-student-canvas p-0.5 text-xs font-bold text-student-muted">
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                 <button
                   key={spd}
                   type="button"
                   onClick={() => setAudioSpeed(spd)}
                   className={`rounded-lg px-2 py-1 transition-all ${
-                    audioSpeed === spd ? 'bg-white text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                    audioSpeed === spd ? 'bg-white text-student-primary shadow-card' : 'hover:text-student-ink'
                   }`}
                 >
                   {spd}
@@ -475,7 +460,7 @@ export function GroupDiscussionLessonView({
                 const testEl = document.getElementById('section-gd-challenge');
                 if (testEl) testEl.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-[#4343c4] hover:to-indigo-700 transition-all"
+              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-student-primary-hover hover:to-student-primary transition-all"
             >
               <Users className="h-3.5 w-3.5" />
               <span>Final GD Challenge</span>
@@ -502,8 +487,8 @@ export function GroupDiscussionLessonView({
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`whitespace-nowrap rounded-xl px-3 py-1.5 transition-all ${
                 activeTab === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] hover:bg-[#f1f3f7] hover:text-[#202438] border border-[#e7e9ef]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted hover:bg-student-canvas hover:text-student-ink border border-student-border'
               }`}
             >
               {tab.label}
@@ -516,17 +501,17 @@ export function GroupDiscussionLessonView({
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-8">
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <VideoIcon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {GROUP_DISCUSSION_DATA.video.title}
                   </h2>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     {GROUP_DISCUSSION_DATA.video.description}
                   </p>
                 </div>
@@ -552,9 +537,9 @@ export function GroupDiscussionLessonView({
                   Your browser does not support HTML5 video.
                 </video>
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                   <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                    <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                    <VideoIcon className="h-8 w-8 text-student-primary" />
                   </div>
                   <h3 className="text-xl font-black">Group Discussion Video Masterclass</h3>
                   <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -569,7 +554,7 @@ export function GroupDiscussionLessonView({
                       setVideoHasError(false);
                       if (videoRef.current) videoRef.current.load();
                     }}
-                    className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                    className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retry Loading Video</span>
@@ -584,17 +569,17 @@ export function GroupDiscussionLessonView({
         {(activeTab === 'all' || activeTab === 'concepts') && (
           <div className="space-y-6">
             {/* 1. What is Group Discussion? */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     1
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {GROUP_DISCUSSION_DATA.section1Definition.headingEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {GROUP_DISCUSSION_DATA.section1Definition.headingHindi}
                     </span>
                   </div>
@@ -608,24 +593,24 @@ export function GroupDiscussionLessonView({
                       GROUP_DISCUSSION_DATA.section1Definition.english
                     )
                   }
-                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs ${
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-card ${
                     activeAudioKey === 'def_gd' && isPlayingAudio
-                      ? 'border-indigo-400 bg-indigo-50 text-[#5555d9]'
-                      : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                      ? 'border-student-primary bg-student-soft text-student-primary'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+                  <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                   <span>{activeAudioKey === 'def_gd' && isPlayingAudio ? 'Speaking...' : 'Listen Audio'}</span>
                 </button>
               </div>
 
               {/* Definition Box */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                     English Definition
                   </span>
-                  <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+                  <p className="text-sm font-semibold text-student-ink leading-relaxed">
                     {GROUP_DISCUSSION_DATA.section1Definition.english}
                   </p>
                 </div>
@@ -648,18 +633,18 @@ export function GroupDiscussionLessonView({
 
                 <div className="space-y-2.5">
                   {GROUP_DISCUSSION_DATA.section1Definition.example.dialogue.map((turn, i) => (
-                    <div key={i} className="flex items-start gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-                      <span className="h-6 px-2 rounded-md bg-indigo-50 text-[#5555d9] text-[10px] font-bold flex items-center shrink-0">
+                    <div key={i} className="flex items-start gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-card">
+                      <span className="h-6 px-2 rounded-md bg-student-soft text-student-primary text-[10px] font-bold flex items-center shrink-0">
                         {turn.speaker}
                       </span>
                       <div className="flex-1">
-                        <p className="text-xs font-bold text-[#202438]">{turn.englishText}</p>
-                        <p className="text-[11px] text-[#73798b] mt-0.5">{turn.hindiText}</p>
+                        <p className="text-xs font-bold text-student-ink">{turn.englishText}</p>
+                        <p className="text-[11px] text-student-muted mt-0.5">{turn.hindiText}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(`snip_${i}`, `${turn.speaker}: ${turn.englishText}`)}
-                        className="text-slate-400 hover:text-[#5555d9] p-1"
+                        className="text-slate-400 hover:text-student-primary p-1"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -670,17 +655,17 @@ export function GroupDiscussionLessonView({
             </section>
 
             {/* 2. Objectives of Group Discussion */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     2
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       Objectives of Group Discussion
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       Group Discussion के उद्देश्य (8 Key Core Competencies)
                     </span>
                   </div>
@@ -691,25 +676,25 @@ export function GroupDiscussionLessonView({
                 {GROUP_DISCUSSION_DATA.section2Objectives.map((obj) => (
                   <div
                     key={obj.id}
-                    className="flex flex-col justify-between rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/30 via-white to-purple-50/20 p-3.5 hover:border-indigo-300 transition-all shadow-2xs"
+                    className="flex flex-col justify-between rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/30 via-white to-student-soft/20 p-3.5 hover:border-student-primary transition-all shadow-card"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-100 text-[#5555d9] text-[10px] font-black">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-student-soft text-student-primary text-[10px] font-black">
                           {obj.id}
                         </span>
                         <button
                           type="button"
                           onClick={() => playTTSAudio(`obj_${obj.id}`, obj.objectiveEnglish)}
-                          className="text-slate-400 hover:text-[#5555d9] p-0.5"
+                          className="text-slate-400 hover:text-student-primary p-0.5"
                           title="Listen"
                         >
                           <Volume2 className="h-3 w-3" />
                         </button>
                       </div>
-                      <h3 className="text-xs font-black text-[#202438]">{obj.objectiveEnglish}</h3>
+                      <h3 className="text-xs font-black text-student-ink">{obj.objectiveEnglish}</h3>
                     </div>
-                    <p className="text-[11px] font-semibold text-[#73798b] mt-2 border-t border-indigo-50 pt-1.5">
+                    <p className="text-[11px] font-semibold text-student-muted mt-2 border-t border-student-primary/25 pt-1.5">
                       {obj.hindiMeaning}
                     </p>
                   </div>
@@ -721,16 +706,16 @@ export function GroupDiscussionLessonView({
 
         {/* ── SECTION 3: RULES OF GROUP DISCUSSION (DO'S & DON'TS) ── */}
         {(activeTab === 'all' || activeTab === 'rules') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex items-center gap-2.5 border-b border-[#f0f1f6] pb-3 mb-5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex items-center gap-2.5 border-b border-student-border pb-3 mb-5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                 3
               </span>
               <div>
-                <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                <h2 className="text-base sm:text-lg font-black text-student-ink">
                   {GROUP_DISCUSSION_DATA.section3Rules.headingEnglish}
                 </h2>
-                <span className="text-xs font-medium text-[#73798b]">
+                <span className="text-xs font-medium text-student-muted">
                   {GROUP_DISCUSSION_DATA.section3Rules.headingHindi}
                 </span>
               </div>
@@ -738,7 +723,7 @@ export function GroupDiscussionLessonView({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Do's */}
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-card">
                 <div className="flex items-center gap-2 mb-3 text-emerald-900 font-black text-sm">
                   <ShieldCheck className="h-5 w-5 text-emerald-600" />
                   <span>Do&apos;s – What You Should Do (क्या करना चाहिए)</span>
@@ -758,7 +743,7 @@ export function GroupDiscussionLessonView({
               </div>
 
               {/* Don'ts */}
-              <div className="rounded-2xl border border-rose-200 bg-rose-50/40 p-5 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/40 p-5 shadow-card">
                 <div className="flex items-center gap-2 mb-3 text-rose-900 font-black text-sm">
                   <ShieldAlert className="h-5 w-5 text-rose-600" />
                   <span>Don&apos;ts – What You Should Avoid (क्या नहीं करना चाहिए)</span>
@@ -782,16 +767,16 @@ export function GroupDiscussionLessonView({
 
         {/* ── SECTION 4: HOW TO START A GROUP DISCUSSION ── */}
         {(activeTab === 'all' || activeTab === 'starters') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex items-center gap-2.5 border-b border-[#f0f1f6] pb-3 mb-4">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex items-center gap-2.5 border-b border-student-border pb-3 mb-4">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                 4
               </span>
               <div>
-                <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                <h2 className="text-base sm:text-lg font-black text-student-ink">
                   {GROUP_DISCUSSION_DATA.section4StartingGD.headingEnglish}
                 </h2>
-                <span className="text-xs font-medium text-[#73798b]">
+                <span className="text-xs font-medium text-student-muted">
                   {GROUP_DISCUSSION_DATA.section4StartingGD.headingHindi}
                 </span>
               </div>
@@ -802,16 +787,16 @@ export function GroupDiscussionLessonView({
               {GROUP_DISCUSSION_DATA.section4StartingGD.sentences.map((sent) => (
                 <div
                   key={sent.id}
-                  className="rounded-xl border border-[#e7e9ef] bg-white p-3 hover:border-indigo-300 transition-all shadow-2xs flex items-center justify-between"
+                  className="rounded-xl border border-student-border bg-white p-3 hover:border-student-primary transition-all shadow-card flex items-center justify-between"
                 >
                   <div>
-                    <p className="text-xs font-black text-[#202438]">{sent.englishSentence}</p>
-                    <p className="text-[11px] text-[#73798b] mt-0.5">{sent.hindiMeaning}</p>
+                    <p className="text-xs font-black text-student-ink">{sent.englishSentence}</p>
+                    <p className="text-[11px] text-student-muted mt-0.5">{sent.hindiMeaning}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(`start_${sent.id}`, sent.englishSentence)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-[#5555d9] transition-all"
+                    className="p-1 rounded-lg text-slate-400 hover:text-student-primary transition-all"
                     title="Pronounce"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
@@ -821,15 +806,15 @@ export function GroupDiscussionLessonView({
             </div>
 
             {/* Example Opening Speech */}
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-soft/50 p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="rounded-md bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5555d9] border border-indigo-200">
+                <span className="rounded-md bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-student-primary border border-student-primary/25">
                   Example Opening Speech
                 </span>
                 <button
                   type="button"
                   onClick={() => playTTSAudio('open_speech', GROUP_DISCUSSION_DATA.section4StartingGD.exampleOpening.english)}
-                  className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline"
+                  className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>Listen Opening</span>
@@ -839,7 +824,7 @@ export function GroupDiscussionLessonView({
               <p className="text-xs font-semibold text-slate-900 leading-relaxed mb-2">
                 &ldquo;{GROUP_DISCUSSION_DATA.section4StartingGD.exampleOpening.english}&rdquo;
               </p>
-              <p className="text-[11px] text-[#73798b] leading-relaxed border-t border-indigo-100 pt-2">
+              <p className="text-[11px] text-student-muted leading-relaxed border-t border-student-primary/25 pt-2">
                 {GROUP_DISCUSSION_DATA.section4StartingGD.exampleOpening.hindi}
               </p>
             </div>
@@ -848,17 +833,17 @@ export function GroupDiscussionLessonView({
 
         {/* ── SECTION 5: USEFUL ENGLISH SENTENCES DURING GD ── */}
         {(activeTab === 'all' || activeTab === 'phrases') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   5
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Useful English Sentences During Group Discussion
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     चर्चा के दौरान उपयोगी वाक्य (5 Categories of Polite Conversational Phrases)
                   </span>
                 </div>
@@ -874,8 +859,8 @@ export function GroupDiscussionLessonView({
                   onClick={() => setActivePhraseCatId(cat.id)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all border ${
                     activePhraseCatId === cat.id
-                      ? 'border-[#5555d9] bg-indigo-50/70 text-[#5555d9] shadow-2xs'
-                      : 'border-[#e7e9ef] bg-white text-[#73798b] hover:bg-[#f8f9fb]'
+                      ? 'border-student-primary bg-student-soft/70 text-student-primary shadow-card'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
                   {cat.categoryTitleEnglish}
@@ -884,13 +869,13 @@ export function GroupDiscussionLessonView({
             </div>
 
             {/* Phrases in Selected Category */}
-            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/30 via-white to-slate-50 p-4">
-              <div className="flex items-center justify-between mb-3 border-b border-indigo-100 pb-2">
+            <div className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/30 via-white to-slate-50 p-4">
+              <div className="flex items-center justify-between mb-3 border-b border-student-primary/25 pb-2">
                 <div>
-                  <h3 className="text-sm font-black text-[#202438]">
+                  <h3 className="text-sm font-black text-student-ink">
                     {currentPhraseCategory.categoryTitleEnglish}
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#73798b]">
+                  <span className="text-[11px] font-semibold text-student-muted">
                     {currentPhraseCategory.categoryTitleHindi}
                   </span>
                 </div>
@@ -900,16 +885,16 @@ export function GroupDiscussionLessonView({
                 {currentPhraseCategory.phrases.map((phrase, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 shadow-2xs hover:border-indigo-200 transition-all"
+                    className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 shadow-card hover:border-student-primary/25 transition-all"
                   >
                     <div>
-                      <p className="text-xs font-black text-[#202438]">{phrase.english}</p>
-                      <p className="text-[11px] text-[#73798b] mt-0.5">{phrase.hindi}</p>
+                      <p className="text-xs font-black text-student-ink">{phrase.english}</p>
+                      <p className="text-[11px] text-student-muted mt-0.5">{phrase.hindi}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => playTTSAudio(`phr_${activePhraseCatId}_${idx}`, phrase.english)}
-                      className="text-slate-400 hover:text-[#5555d9] p-1"
+                      className="text-slate-400 hover:text-student-primary p-1"
                       title="Pronounce"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
@@ -923,17 +908,17 @@ export function GroupDiscussionLessonView({
 
         {/* ── SECTION 6: FIVE GROUP DISCUSSION TOPICS WITH SAMPLE DISCUSSIONS ── */}
         {(activeTab === 'all' || activeTab === 'samples') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   6
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Five Group Discussion Topics with Sample Discussions
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     पाँच आदर्श समूह चर्चाएँ (Role-by-Role Dialogue)
                   </span>
                 </div>
@@ -952,8 +937,8 @@ export function GroupDiscussionLessonView({
                   }}
                   className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all border ${
                     activeTopicId === top.id
-                      ? 'border-[#5555d9] bg-indigo-50/70 text-[#5555d9] shadow-2xs'
-                      : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f8f9fb]'
+                      ? 'border-student-primary bg-student-soft/70 text-student-primary shadow-card'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
                   <span className="h-5 w-5 rounded-md bg-white flex items-center justify-center text-[10px] font-black border border-slate-200">
@@ -968,29 +953,29 @@ export function GroupDiscussionLessonView({
             </div>
 
             {/* Current Discussion Card */}
-            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/30 via-white to-slate-50 p-5 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 pb-3 mb-4">
+            <div className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/30 via-white to-slate-50 p-5 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-primary/25 pb-3 mb-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${currentTopic.badgeColor}`}>
                       Topic {currentTopic.topicNumber} · {currentTopic.difficulty}
                     </span>
                   </div>
-                  <h3 className="text-base font-black text-[#202438] mt-1">
-                    {currentTopic.titleEnglish} <span className="font-normal text-xs text-[#73798b]">({currentTopic.titleHindi})</span>
+                  <h3 className="text-base font-black text-student-ink mt-1">
+                    {currentTopic.titleEnglish} <span className="font-normal text-xs text-student-muted">({currentTopic.titleHindi})</span>
                   </h3>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => playFullDiscussion(currentTopic)}
-                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-2xs ${
+                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-card ${
                     playingDialogueTurnIdx !== null
-                      ? 'border border-indigo-400 bg-indigo-50 text-[#5555d9] animate-pulse'
-                      : 'border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                      ? 'border border-student-primary bg-student-soft text-student-primary animate-pulse'
+                      : 'border border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
-                  <Volume2 className="h-4 w-4 text-[#5555d9]" />
+                  <Volume2 className="h-4 w-4 text-student-primary" />
                   <span>
                     {playingDialogueTurnIdx !== null ? 'Playing Discussion Audio...' : 'Play Full Discussion'}
                   </span>
@@ -1004,15 +989,15 @@ export function GroupDiscussionLessonView({
                   return (
                     <div
                       key={turn.id}
-                      className={`rounded-xl border p-4 transition-all shadow-2xs ${
+                      className={`rounded-xl border p-4 transition-all shadow-card ${
                         isCurrentlyPlayingThis
-                          ? 'border-[#5555d9] bg-indigo-50/70 ring-2 ring-[#5555d9]/30'
+                          ? 'border-student-primary bg-student-soft/70 ring-2 ring-student-primary/30'
                           : 'border-slate-200 bg-white'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-black text-xs text-[#5555d9] px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-100">
+                          <span className="font-black text-xs text-student-primary px-2 py-0.5 rounded-md bg-student-soft border border-student-primary/25">
                             {turn.speaker}
                           </span>
                           <span className="text-[10px] uppercase font-bold text-slate-500">
@@ -1022,7 +1007,7 @@ export function GroupDiscussionLessonView({
                         <button
                           type="button"
                           onClick={() => playTTSAudio(turn.audioKey, `${turn.speaker}: ${turn.englishText}`)}
-                          className="text-slate-400 hover:text-[#5555d9] p-0.5"
+                          className="text-slate-400 hover:text-student-primary p-0.5"
                           title="Listen turn"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -1032,7 +1017,7 @@ export function GroupDiscussionLessonView({
                       <p className="text-xs font-bold text-slate-900 leading-relaxed">
                         {turn.englishText}
                       </p>
-                      <p className="text-[11px] text-[#73798b] mt-1 leading-relaxed border-t border-slate-100 pt-1">
+                      <p className="text-[11px] text-student-muted mt-1 leading-relaxed border-t border-slate-100 pt-1">
                         {turn.hindiText}
                       </p>
                     </div>
@@ -1060,17 +1045,17 @@ export function GroupDiscussionLessonView({
         {(activeTab === 'all' || activeTab === 'activities') && (
           <div className="space-y-6">
             {/* Activity 1: Express Your Opinion */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     7.1
                   </span>
                   <div>
-                    <h3 className="text-base font-black text-[#202438]">
+                    <h3 className="text-base font-black text-student-ink">
                       {GROUP_DISCUSSION_DATA.section7Activities.activity1Opinions.titleEnglish}
                     </h3>
-                    <span className="text-xs text-[#73798b]">
+                    <span className="text-xs text-student-muted">
                       {GROUP_DISCUSSION_DATA.section7Activities.activity1Opinions.instructionsHindi}
                     </span>
                   </div>
@@ -1083,7 +1068,7 @@ export function GroupDiscussionLessonView({
                   <button
                     type="button"
                     onClick={() => setIsAct1TimerRunning(!isAct1TimerRunning)}
-                    className="p-1 rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs ml-1"
+                    className="p-1 rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-card ml-1"
                   >
                     {isAct1TimerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                   </button>
@@ -1093,7 +1078,7 @@ export function GroupDiscussionLessonView({
                       setAct1TimerSeconds(45);
                       setIsAct1TimerRunning(false);
                     }}
-                    className="p-1 rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
+                    className="p-1 rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-card"
                   >
                     <RotateCcw className="h-3 w-3" />
                   </button>
@@ -1101,12 +1086,12 @@ export function GroupDiscussionLessonView({
               </div>
 
               {/* Practice Sentence Prompt */}
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 mb-3 text-xs">
-                <span className="font-bold text-[#5555d9] block mb-0.5">Practice Sentence:</span>
+              <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-3 mb-3 text-xs">
+                <span className="font-bold text-student-primary block mb-0.5">Practice Sentence:</span>
                 <p className="font-semibold text-slate-900">
                   &ldquo;{GROUP_DISCUSSION_DATA.section7Activities.activity1Opinions.practiceSentenceEnglish}&rdquo;
                 </p>
-                <p className="text-[11px] text-[#73798b]">
+                <p className="text-[11px] text-student-muted">
                   {GROUP_DISCUSSION_DATA.section7Activities.activity1Opinions.practiceSentenceHindi}
                 </p>
               </div>
@@ -1124,7 +1109,7 @@ export function GroupDiscussionLessonView({
                     }}
                     className={`flex items-center gap-2 p-2.5 rounded-xl border text-left text-xs transition-all ${
                       selectedAct1Topic === top
-                        ? 'border-[#5555d9] bg-indigo-50/50 font-bold text-[#5555d9]'
+                        ? 'border-student-primary bg-student-soft/50 font-bold text-student-primary'
                         : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
                     }`}
                   >
@@ -1138,16 +1123,16 @@ export function GroupDiscussionLessonView({
             </section>
 
             {/* Activity 2: Agree or Disagree */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex items-center gap-2.5 border-b border-[#f0f1f6] pb-3 mb-4">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex items-center gap-2.5 border-b border-student-border pb-3 mb-4">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   7.2
                 </span>
                 <div>
-                  <h3 className="text-base font-black text-[#202438]">
+                  <h3 className="text-base font-black text-student-ink">
                     {GROUP_DISCUSSION_DATA.section7Activities.activity2AgreeDisagree.titleEnglish}
                   </h3>
-                  <span className="text-xs text-[#73798b]">
+                  <span className="text-xs text-student-muted">
                     {GROUP_DISCUSSION_DATA.section7Activities.activity2AgreeDisagree.instructionsHindi}
                   </span>
                 </div>
@@ -1159,11 +1144,11 @@ export function GroupDiscussionLessonView({
                   return (
                     <div
                       key={st.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white shadow-card"
                     >
                       <div>
                         <p className="text-xs font-black text-slate-900">&ldquo;{st.statementEnglish}&rdquo;</p>
-                        <p className="text-[11px] text-[#73798b]">{st.statementHindi}</p>
+                        <p className="text-[11px] text-student-muted">{st.statementHindi}</p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
@@ -1172,7 +1157,7 @@ export function GroupDiscussionLessonView({
                           onClick={() => setStatementOpinions({ ...statementOpinions, [st.id]: 'agree' })}
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
                             opinion === 'agree'
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 shadow-2xs'
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 shadow-card'
                               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                           }`}
                         >
@@ -1185,7 +1170,7 @@ export function GroupDiscussionLessonView({
                           onClick={() => setStatementOpinions({ ...statementOpinions, [st.id]: 'disagree' })}
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
                             opinion === 'disagree'
-                              ? 'border-rose-300 bg-rose-50 text-rose-800 shadow-2xs'
+                              ? 'border-rose-300 bg-rose-50 text-rose-800 shadow-card'
                               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                           }`}
                         >
@@ -1202,12 +1187,12 @@ export function GroupDiscussionLessonView({
             {/* Activity 3 & 4: Problem Solving & Role-Based GD */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Activity 3 */}
-              <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 shadow-2xs">
-                <div className="border-b border-[#f0f1f6] pb-3 mb-3">
-                  <h3 className="text-sm font-black text-[#202438]">
+              <section className="rounded-3xl border border-student-border bg-white p-5 shadow-card">
+                <div className="border-b border-student-border pb-3 mb-3">
+                  <h3 className="text-sm font-black text-student-ink">
                     {GROUP_DISCUSSION_DATA.section7Activities.activity3ProblemSolving.titleEnglish}
                   </h3>
-                  <span className="text-[11px] text-[#73798b]">
+                  <span className="text-[11px] text-student-muted">
                     {GROUP_DISCUSSION_DATA.section7Activities.activity3ProblemSolving.titleHindi}
                   </span>
                 </div>
@@ -1215,23 +1200,23 @@ export function GroupDiscussionLessonView({
                 <div className="space-y-3">
                   {GROUP_DISCUSSION_DATA.section7Activities.activity3ProblemSolving.situations.map((sit) => (
                     <div key={sit.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                         Situation {sit.situationNumber}:
                       </span>
                       <p className="text-xs font-bold text-slate-900 leading-relaxed">{sit.situationEnglish}</p>
-                      <p className="text-[11px] text-[#73798b] mt-1">{sit.situationHindi}</p>
+                      <p className="text-[11px] text-student-muted mt-1">{sit.situationHindi}</p>
                     </div>
                   ))}
                 </div>
               </section>
 
               {/* Activity 4 */}
-              <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 shadow-2xs">
-                <div className="border-b border-[#f0f1f6] pb-3 mb-3">
-                  <h3 className="text-sm font-black text-[#202438]">
+              <section className="rounded-3xl border border-student-border bg-white p-5 shadow-card">
+                <div className="border-b border-student-border pb-3 mb-3">
+                  <h3 className="text-sm font-black text-student-ink">
                     {GROUP_DISCUSSION_DATA.section7Activities.activity4RoleBased.titleEnglish}
                   </h3>
-                  <span className="text-[11px] text-[#73798b]">
+                  <span className="text-[11px] text-student-muted">
                     {GROUP_DISCUSSION_DATA.section7Activities.activity4RoleBased.instructionsHindi}
                   </span>
                 </div>
@@ -1239,14 +1224,14 @@ export function GroupDiscussionLessonView({
                 <div className="space-y-2">
                   {GROUP_DISCUSSION_DATA.section7Activities.activity4RoleBased.roles.map((r) => (
                     <div key={r.id} className="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-white">
-                      <span className="h-6 px-1.5 rounded-md bg-indigo-50 text-[#5555d9] text-[10px] font-black flex items-center shrink-0">
+                      <span className="h-6 px-1.5 rounded-md bg-student-soft text-student-primary text-[10px] font-black flex items-center shrink-0">
                         {r.studentLabel}
                       </span>
                       <div>
-                        <div className="text-xs font-black text-[#202438]">
+                        <div className="text-xs font-black text-student-ink">
                           {r.roleTitleEnglish} <span className="text-[11px] font-normal text-slate-500">({r.roleTitleHindi})</span>
                         </div>
-                        <p className="text-[11px] text-[#73798b] leading-tight mt-0.5">{r.responsibilityEnglish}</p>
+                        <p className="text-[11px] text-student-muted leading-tight mt-0.5">{r.responsibilityEnglish}</p>
                       </div>
                     </div>
                   ))}
@@ -1260,12 +1245,12 @@ export function GroupDiscussionLessonView({
         {(activeTab === 'all' || activeTab === 'challenge') && (
           <section
             id="section-gd-challenge"
-            className="rounded-3xl border-2 border-indigo-200 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
+            className="rounded-3xl border-2 border-student-primary/25 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#5555d9] via-indigo-500 to-purple-600" />
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-student-primary via-student-primary to-student-primary" />
 
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4 mb-5">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider">
@@ -1273,10 +1258,10 @@ export function GroupDiscussionLessonView({
                   </span>
                   <span className="text-xs font-bold text-slate-500">5 Students per Group</span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Topic: {GROUP_DISCUSSION_DATA.section8PracticeTest.topicEnglish}
                 </h2>
-                <p className="text-xs font-medium text-[#73798b]">
+                <p className="text-xs font-medium text-student-muted">
                   {GROUP_DISCUSSION_DATA.section8PracticeTest.topicHindi}
                 </p>
               </div>
@@ -1297,7 +1282,7 @@ export function GroupDiscussionLessonView({
                       setIsChallengeTimerRunning(!isChallengeTimerRunning);
                       setHasStartedChallengeTimer(true);
                     }}
-                    className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-2xs"
+                    className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-card"
                     title={isChallengeTimerRunning ? 'Pause timer' : 'Start timer'}
                   >
                     {isChallengeTimerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -1308,7 +1293,7 @@ export function GroupDiscussionLessonView({
                       setChallengeTimerSeconds(10 * 60);
                       setIsChallengeTimerRunning(false);
                     }}
-                    className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-2xs"
+                    className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 shadow-card"
                     title="Reset timer"
                   >
                     <RotateCcw className="h-3 w-3" />
@@ -1318,17 +1303,17 @@ export function GroupDiscussionLessonView({
             </div>
 
             {/* Questions to Discuss */}
-            <div className="mb-5 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/20 p-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-2">
+            <div className="mb-5 rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-student-soft/20 p-4">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-2">
                 Key Discussion Questions (चर्चा के मुख्य बिंदु):
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 {GROUP_DISCUSSION_DATA.section8PracticeTest.questionsToDiscuss.map((q, idx) => (
                   <div key={idx} className="flex items-start gap-2 bg-white p-2.5 rounded-xl border border-slate-200/80">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-student-primary shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold text-slate-900">{q}</p>
-                      <p className="text-[11px] text-[#73798b]">{GROUP_DISCUSSION_DATA.section8PracticeTest.questionsToDiscussHindi[idx]}</p>
+                      <p className="text-[11px] text-student-muted">{GROUP_DISCUSSION_DATA.section8PracticeTest.questionsToDiscussHindi[idx]}</p>
                     </div>
                   </div>
                 ))}
@@ -1348,7 +1333,7 @@ export function GroupDiscussionLessonView({
                     onClick={() => setSelectedRole(r.id)}
                     className={`p-2.5 rounded-xl border text-center transition-all ${
                       selectedRole === r.id
-                        ? 'border-[#5555d9] bg-indigo-50 text-[#5555d9] font-black shadow-2xs ring-1 ring-[#5555d9]/30'
+                        ? 'border-student-primary bg-student-soft text-student-primary font-black shadow-card ring-1 ring-student-primary/30'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -1361,8 +1346,8 @@ export function GroupDiscussionLessonView({
 
             {/* Argument Input / Practice Area */}
             <div className="mb-4">
-              <label htmlFor="gd-student-input" className="text-xs font-black text-[#202438] flex items-center gap-1.5 mb-2">
-                <Edit3 className="h-3.5 w-3.5 text-[#5555d9]" />
+              <label htmlFor="gd-student-input" className="text-xs font-black text-student-ink flex items-center gap-1.5 mb-2">
+                <Edit3 className="h-3.5 w-3.5 text-student-primary" />
                 <span>Deliver your points or arguments:</span>
               </label>
 
@@ -1378,18 +1363,18 @@ export function GroupDiscussionLessonView({
                   }
                 }}
                 placeholder="In my opinion, AI can be a wonderful tool for grading and creating exercises, but it cannot understand students' emotions or inspire them like human teachers. For example, when a student feels sad or discouraged, a human teacher provides personal encouragement..."
-                className="w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-xs font-medium text-[#202438] placeholder-slate-400 focus:border-[#5555d9] focus:outline-hidden focus:ring-4 focus:ring-[#5555d9]/10 transition-all leading-relaxed shadow-2xs"
+                className="w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-xs font-medium text-student-ink placeholder-slate-400 focus:border-student-primary focus:outline-hidden focus:ring-4 focus:ring-student-primary/10 transition-all leading-relaxed shadow-card"
               />
             </div>
 
             {/* Voice Audio Recording Option */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-2xl border border-indigo-100 bg-slate-50 mb-5">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-2xl border border-student-primary/25 bg-slate-50 mb-5">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={isRecording ? stopRecording : startRecording}
                   className={`flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-xs transition-all ${
-                    isRecording ? 'bg-rose-600 animate-pulse' : 'bg-[#5555d9] hover:bg-[#4343c4]'
+                    isRecording ? 'bg-rose-600 animate-pulse' : 'bg-student-primary hover:bg-student-primary-hover'
                   }`}
                   title={isRecording ? 'Stop Recording' : 'Record voice'}
                 >
@@ -1399,7 +1384,7 @@ export function GroupDiscussionLessonView({
                   <div className="text-xs font-black text-slate-900">
                     {isRecording ? `Recording Oral Argument (${formatSecs(recordingDurationSeconds)})` : 'Record Your Spoken Points (Optional)'}
                   </div>
-                  <p className="text-[11px] text-[#73798b]">
+                  <p className="text-[11px] text-student-muted">
                     Practice articulating your thoughts aloud with clear pronunciation.
                   </p>
                 </div>
@@ -1420,8 +1405,8 @@ export function GroupDiscussionLessonView({
             </div>
 
             {/* Evaluation Action Button */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
-              <div className="text-xs text-[#73798b]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-student-border pt-4">
+              <div className="text-xs text-student-muted">
                 Click below to submit and receive comprehensive GD scoring across clarity, politeness, and examples.
               </div>
 
@@ -1429,7 +1414,7 @@ export function GroupDiscussionLessonView({
                 type="button"
                 onClick={handleEvaluateGD}
                 disabled={isEvaluating}
-                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:from-[#4343c4] hover:to-indigo-700 transition-all disabled:opacity-50"
+                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:from-student-primary-hover hover:to-student-primary transition-all disabled:opacity-50"
               >
                 {isEvaluating ? (
                   <>
@@ -1447,17 +1432,17 @@ export function GroupDiscussionLessonView({
 
             {/* Evaluation Results Card */}
             {evaluationResult && (
-              <div className="mt-5 rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/20 p-5 shadow-xs animate-in fade-in-50 duration-300">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 pb-3 mb-3">
+              <div className="mt-5 rounded-2xl border-2 border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-student-soft/20 p-5 shadow-xs animate-in fade-in-50 duration-300">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-primary/25 pb-3 mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#5555d9] text-white font-black text-base shadow-xs">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-student-primary text-white font-black text-base shadow-xs">
                       {evaluationResult.totalScore}/20
                     </div>
                     <div>
                       <h4 className="text-sm font-black text-slate-900">
                         GD Assessment: {evaluationResult.grade}
                       </h4>
-                      <p className="text-xs font-semibold text-[#5555d9]">
+                      <p className="text-xs font-semibold text-student-primary">
                         Participation Evaluated Successfully
                       </p>
                     </div>
@@ -1466,12 +1451,12 @@ export function GroupDiscussionLessonView({
 
                 {evaluationResult.detectedPhrases.length > 0 && (
                   <div className="mb-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-800 block mb-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                       Detected GD Phrases:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {evaluationResult.detectedPhrases.map((ph, i) => (
-                        <span key={i} className="rounded-md bg-white border border-purple-200 px-2 py-0.5 text-xs font-bold text-purple-800">
+                        <span key={i} className="rounded-md bg-white border border-student-primary/25 px-2 py-0.5 text-xs font-bold text-student-primary">
                           ✓ {ph}
                         </span>
                       ))}
@@ -1500,7 +1485,7 @@ export function GroupDiscussionLessonView({
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs font-semibold text-slate-800">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-0.5">
                     शिक्षक का संदेश (Teacher&apos;s Remarks):
                   </span>
                   {evaluationResult.hindiRemarks}
@@ -1531,3 +1516,14 @@ export function GroupDiscussionLessonView({
   );
 }
 
+
+type GroupDiscussionLessonViewBlocks = GroupDiscussionDataContent & { targetPhrases: string[] } & { tips: string[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function GroupDiscussionLessonView(props: GroupDiscussionLessonViewProps) {
+  return (
+    <LessonContentGate<GroupDiscussionLessonViewBlocks> lessonKey="b1_u03_group_discussion">
+      {(content) => <GroupDiscussionLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

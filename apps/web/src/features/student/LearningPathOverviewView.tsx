@@ -21,11 +21,13 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import {
-  DATABASE_SYLLABUS_SPACES,
-  type SyllabusNodeItem,
-  type SyllabusSpace,
-} from './syllabus-data';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import {
+//   DATABASE_SYLLABUS_SPACES,
+//   type SyllabusNodeItem,
+//   type SyllabusSpace,
+// } from './syllabus-data';
 import {
   getFavouriteVideos,
   removeFavouriteVideo,
@@ -45,6 +47,8 @@ import {
   toLocalDateKey,
   type DailyStudyBucket,
 } from './studyStreak';
+import { DATABASE_SYLLABUS_SPACES } from './content/english-lab-content';
+import type { SyllabusNodeItem, SyllabusSpace } from './content/types/syllabus-data';
 
 export type { DailyStudyBucket };
 
@@ -106,9 +110,14 @@ interface EvaluatedModuleRow {
   latestAttempt?: LearningPathAttemptSummary;
 }
 
-const LEARNING_SPACE_IDS = new Set(
-  DATABASE_SYLLABUS_SPACES.filter((s) => s.id !== '13_scores_and_progress').map((s) => s.id)
-);
+// The syllabus now loads from the server after this module loads, so the set
+// is read at call time instead of being built once. Original:
+// const LEARNING_SPACE_IDS = new Set(
+//   DATABASE_SYLLABUS_SPACES.filter((s) => s.id !== '13_scores_and_progress').map((s) => s.id)
+// );
+const LEARNING_SPACE_IDS: Pick<ReadonlySet<string>, 'has'> = {
+  has: (id: string) => id !== '13_scores_and_progress' && DATABASE_SYLLABUS_SPACES.some((s) => s.id === id),
+};
 
 function formatDurationCompact(totalSeconds: number): string {
   const mins = Math.max(0, Math.round(totalSeconds / 60));
@@ -623,7 +632,7 @@ export function LearningPathOverviewView({
                     }`}
                   >
                     <span className="truncate">All Language Lab Courses</span>
-                    <span className="rounded-full bg-white/90 border border-[#dce6e0] px-2 py-0.5 text-[10px] font-bold text-[#0c7a59]">
+                    <span className="rounded-full bg-white/90 border border-[#dce6e0] px-2 py-0.5 text-[10px] font-bold text-student-primary">
                       10 paths
                     </span>
                   </button>
@@ -669,7 +678,7 @@ export function LearningPathOverviewView({
                               : pct >= 100
                                 ? 'bg-[#d8efe4] text-[#0f6448]'
                                 : pct > 0
-                                  ? 'bg-[#e6f3ec] text-[#0c7a59]'
+                                  ? 'bg-[#e6f3ec] text-student-primary'
                                   : 'bg-[#f1f4f2] text-[#75837c]'
                           }`}
                         >
@@ -704,7 +713,7 @@ export function LearningPathOverviewView({
               >
                 <Bell className="h-4 w-4" />
                 {unseenNotificationCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5555d9] px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-student-primary px-1 text-[10px] font-bold text-white">
                     {unseenNotificationCount}
                   </span>
                 )}
@@ -714,12 +723,12 @@ export function LearningPathOverviewView({
                 <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#dfe6e2] bg-white p-3 shadow-lg z-40 space-y-2.5 max-h-96 overflow-y-auto">
                   <div className="flex items-center justify-between px-1">
                     <span className="text-xs font-bold text-[#16211c]">Learning Updates</span>
-                    <span className="text-[10px] font-semibold text-[#0c7a59]">Live Portal Sync</span>
+                    <span className="text-[10px] font-semibold text-student-primary">Live Portal Sync</span>
                   </div>
                   {sortedAssignments.length > 0 && (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between px-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5555d9]">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-student-primary">
                           Teacher Assignments ({sortedAssignments.length})
                         </span>
                         {onOpenAssignments && (
@@ -729,7 +738,7 @@ export function LearningPathOverviewView({
                               setIsBellOpen(false);
                               onOpenAssignments();
                             }}
-                            className="text-[10px] font-semibold text-[#5555d9] hover:underline"
+                            className="text-[10px] font-semibold text-student-primary hover:underline"
                           >
                             View all
                           </button>
@@ -785,12 +794,12 @@ export function LearningPathOverviewView({
           <div className="rounded-2xl border border-[#e2e8e4] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] flex flex-col justify-between">
             <span className="text-xs font-medium text-[#68756f]">Overall progress</span>
             <div className="my-2.5 flex items-center gap-3">
-              <span className="text-[28px] font-bold tracking-tight text-[#0c7a59] leading-none">
+              <span className="text-[28px] font-bold tracking-tight text-student-primary leading-none">
                 {formattedOverallPct}
               </span>
               <div className="h-1.5 flex-1 max-w-[100px] overflow-hidden rounded-full bg-[#e6eeea]">
                 <div
-                  className="h-full rounded-full bg-[#0c7a59] transition-all duration-500"
+                  className="h-full rounded-full bg-student-primary transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.max(0, overallPercent))}%` }}
                 />
               </div>
@@ -944,7 +953,7 @@ export function LearningPathOverviewView({
                 <span className="text-2xl font-bold tracking-tight text-[#16211c]">
                   {formatDurationWords(analytics.thisWeekSeconds)}
                 </span>
-                <span className="text-xs font-semibold text-[#0c7a59]">
+                <span className="text-xs font-semibold text-student-primary">
                   {analytics.weekDeltaPct === null
                     ? analytics.thisWeekSeconds > 0
                       ? 'Active this week'
@@ -994,7 +1003,7 @@ export function LearningPathOverviewView({
                             bar.minutes === 0
                               ? 'bg-[#e7eeea]'
                               : isPeak
-                                ? 'bg-[#0c7a59]'
+                                ? 'bg-student-primary'
                                 : 'bg-[#b5dbca] group-hover:bg-[#8ec9ae]'
                           }`}
                           style={{ height: `${heightPct}%` }}
@@ -1011,7 +1020,7 @@ export function LearningPathOverviewView({
                   <span
                     key={bar.key}
                     className={`flex-1 text-center text-[10px] font-semibold ${
-                      bar.isToday ? 'text-[#0c7a59]' : 'text-[#84918b]'
+                      bar.isToday ? 'text-student-primary' : 'text-[#84918b]'
                     }`}
                   >
                     {bar.letter}
@@ -1041,8 +1050,8 @@ export function LearningPathOverviewView({
 
                 {/* Legend Dots */}
                 <div className="flex items-center gap-4 text-xs font-medium">
-                  <span className="inline-flex items-center gap-1.5 text-[#0c7a59]">
-                    <span className="h-2 w-2 rounded-full bg-[#0c7a59]" />
+                  <span className="inline-flex items-center gap-1.5 text-student-primary">
+                    <span className="h-2 w-2 rounded-full bg-student-primary" />
                     <span>{completedModulesCount} completed</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[#78857e]">
@@ -1104,7 +1113,7 @@ export function LearningPathOverviewView({
                         {/* Module Name & Status Icon */}
                         <div className="col-span-6 sm:col-span-7 flex items-center gap-3 min-w-0 pr-2">
                           {isCompleted ? (
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e3f3eb] text-[#0c7a59]">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e3f3eb] text-student-primary">
                               <Check className="h-3 w-3 stroke-[2.75]" />
                             </span>
                           ) : isLocked ? (
@@ -1174,7 +1183,7 @@ export function LearningPathOverviewView({
                           {row.isFolder ? (
                             <ChevronDown
                               className={`h-4 w-4 transition-transform ${
-                                isExpanded ? 'rotate-180 text-[#0c7a59]' : ''
+                                isExpanded ? 'rotate-180 text-student-primary' : ''
                               }`}
                             />
                           ) : isLocked ? (
@@ -1205,16 +1214,16 @@ export function LearningPathOverviewView({
                               className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-all ${
                                 !ch.unlocked
                                   ? 'border-[#e8eeea] bg-[#f5f8f6] opacity-65 cursor-not-allowed'
-                                  : 'border-[#e5ece8] bg-white hover:border-[#0c7a59]/50 hover:bg-[#f4faf7] cursor-pointer'
+                                  : 'border-[#e5ece8] bg-white hover:border-student-primary/50 hover:bg-[#f4faf7] cursor-pointer'
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 {ch.done ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5 text-[#0c7a59] shrink-0" />
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-student-primary shrink-0" />
                                 ) : !ch.unlocked ? (
                                   <Lock className="h-3.5 w-3.5 text-[#96a19b] shrink-0" />
                                 ) : (
-                                  <span className="h-2 w-2 rounded-full bg-[#0c7a59] shrink-0 ml-0.5 mr-1" />
+                                  <span className="h-2 w-2 rounded-full bg-student-primary shrink-0 ml-0.5 mr-1" />
                                 )}
                                 <span
                                   className={`truncate text-xs font-semibold ${
@@ -1303,7 +1312,7 @@ export function LearningPathOverviewView({
                 {/* Stacked Progress Bar */}
                 <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[#e6eeea] gap-0.5">
                   <div
-                    className="h-full bg-[#0c7a59] rounded-l-full transition-all duration-500"
+                    className="h-full bg-student-primary rounded-l-full transition-all duration-500"
                     style={{ width: `${analytics.totalInvestedSec > 0 ? analytics.lessonSharePct : 65}%` }}
                   />
                   <div
@@ -1316,7 +1325,7 @@ export function LearningPathOverviewView({
 
                 <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#68756f]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#0c7a59]" />
+                    <span className="h-2 w-2 rounded-full bg-student-primary" />
                     <span>Lessons</span>
                     <strong className="text-[#16211c] font-bold ml-1">
                       {formatDurationWords(analytics.totalLessonSec)}
@@ -1336,11 +1345,11 @@ export function LearningPathOverviewView({
               <div className="mt-5 pt-4 border-t border-[#eef2ef]">
                 <div className="flex items-center justify-between mb-2.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#78857e] flex items-center gap-1.5">
-                    <Bookmark className="h-3 w-3 text-[#5555d9] fill-[#5555d9]" />
+                    <Bookmark className="h-3 w-3 text-student-primary fill-student-primary" />
                     <span>FAVOURITE VIDEOS</span>
                   </span>
                   {favouriteVideos.length > 0 && (
-                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                    <span className="rounded-full bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                       {favouriteVideos.length} marked
                     </span>
                   )}
@@ -1360,7 +1369,7 @@ export function LearningPathOverviewView({
                     {favouriteVideos.map((fav) => (
                       <div
                         key={fav.id || fav.videoUrl}
-                        className="group flex items-center justify-between gap-2.5 rounded-xl border border-[#e2e8e4] bg-white p-2.5 hover:border-[#5555d9] hover:bg-indigo-50/25 transition-all shadow-2xs"
+                        className="group flex items-center justify-between gap-2.5 rounded-xl border border-[#e2e8e4] bg-white p-2.5 hover:border-student-primary hover:bg-student-soft/25 transition-all shadow-card"
                       >
                         <button
                           type="button"
@@ -1368,11 +1377,11 @@ export function LearningPathOverviewView({
                           className="flex flex-1 items-center gap-2.5 text-left min-w-0 cursor-pointer"
                           title={`Click to open and play ${fav.title || fav.lessonTitle}`}
                         >
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#5555d9] group-hover:bg-[#5555d9] group-hover:text-white transition-colors">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary group-hover:bg-student-primary group-hover:text-white transition-colors">
                             <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-bold text-[#16211c] group-hover:text-[#5555d9] transition-colors">
+                            <div className="truncate text-xs font-bold text-[#16211c] group-hover:text-student-primary transition-colors">
                               {fav.title || fav.lessonTitle || 'Lesson Video'}
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#78857e]">
@@ -1390,7 +1399,7 @@ export function LearningPathOverviewView({
                           <button
                             type="button"
                             onClick={() => handleOpenFavouriteVideo(fav)}
-                            className="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#5555d9] px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                            className="rounded-lg bg-student-soft hover:bg-student-soft text-student-primary px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
                             title="Play Video"
                           >
                             <Play className="h-3 w-3 fill-current" />
@@ -1433,7 +1442,7 @@ export function LearningPathOverviewView({
                 </>
               ) : (
                 <>
-                  <div className="mt-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0c7a59]">
+                  <div className="mt-1.5 flex items-center gap-1.5 text-sm font-bold text-student-primary">
                     <Sparkles className="h-4 w-4" />
                     <span>Course Path Completed!</span>
                   </div>

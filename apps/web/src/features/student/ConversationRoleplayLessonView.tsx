@@ -31,19 +31,23 @@ import {
   MapPin,
   Compass,
 } from 'lucide-react';
-import {
-  CONVERSATION_ROLEPLAY_DATA,
-  type ConversationTurn,
-  type DialogueModule,
-  type RoleplayActivity,
-  type DialogueCompletionQuestion,
-} from './conversationRoleplayData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a2_u05_conversation_roleplay).
+// Original import, kept for reference:
+// import {
+//   CONVERSATION_ROLEPLAY_DATA,
+//   type ConversationTurn,
+//   type DialogueModule,
+//   type RoleplayActivity,
+//   type DialogueCompletionQuestion,
+// } from './conversationRoleplayData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ConversationTurn, DialogueModule, RoleplayActivity, DialogueCompletionQuestion, ConversationRoleplayDataContent } from './content/types/conversationRoleplayData';
 
 interface ConversationRoleplayLessonViewProps {
   onBackToDashboard: () => void;
@@ -53,13 +57,15 @@ interface ConversationRoleplayLessonViewProps {
   studentName?: string;
 }
 
-export function ConversationRoleplayLessonView({
+function ConversationRoleplayLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: ConversationRoleplayLessonViewProps) {
+  content,
+}: ConversationRoleplayLessonViewProps & { content: ConversationRoleplayLessonViewBlocks }) {
+  const { CONVERSATION_ROLEPLAY_DATA } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'concepts' | 'sentences' | 'dialogues' | 'roleplays' | 'quiz'
@@ -343,9 +349,9 @@ export function ConversationRoleplayLessonView({
   const currentRoleplay = CONVERSATION_ROLEPLAY_DATA.roleplayActivities[activeRoleplayIdx];
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] p-4 lg:p-6 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas p-4 lg:p-6 text-student-ink">
       {/* ── HEADER BANNER ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs mb-6">
+      <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -354,23 +360,23 @@ export function ConversationRoleplayLessonView({
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to dashboard</span>
             </button>
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary">
               {CONVERSATION_ROLEPLAY_DATA.header.badge}
             </span>
           </div>
 
           {/* Audio Controls */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#73798b]">Audio speed:</span>
+            <span className="text-xs font-semibold text-student-muted">Audio speed:</span>
             {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
               <button
                 key={speed}
@@ -378,8 +384,8 @@ export function ConversationRoleplayLessonView({
                 onClick={() => setAudioSpeed(speed)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                   audioSpeed === speed
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {speed}
@@ -399,16 +405,16 @@ export function ConversationRoleplayLessonView({
         </div>
 
         <div className="mt-4">
-          <h1 className="text-2xl font-black tracking-tight text-[#202438]">
+          <h1 className="text-2xl font-black tracking-tight text-student-ink">
             {CONVERSATION_ROLEPLAY_DATA.header.displayName}
           </h1>
-          <p className="mt-1 text-sm text-[#73798b]">
+          <p className="mt-1 text-sm text-student-muted">
             {CONVERSATION_ROLEPLAY_DATA.learningObjectives}
           </p>
         </div>
 
         {/* Section Navigation Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-[#f0f1f6] pt-4">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-student-border pt-4">
           {[
             { id: 'all', label: 'All Content', icon: BookOpen },
             { id: 'video', label: 'Video Masterclass', icon: VideoIcon },
@@ -427,8 +433,8 @@ export function ConversationRoleplayLessonView({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                   isActive
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -441,17 +447,17 @@ export function ConversationRoleplayLessonView({
 
       {/* ── VIDEO MASTERCLASS SECTION ── */}
       {(activeTab === 'all' || activeTab === 'video') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {CONVERSATION_ROLEPLAY_DATA.video.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {CONVERSATION_ROLEPLAY_DATA.video.description}
                 </p>
               </div>
@@ -477,9 +483,9 @@ export function ConversationRoleplayLessonView({
                 Your browser does not support HTML5 video.
               </video>
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                 <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                  <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                  <VideoIcon className="h-8 w-8 text-student-primary" />
                 </div>
                 <h3 className="text-xl font-black">Conversation & Roleplay Video Masterclass</h3>
                 <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -494,7 +500,7 @@ export function ConversationRoleplayLessonView({
                     setVideoHasError(false);
                     if (videoRef.current) videoRef.current.load();
                   }}
-                  className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                  className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retry loading video</span>
@@ -507,16 +513,16 @@ export function ConversationRoleplayLessonView({
 
       {/* ── 1 & 2. WHAT IS CONVERSATION & WHAT IS ROLEPLAY? ── */}
       {(activeTab === 'all' || activeTab === 'concepts') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-4">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 Foundational Concepts: Conversation vs Roleplay
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 Understand communicative dialogue foundations and situation simulation.
               </p>
             </div>
@@ -524,28 +530,28 @@ export function ConversationRoleplayLessonView({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
             {/* Conversation Card */}
-            <div className="rounded-2xl border border-indigo-100 bg-[#eeedff]/40 p-5 flex flex-col justify-between">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-5 flex flex-col justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9]">Concept 1</span>
-                <h3 className="text-base font-black text-[#202438] mt-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary">Concept 1</span>
+                <h3 className="text-base font-black text-student-ink mt-1">
                   {CONVERSATION_ROLEPLAY_DATA.definitions.conversation.title}
                 </h3>
-                <p className="mt-2 text-xs font-bold text-[#202438] leading-relaxed">
+                <p className="mt-2 text-xs font-bold text-student-ink leading-relaxed">
                   {CONVERSATION_ROLEPLAY_DATA.definitions.conversation.english}
                 </p>
                 <p className="mt-1.5 text-xs text-slate-600 font-medium leading-relaxed">
                   {CONVERSATION_ROLEPLAY_DATA.definitions.conversation.hindi}
                 </p>
 
-                <div className="mt-3.5 rounded-xl border border-indigo-200/60 bg-white p-3 space-y-1 text-xs">
-                  <span className="font-bold text-[#5555d9] block mb-1">Examples:</span>
+                <div className="mt-3.5 rounded-xl border border-student-primary/60 bg-white p-3 space-y-1 text-xs">
+                  <span className="font-bold text-student-primary block mb-1">Examples:</span>
                   {CONVERSATION_ROLEPLAY_DATA.definitions.conversation.examples.map((ex, idx) => (
                     <div key={idx} className="flex items-center justify-between">
                       <span className="text-slate-800 font-medium">• {ex.en} ({ex.hi})</span>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(ex.en)}
-                        className="text-[#5555d9] hover:underline p-1"
+                        className="text-student-primary hover:underline p-1"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -557,7 +563,7 @@ export function ConversationRoleplayLessonView({
               <button
                 type="button"
                 onClick={() => playTTSAudio(CONVERSATION_ROLEPLAY_DATA.definitions.conversation.english)}
-                className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-white border border-indigo-200 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-white border border-student-primary/25 py-2 text-xs font-bold text-student-primary hover:bg-student-soft transition-all"
               >
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Listen Definition</span>
@@ -565,28 +571,28 @@ export function ConversationRoleplayLessonView({
             </div>
 
             {/* Roleplay Card */}
-            <div className="rounded-2xl border border-purple-100 bg-purple-50/40 p-5 flex flex-col justify-between">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-5 flex flex-col justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Concept 2</span>
-                <h3 className="text-base font-black text-[#202438] mt-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary">Concept 2</span>
+                <h3 className="text-base font-black text-student-ink mt-1">
                   {CONVERSATION_ROLEPLAY_DATA.definitions.roleplay.title}
                 </h3>
-                <p className="mt-2 text-xs font-bold text-[#202438] leading-relaxed">
+                <p className="mt-2 text-xs font-bold text-student-ink leading-relaxed">
                   {CONVERSATION_ROLEPLAY_DATA.definitions.roleplay.english}
                 </p>
                 <p className="mt-1.5 text-xs text-slate-600 font-medium leading-relaxed">
                   {CONVERSATION_ROLEPLAY_DATA.definitions.roleplay.hindi}
                 </p>
 
-                <div className="mt-3.5 rounded-xl border border-purple-200/60 bg-white p-3 space-y-1 text-xs">
-                  <span className="font-bold text-purple-700 block mb-1">Roleplay Examples:</span>
+                <div className="mt-3.5 rounded-xl border border-student-primary/60 bg-white p-3 space-y-1 text-xs">
+                  <span className="font-bold text-student-primary block mb-1">Roleplay Examples:</span>
                   {CONVERSATION_ROLEPLAY_DATA.definitions.roleplay.examples.map((ex, idx) => (
                     <div key={idx} className="flex items-center justify-between">
                       <span className="text-slate-800 font-medium">• {ex}</span>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(ex)}
-                        className="text-purple-700 hover:underline p-1"
+                        className="text-student-primary hover:underline p-1"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -598,7 +604,7 @@ export function ConversationRoleplayLessonView({
               <button
                 type="button"
                 onClick={() => playTTSAudio(CONVERSATION_ROLEPLAY_DATA.definitions.roleplay.english)}
-                className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-white border border-purple-200 py-2 text-xs font-bold text-purple-700 hover:bg-purple-100 transition-all"
+                className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-white border border-student-primary/25 py-2 text-xs font-bold text-student-primary hover:bg-student-soft transition-all"
               >
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Listen Definition</span>
@@ -607,26 +613,26 @@ export function ConversationRoleplayLessonView({
           </div>
 
           {/* Simple Difference Table */}
-          <div className="overflow-hidden rounded-2xl border border-[#e7e9ef] bg-white shadow-2xs">
-            <div className="bg-slate-100 p-3.5 border-b border-[#e7e9ef] flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-[#202438]">
+          <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-card">
+            <div className="bg-slate-100 p-3.5 border-b border-student-border flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-student-ink">
                 Simple Difference: Conversation vs Roleplay
               </span>
               <span className="text-[11px] text-slate-500 font-bold">Contrast Matrix</span>
             </div>
 
-            <div className="grid grid-cols-3 bg-slate-50 p-2.5 text-xs font-bold text-slate-600 border-b border-[#e7e9ef]">
+            <div className="grid grid-cols-3 bg-slate-50 p-2.5 text-xs font-bold text-slate-600 border-b border-student-border">
               <div>Feature</div>
               <div>Conversation (सामान्य बातचीत)</div>
               <div>Roleplay (किरदार का अभिनय)</div>
             </div>
 
-            <div className="divide-y divide-[#e7e9ef]">
+            <div className="divide-y divide-student-border">
               {CONVERSATION_ROLEPLAY_DATA.definitions.roleplay.differenceTable.map((row, idx) => (
                 <div key={idx} className="grid grid-cols-3 p-3 text-xs hover:bg-slate-50 transition-colors">
                   <div className="font-bold text-slate-500">{row.feature}</div>
-                  <div className="font-bold text-[#5555d9]">{row.conversation}</div>
-                  <div className="font-bold text-purple-700">{row.roleplay}</div>
+                  <div className="font-bold text-student-primary">{row.conversation}</div>
+                  <div className="font-bold text-student-primary">{row.roleplay}</div>
                 </div>
               ))}
             </div>
@@ -636,16 +642,16 @@ export function ConversationRoleplayLessonView({
 
       {/* ── 3. COMMON CONVERSATION SENTENCES ── */}
       {(activeTab === 'all' || activeTab === 'sentences') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <MessageSquare className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {CONVERSATION_ROLEPLAY_DATA.commonSentences.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {CONVERSATION_ROLEPLAY_DATA.commonSentences.subtitle}
               </p>
             </div>
@@ -660,8 +666,8 @@ export function ConversationRoleplayLessonView({
                 onClick={() => setSentenceCategoryTab(cat.id as any)}
                 className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                   sentenceCategoryTab === cat.id
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {cat.title}
@@ -676,17 +682,17 @@ export function ConversationRoleplayLessonView({
               ?.sentences.map((sent, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border border-[#e7e9ef] bg-white p-3.5 shadow-2xs hover:border-[#5555d9] transition-all flex flex-col justify-between"
+                  className="rounded-xl border border-student-border bg-white p-3.5 shadow-card hover:border-student-primary transition-all flex flex-col justify-between"
                 >
                   <div>
                     <span className="text-[10px] font-bold text-slate-400">#{idx + 1}</span>
-                    <p className="text-xs font-black text-[#202438] mt-1">{sent.english}</p>
+                    <p className="text-xs font-black text-student-ink mt-1">{sent.english}</p>
                     <p className="text-[11px] text-slate-500 font-medium mt-0.5">{sent.hindi}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(sent.english)}
-                    className="mt-3 flex items-center justify-center gap-1 rounded-lg bg-slate-100 py-1.5 text-[11px] font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                    className="mt-3 flex items-center justify-center gap-1 rounded-lg bg-slate-100 py-1.5 text-[11px] font-bold text-student-primary hover:bg-student-soft transition-all"
                   >
                     <Volume2 className="h-3 w-3" />
                     <span>Pronounce</span>
@@ -699,17 +705,17 @@ export function ConversationRoleplayLessonView({
 
       {/* ── 4. DAILY LIFE CONVERSATIONS (5 REAL-LIFE DIALOGUES) ── */}
       {(activeTab === 'all' || activeTab === 'dialogues') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-800">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <Users className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   4. Daily Life Conversations with Hindi Meanings
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   5 authentic communicative situations: college, restaurant, directions, meeting friends & job interview.
                 </p>
               </div>
@@ -719,7 +725,7 @@ export function ConversationRoleplayLessonView({
             <button
               type="button"
               onClick={() => playFullDialogue(currentDialogue.turns, currentDialogue.id)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
             >
               {playingDialogId === currentDialogue.id ? (
                 <>
@@ -747,8 +753,8 @@ export function ConversationRoleplayLessonView({
                 }}
                 className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                   activeDialogueIdx === idx
-                    ? 'bg-purple-700 text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                    ? 'bg-student-primary-hover text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {conv.title.split(':')[0]}
@@ -757,17 +763,17 @@ export function ConversationRoleplayLessonView({
           </div>
 
           {/* Active Dialogue Module Box */}
-          <div className="rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50/30 via-white to-indigo-50/20 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-purple-100 pb-3 mb-4">
+          <div className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/30 via-white to-student-soft/20 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-primary/25 pb-3 mb-4">
               <div>
-                <h3 className="text-base font-black text-[#202438]">{currentDialogue.title}</h3>
+                <h3 className="text-base font-black text-student-ink">{currentDialogue.title}</h3>
                 <p className="text-xs text-slate-600">
                   <strong>Situation:</strong> {currentDialogue.situation}
                 </p>
               </div>
 
               {/* Context Image Banner */}
-              <div className="h-14 w-28 rounded-xl overflow-hidden border border-[#e7e9ef] bg-slate-100 shadow-2xs">
+              <div className="h-14 w-28 rounded-xl overflow-hidden border border-student-border bg-slate-100 shadow-card">
                 <img
                   src={currentDialogue.imageUrl}
                   alt={currentDialogue.alt}
@@ -789,10 +795,10 @@ export function ConversationRoleplayLessonView({
                     className={`flex items-start gap-3 ${isEven ? 'justify-start' : 'justify-end'}`}
                   >
                     <div
-                      className={`max-w-md rounded-2xl p-4 shadow-2xs ${
+                      className={`max-w-md rounded-2xl p-4 shadow-card ${
                         isEven
-                          ? 'border border-purple-200 bg-purple-50/80 text-[#202438] rounded-tl-xs'
-                          : 'border border-indigo-200 bg-[#eeedff] text-[#202438] rounded-tr-xs'
+                          ? 'border border-student-primary/25 bg-student-soft/80 text-student-ink rounded-tl-xs'
+                          : 'border border-student-primary/25 bg-student-soft text-student-ink rounded-tr-xs'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3 mb-1">
@@ -802,7 +808,7 @@ export function ConversationRoleplayLessonView({
                         <button
                           type="button"
                           onClick={() => playTTSAudio(turn.englishText)}
-                          className="p-1 rounded-md text-[#5555d9] hover:bg-white/80 transition-all"
+                          className="p-1 rounded-md text-student-primary hover:bg-white/80 transition-all"
                           title="Listen line"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -821,23 +827,23 @@ export function ConversationRoleplayLessonView({
 
       {/* ── 5. ROLEPLAY ACTIVITIES – REAL-LIFE SITUATIONS ── */}
       {(activeTab === 'all' || activeTab === 'roleplays') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
               <Mic className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 5. Roleplay Activities – Real-Life Situations
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 Divide into pairs or small groups. Take assigned roles and communicate naturally in English.
               </p>
             </div>
           </div>
 
           {/* Roleplay Scenarios Carousel / Selector */}
-          <div className="flex flex-wrap gap-2 my-4 border-b border-[#f0f1f6] pb-3">
+          <div className="flex flex-wrap gap-2 my-4 border-b border-student-border pb-3">
             {CONVERSATION_ROLEPLAY_DATA.roleplayActivities.map((act, idx) => (
               <button
                 key={act.id}
@@ -852,7 +858,7 @@ export function ConversationRoleplayLessonView({
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
                   activeRoleplayIdx === idx
                     ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {act.title.split(':')[0]}
@@ -864,7 +870,7 @@ export function ConversationRoleplayLessonView({
           <div className="rounded-2xl border border-amber-200 bg-amber-50/20 p-5">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-amber-200 pb-4 mb-5">
               <div>
-                <h3 className="text-base font-black text-[#202438]">{currentRoleplay.title}</h3>
+                <h3 className="text-base font-black text-student-ink">{currentRoleplay.title}</h3>
                 <p className="text-xs text-slate-600 mt-0.5">
                   <strong>Situation:</strong> {currentRoleplay.situation}
                 </p>
@@ -873,7 +879,7 @@ export function ConversationRoleplayLessonView({
                     {currentRoleplay.roleA}
                   </span>
                   <span className="text-slate-400 font-bold">vs</span>
-                  <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-900">
+                  <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                     {currentRoleplay.roleB}
                   </span>
                 </div>
@@ -894,7 +900,7 @@ export function ConversationRoleplayLessonView({
                   className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition-all ${
                     isRoleplayTimerRunning
                       ? 'bg-amber-700 hover:bg-amber-800'
-                      : 'bg-[#5555d9] hover:bg-[#4343c4]'
+                      : 'bg-student-primary hover:bg-student-primary-hover'
                   }`}
                 >
                   <Mic className="h-3.5 w-3.5" />
@@ -917,7 +923,7 @@ export function ConversationRoleplayLessonView({
 
             {/* Context Photo & Useful Sentences */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="rounded-2xl overflow-hidden border border-[#e7e9ef] bg-white shadow-2xs h-48 md:h-auto">
+              <div className="rounded-2xl overflow-hidden border border-student-border bg-white shadow-card h-48 md:h-auto">
                 <img
                   src={currentRoleplay.imageUrl}
                   alt={currentRoleplay.alt}
@@ -935,10 +941,10 @@ export function ConversationRoleplayLessonView({
                 {currentRoleplay.usefulSentences.map((sent, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded-xl bg-white p-3 border border-amber-100 shadow-2xs hover:border-amber-400 transition-all"
+                    className="flex items-center justify-between rounded-xl bg-white p-3 border border-amber-100 shadow-card hover:border-amber-400 transition-all"
                   >
                     <div>
-                      <p className="text-xs font-bold text-[#202438]">{sent.english}</p>
+                      <p className="text-xs font-bold text-student-ink">{sent.english}</p>
                       <p className="text-[11px] text-slate-500 font-medium">{sent.hindi}</p>
                     </div>
                     <button
@@ -985,17 +991,17 @@ export function ConversationRoleplayLessonView({
 
       {/* ── 6. CONVERSATION PRACTICE – COMPLETE THE DIALOGUE (5 MCQS) ── */}
       {(activeTab === 'all' || activeTab === 'quiz') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4 mb-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                 <Award className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {CONVERSATION_ROLEPLAY_DATA.completionQuiz.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {CONVERSATION_ROLEPLAY_DATA.completionQuiz.subtitle}
                 </p>
               </div>
@@ -1003,7 +1009,7 @@ export function ConversationRoleplayLessonView({
 
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               {/* Progress Count */}
-              <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438]">
+              <div className="rounded-xl border border-student-border bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-student-ink">
                 <span>{answeredCount} / {CONVERSATION_ROLEPLAY_DATA.completionQuiz.totalQuestions} answered</span>
               </div>
 
@@ -1029,7 +1035,7 @@ export function ConversationRoleplayLessonView({
                   <button
                     type="button"
                     onClick={handleStartQuiz}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-card transition-all cursor-pointer"
                     title="Click to start 5-minute practice test timer"
                   >
                     <Play className="h-3 w-3 fill-current" />
@@ -1039,7 +1045,7 @@ export function ConversationRoleplayLessonView({
                   <button
                     type="button"
                     onClick={() => setIsTimerRunning((r) => !r)}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                     title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
                   >
                     {isTimerRunning ? (
@@ -1059,7 +1065,7 @@ export function ConversationRoleplayLessonView({
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake</span>
@@ -1074,8 +1080,8 @@ export function ConversationRoleplayLessonView({
               <div className="flex items-center gap-2.5">
                 <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
                 <div>
-                  <span className="font-bold block text-sm text-[#202438]">Test is Locked</span>
-                  <span className="text-[#64748b]">
+                  <span className="font-bold block text-sm text-student-ink">Test is Locked</span>
+                  <span className="text-student-muted">
                     Questions will unlock and the 5-minute timer will begin once you click <strong>Start Timer</strong>.
                   </span>
                 </div>
@@ -1106,8 +1112,8 @@ export function ConversationRoleplayLessonView({
                         ? 'border-emerald-200 bg-emerald-50/20'
                         : 'border-red-200 bg-red-50/20'
                       : selected
-                        ? 'border-[#5555d9]/40 bg-white shadow-2xs'
-                        : 'border-[#e7e9ef] bg-white'
+                        ? 'border-student-primary/40 bg-white shadow-card'
+                        : 'border-student-border bg-white'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -1116,9 +1122,9 @@ export function ConversationRoleplayLessonView({
                         <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-black text-slate-700">
                           {idx + 1}
                         </span>
-                        <span className="text-xs font-bold text-[#5555d9]">Complete the dialogue:</span>
+                        <span className="text-xs font-bold text-student-primary">Complete the dialogue:</span>
                       </div>
-                      <div className="pl-8 text-xs font-bold text-[#202438] space-y-1">
+                      <div className="pl-8 text-xs font-bold text-student-ink space-y-1">
                         <p><strong className="text-slate-500">A:</strong> {q.promptSpeakerA}</p>
                         <p><strong className="text-slate-500">B:</strong> {q.promptSpeakerB}</p>
                       </div>
@@ -1152,7 +1158,7 @@ export function ConversationRoleplayLessonView({
                       const isOptionSelected = selected === optKey;
                       const isOptionCorrect = q.correctAnswer === optKey;
 
-                      let btnStyle = 'border-[#e7e9ef] bg-white hover:bg-slate-50 text-[#202438]';
+                      let btnStyle = 'border-student-border bg-white hover:bg-slate-50 text-student-ink';
                       if (isQuizSubmitted) {
                         if (isOptionCorrect) {
                           btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -1162,7 +1168,7 @@ export function ConversationRoleplayLessonView({
                           btnStyle = 'border-slate-200 bg-slate-50 text-slate-400';
                         }
                       } else if (isOptionSelected) {
-                        btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs';
+                        btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card';
                       }
 
                       return (
@@ -1178,7 +1184,7 @@ export function ConversationRoleplayLessonView({
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                               isOptionSelected
-                                ? 'bg-[#5555d9] text-white'
+                                ? 'bg-student-primary text-white'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -1192,8 +1198,8 @@ export function ConversationRoleplayLessonView({
 
                   {/* Explanation (Shown when submitted) */}
                   {isQuizSubmitted && (
-                    <div className="mt-3 rounded-xl border border-indigo-100 bg-[#eeedff]/30 p-3 text-xs text-[#202438]">
-                      <span className="font-bold text-[#5555d9]">Explanation: </span>
+                    <div className="mt-3 rounded-xl border border-student-primary/25 bg-student-soft/30 p-3 text-xs text-student-ink">
+                      <span className="font-bold text-student-primary">Explanation: </span>
                       <span>{q.explanation}</span>
                     </div>
                   )}
@@ -1203,7 +1209,7 @@ export function ConversationRoleplayLessonView({
           </div>
 
           {/* Bottom Actions */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-student-border pt-4">
             <span className="text-xs text-slate-500">
               {!isQuizSubmitted ? (
                 !timerStarted ? (
@@ -1227,7 +1233,7 @@ export function ConversationRoleplayLessonView({
                   }
                 }}
                 disabled={timerStarted && answeredCount === 0}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
               >
                 {!timerStarted ? (
                   <>
@@ -1246,7 +1252,7 @@ export function ConversationRoleplayLessonView({
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake test</span>
@@ -1255,7 +1261,7 @@ export function ConversationRoleplayLessonView({
                 <button
                   type="button"
                   onClick={handleSaveAndQuit}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                   title="Save progress and return to dashboard"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1265,7 +1271,7 @@ export function ConversationRoleplayLessonView({
                 <button
                   type="button"
                   onClick={handleNextLesson}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                   title="Mark lesson done and proceed to next lesson"
                 >
                   <span>Next Lesson</span>
@@ -1280,10 +1286,10 @@ export function ConversationRoleplayLessonView({
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e7e9ef]">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-student-border">
             <div className="flex items-center gap-3 text-amber-600 mb-2">
               <AlertCircle className="h-6 w-6" />
-              <h3 className="text-base font-black text-[#202438]">Submit Dialogue Test?</h3>
+              <h3 className="text-base font-black text-student-ink">Submit Dialogue Test?</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               You have answered <strong>{answeredCount} of {CONVERSATION_ROLEPLAY_DATA.completionQuiz.totalQuestions}</strong> questions.
@@ -1298,14 +1304,14 @@ export function ConversationRoleplayLessonView({
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
               >
                 Keep working
               </button>
               <button
                 type="button"
                 onClick={evaluateQuiz}
-                className="rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs"
+                className="rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs"
               >
                 Confirm & Submit
               </button>
@@ -1317,3 +1323,14 @@ export function ConversationRoleplayLessonView({
   );
 }
 
+
+type ConversationRoleplayLessonViewBlocks = ConversationRoleplayDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ConversationRoleplayLessonView(props: ConversationRoleplayLessonViewProps) {
+  return (
+    <LessonContentGate<ConversationRoleplayLessonViewBlocks> lessonKey="a2_u05_conversation_roleplay">
+      {(content) => <ConversationRoleplayLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

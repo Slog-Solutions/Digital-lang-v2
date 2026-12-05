@@ -22,9 +22,17 @@ import {
   RefreshCw,
   Filter,
 } from 'lucide-react';
-import { VOCABULARY_QUESTION_BANK, VocabQuestion } from './advVocabC1Data';
-import { recordExerciseAttempt } from './resultTracker';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/c1_u02_adv_vocab).
+// Original import, kept for reference:
+// import { VOCABULARY_QUESTION_BANK, VocabQuestion } from './advVocabC1Data';
+import {
+  recordExerciseAttempt,
+  getActiveLessonDurationSeconds,
+  formatDurationCompact,
+} from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { VocabQuestion, AdvVocabC1DataContent } from './content/types/advVocabC1Data';
 
 interface AdvVocabC1LessonViewProps {
   onBackToDashboard: () => void;
@@ -44,12 +52,14 @@ interface AnswerRecord {
   timeSpent: number;
 }
 
-export function AdvVocabC1LessonView({
+function AdvVocabC1LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   studentId,
   studentName,
-}: AdvVocabC1LessonViewProps) {
+  content,
+}: AdvVocabC1LessonViewProps & { content: AdvVocabC1LessonViewBlocks }) {
+  const { VOCABULARY_QUESTION_BANK } = content;
   // ── Filters State ──
   const [mode, setMode] = useState<QuizMode>('all');
   const [quizLength, setQuizLength] = useState<QuizLength>('10');
@@ -79,6 +89,18 @@ export function AdvVocabC1LessonView({
   const [timeLeft, setTimeLeft] = useState<number>(20);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoAdvanceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ── Active Lesson Duration Timer ──
+  const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() =>
+    getActiveLessonDurationSeconds()
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setLiveLessonSeconds(getActiveLessonDurationSeconds());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // ── Sound Synthesizer via Web Audio API ──
   const playSfx = useCallback((type: 'correct' | 'wrong' | 'click' | 'win') => {
@@ -284,7 +306,7 @@ export function AdvVocabC1LessonView({
 
     if (correct) {
       playSfx('correct');
-      setScore((prev) => prev + currentQuestion.points);
+      setScore((prev) => prev + 1);
       setStreak((prev) => {
         const next = prev + 1;
         setBestStreak((b) => Math.max(b, next));
@@ -407,9 +429,9 @@ export function AdvVocabC1LessonView({
   }, [history]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-gradient-to-b from-[#e8edf5] via-[#f1f5f9] to-[#f8fafc] pb-28 text-[#1e293b]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-gradient-to-b from-[#e8edf5] via-[#f1f5f9] to-[#f8fafc] pb-28 text-student-ink">
       {/* ── Top Navigation Bar ── */}
-      <div className="sticky top-0 z-20 backdrop-blur-md bg-white/90 border-b border-gray-200/80 px-4 sm:px-6 py-3 flex items-center justify-between shadow-xs">
+      <div className="sticky top-0 z-20 backdrop-blur-md dark-nav-bar bg-student-sidebar text-student-sidebar-ink border-b border-student-sidebar-border px-4 sm:px-6 py-3 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -430,27 +452,12 @@ export function AdvVocabC1LessonView({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleStartQuiz}
-            disabled={(isQuizRunning && !isQuizFinished) || currentQuestions.length === 0}
-            title="Start or resume vocabulary quiz"
-            className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-100 disabled:text-emerald-700 disabled:opacity-60 text-white transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>Start</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleStopQuiz}
-            disabled={!isQuizRunning}
-            title="Stop quiz timer"
-            className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:bg-gray-100 disabled:text-gray-400 text-white transition-colors shadow-2xs border border-transparent disabled:border-gray-200 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Square className="w-3.5 h-3.5 fill-current" />
-            <span>Stop</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Active Lesson Duration */}
+          <div className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-800">
+            <Clock3 className="w-3.5 h-3.5 text-blue-600" />
+            <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
+          </div>
           <button
             type="button"
             onClick={() => setSoundEnabled((v) => !v)}
@@ -483,7 +490,7 @@ export function AdvVocabC1LessonView({
                 aria-label="Quiz mode"
                 value={mode}
                 onChange={(e) => setMode(e.target.value as QuizMode)}
-                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 font-medium shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 font-medium shadow-card focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
               >
                 <option value="all">Mixed (All Types)</option>
                 <option value="synonym">Synonyms Only</option>
@@ -499,7 +506,7 @@ export function AdvVocabC1LessonView({
                 aria-label="Quiz length"
                 value={quizLength}
                 onChange={(e) => setQuizLength(e.target.value as QuizLength)}
-                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 font-medium shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 font-medium shadow-card focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
               >
                 <option value="10">10 Questions</option>
                 <option value="20">20 Questions</option>
@@ -515,12 +522,12 @@ export function AdvVocabC1LessonView({
                 aria-label="Quiz tier"
                 value={tier}
                 onChange={(e) => setTier(e.target.value as QuizTier)}
-                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 font-medium shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 font-medium shadow-card focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
               >
                 <option value="all">All Tiers</option>
-                <option value="Easy">Easy (100 pts)</option>
-                <option value="Medium">Medium (120 pts)</option>
-                <option value="Harder">Harder (150 pts)</option>
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Harder">Harder</option>
               </select>
             </div>
           </div>
@@ -528,16 +535,18 @@ export function AdvVocabC1LessonView({
           {/* Right Controls: Streak & Score Badges */}
           <div className="flex items-center gap-2">
             {/* Streak Badge */}
-            <div className="bg-white border border-gray-300 rounded-lg px-3 py-1 text-xs sm:text-sm font-semibold text-gray-800 shadow-2xs flex items-center gap-1">
+            <div className="bg-white border border-gray-300 rounded-lg px-3 py-1 text-xs sm:text-sm font-semibold text-gray-800 shadow-card flex items-center gap-1">
               <span>Streak:</span>
               <span className="font-bold text-gray-900">{streak}</span>
               <span className="text-amber-500 text-sm">🔥</span>
             </div>
 
             {/* Score Badge */}
-            <div className="bg-white border border-gray-300 rounded-lg px-3 py-1 text-xs sm:text-sm font-semibold text-gray-800 shadow-2xs flex items-center gap-1">
+            <div className="bg-white border border-gray-300 rounded-lg px-3 py-1 text-xs sm:text-sm font-semibold text-gray-800 shadow-card flex items-center gap-1">
               <span>Score:</span>
-              <span className="font-bold text-gray-900">{score}</span>
+              <span className="font-bold text-gray-900">
+                {score} / {currentQuestions.length}
+              </span>
             </div>
           </div>
         </div>
@@ -552,7 +561,7 @@ export function AdvVocabC1LessonView({
               <Trophy className="w-9 h-9 sm:w-11 sm:h-11" />
             </div>
 
-            <h2 className="text-2xl sm:text-3xl font-serif font-black text-gray-900 mb-1">
+            <h2 className="text-2xl sm:text-3xl font-sans font-black text-gray-900 mb-1">
               Vocabulary Quiz Completed!
             </h2>
             <p className="text-sm text-gray-500 mb-6">
@@ -566,7 +575,7 @@ export function AdvVocabC1LessonView({
                   Total Score
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-blue-900">
-                  {score}
+                  {score} / {currentQuestions.length}
                 </div>
               </div>
 
@@ -588,11 +597,11 @@ export function AdvVocabC1LessonView({
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 text-center">
-                <div className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-1">
+              <div className="p-4 rounded-2xl bg-student-soft/70 border border-student-primary/25 text-center">
+                <div className="text-xs font-bold text-student-primary uppercase tracking-wider mb-1">
                   Questions
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-purple-900">
+                <div className="text-2xl sm:text-3xl font-black text-student-primary">
                   {history.length}
                 </div>
               </div>
@@ -648,7 +657,7 @@ export function AdvVocabC1LessonView({
                         </span>
                       </div>
                       <span className="text-xs font-semibold text-gray-500">
-                        +{rec.isCorrect ? rec.question.points : 0} pts
+                        +{rec.isCorrect ? 1 : 0} mark
                       </span>
                     </div>
 
@@ -688,7 +697,7 @@ export function AdvVocabC1LessonView({
             {/* Header: Title, Merriam-Webster Badge, and Start / Stop Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-dotted border-gray-300">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-3xl sm:text-4xl font-serif font-black text-[#1e293b] tracking-tight flex items-center">
+                <h1 className="text-3xl sm:text-4xl font-sans font-black text-student-ink tracking-tight flex items-center">
                   <span className="text-[#e11d48] mr-1.5 font-sans font-black">?!</span>
                   Vocabulary Quiz
                 </h1>
@@ -745,7 +754,7 @@ export function AdvVocabC1LessonView({
               </div>
               {/* Optional progress indicator */}
               <div className="text-xs font-semibold text-gray-400">
-                {currentQuestion.points} points
+                1 mark
               </div>
             </div>
 
@@ -759,7 +768,7 @@ export function AdvVocabC1LessonView({
                 <button
                   type="button"
                   onClick={handleStartQuiz}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition-colors cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition-colors cursor-pointer shadow-card"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Start Quiz</span>
@@ -773,7 +782,7 @@ export function AdvVocabC1LessonView({
                 {currentQuestion.type.toUpperCase()}
               </span>
               <span className="text-xs sm:text-sm font-medium text-gray-500">
-                {currentQuestion.difficulty} · {currentQuestion.points} pts
+                {currentQuestion.difficulty} · 1 mark
               </span>
             </div>
 
@@ -819,7 +828,7 @@ export function AdvVocabC1LessonView({
                 if (!isAnswerSubmitted) {
                   // Idle vs active state
                   buttonClass += isQuizRunning
-                    ? 'bg-white border-gray-300 text-[#1d4ed8] hover:bg-blue-50/40 hover:border-blue-400 shadow-2xs active:scale-98 cursor-pointer'
+                    ? 'bg-white border-gray-300 text-[#1d4ed8] hover:bg-blue-50/40 hover:border-blue-400 shadow-card active:scale-98 cursor-pointer'
                     : 'bg-slate-50 border-gray-200 text-slate-400 cursor-not-allowed opacity-75';
                 } else {
                   // After submission
@@ -871,7 +880,7 @@ export function AdvVocabC1LessonView({
                     {isCorrect ? (
                       <>
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>Correct! +{currentQuestion.points} points</span>
+                        <span>Correct! +1 mark</span>
                       </>
                     ) : (
                       <>
@@ -944,5 +953,16 @@ export function AdvVocabC1LessonView({
         />
       </div>
     </div>
+  );
+}
+
+type AdvVocabC1LessonViewBlocks = AdvVocabC1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function AdvVocabC1LessonView(props: AdvVocabC1LessonViewProps) {
+  return (
+    <LessonContentGate<AdvVocabC1LessonViewBlocks> lessonKey="c1_u02_adv_vocab">
+      {(content) => <AdvVocabC1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

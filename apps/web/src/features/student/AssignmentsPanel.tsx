@@ -222,9 +222,9 @@ export function AssignmentsPanel({
   }
 
   return (
-    <Card className="w-full max-w-2xl">
+    <Card className="w-full max-w-5xl rounded-card border-student-border bg-student-card shadow-card">
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle className="text-base">My Assignments</CardTitle>
+        <CardTitle className="text-lg font-bold text-student-ink">My Assignments</CardTitle>
         <Button variant="ghost" size="sm" onClick={() => void refresh()}>
           Refresh
         </Button>
@@ -261,10 +261,10 @@ export function AssignmentsPanel({
                   ? `${pct}%`
                   : latest?.status;
           return (
-            <div key={row.assignment.id} className="space-y-2 rounded-md border border-border p-3">
-              <div className="flex items-center justify-between gap-3">
+            <div key={row.assignment.id} className="space-y-2 rounded-control border border-student-border bg-student-card p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium">{row.exercise.title}</p>
+                  <p className="text-sm font-medium text-student-ink">{row.exercise.title}</p>
                   {/* A student can be in several classes now, so every row says
                       where it came from — the class name when the server could
                       pin it down, otherwise just the assigning teacher. */}
@@ -273,7 +273,7 @@ export function AssignmentsPanel({
                     {row.assignment.dueAt && ` · Due ${new Date(row.assignment.dueAt).toLocaleDateString()}`}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {latest && <Badge variant={row.resultsPending ? 'secondary' : latest.status === 'SCORED' ? 'success' : 'secondary'}>{badgeText}</Badge>}
                   {isVocabWithResult && (
                     <Button size="sm" variant="outline" onClick={() => void viewResult(latest!.id, row.exercise.title)}>
@@ -288,16 +288,16 @@ export function AssignmentsPanel({
                 </div>
               </div>
               {!row.resultsPending && (remarks || teacherAnswer) && (
-                <div className="space-y-1.5 rounded-md border border-emerald-200/70 bg-emerald-50/60 px-3 py-2 text-xs">
+                <div className="space-y-1.5 rounded-control border border-student-primary/25 bg-student-soft px-3 py-2 text-xs">
                   {remarks && (
-                    <p className="text-foreground">
-                      <span className="font-semibold text-emerald-800">Teacher remarks:</span> {remarks}
+                    <p className="text-student-ink">
+                      <span className="font-semibold text-student-primary">Teacher remarks:</span> {remarks}
                     </p>
                   )}
                   {teacherAnswer && (
                     <div className="pt-0.5">
-                      <p className="font-semibold text-emerald-800">Teacher&apos;s correct / model answer:</p>
-                      <p className="mt-0.5 whitespace-pre-wrap text-foreground/90">{teacherAnswer}</p>
+                      <p className="font-semibold text-student-primary">Teacher&apos;s correct / model answer:</p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-student-ink/90">{teacherAnswer}</p>
                     </div>
                   )}
                 </div>

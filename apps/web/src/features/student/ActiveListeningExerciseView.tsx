@@ -14,8 +14,11 @@ import {
   HelpCircle,
   RotateCcw,
 } from 'lucide-react';
-import { ExtendedActiveListeningExercise } from './activeListeningExtendedData';
+// Types now come from content/types (this screen gets its data through props).
+// Original import, kept for reference:
+// import { ExtendedActiveListeningExercise } from './activeListeningExtendedData';
 import type { StudentAttemptRecord } from './LingoWorkspace';
+import type { ExtendedActiveListeningExercise } from './content/types/activeListeningExtendedData';
 
 interface ActiveListeningExerciseViewProps {
   exercise: ExtendedActiveListeningExercise;
@@ -190,26 +193,26 @@ export function ActiveListeningExerciseView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
       {/* ── HEADER BANNER + AUDIO BAR ────────────────────────────────────── */}
-      <div className="space-y-4 pb-4 border-b border-[#e7e9ef]">
+      <div className="space-y-4 pb-4 border-b border-student-border">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                 EXERCISE {exercise.exNumber} • {exercise.levelBadge.toUpperCase()}
               </span>
-              <span className="text-xs text-[#73798b] font-medium">{exercise.subtitle}</span>
+              <span className="text-xs text-student-muted font-medium">{exercise.subtitle}</span>
             </div>
-            <h2 className="text-lg font-bold text-[#202438]">{exercise.title}</h2>
-            <p className="text-xs text-[#73798b]">{exercise.instruction}</p>
+            <h2 className="text-lg font-bold text-student-ink">{exercise.title}</h2>
+            <p className="text-xs text-student-muted">{exercise.instruction}</p>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setShowTranscript(!showTranscript)}
-              className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors"
+              className="flex items-center gap-1.5 rounded-lg border border-student-border px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-slate-50 transition-colors"
             >
               {showTranscript ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               <span>{showTranscript ? 'Hide Transcript' : 'Show Transcript'}</span>
@@ -218,7 +221,7 @@ export function ActiveListeningExerciseView({
         </div>
 
         {/* Audio Player Bar */}
-        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3.5 flex items-center justify-between">
+        <div className="rounded-xl border border-student-border bg-slate-50 p-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -226,22 +229,22 @@ export function ActiveListeningExerciseView({
                 if (isPlayingAudio) stopAudio();
                 else playAudio(exercise.passage);
               }}
-              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+              className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
             >
               {isPlayingAudio ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               <span>{isPlayingAudio ? 'Pause Narration' : 'Play Audio Recording'}</span>
             </button>
-            <span className="text-xs text-[#73798b]">Listen attentively before submitting your answers.</span>
+            <span className="text-xs text-student-muted">Listen attentively before submitting your answers.</span>
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg bg-white border border-[#e7e9ef] p-0.5 text-[11px] font-semibold text-[#73798b]">
+          <div className="flex items-center gap-1 rounded-lg bg-white border border-student-border p-0.5 text-[11px] font-semibold text-student-muted">
             {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
               <button
                 key={spd}
                 type="button"
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded px-1.5 py-0.5 transition-all ${
-                  audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
+                  audioSpeed === spd ? 'bg-student-primary font-bold text-white shadow-card' : 'hover:text-student-ink'
                 }`}
               >
                 {spd}
@@ -269,9 +272,9 @@ export function ActiveListeningExerciseView({
             const isMatch = matchAnswer(userAns, q.acceptedAnswers);
 
             return (
-              <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2.5 shadow-2xs">
+              <div key={q.id} className="rounded-xl border border-student-border bg-white p-4 space-y-2.5 shadow-card">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#5555d9]">Blank #{idx + 1}</span>
+                  <span className="font-bold text-student-primary">Blank #{idx + 1}</span>
                   {isSubmitted && (
                     <span className={`font-bold flex items-center gap-1 ${isMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {isMatch ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
@@ -280,7 +283,7 @@ export function ActiveListeningExerciseView({
                   )}
                 </div>
 
-                <div className="text-sm text-[#202438] flex flex-wrap items-center gap-1.5 font-medium leading-relaxed">
+                <div className="text-sm text-student-ink flex flex-wrap items-center gap-1.5 font-medium leading-relaxed">
                   <span>{q.promptPrefix}</span>
                   <input
                     type="text"
@@ -294,15 +297,15 @@ export function ActiveListeningExerciseView({
                           ? 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200'
                           : 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-200'
                         : userAns.trim()
-                        ? 'border-[#5555d9] bg-[#eeedff]/30 text-[#202438]'
-                        : 'border-[#e7e9ef] bg-slate-50 focus:border-[#5555d9] focus:bg-white'
+                        ? 'border-student-primary bg-student-soft/30 text-student-ink'
+                        : 'border-student-border bg-slate-50 focus:border-student-primary focus:bg-white'
                     }`}
                   />
                   <span>{q.promptSuffix || ''}</span>
                 </div>
 
                 {isSubmitted && (
-                  <div className="rounded-lg bg-slate-50 p-2.5 border border-[#e7e9ef] text-xs text-[#73798b]">
+                  <div className="rounded-lg bg-slate-50 p-2.5 border border-student-border text-xs text-student-muted">
                     Expected: <strong className="text-emerald-700">{q.displayAnswer}</strong>
                   </div>
                 )}
@@ -315,7 +318,7 @@ export function ActiveListeningExerciseView({
       {/* 2. ARRANGE THE EVENTS (Exercise 5) */}
       {exercise.type === 'arrange' && exercise.orderItems && (
         <div className="space-y-4 max-w-2xl mx-auto">
-          <p className="text-xs text-[#73798b] font-medium">
+          <p className="text-xs text-student-muted font-medium">
             Use the buttons to arrange Aman's activities in the order they occurred (1 = First, 6 = Last):
           </p>
           <div className="space-y-2">
@@ -332,15 +335,15 @@ export function ActiveListeningExerciseView({
                       ? isCorrectPos
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                         : 'border-rose-500 bg-rose-50 text-rose-950'
-                      : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/50'
+                      : 'border-student-border bg-white hover:border-student-primary/50'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5555d9] text-[11px] font-bold text-white">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-student-primary text-[11px] font-bold text-white">
                       {idx + 1}
                     </span>
-                    <span className="font-bold text-[#73798b]">[{item.id}]</span>
-                    <span className="text-sm font-medium text-[#202438]">{item.text}</span>
+                    <span className="font-bold text-student-muted">[{item.id}]</span>
+                    <span className="text-sm font-medium text-student-ink">{item.text}</span>
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -360,7 +363,7 @@ export function ActiveListeningExerciseView({
                           type="button"
                           disabled={idx === 0}
                           onClick={() => moveItem(idx, 'up')}
-                          className="p-1 rounded-md border border-[#e7e9ef] hover:bg-slate-100 disabled:opacity-30"
+                          className="p-1 rounded-md border border-student-border hover:bg-slate-100 disabled:opacity-30"
                           title="Move earlier"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
@@ -369,7 +372,7 @@ export function ActiveListeningExerciseView({
                           type="button"
                           disabled={idx === arrangedOrder.length - 1}
                           onClick={() => moveItem(idx, 'down')}
-                          className="p-1 rounded-md border border-[#e7e9ef] hover:bg-slate-100 disabled:opacity-30"
+                          className="p-1 rounded-md border border-student-border hover:bg-slate-100 disabled:opacity-30"
                           title="Move later"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
@@ -401,9 +404,9 @@ export function ActiveListeningExerciseView({
             const isMatch = matchAnswer(userAns, q.acceptedAnswers);
 
             return (
-              <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2.5 shadow-2xs">
+              <div key={q.id} className="rounded-xl border border-student-border bg-white p-4 space-y-2.5 shadow-card">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#5555d9]">Question {q.id}</span>
+                  <span className="font-bold text-student-primary">Question {q.id}</span>
                   {isSubmitted && (
                     <span className={`font-bold flex items-center gap-1 ${isMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {isMatch ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
@@ -412,7 +415,7 @@ export function ActiveListeningExerciseView({
                   )}
                 </div>
 
-                <h4 className="text-sm font-bold text-[#202438]">{q.question}</h4>
+                <h4 className="text-sm font-bold text-student-ink">{q.question}</h4>
 
                 <input
                   type="text"
@@ -426,13 +429,13 @@ export function ActiveListeningExerciseView({
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200'
                         : 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-200'
                       : userAns.trim()
-                      ? 'border-[#5555d9] bg-[#eeedff]/30 text-[#202438]'
-                      : 'border-[#e7e9ef] bg-slate-50 focus:border-[#5555d9] focus:bg-white'
+                      ? 'border-student-primary bg-student-soft/30 text-student-ink'
+                      : 'border-student-border bg-slate-50 focus:border-student-primary focus:bg-white'
                   }`}
                 />
 
                 {isSubmitted && (
-                  <div className="rounded-lg bg-slate-50 p-2.5 border border-[#e7e9ef] text-xs text-[#73798b]">
+                  <div className="rounded-lg bg-slate-50 p-2.5 border border-student-border text-xs text-student-muted">
                     Expected Answer: <strong className="text-emerald-700">{q.displayAnswer}</strong>
                   </div>
                 )}
@@ -446,28 +449,28 @@ export function ActiveListeningExerciseView({
       {exercise.type === 'main_idea' && exercise.mainIdeaMCQ && exercise.qaQuestions && (
         <div className="space-y-6 max-w-2xl mx-auto">
           {/* Main Idea MCQ */}
-          <div className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-3 shadow-2xs">
+          <div className="rounded-xl border border-student-border bg-white p-4 space-y-3 shadow-card">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-[#5555d9]">Part 1: Main Idea</span>
+              <span className="font-bold text-student-primary">Part 1: Main Idea</span>
               {isSubmitted && (
                 <span className={`font-bold ${mainIdeaChoice === exercise.mainIdeaMCQ.correctIndex ? 'text-emerald-600' : 'text-rose-600'}`}>
                   {mainIdeaChoice === exercise.mainIdeaMCQ.correctIndex ? '✓ Correct' : '✗ Incorrect'}
                 </span>
               )}
             </div>
-            <h4 className="text-sm font-bold text-[#202438]">{exercise.mainIdeaMCQ.question}</h4>
+            <h4 className="text-sm font-bold text-student-ink">{exercise.mainIdeaMCQ.question}</h4>
 
             <div className="space-y-2">
               {exercise.mainIdeaMCQ.options.map((opt, idx) => {
                 const isSelected = mainIdeaChoice === idx;
                 const isCorrect = idx === exercise.mainIdeaMCQ!.correctIndex;
-                let style = 'border-[#e7e9ef] bg-slate-50/60 hover:border-[#5555d9]/60 text-[#202438]';
+                let style = 'border-student-border bg-slate-50/60 hover:border-student-primary/60 text-student-ink';
                 if (isSubmitted) {
                   if (isCorrect) style = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
                   else if (isSelected) style = 'border-rose-500 bg-rose-50 text-rose-950';
-                  else style = 'border-[#e7e9ef] bg-slate-50 text-slate-400 opacity-60';
+                  else style = 'border-student-border bg-slate-50 text-slate-400 opacity-60';
                 } else if (isSelected) {
-                  style = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs ring-1 ring-[#5555d9]/30';
+                  style = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card ring-1 ring-student-primary/30';
                 }
 
                 return (
@@ -485,7 +488,7 @@ export function ActiveListeningExerciseView({
                         {isSelected && !isCorrect && <XCircle className="h-4 w-4 text-rose-600" />}
                       </>
                     ) : (
-                      <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300'}`}>
+                      <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-student-primary bg-student-primary' : 'border-slate-300'}`}>
                         {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
                       </div>
                     )}
@@ -497,15 +500,15 @@ export function ActiveListeningExerciseView({
 
           {/* Additional Detail Questions */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">Part 2: Specific Details</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">Part 2: Specific Details</h4>
             {exercise.qaQuestions.map((q) => {
               const userAns = qaInputs[q.id] || '';
               const isMatch = matchAnswer(userAns, q.acceptedAnswers);
 
               return (
-                <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2 shadow-2xs">
+                <div key={q.id} className="rounded-xl border border-student-border bg-white p-4 space-y-2 shadow-card">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#202438]">{q.question}</span>
+                    <span className="font-bold text-student-ink">{q.question}</span>
                     {isSubmitted && (
                       <span className={`font-bold ${isMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
                         {isMatch ? '✓ Correct' : '✗ Needs Review'}
@@ -518,7 +521,7 @@ export function ActiveListeningExerciseView({
                     value={userAns}
                     onChange={(e) => setQaInputs((prev) => ({ ...prev, [q.id]: e.target.value }))}
                     placeholder="type answer..."
-                    className="w-full rounded-lg border border-[#e7e9ef] bg-slate-50 px-3 py-1.5 text-xs font-semibold focus:border-[#5555d9] focus:bg-white outline-hidden"
+                    className="w-full rounded-lg border border-student-border bg-slate-50 px-3 py-1.5 text-xs font-semibold focus:border-student-primary focus:bg-white outline-hidden"
                   />
                   {isSubmitted && (
                     <p className="text-[11px] text-slate-500">Expected: <strong className="text-emerald-700">{q.displayAnswer}</strong></p>
@@ -539,16 +542,16 @@ export function ActiveListeningExerciseView({
             const isAnswerCorrect = chosen === item.isCorrect;
 
             return (
-              <div key={item.id} className="rounded-xl border border-[#e7e9ef] bg-white p-3.5 space-y-2 shadow-2xs">
+              <div key={item.id} className="rounded-xl border border-student-border bg-white p-3.5 space-y-2 shadow-card">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#5555d9]">Statement {item.id}</span>
+                  <span className="font-bold text-student-primary">Statement {item.id}</span>
                   {isSubmitted && (
                     <span className={`font-bold ${isAnswerCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {isAnswerCorrect ? '✓ Correct' : '✗ Incorrect Evaluation'}
                     </span>
                   )}
                 </div>
-                <p className="text-sm font-semibold text-[#202438]">"{item.statement}"</p>
+                <p className="text-sm font-semibold text-student-ink">"{item.statement}"</p>
 
                 <div className="flex items-center gap-2 pt-1">
                   <button
@@ -561,8 +564,8 @@ export function ActiveListeningExerciseView({
                           ? item.isCorrect
                             ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                             : 'border-rose-500 bg-rose-50 text-rose-950'
-                          : 'border-[#5555d9] bg-[#eeedff] text-[#5555d9]'
-                        : 'border-[#e7e9ef] bg-slate-50 text-[#73798b] hover:bg-slate-100'
+                          : 'border-student-primary bg-student-soft text-student-primary'
+                        : 'border-student-border bg-slate-50 text-student-muted hover:bg-slate-100'
                     }`}
                   >
                     ✓ Correct
@@ -577,8 +580,8 @@ export function ActiveListeningExerciseView({
                           ? !item.isCorrect
                             ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                             : 'border-rose-500 bg-rose-50 text-rose-950'
-                          : 'border-[#5555d9] bg-[#eeedff] text-[#5555d9]'
-                        : 'border-[#e7e9ef] bg-slate-50 text-[#73798b] hover:bg-slate-100'
+                          : 'border-student-primary bg-student-soft text-student-primary'
+                        : 'border-student-border bg-slate-50 text-student-muted hover:bg-slate-100'
                     }`}
                   >
                     ✗ Incorrect
@@ -598,12 +601,12 @@ export function ActiveListeningExerciseView({
 
       {/* 6. TAKE NOTES TABLE (Exercise 10) */}
       {exercise.type === 'notes' && exercise.noteItems && (
-        <div className="max-w-2xl mx-auto rounded-xl border border-[#e7e9ef] bg-white overflow-hidden shadow-2xs">
-          <div className="bg-slate-50 px-4 py-2.5 border-b border-[#e7e9ef] flex items-center justify-between text-xs font-bold text-[#73798b]">
+        <div className="max-w-2xl mx-auto rounded-xl border border-student-border bg-white overflow-hidden shadow-card">
+          <div className="bg-slate-50 px-4 py-2.5 border-b border-student-border flex items-center justify-between text-xs font-bold text-student-muted">
             <span>Information Field</span>
             <span>Your Note Answer</span>
           </div>
-          <div className="divide-y divide-[#e7e9ef]">
+          <div className="divide-y divide-student-border">
             {exercise.noteItems.map((item) => {
               const userAns = noteInputs[item.id] || '';
               const isMatch = matchAnswer(userAns, item.acceptedAnswers);
@@ -611,7 +614,7 @@ export function ActiveListeningExerciseView({
               return (
                 <div key={item.id} className="p-3.5 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#202438]">{item.label}</span>
+                    <span className="font-bold text-student-ink">{item.label}</span>
                     {isSubmitted && (
                       <span className={`font-bold ${isMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
                         {isMatch ? '✓ Verified' : '✗ Incorrect'}
@@ -624,7 +627,7 @@ export function ActiveListeningExerciseView({
                     value={userAns}
                     onChange={(e) => setNoteInputs((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="fill note detail..."
-                    className="w-full rounded-lg border border-[#e7e9ef] bg-slate-50 px-3 py-1.5 text-xs font-semibold focus:border-[#5555d9] focus:bg-white outline-hidden"
+                    className="w-full rounded-lg border border-student-border bg-slate-50 px-3 py-1.5 text-xs font-semibold focus:border-student-primary focus:bg-white outline-hidden"
                   />
                   {isSubmitted && (
                     <p className="text-[11px] text-slate-500">Expected: <strong className="text-emerald-700">{item.displayAnswer}</strong></p>
@@ -644,9 +647,9 @@ export function ActiveListeningExerciseView({
             const isMatch = matchAnswer(userAns, q.acceptedAnswers);
 
             return (
-              <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2 shadow-2xs">
+              <div key={q.id} className="rounded-xl border border-student-border bg-white p-4 space-y-2 shadow-card">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#202438]">{q.id}. {q.question}</span>
+                  <span className="font-bold text-student-ink">{q.id}. {q.question}</span>
                   {isSubmitted && (
                     <span className={`font-bold ${isMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {isMatch ? '✓ Correct' : '✗ Needs Review'}
@@ -659,7 +662,7 @@ export function ActiveListeningExerciseView({
                   value={userAns}
                   onChange={(e) => setQaInputs((prev) => ({ ...prev, [q.id]: e.target.value }))}
                   placeholder="type answer..."
-                  className="w-full rounded-lg border border-[#e7e9ef] bg-slate-50 px-3 py-2 text-xs font-semibold focus:border-[#5555d9] focus:bg-white outline-hidden"
+                  className="w-full rounded-lg border border-student-border bg-slate-50 px-3 py-2 text-xs font-semibold focus:border-student-primary focus:bg-white outline-hidden"
                 />
                 {isSubmitted && (
                   <p className="text-[11px] text-slate-500">Expected: <strong className="text-emerald-700">{q.displayAnswer}</strong></p>
@@ -677,7 +680,7 @@ export function ActiveListeningExerciseView({
               onChange={(e) => setReflectionText(e.target.value)}
               rows={3}
               placeholder="In your own words, what would you have done in his situation?..."
-              className="w-full rounded-lg border border-[#e7e9ef] bg-white p-2.5 text-xs text-[#202438] outline-hidden focus:border-[#5555d9]"
+              className="w-full rounded-lg border border-student-border bg-white p-2.5 text-xs text-student-ink outline-hidden focus:border-student-primary"
             />
             {isSubmitted && (
               <p className="text-[11px] text-blue-900 bg-white p-2 rounded-lg border border-blue-200">
@@ -697,16 +700,16 @@ export function ActiveListeningExerciseView({
             const isCorrect = chosen === sit.correctIndex;
 
             return (
-              <div key={sit.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-3 shadow-2xs">
+              <div key={sit.id} className="rounded-xl border border-student-border bg-white p-4 space-y-3 shadow-card">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#5555d9]">Situation {sit.id} ({sit.speaker})</span>
+                  <span className="font-bold text-student-primary">Situation {sit.id} ({sit.speaker})</span>
                   {isSubmitted && (
                     <span className={`font-bold ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {isCorrect ? '✓ Correct Response' : '✗ Inappropriate'}
                     </span>
                   )}
                 </div>
-                <p className="text-sm font-bold text-[#202438] bg-slate-50 p-3 rounded-lg border border-[#e7e9ef]">
+                <p className="text-sm font-bold text-student-ink bg-slate-50 p-3 rounded-lg border border-student-border">
                   {sit.situation}
                 </p>
 
@@ -714,13 +717,13 @@ export function ActiveListeningExerciseView({
                   {sit.options.map((opt, idx) => {
                     const isSelected = chosen === idx;
                     const isOptCorrect = idx === sit.correctIndex;
-                    let style = 'border-[#e7e9ef] bg-slate-50/60 hover:border-[#5555d9]/60 text-[#202438]';
+                    let style = 'border-student-border bg-slate-50/60 hover:border-student-primary/60 text-student-ink';
                     if (isSubmitted) {
                       if (isOptCorrect) style = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
                       else if (isSelected) style = 'border-rose-500 bg-rose-50 text-rose-950';
-                      else style = 'border-[#e7e9ef] bg-slate-50 text-slate-400 opacity-60';
+                      else style = 'border-student-border bg-slate-50 text-slate-400 opacity-60';
                     } else if (isSelected) {
-                      style = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs ring-1 ring-[#5555d9]/30';
+                      style = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card ring-1 ring-student-primary/30';
                     }
 
                     return (
@@ -738,7 +741,7 @@ export function ActiveListeningExerciseView({
                             {isSelected && !isOptCorrect && <XCircle className="h-4 w-4 text-rose-600" />}
                           </>
                         ) : (
-                          <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300'}`}>
+                          <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-student-primary bg-student-primary' : 'border-slate-300'}`}>
                             {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
                           </div>
                         )}
@@ -766,9 +769,9 @@ export function ActiveListeningExerciseView({
             const isMatch = matchAnswer(userAns, q.acceptedAnswers);
 
             return (
-              <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2 shadow-2xs">
+              <div key={q.id} className="rounded-xl border border-student-border bg-white p-4 space-y-2 shadow-card">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#202438]">{q.id}. {q.question}</span>
+                  <span className="font-bold text-student-ink">{q.id}. {q.question}</span>
                   {isSubmitted && (
                     <span className={`font-bold ${isMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {isMatch ? '✓ Correct' : '✗ Needs Review'}
@@ -781,7 +784,7 @@ export function ActiveListeningExerciseView({
                   value={userAns}
                   onChange={(e) => setQaInputs((prev) => ({ ...prev, [q.id]: e.target.value }))}
                   placeholder="type answer..."
-                  className="w-full rounded-lg border border-[#e7e9ef] bg-slate-50 px-3 py-2 text-xs font-semibold focus:border-[#5555d9] focus:bg-white outline-hidden"
+                  className="w-full rounded-lg border border-student-border bg-slate-50 px-3 py-2 text-xs font-semibold focus:border-student-primary focus:bg-white outline-hidden"
                 />
                 {isSubmitted && (
                   <p className="text-[11px] text-slate-500">Expected: <strong className="text-emerald-700">{q.displayAnswer}</strong></p>
@@ -799,7 +802,7 @@ export function ActiveListeningExerciseView({
               onChange={(e) => setReflectionText(e.target.value)}
               rows={4}
               placeholder="In your own words, summarize the customer service interaction..."
-              className="w-full rounded-lg border border-[#e7e9ef] bg-white p-3 text-xs text-[#202438] outline-hidden focus:border-[#5555d9]"
+              className="w-full rounded-lg border border-student-border bg-white p-3 text-xs text-student-ink outline-hidden focus:border-student-primary"
             />
             {isSubmitted && (
               <p className="text-[11px] text-blue-900 bg-white p-2.5 rounded-lg border border-blue-200">
@@ -811,11 +814,11 @@ export function ActiveListeningExerciseView({
       )}
 
       {/* ── FOOTER ACTIONS & SUBMISSION BAR ──────────────────────────────── */}
-      <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between max-w-2xl mx-auto">
+      <div className="rounded-xl border border-student-border bg-slate-50 p-4 flex items-center justify-between max-w-2xl mx-auto">
         <div className="space-y-0.5">
           {isSubmitted ? (
             <>
-              <span className="text-xs font-bold text-[#202438]">
+              <span className="text-xs font-bold text-student-ink">
                 Completed: {score} of {total} items correct
               </span>
               <p className="text-[11px] font-bold text-emerald-700">
@@ -824,10 +827,10 @@ export function ActiveListeningExerciseView({
             </>
           ) : (
             <>
-              <span className="text-xs font-bold text-[#202438]">
+              <span className="text-xs font-bold text-student-ink">
                 {exercise.title}
               </span>
-              <p className="text-[11px] text-[#73798b]">
+              <p className="text-[11px] text-student-muted">
                 {isComplete ? 'All questions answered! Click Submit to verify.' : 'Answer all questions to enable submission.'}
               </p>
             </>
@@ -838,7 +841,7 @@ export function ActiveListeningExerciseView({
           <button
             type="button"
             onClick={handleReset}
-            className="rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-white transition-colors"
+            className="rounded-lg border border-student-border px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-white transition-colors"
           >
             Reset
           </button>
@@ -850,7 +853,7 @@ export function ActiveListeningExerciseView({
             className={`flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-xs transition-all ${
               isSubmitted
                 ? 'bg-emerald-600 text-white cursor-default'
-                : 'bg-[#5555d9] text-white hover:bg-[#4343c4] disabled:opacity-40 cursor-pointer'
+                : 'bg-student-primary text-white hover:bg-student-primary-hover disabled:opacity-40 cursor-pointer'
             }`}
           >
             <CheckCheck className="h-3.5 w-3.5" />
@@ -865,7 +868,7 @@ export function ActiveListeningExerciseView({
                   stopAudio();
                   onSaveAndExit?.();
                 }}
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all animate-in fade-in cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all animate-in fade-in cursor-pointer"
                 title="Save and exit, marking Active Listening Done in dashboard"
               >
                 <span>Save &amp; Exit</span>
@@ -878,7 +881,7 @@ export function ActiveListeningExerciseView({
                   stopAudio();
                   onNext();
                 }}
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all animate-in fade-in cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all animate-in fade-in cursor-pointer"
                 title="Start Next Exercise"
               >
                 <span>Next Exercise</span>

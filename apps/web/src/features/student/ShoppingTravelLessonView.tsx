@@ -30,21 +30,25 @@ import {
   GraduationCap,
   Store,
 } from 'lucide-react';
-import {
-  SHOPPING_TRAVEL_DATA,
-  type ShoppingTravelVocabWord,
-  type BilingualSentence,
-  type ConversationTurn,
-  type TransportCard,
-  type ComparisonItem,
-  type ShoppingTravelMCQQuestion,
-} from './shoppingTravelData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a2_u04_shopping_travel).
+// Original import, kept for reference:
+// import {
+//   SHOPPING_TRAVEL_DATA,
+//   type ShoppingTravelVocabWord,
+//   type BilingualSentence,
+//   type ConversationTurn,
+//   type TransportCard,
+//   type ComparisonItem,
+//   type ShoppingTravelMCQQuestion,
+// } from './shoppingTravelData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ShoppingTravelVocabWord, BilingualSentence, ConversationTurn, TransportCard, ComparisonItem, ShoppingTravelMCQQuestion, ShoppingTravelDataContent } from './content/types/shoppingTravelData';
 
 interface ShoppingTravelLessonViewProps {
   onBackToDashboard: () => void;
@@ -54,13 +58,15 @@ interface ShoppingTravelLessonViewProps {
   studentName?: string;
 }
 
-export function ShoppingTravelLessonView({
+function ShoppingTravelLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: ShoppingTravelLessonViewProps) {
+  content,
+}: ShoppingTravelLessonViewProps & { content: ShoppingTravelLessonViewBlocks }) {
+  const { SHOPPING_TRAVEL_DATA } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<
     'all' | 'video' | 'shopping' | 'travel' | 'difference' | 'quiz' | 'speaking'
@@ -359,9 +365,9 @@ export function ShoppingTravelLessonView({
   );
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] p-4 lg:p-6 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas p-4 lg:p-6 text-student-ink">
       {/* ── HEADER BANNER ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs mb-6">
+      <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -370,23 +376,23 @@ export function ShoppingTravelLessonView({
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to dashboard</span>
             </button>
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary">
               {SHOPPING_TRAVEL_DATA.header.badge}
             </span>
           </div>
 
           {/* Audio Controls */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#73798b]">Audio speed:</span>
+            <span className="text-xs font-semibold text-student-muted">Audio speed:</span>
             {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
               <button
                 key={speed}
@@ -394,8 +400,8 @@ export function ShoppingTravelLessonView({
                 onClick={() => setAudioSpeed(speed)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
                   audioSpeed === speed
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {speed}
@@ -415,16 +421,16 @@ export function ShoppingTravelLessonView({
         </div>
 
         <div className="mt-4">
-          <h1 className="text-2xl font-black tracking-tight text-[#202438]">
+          <h1 className="text-2xl font-black tracking-tight text-student-ink">
             {SHOPPING_TRAVEL_DATA.header.displayName}
           </h1>
-          <p className="mt-1 text-sm text-[#73798b]">
+          <p className="mt-1 text-sm text-student-muted">
             {SHOPPING_TRAVEL_DATA.learningObjectives}
           </p>
         </div>
 
         {/* Section Navigation Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-[#f0f1f6] pt-4">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-student-border pt-4">
           {[
             { id: 'all', label: 'All Content', icon: BookOpen },
             { id: 'video', label: 'Video Masterclass', icon: VideoIcon },
@@ -443,8 +449,8 @@ export function ShoppingTravelLessonView({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                   isActive
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -457,17 +463,17 @@ export function ShoppingTravelLessonView({
 
       {/* ── VIDEO MASTERCLASS SECTION ── */}
       {(activeTab === 'all' || activeTab === 'video') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {SHOPPING_TRAVEL_DATA.video.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {SHOPPING_TRAVEL_DATA.video.description}
                 </p>
               </div>
@@ -493,9 +499,9 @@ export function ShoppingTravelLessonView({
                 Your browser does not support HTML5 video.
               </video>
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                 <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                  <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                  <VideoIcon className="h-8 w-8 text-student-primary" />
                 </div>
                 <h3 className="text-xl font-black">Shopping & Travel Video Masterclass</h3>
                 <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -510,7 +516,7 @@ export function ShoppingTravelLessonView({
                     setVideoHasError(false);
                     if (videoRef.current) videoRef.current.load();
                   }}
-                  className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                  className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retry loading video</span>
@@ -523,16 +529,16 @@ export function ShoppingTravelLessonView({
 
       {/* ── PART 1: SHOPPING ── */}
       {(activeTab === 'all' || activeTab === 'shopping') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-4">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
               <ShoppingBag className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {SHOPPING_TRAVEL_DATA.part1Shopping.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 Master commercial transactions, asking for goods, price negotiations, and payment.
               </p>
             </div>
@@ -542,7 +548,7 @@ export function ShoppingTravelLessonView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
             <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
               <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900">In English</span>
-              <p className="mt-1 text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="mt-1 text-sm font-semibold text-student-ink leading-relaxed">
                 {SHOPPING_TRAVEL_DATA.part1Shopping.definition.english}
               </p>
               <button
@@ -564,19 +570,19 @@ export function ShoppingTravelLessonView({
           </div>
 
           {/* Quick Examples */}
-          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 mb-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#73798b] mb-2 block">Examples (उदाहरण):</span>
+          <div className="rounded-xl border border-student-border bg-slate-50 p-4 mb-6">
+            <span className="text-xs font-bold uppercase tracking-wider text-student-muted mb-2 block">Examples (उदाहरण):</span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {SHOPPING_TRAVEL_DATA.part1Shopping.definition.examples.map((ex, idx) => (
-                <div key={idx} className="flex items-center justify-between rounded-lg bg-white p-3 border border-[#e7e9ef]">
+                <div key={idx} className="flex items-center justify-between rounded-lg bg-white p-3 border border-student-border">
                   <div>
-                    <p className="text-xs font-bold text-[#202438]">{ex.english}</p>
+                    <p className="text-xs font-bold text-student-ink">{ex.english}</p>
                     <p className="text-[11px] text-slate-500 font-medium">{ex.hindi}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(ex.english)}
-                    className="p-1 rounded-lg text-[#5555d9] hover:bg-[#eeedff] transition-all shrink-0"
+                    className="p-1 rounded-lg text-student-primary hover:bg-student-soft transition-all shrink-0"
                     title="Pronounce"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
@@ -588,9 +594,9 @@ export function ShoppingTravelLessonView({
 
           {/* 2. Important Shopping Vocabulary */}
           <div className="mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div>
-                <h3 className="text-base font-black text-[#202438]">
+                <h3 className="text-base font-black text-student-ink">
                   2. Important Shopping Vocabulary (खरीदारी से जुड़े शब्द)
                 </h3>
                 <p className="text-xs text-slate-500">25 essential commercial terms with Hindi meanings</p>
@@ -604,7 +610,7 @@ export function ShoppingTravelLessonView({
                   value={vocabSearch}
                   onChange={(e) => setVocabSearch(e.target.value)}
                   placeholder="Filter vocabulary..."
-                  className="w-full rounded-xl border border-[#e7e9ef] pl-8 pr-3 py-1.5 text-xs text-[#202438] placeholder:text-slate-400 focus:border-[#5555d9] focus:outline-hidden"
+                  className="w-full rounded-xl border border-student-border pl-8 pr-3 py-1.5 text-xs text-student-ink placeholder:text-slate-400 focus:border-student-primary focus:outline-hidden"
                 />
               </div>
             </div>
@@ -615,10 +621,10 @@ export function ShoppingTravelLessonView({
                   key={w.english}
                   type="button"
                   onClick={() => playTTSAudio(w.english)}
-                  className="flex flex-col items-start rounded-xl border border-[#e7e9ef] bg-white p-3 text-left hover:border-amber-400 hover:bg-amber-50/30 transition-all shadow-2xs group"
+                  className="flex flex-col items-start rounded-xl border border-student-border bg-white p-3 text-left hover:border-amber-400 hover:bg-amber-50/30 transition-all shadow-card group"
                 >
                   <div className="flex items-center justify-between w-full">
-                    <span className="text-xs font-black text-[#202438] group-hover:text-amber-800">{w.english}</span>
+                    <span className="text-xs font-black text-student-ink group-hover:text-amber-800">{w.english}</span>
                     <Volume2 className="h-3 w-3 text-slate-400 group-hover:text-amber-700" />
                   </div>
                   <span className="text-[11px] font-medium text-slate-500 mt-1">{w.hindi}</span>
@@ -629,8 +635,8 @@ export function ShoppingTravelLessonView({
 
           {/* 3. Useful Shopping Sentences */}
           <div className="mt-8">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438]">
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink">
                 3. Useful Shopping Sentences (खरीदारी में काम आने वाले वाक्य)
               </h3>
             </div>
@@ -649,8 +655,8 @@ export function ShoppingTravelLessonView({
                   onClick={() => setShoppingSentenceTab(sTab.id as any)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
                     shoppingSentenceTab === sTab.id
-                      ? 'bg-amber-100 text-amber-900 shadow-2xs'
-                      : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                      ? 'bg-amber-100 text-amber-900 shadow-card'
+                      : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                   }`}
                 >
                   {sTab.label}
@@ -670,16 +676,16 @@ export function ShoppingTravelLessonView({
               ).map((sentence, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-3.5 shadow-2xs hover:border-[#5555d9] transition-all"
+                  className="flex items-center justify-between rounded-xl border border-student-border bg-white p-3.5 shadow-card hover:border-student-primary transition-all"
                 >
                   <div className="space-y-0.5 pr-2">
-                    <p className="text-xs font-bold text-[#202438]">{sentence.english}</p>
+                    <p className="text-xs font-bold text-student-ink">{sentence.english}</p>
                     <p className="text-[11px] text-slate-500 font-medium">{sentence.hindi}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(sentence.english)}
-                    className="p-1.5 rounded-lg text-[#5555d9] hover:bg-[#eeedff] shrink-0 transition-all"
+                    className="p-1.5 rounded-lg text-student-primary hover:bg-student-soft shrink-0 transition-all"
                     title="Listen pronunciation"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -690,10 +696,10 @@ export function ShoppingTravelLessonView({
           </div>
 
           {/* 4. Authentic Shopping Conversation Roleplay */}
-          <div className="mt-8 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/30 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 pb-3 mb-4">
+          <div className="mt-8 rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-student-soft/30 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-primary/25 pb-3 mb-4">
               <div>
-                <h3 className="text-base font-black text-[#202438]">
+                <h3 className="text-base font-black text-student-ink">
                   {SHOPPING_TRAVEL_DATA.part1Shopping.conversation.title}
                 </h3>
                 <p className="text-xs text-slate-600">
@@ -709,7 +715,7 @@ export function ShoppingTravelLessonView({
                     'dialog_shopping'
                   )
                 }
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
               >
                 {playingDialogId === 'dialog_shopping' ? (
                   <>
@@ -734,16 +740,16 @@ export function ShoppingTravelLessonView({
                     className={`flex items-start gap-3 ${isShopkeeper ? 'justify-start' : 'justify-end'}`}
                   >
                     {isShopkeeper && (
-                      <div className="h-10 w-10 rounded-full overflow-hidden border border-amber-300 shrink-0 bg-white shadow-2xs">
+                      <div className="h-10 w-10 rounded-full overflow-hidden border border-amber-300 shrink-0 bg-white shadow-card">
                         <img src={turn.avatarUrl} alt={turn.speaker} className="h-full w-full object-cover" />
                       </div>
                     )}
 
                     <div
-                      className={`max-w-md rounded-2xl p-4 shadow-2xs ${
+                      className={`max-w-md rounded-2xl p-4 shadow-card ${
                         isShopkeeper
-                          ? 'border border-amber-200 bg-amber-50/80 text-[#202438] rounded-tl-xs'
-                          : 'border border-indigo-200 bg-[#eeedff] text-[#202438] rounded-tr-xs'
+                          ? 'border border-amber-200 bg-amber-50/80 text-student-ink rounded-tl-xs'
+                          : 'border border-student-primary/25 bg-student-soft text-student-ink rounded-tr-xs'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3 mb-1">
@@ -753,7 +759,7 @@ export function ShoppingTravelLessonView({
                         <button
                           type="button"
                           onClick={() => playTTSAudio(turn.englishText)}
-                          className="p-1 rounded-md text-[#5555d9] hover:bg-white/80 transition-all"
+                          className="p-1 rounded-md text-student-primary hover:bg-white/80 transition-all"
                           title="Listen line"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -764,7 +770,7 @@ export function ShoppingTravelLessonView({
                     </div>
 
                     {!isShopkeeper && (
-                      <div className="h-10 w-10 rounded-full overflow-hidden border border-indigo-300 shrink-0 bg-white shadow-2xs">
+                      <div className="h-10 w-10 rounded-full overflow-hidden border border-student-primary shrink-0 bg-white shadow-card">
                         <img src={turn.avatarUrl} alt={turn.speaker} className="h-full w-full object-cover" />
                       </div>
                     )}
@@ -776,7 +782,7 @@ export function ShoppingTravelLessonView({
 
           {/* 5. Daily Shopping Situations */}
           <div className="mt-8">
-            <h3 className="text-base font-black text-[#202438] mb-3">
+            <h3 className="text-base font-black text-student-ink mb-3">
               5. More Shopping Examples – Daily Situations (दैनिक परिस्थितियाँ)
             </h3>
 
@@ -806,21 +812,21 @@ export function ShoppingTravelLessonView({
               </div>
 
               {/* Shoe Shop */}
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-                <span className="text-xs font-bold text-indigo-900 block mb-2">
+              <div className="rounded-xl border border-student-primary/25 bg-student-soft/30 p-4">
+                <span className="text-xs font-bold text-student-primary block mb-2">
                   At a shoe shop (जूते की दुकान पर)
                 </span>
                 <div className="space-y-2">
                   {SHOPPING_TRAVEL_DATA.part1Shopping.dailySituations.shoes.map((s, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-xs border-b border-indigo-100 pb-1.5 last:border-0">
+                    <div key={idx} className="flex items-center justify-between text-xs border-b border-student-primary/25 pb-1.5 last:border-0">
                       <div>
-                        <p className="font-bold text-indigo-950">{s.english}</p>
-                        <p className="text-[11px] text-indigo-800">{s.hindi}</p>
+                        <p className="font-bold text-student-primary">{s.english}</p>
+                        <p className="text-[11px] text-student-primary">{s.hindi}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(s.english)}
-                        className="text-indigo-700 hover:text-indigo-900 p-1"
+                        className="text-student-primary hover:text-student-primary p-1"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -830,21 +836,21 @@ export function ShoppingTravelLessonView({
               </div>
 
               {/* Shopping Mall */}
-              <div className="rounded-xl border border-purple-200 bg-purple-50/30 p-4">
-                <span className="text-xs font-bold text-purple-900 block mb-2">
+              <div className="rounded-xl border border-student-primary/25 bg-student-soft/30 p-4">
+                <span className="text-xs font-bold text-student-primary block mb-2">
                   At a shopping mall (शॉपिंग मॉल में)
                 </span>
                 <div className="space-y-2">
                   {SHOPPING_TRAVEL_DATA.part1Shopping.dailySituations.mall.map((s, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-xs border-b border-purple-100 pb-1.5 last:border-0">
+                    <div key={idx} className="flex items-center justify-between text-xs border-b border-student-primary/25 pb-1.5 last:border-0">
                       <div>
-                        <p className="font-bold text-purple-950">{s.english}</p>
-                        <p className="text-[11px] text-purple-800">{s.hindi}</p>
+                        <p className="font-bold text-student-primary">{s.english}</p>
+                        <p className="text-[11px] text-student-primary">{s.hindi}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(s.english)}
-                        className="text-purple-700 hover:text-purple-900 p-1"
+                        className="text-student-primary hover:text-student-primary p-1"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -859,16 +865,16 @@ export function ShoppingTravelLessonView({
 
       {/* ── PART 2: TRAVEL ── */}
       {(activeTab === 'all' || activeTab === 'travel') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-4">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
               <Plane className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {SHOPPING_TRAVEL_DATA.part2Travel.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 Master transport modes, asking for directions, airport check-ins, and hotel reservations.
               </p>
             </div>
@@ -878,7 +884,7 @@ export function ShoppingTravelLessonView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
             <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-4">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sky-900">In English</span>
-              <p className="mt-1 text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="mt-1 text-sm font-semibold text-student-ink leading-relaxed">
                 {SHOPPING_TRAVEL_DATA.part2Travel.definition.english}
               </p>
               <button
@@ -900,19 +906,19 @@ export function ShoppingTravelLessonView({
           </div>
 
           {/* Quick Examples */}
-          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 mb-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#73798b] mb-2 block">Examples (उदाहरण):</span>
+          <div className="rounded-xl border border-student-border bg-slate-50 p-4 mb-6">
+            <span className="text-xs font-bold uppercase tracking-wider text-student-muted mb-2 block">Examples (उदाहरण):</span>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               {SHOPPING_TRAVEL_DATA.part2Travel.definition.examples.map((ex, idx) => (
-                <div key={idx} className="flex items-center justify-between rounded-lg bg-white p-3 border border-[#e7e9ef]">
+                <div key={idx} className="flex items-center justify-between rounded-lg bg-white p-3 border border-student-border">
                   <div>
-                    <p className="text-xs font-bold text-[#202438]">{ex.english}</p>
+                    <p className="text-xs font-bold text-student-ink">{ex.english}</p>
                     <p className="text-[11px] text-slate-500 font-medium">{ex.hindi}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(ex.english)}
-                    className="p-1 rounded-lg text-[#5555d9] hover:bg-[#eeedff] transition-all shrink-0"
+                    className="p-1 rounded-lg text-student-primary hover:bg-student-soft transition-all shrink-0"
                     title="Pronounce"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
@@ -924,8 +930,8 @@ export function ShoppingTravelLessonView({
 
           {/* 2. Types of Transport (Visual Cards) */}
           <div className="mt-6">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438]">
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink">
                 2. Types of Transport (यातायात के साधन)
               </h3>
               <span className="text-xs text-slate-500">Visual Cards with Sentences</span>
@@ -935,7 +941,7 @@ export function ShoppingTravelLessonView({
               {SHOPPING_TRAVEL_DATA.part2Travel.typesOfTransport.map((trans) => (
                 <div
                   key={trans.id}
-                  className="rounded-2xl border border-[#e7e9ef] bg-white overflow-hidden shadow-2xs hover:border-[#5555d9] hover:shadow-xs transition-all flex flex-col justify-between group"
+                  className="rounded-2xl border border-student-border bg-white overflow-hidden shadow-card hover:border-student-primary hover:shadow-xs transition-all flex flex-col justify-between group"
                 >
                   <div className="relative aspect-4/3 w-full bg-slate-100 overflow-hidden">
                     <img
@@ -953,18 +959,18 @@ export function ShoppingTravelLessonView({
 
                   <div className="p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-[#202438]">{trans.nameEn}</span>
+                      <span className="text-xs font-black text-student-ink">{trans.nameEn}</span>
                       <span className="text-[10px] font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded">
                         {trans.nameHi}
                       </span>
                     </div>
-                    <p className="text-[11px] font-bold text-[#202438] mt-1.5">{trans.sentenceEn}</p>
+                    <p className="text-[11px] font-bold text-student-ink mt-1.5">{trans.sentenceEn}</p>
                     <p className="text-[10px] text-slate-500 font-medium">{trans.sentenceHi}</p>
 
                     <button
                       type="button"
                       onClick={() => playTTSAudio(`${trans.nameEn}. ${trans.sentenceEn}`)}
-                      className="mt-2.5 w-full flex items-center justify-center gap-1 rounded-lg bg-slate-100 py-1.5 text-[11px] font-bold text-[#5555d9] hover:bg-[#eeedff] transition-all"
+                      className="mt-2.5 w-full flex items-center justify-center gap-1 rounded-lg bg-slate-100 py-1.5 text-[11px] font-bold text-student-primary hover:bg-student-soft transition-all"
                     >
                       <Volume2 className="h-3 w-3" />
                       <span>Listen</span>
@@ -977,8 +983,8 @@ export function ShoppingTravelLessonView({
 
           {/* 3. Important Travel Vocabulary */}
           <div className="mt-8">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438]">
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink">
                 3. Important Travel Vocabulary (यात्रा से जुड़े शब्द)
               </h3>
               <span className="text-xs text-slate-500">30 essential transit & lodging terms</span>
@@ -990,10 +996,10 @@ export function ShoppingTravelLessonView({
                   key={w.english}
                   type="button"
                   onClick={() => playTTSAudio(w.english)}
-                  className="flex flex-col items-start rounded-xl border border-[#e7e9ef] bg-white p-3 text-left hover:border-sky-400 hover:bg-sky-50/30 transition-all shadow-2xs group"
+                  className="flex flex-col items-start rounded-xl border border-student-border bg-white p-3 text-left hover:border-sky-400 hover:bg-sky-50/30 transition-all shadow-card group"
                 >
                   <div className="flex items-center justify-between w-full">
-                    <span className="text-xs font-black text-[#202438] group-hover:text-sky-800">{w.english}</span>
+                    <span className="text-xs font-black text-student-ink group-hover:text-sky-800">{w.english}</span>
                     <Volume2 className="h-3 w-3 text-slate-400 group-hover:text-sky-700" />
                   </div>
                   <span className="text-[11px] font-medium text-slate-500 mt-1">{w.hindi}</span>
@@ -1004,8 +1010,8 @@ export function ShoppingTravelLessonView({
 
           {/* 4. Useful Travel Sentences */}
           <div className="mt-8">
-            <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-2 mb-4">
-              <h3 className="text-base font-black text-[#202438]">
+            <div className="flex items-center justify-between border-b border-student-border pb-2 mb-4">
+              <h3 className="text-base font-black text-student-ink">
                 4. Useful Travel Sentences (यात्रा के दौरान उपयोगी वाक्य)
               </h3>
             </div>
@@ -1024,8 +1030,8 @@ export function ShoppingTravelLessonView({
                   onClick={() => setTravelSentenceTab(tTab.id as any)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
                     travelSentenceTab === tTab.id
-                      ? 'bg-sky-100 text-sky-900 shadow-2xs'
-                      : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                      ? 'bg-sky-100 text-sky-900 shadow-card'
+                      : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                   }`}
                 >
                   {tTab.label}
@@ -1045,16 +1051,16 @@ export function ShoppingTravelLessonView({
               ).map((sentence, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-3.5 shadow-2xs hover:border-[#5555d9] transition-all"
+                  className="flex items-center justify-between rounded-xl border border-student-border bg-white p-3.5 shadow-card hover:border-student-primary transition-all"
                 >
                   <div className="space-y-0.5 pr-2">
-                    <p className="text-xs font-bold text-[#202438]">{sentence.english}</p>
+                    <p className="text-xs font-bold text-student-ink">{sentence.english}</p>
                     <p className="text-[11px] text-slate-500 font-medium">{sentence.hindi}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => playTTSAudio(sentence.english)}
-                    className="p-1.5 rounded-lg text-[#5555d9] hover:bg-[#eeedff] shrink-0 transition-all"
+                    className="p-1.5 rounded-lg text-student-primary hover:bg-student-soft shrink-0 transition-all"
                     title="Listen pronunciation"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -1065,10 +1071,10 @@ export function ShoppingTravelLessonView({
           </div>
 
           {/* 5. Authentic Travel Conversation Roleplay */}
-          <div className="mt-8 rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50/40 via-white to-indigo-50/30 p-5">
+          <div className="mt-8 rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50/40 via-white to-student-soft/30 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-3 mb-4">
               <div>
-                <h3 className="text-base font-black text-[#202438]">
+                <h3 className="text-base font-black text-student-ink">
                   {SHOPPING_TRAVEL_DATA.part2Travel.conversation.title}
                 </h3>
                 <p className="text-xs text-slate-600">
@@ -1084,7 +1090,7 @@ export function ShoppingTravelLessonView({
                     'dialog_travel'
                   )
                 }
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
               >
                 {playingDialogId === 'dialog_travel' ? (
                   <>
@@ -1109,16 +1115,16 @@ export function ShoppingTravelLessonView({
                     className={`flex items-start gap-3 ${isClerk ? 'justify-start' : 'justify-end'}`}
                   >
                     {isClerk && (
-                      <div className="h-10 w-10 rounded-full overflow-hidden border border-sky-300 shrink-0 bg-white shadow-2xs">
+                      <div className="h-10 w-10 rounded-full overflow-hidden border border-sky-300 shrink-0 bg-white shadow-card">
                         <img src={turn.avatarUrl} alt={turn.speaker} className="h-full w-full object-cover" />
                       </div>
                     )}
 
                     <div
-                      className={`max-w-md rounded-2xl p-4 shadow-2xs ${
+                      className={`max-w-md rounded-2xl p-4 shadow-card ${
                         isClerk
-                          ? 'border border-sky-200 bg-sky-50/80 text-[#202438] rounded-tl-xs'
-                          : 'border border-indigo-200 bg-[#eeedff] text-[#202438] rounded-tr-xs'
+                          ? 'border border-sky-200 bg-sky-50/80 text-student-ink rounded-tl-xs'
+                          : 'border border-student-primary/25 bg-student-soft text-student-ink rounded-tr-xs'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3 mb-1">
@@ -1128,7 +1134,7 @@ export function ShoppingTravelLessonView({
                         <button
                           type="button"
                           onClick={() => playTTSAudio(turn.englishText)}
-                          className="p-1 rounded-md text-[#5555d9] hover:bg-white/80 transition-all"
+                          className="p-1 rounded-md text-student-primary hover:bg-white/80 transition-all"
                           title="Listen line"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -1139,7 +1145,7 @@ export function ShoppingTravelLessonView({
                     </div>
 
                     {!isClerk && (
-                      <div className="h-10 w-10 rounded-full overflow-hidden border border-indigo-300 shrink-0 bg-white shadow-2xs">
+                      <div className="h-10 w-10 rounded-full overflow-hidden border border-student-primary shrink-0 bg-white shadow-card">
                         <img src={turn.avatarUrl} alt={turn.speaker} className="h-full w-full object-cover" />
                       </div>
                     )}
@@ -1151,7 +1157,7 @@ export function ShoppingTravelLessonView({
 
           {/* 6. Daily Travel Situations */}
           <div className="mt-8">
-            <h3 className="text-base font-black text-[#202438] mb-3">
+            <h3 className="text-base font-black text-student-ink mb-3">
               6. More Travel Examples – Daily Situations (दैनिक यात्रा परिस्थितियाँ)
             </h3>
 
@@ -1181,21 +1187,21 @@ export function ShoppingTravelLessonView({
               </div>
 
               {/* While Travelling */}
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-                <span className="text-xs font-bold text-indigo-900 block mb-2">
+              <div className="rounded-xl border border-student-primary/25 bg-student-soft/30 p-4">
+                <span className="text-xs font-bold text-student-primary block mb-2">
                   While travelling (यात्रा करते समय)
                 </span>
                 <div className="space-y-2">
                   {SHOPPING_TRAVEL_DATA.part2Travel.dailySituations.whileTravelling.map((s, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-xs border-b border-indigo-100 pb-1.5 last:border-0">
+                    <div key={idx} className="flex items-center justify-between text-xs border-b border-student-primary/25 pb-1.5 last:border-0">
                       <div>
-                        <p className="font-bold text-indigo-950">{s.english}</p>
-                        <p className="text-[11px] text-indigo-800">{s.hindi}</p>
+                        <p className="font-bold text-student-primary">{s.english}</p>
+                        <p className="text-[11px] text-student-primary">{s.hindi}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(s.english)}
-                        className="text-indigo-700 hover:text-indigo-900 p-1"
+                        className="text-student-primary hover:text-student-primary p-1"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -1234,23 +1240,23 @@ export function ShoppingTravelLessonView({
 
       {/* ── PART 3: SHOPPING VS TRAVEL (COMPARISON) ── */}
       {(activeTab === 'all' || activeTab === 'difference') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-800">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <ArrowRightLeft className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {SHOPPING_TRAVEL_DATA.part3Difference.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {SHOPPING_TRAVEL_DATA.part3Difference.subtitle}
               </p>
             </div>
           </div>
 
-          <div className="mt-5 overflow-hidden rounded-xl border border-[#e7e9ef] bg-white shadow-2xs">
-            <div className="grid grid-cols-2 bg-slate-100 p-3 text-xs font-black uppercase tracking-wider text-[#202438] border-b border-[#e7e9ef]">
+          <div className="mt-5 overflow-hidden rounded-xl border border-student-border bg-white shadow-card">
+            <div className="grid grid-cols-2 bg-slate-100 p-3 text-xs font-black uppercase tracking-wider text-student-ink border-b border-student-border">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="h-4 w-4 text-amber-600" />
                 <span>Shopping Expressions</span>
@@ -1261,11 +1267,11 @@ export function ShoppingTravelLessonView({
               </div>
             </div>
 
-            <div className="divide-y divide-[#e7e9ef]">
+            <div className="divide-y divide-student-border">
               {SHOPPING_TRAVEL_DATA.part3Difference.comparisons.map((item, idx) => (
                 <div key={idx} className="grid grid-cols-2 p-3 text-xs hover:bg-slate-50 transition-colors">
                   <div className="flex items-center justify-between pr-4">
-                    <span className="font-bold text-[#202438]">{item.shopping.en}</span>
+                    <span className="font-bold text-student-ink">{item.shopping.en}</span>
                     <button
                       type="button"
                       onClick={() => playTTSAudio(item.shopping.en)}
@@ -1274,8 +1280,8 @@ export function ShoppingTravelLessonView({
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <div className="flex items-center justify-between border-l border-[#e7e9ef] pl-4">
-                    <span className="font-bold text-[#202438]">{item.travel.en}</span>
+                  <div className="flex items-center justify-between border-l border-student-border pl-4">
+                    <span className="font-bold text-student-ink">{item.travel.en}</span>
                     <button
                       type="button"
                       onClick={() => playTTSAudio(item.travel.en)}
@@ -1293,17 +1299,17 @@ export function ShoppingTravelLessonView({
 
       {/* ── PART 4: 10 MCQS PRACTICE TEST ── */}
       {(activeTab === 'all' || activeTab === 'quiz') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4 mb-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                 <Award className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {SHOPPING_TRAVEL_DATA.part4Quiz.title}
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {SHOPPING_TRAVEL_DATA.part4Quiz.subtitle}
                 </p>
               </div>
@@ -1311,7 +1317,7 @@ export function ShoppingTravelLessonView({
 
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               {/* Progress Count */}
-              <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#202438]">
+              <div className="rounded-xl border border-student-border bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-student-ink">
                 <span>{answeredCount} / {SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions} attempted</span>
               </div>
 
@@ -1337,7 +1343,7 @@ export function ShoppingTravelLessonView({
                   <button
                     type="button"
                     onClick={handleStartQuiz}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-card transition-all cursor-pointer"
                     title="Click to start 10-minute MCQ test timer"
                   >
                     <Play className="h-3 w-3 fill-current" />
@@ -1347,7 +1353,7 @@ export function ShoppingTravelLessonView({
                   <button
                     type="button"
                     onClick={() => setIsTimerRunning((r) => !r)}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                     title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
                   >
                     {isTimerRunning ? (
@@ -1367,7 +1373,7 @@ export function ShoppingTravelLessonView({
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake</span>
@@ -1382,8 +1388,8 @@ export function ShoppingTravelLessonView({
               <div className="flex items-center gap-2.5">
                 <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
                 <div>
-                  <span className="font-bold block text-sm text-[#202438]">Test is Locked</span>
-                  <span className="text-[#64748b]">
+                  <span className="font-bold block text-sm text-student-ink">Test is Locked</span>
+                  <span className="text-student-muted">
                     Questions will unlock and the 10-minute timer will begin once you click <strong>Start Timer</strong>.
                   </span>
                 </div>
@@ -1401,14 +1407,14 @@ export function ShoppingTravelLessonView({
 
           {/* Quiz Score Summary (When Submitted) */}
           {isQuizSubmitted && quizScore !== null && (
-            <div className="mb-6 rounded-2xl border border-indigo-100 bg-gradient-to-r from-[#eeedff]/60 to-purple-50 p-5">
+            <div className="mb-6 rounded-2xl border border-student-primary/25 bg-gradient-to-r from-student-soft/60 to-student-soft p-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5555d9] text-white">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-student-primary text-white">
                     <GraduationCap className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-[#202438]">Assessment Complete!</h3>
+                    <h3 className="text-base font-black text-student-ink">Assessment Complete!</h3>
                     <p className="text-xs text-slate-600">Review your answers and detailed explanations below.</p>
                   </div>
                 </div>
@@ -1416,13 +1422,13 @@ export function ShoppingTravelLessonView({
                 <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                   <div className="text-center">
                     <span className="text-[10px] uppercase font-bold text-slate-500">Score</span>
-                    <p className="text-xl font-black text-[#5555d9]">
+                    <p className="text-xl font-black text-student-primary">
                       {quizScore} / {SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions}
                     </p>
                   </div>
                   <div className="text-center">
                     <span className="text-[10px] uppercase font-bold text-slate-500">Percentage</span>
-                    <p className="text-xl font-black text-[#202438]">
+                    <p className="text-xl font-black text-student-ink">
                       {Math.round((quizScore / SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions) * 100)}%
                     </p>
                   </div>
@@ -1452,8 +1458,8 @@ export function ShoppingTravelLessonView({
                         ? 'border-emerald-200 bg-emerald-50/20'
                         : 'border-red-200 bg-red-50/20'
                       : selected
-                        ? 'border-[#5555d9]/40 bg-white shadow-2xs'
-                        : 'border-[#e7e9ef] bg-white'
+                        ? 'border-student-primary/40 bg-white shadow-card'
+                        : 'border-student-border bg-white'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -1461,7 +1467,7 @@ export function ShoppingTravelLessonView({
                       <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-black text-slate-700">
                         {idx + 1}
                       </span>
-                      <h4 className="text-sm font-bold text-[#202438]">{q.question}</h4>
+                      <h4 className="text-sm font-bold text-student-ink">{q.question}</h4>
                     </div>
 
                     {isQuizSubmitted && (
@@ -1492,7 +1498,7 @@ export function ShoppingTravelLessonView({
                       const isOptionSelected = selected === optKey;
                       const isOptionCorrect = q.correctAnswer === optKey;
 
-                      let btnStyle = 'border-[#e7e9ef] bg-white hover:bg-slate-50 text-[#202438]';
+                      let btnStyle = 'border-student-border bg-white hover:bg-slate-50 text-student-ink';
                       if (isQuizSubmitted) {
                         if (isOptionCorrect) {
                           btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -1502,7 +1508,7 @@ export function ShoppingTravelLessonView({
                           btnStyle = 'border-slate-200 bg-slate-50 text-slate-400';
                         }
                       } else if (isOptionSelected) {
-                        btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs';
+                        btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card';
                       }
 
                       return (
@@ -1518,7 +1524,7 @@ export function ShoppingTravelLessonView({
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                               isOptionSelected
-                                ? 'bg-[#5555d9] text-white'
+                                ? 'bg-student-primary text-white'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -1532,8 +1538,8 @@ export function ShoppingTravelLessonView({
 
                   {/* Explanation (Shown when submitted) */}
                   {isQuizSubmitted && (
-                    <div className="mt-3 rounded-xl border border-indigo-100 bg-[#eeedff]/30 p-3 text-xs text-[#202438]">
-                      <span className="font-bold text-[#5555d9]">Explanation: </span>
+                    <div className="mt-3 rounded-xl border border-student-primary/25 bg-student-soft/30 p-3 text-xs text-student-ink">
+                      <span className="font-bold text-student-primary">Explanation: </span>
                       <span>{q.explanation}</span>
                     </div>
                   )}
@@ -1543,7 +1549,7 @@ export function ShoppingTravelLessonView({
           </div>
 
           {/* Bottom Actions */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-student-border pt-4">
             <span className="text-xs text-slate-500">
               {!isQuizSubmitted ? (
                 !timerStarted ? (
@@ -1567,7 +1573,7 @@ export function ShoppingTravelLessonView({
                   }
                 }}
                 disabled={timerStarted && answeredCount === 0}
-                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs cursor-pointer"
               >
                 {!timerStarted ? (
                   <>
@@ -1586,7 +1592,7 @@ export function ShoppingTravelLessonView({
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake test</span>
@@ -1599,23 +1605,23 @@ export function ShoppingTravelLessonView({
 
       {/* ── PART 5: SPEAKING ACTIVITY – ENGLISH LANGUAGE LAB ── */}
       {(activeTab === 'all' || activeTab === 'speaking') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-xs mb-6">
+        <section className="rounded-2xl border border-student-border bg-white p-6 shadow-xs mb-6">
           <div className="flex items-center gap-2 mb-4">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-800">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <Mic className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {SHOPPING_TRAVEL_DATA.part5SpeakingLab.title}
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 {SHOPPING_TRAVEL_DATA.part5SpeakingLab.subtitle}
               </p>
             </div>
           </div>
 
           {/* Activity Switcher */}
-          <div className="flex flex-wrap gap-2 mb-6 border-b border-[#f0f1f6] pb-3">
+          <div className="flex flex-wrap gap-2 mb-6 border-b border-student-border pb-3">
             <button
               type="button"
               onClick={() => {
@@ -1625,8 +1631,8 @@ export function ShoppingTravelLessonView({
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                 activeSpeakingActivity === 'act1'
-                  ? 'bg-[#5555d9] text-white shadow-xs'
-                  : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                  ? 'bg-student-primary text-white shadow-xs'
+                  : 'bg-slate-100 text-student-muted hover:bg-slate-200'
               }`}
             >
               Activity 1: Role Play – Shopping (2 min)
@@ -1640,8 +1646,8 @@ export function ShoppingTravelLessonView({
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                 activeSpeakingActivity === 'act2'
-                  ? 'bg-[#5555d9] text-white shadow-xs'
-                  : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                  ? 'bg-student-primary text-white shadow-xs'
+                  : 'bg-slate-100 text-student-muted hover:bg-slate-200'
               }`}
             >
               Activity 2: Role Play – Travel (2 min)
@@ -1655,8 +1661,8 @@ export function ShoppingTravelLessonView({
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                 activeSpeakingActivity === 'act3'
-                  ? 'bg-[#5555d9] text-white shadow-xs'
-                  : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                  ? 'bg-student-primary text-white shadow-xs'
+                  : 'bg-slate-100 text-student-muted hover:bg-slate-200'
               }`}
             >
               Activity 3: Speak for 1 Minute (Extempore)
@@ -1674,9 +1680,9 @@ export function ShoppingTravelLessonView({
 
                 return (
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-100 bg-[#eeedff]/40 p-4 mb-5">
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-student-primary/25 bg-student-soft/40 p-4 mb-5">
                       <div>
-                        <h3 className="text-sm font-black text-[#202438]">{act.title}</h3>
+                        <h3 className="text-sm font-black text-student-ink">{act.title}</h3>
                         <p className="text-xs text-slate-600 mt-0.5">
                           <strong>Situation:</strong> {act.situation}
                         </p>
@@ -1684,7 +1690,7 @@ export function ShoppingTravelLessonView({
 
                       {/* Timer Control */}
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-white px-3 py-1.5 text-xs font-black text-[#5555d9]">
+                        <div className="flex items-center gap-1.5 rounded-xl border border-student-primary bg-white px-3 py-1.5 text-xs font-black text-student-primary">
                           <Clock3 className="h-4 w-4" />
                           <span>{formatTimer(speakingTimerSeconds)}</span>
                         </div>
@@ -1694,7 +1700,7 @@ export function ShoppingTravelLessonView({
                           className={`rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all ${
                             isSpeakingTimerRunning
                               ? 'bg-amber-600 hover:bg-amber-700'
-                              : 'bg-[#5555d9] hover:bg-[#4343c4]'
+                              : 'bg-student-primary hover:bg-student-primary-hover'
                           }`}
                         >
                           {isSpeakingTimerRunning ? 'Pause Timer' : 'Start 2-min Drill'}
@@ -1726,9 +1732,9 @@ export function ShoppingTravelLessonView({
                           {act.samplePhrasesA.map((phrase, idx) => (
                             <div
                               key={idx}
-                              className="flex items-center justify-between rounded-xl bg-white p-2.5 border border-amber-100 shadow-2xs"
+                              className="flex items-center justify-between rounded-xl bg-white p-2.5 border border-amber-100 shadow-card"
                             >
-                              <span className="text-xs font-medium text-[#202438]">{phrase}</span>
+                              <span className="text-xs font-medium text-student-ink">{phrase}</span>
                               <button
                                 type="button"
                                 onClick={() => playTTSAudio(phrase)}
@@ -1742,10 +1748,10 @@ export function ShoppingTravelLessonView({
                       </div>
 
                       {/* Role B Card */}
-                      <div className="rounded-2xl border border-indigo-200 bg-[#eeedff]/30 p-4">
-                        <div className="flex items-center justify-between border-b border-indigo-200 pb-2 mb-3">
-                          <span className="text-xs font-black text-indigo-900">{act.roleB}</span>
-                          <span className="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md font-bold">
+                      <div className="rounded-2xl border border-student-primary/25 bg-student-soft/30 p-4">
+                        <div className="flex items-center justify-between border-b border-student-primary/25 pb-2 mb-3">
+                          <span className="text-xs font-black text-student-primary">{act.roleB}</span>
+                          <span className="text-[10px] bg-student-soft text-student-primary px-2 py-0.5 rounded-md font-bold">
                             Role B
                           </span>
                         </div>
@@ -1754,13 +1760,13 @@ export function ShoppingTravelLessonView({
                           {act.samplePhrasesB.map((phrase, idx) => (
                             <div
                               key={idx}
-                              className="flex items-center justify-between rounded-xl bg-white p-2.5 border border-indigo-100 shadow-2xs"
+                              className="flex items-center justify-between rounded-xl bg-white p-2.5 border border-student-primary/25 shadow-card"
                             >
-                              <span className="text-xs font-medium text-[#202438]">{phrase}</span>
+                              <span className="text-xs font-medium text-student-ink">{phrase}</span>
                               <button
                                 type="button"
                                 onClick={() => playTTSAudio(phrase)}
-                                className="p-1 text-[#5555d9] hover:text-[#4343c4] shrink-0"
+                                className="p-1 text-student-primary hover:text-student-primary-hover shrink-0"
                               >
                                 <Volume2 className="h-3.5 w-3.5" />
                               </button>
@@ -1777,10 +1783,10 @@ export function ShoppingTravelLessonView({
 
           {/* Activity 3: Speak for 1 minute (Extempore) */}
           {activeSpeakingActivity === 'act3' && (
-            <div className="rounded-2xl border border-purple-200 bg-purple-50/30 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-purple-200 pb-3 mb-4">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-soft/30 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-primary/25 pb-3 mb-4">
                 <div>
-                  <h3 className="text-sm font-black text-[#202438]">
+                  <h3 className="text-sm font-black text-student-ink">
                     Activity 3: Speak for 1 Minute (एक मिनट बोलें)
                   </h3>
                   <p className="text-xs text-slate-600">
@@ -1789,7 +1795,7 @@ export function ShoppingTravelLessonView({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5 rounded-xl border border-purple-400 bg-white px-3 py-1.5 text-xs font-black text-purple-700">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-student-primary bg-white px-3 py-1.5 text-xs font-black text-student-primary">
                     <Clock3 className="h-4 w-4" />
                     <span>{formatTimer(speakingTimerSeconds)}</span>
                   </div>
@@ -1802,7 +1808,7 @@ export function ShoppingTravelLessonView({
                     className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition-all ${
                       isSpeakingTimerRunning
                         ? 'bg-amber-600 hover:bg-amber-700'
-                        : 'bg-purple-600 hover:bg-purple-700'
+                        : 'bg-student-primary hover:bg-student-primary-hover'
                     }`}
                   >
                     <Mic className="h-3.5 w-3.5" />
@@ -1826,12 +1832,12 @@ export function ShoppingTravelLessonView({
                       }}
                       className={`flex items-center justify-between rounded-xl p-3.5 text-left text-xs transition-all border ${
                         isSelected
-                          ? 'border-purple-600 bg-purple-100/70 font-bold text-purple-950 shadow-2xs'
-                          : 'border-[#e7e9ef] bg-white text-[#202438] hover:border-purple-300'
+                          ? 'border-student-primary bg-student-soft/70 font-bold text-student-primary shadow-card'
+                          : 'border-student-border bg-white text-student-ink hover:border-student-primary'
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-purple-200 text-[10px] font-bold text-purple-900">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-soft text-[10px] font-bold text-student-primary">
                           {idx + 1}
                         </span>
                         <span>{topic}</span>
@@ -1842,7 +1848,7 @@ export function ShoppingTravelLessonView({
                           e.stopPropagation();
                           playTTSAudio(topic);
                         }}
-                        className="p-1 text-purple-700 hover:text-purple-900"
+                        className="p-1 text-student-primary hover:text-student-primary"
                         title="Listen topic"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -1885,11 +1891,11 @@ export function ShoppingTravelLessonView({
 
       {/* ── END OF PAGE ACTIONS (Shown after Part 4 finish button clicked) ── */}
       {isQuizSubmitted && (
-        <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+        <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-student-border">
           <button
             type="button"
             onClick={handleSaveAndQuit}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
             title="Save progress and return to dashboard"
           >
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1899,7 +1905,7 @@ export function ShoppingTravelLessonView({
           <button
             type="button"
             onClick={handleNextLesson}
-            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
             title="Mark lesson done and proceed to next lesson"
           >
             <span>Next Lesson</span>
@@ -1911,10 +1917,10 @@ export function ShoppingTravelLessonView({
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e7e9ef]">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-student-border">
             <div className="flex items-center gap-3 text-amber-600 mb-2">
               <AlertCircle className="h-6 w-6" />
-              <h3 className="text-base font-black text-[#202438]">Finish Practice Test?</h3>
+              <h3 className="text-base font-black text-student-ink">Finish Practice Test?</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               You have answered <strong>{answeredCount} of {SHOPPING_TRAVEL_DATA.part4Quiz.totalQuestions}</strong> questions.
@@ -1929,14 +1935,14 @@ export function ShoppingTravelLessonView({
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Keep working
               </button>
               <button
                 type="button"
                 onClick={evaluateQuiz}
-                className="rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs cursor-pointer"
+                className="rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs cursor-pointer"
               >
                 Confirm &amp; Finish
               </button>
@@ -1948,3 +1954,14 @@ export function ShoppingTravelLessonView({
   );
 }
 
+
+type ShoppingTravelLessonViewBlocks = ShoppingTravelDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ShoppingTravelLessonView(props: ShoppingTravelLessonViewProps) {
+  return (
+    <LessonContentGate<ShoppingTravelLessonViewBlocks> lessonKey="a2_u04_shopping_travel">
+      {(content) => <ShoppingTravelLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

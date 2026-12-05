@@ -26,13 +26,17 @@ import {
   Flame,
   AlertCircle,
 } from 'lucide-react';
-import {
-  LISTENING_QUESTION_BANK_TRACKS,
-  ALL_LISTENING_QUESTIONS,
-  TEACHER_ANSWER_KEY,
-  type ListeningAudioTrack,
-  type ListeningQuestion,
-} from './listeningQuestionBankData';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ListeningAudioTrack, ListeningQuestion, ListeningQuestionBankDataContent } from './content/types/listeningQuestionBankData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/10_lis_bank).
+// Original import, kept for reference:
+// import {
+//   LISTENING_QUESTION_BANK_TRACKS,
+//   ALL_LISTENING_QUESTIONS,
+//   TEACHER_ANSWER_KEY,
+//   type ListeningAudioTrack,
+//   type ListeningQuestion,
+// } from './listeningQuestionBankData';
 
 interface ListeningQuestionBankViewProps {
   onBackToDashboard: () => void;
@@ -41,12 +45,14 @@ interface ListeningQuestionBankViewProps {
   studentName?: string;
 }
 
-export function ListeningQuestionBankView({
+function ListeningQuestionBankViewContent({
   onBackToDashboard,
   onLessonCompleted,
   studentId,
   studentName,
-}: ListeningQuestionBankViewProps) {
+  content,
+}: ListeningQuestionBankViewProps & { content: ListeningQuestionBankViewBlocks }) {
+  const { LISTENING_QUESTION_BANK_TRACKS, ALL_LISTENING_QUESTIONS, TEACHER_ANSWER_KEY } = content;
   // Active selected audio task (0 to 9, index for Audio Task 1 to Audio Task 10)
   const [selectedTrackIdx, setSelectedTrackIdx] = useState<number>(0);
   const activeTrack: ListeningAudioTrack =
@@ -244,9 +250,9 @@ export function ListeningQuestionBankView({
   const isCurrentTaskChecked = isSubmitted || Boolean(checkedTaskMap[activeTrack.id]);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f8f9fb] text-[#202438] overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-student-canvas text-student-ink overflow-hidden">
       {/* ── TOP HEADER ── */}
-      <header className="bg-white border-b border-[#e7e9ef] px-4 sm:px-6 py-3.5 flex items-center justify-between shrink-0 shadow-2xs z-10">
+      <header className="dark-nav-bar bg-student-sidebar text-student-sidebar-ink border-b border-student-sidebar-border px-4 sm:px-6 py-3.5 flex items-center justify-between shrink-0 shadow-card z-10">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -254,26 +260,26 @@ export function ListeningQuestionBankView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] px-3 py-1.5 text-xs font-bold text-[#4c5166] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all"
+            className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-bold text-[#4c5166] hover:bg-student-soft hover:text-student-primary transition-all"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
           </button>
 
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
               <Headphones className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-extrabold text-[#111322] tracking-tight">
+                <h1 className="text-sm sm:text-base font-extrabold text-student-ink tracking-tight">
                   Listening Question Bank
                 </h1>
                 <span className="hidden md:inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 border border-blue-200">
                   10 Audio Tasks · 30 Questions
                 </span>
               </div>
-              <p className="text-[11px] text-[#73798b] hidden sm:block">
+              <p className="text-[11px] text-student-muted hidden sm:block">
                 Listen to each audio task and answer its 3 comprehension questions
               </p>
             </div>
@@ -291,8 +297,8 @@ export function ListeningQuestionBankView({
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
               showTasksOverview
-                ? 'bg-[#5555d9] text-white border-[#5555d9]'
-                : 'bg-white text-[#4f556d] border-[#e2e5ec] hover:bg-[#f1f3f7]'
+                ? 'bg-student-primary text-white border-student-primary'
+                : 'bg-white text-student-muted border-student-border hover:bg-student-canvas'
             }`}
           >
             <Grid3X3 className="h-3.5 w-3.5" />
@@ -300,8 +306,8 @@ export function ListeningQuestionBankView({
           </button>
 
           {/* Answered Counter Pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e2e5ec] bg-white text-xs font-bold text-[#3d4255]">
-            <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-student-border bg-white text-xs font-bold text-[#3d4255]">
+            <CheckCircle2 className="h-4 w-4 text-student-primary" />
             <span>
               {answeredCount} / {totalQuestions}
             </span>
@@ -312,7 +318,7 @@ export function ListeningQuestionBankView({
             <button
               type="button"
               onClick={handleSubmitTest}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] active:scale-95 transition-all shadow-xs"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover active:scale-95 transition-all shadow-xs"
             >
               <Send className="h-3.5 w-3.5" />
               <span>Submit Exam</span>
@@ -334,10 +340,10 @@ export function ListeningQuestionBankView({
       </header>
 
       {/* ── AUDIO TASK SELECTOR DROPDOWN (ALL TASKS DROPDOWN) ── */}
-      <div className="bg-white border-b border-[#e7e9ef] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-2xs">
+      <div className="bg-white border-b border-student-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-card">
         <div className="flex items-center gap-3 flex-1 min-w-[280px]">
-          <label htmlFor="listening-task-select" className="text-xs font-bold text-[#73798b] whitespace-nowrap flex items-center gap-1.5">
-            <Headphones className="h-3.5 w-3.5 text-[#5555d9]" />
+          <label htmlFor="listening-task-select" className="text-xs font-bold text-student-muted whitespace-nowrap flex items-center gap-1.5">
+            <Headphones className="h-3.5 w-3.5 text-student-primary" />
             <span>Select Audio Task:</span>
           </label>
           <div className="relative flex-1 max-w-xl">
@@ -348,7 +354,7 @@ export function ListeningQuestionBankView({
                 setShowTasksOverview(false);
                 handleSelectTrack(Number(e.target.value));
               }}
-              className="w-full appearance-none rounded-xl border border-[#d6d9e4] bg-[#f8f9fb] hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none focus:ring-2 focus:ring-[#5555d9]/20 transition-all cursor-pointer shadow-2xs"
+              className="w-full appearance-none rounded-xl border border-student-border bg-student-canvas hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-student-ink focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20 transition-all cursor-pointer shadow-card"
             >
               {LISTENING_QUESTION_BANK_TRACKS.map((track, idx) => {
                 const trackAnswered = track.questions.filter((q) => selectedAnswers[q.id] !== undefined).length;
@@ -360,18 +366,18 @@ export function ListeningQuestionBankView({
                 );
               })}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#73798b]" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-student-muted" />
           </div>
-          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex bg-[#eeedff] text-[#5555d9] border border-[#d8d6fc]">
+          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex bg-student-soft text-student-primary border border-student-soft">
             {activeTrack.category}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-semibold text-[#73798b] pr-1 hidden md:inline">
+          <span className="text-xs font-semibold text-student-muted pr-1 hidden md:inline">
             Task {activeTrack.trackNumber} of {LISTENING_QUESTION_BANK_TRACKS.length}
           </span>
-          <div className="flex items-center gap-1 border-l border-[#e7e9ef] pl-2">
+          <div className="flex items-center gap-1 border-l border-student-border pl-2">
             <button
               type="button"
               disabled={selectedTrackIdx === 0}
@@ -379,7 +385,7 @@ export function ListeningQuestionBankView({
                 setShowTasksOverview(false);
                 handleSelectTrack(selectedTrackIdx - 1);
               }}
-              className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-lg border border-student-border text-student-muted hover:text-student-ink hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               title="Previous Audio Task"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -391,7 +397,7 @@ export function ListeningQuestionBankView({
                 setShowTasksOverview(false);
                 handleSelectTrack(selectedTrackIdx + 1);
               }}
-              className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-lg border border-student-border text-student-muted hover:text-student-ink hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               title="Next Audio Task"
             >
               <ChevronRight className="h-4 w-4" />
@@ -404,14 +410,14 @@ export function ListeningQuestionBankView({
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6">
         {/* Exam Score Summary Banner if submitted */}
         {isSubmitted && (
-          <div className="bg-gradient-to-r from-[#eeedff] via-white to-emerald-50 border border-[#d8d6fc] rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
+          <div className="bg-gradient-to-r from-student-soft via-white to-emerald-50 border border-student-soft rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-4">
-              <div className="h-14 w-14 rounded-2xl bg-[#5555d9] text-white flex items-center justify-center font-black text-2xl shadow-md">
+              <div className="h-14 w-14 rounded-2xl bg-student-primary text-white flex items-center justify-center font-black text-2xl shadow-md">
                 {scoreEvaluation.score}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base sm:text-lg font-black text-[#111322]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Exam Result: {scoreEvaluation.score} / {scoreEvaluation.total} ({scoreEvaluation.percentage}%)
                   </h2>
                   <span
@@ -426,7 +432,7 @@ export function ListeningQuestionBankView({
                     Grade: {scoreEvaluation.grade}
                   </span>
                 </div>
-                <p className="text-xs text-[#73798b] mt-0.5">
+                <p className="text-xs text-student-muted mt-0.5">
                   Review the questions below for each audio task. Explanations and correct answers are revealed.
                 </p>
               </div>
@@ -436,7 +442,7 @@ export function ListeningQuestionBankView({
               <button
                 type="button"
                 onClick={handleRetakeTest}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#d8dce6] bg-white text-xs font-bold text-[#44495e] hover:bg-[#f4f5f8] transition-all shadow-2xs"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-student-border bg-white text-xs font-bold text-[#44495e] hover:bg-[#f4f5f8] transition-all shadow-card"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Retake Exam</span>
@@ -461,12 +467,12 @@ export function ListeningQuestionBankView({
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-extrabold text-[#111322]">All 10 Listening Audio Tasks</h2>
-                <p className="text-xs text-[#73798b]">
+                <h2 className="text-lg font-extrabold text-student-ink">All 10 Listening Audio Tasks</h2>
+                <p className="text-xs text-student-muted">
                   Select an audio task below to listen to its audio passage and answer its 3 comprehension questions.
                 </p>
               </div>
-              <span className="text-xs font-bold text-[#5555d9] bg-[#eeedff] px-3 py-1 rounded-lg">
+              <span className="text-xs font-bold text-student-primary bg-student-soft px-3 py-1 rounded-lg">
                 Total Answered: {answeredCount} / 30
               </span>
             </div>
@@ -483,15 +489,15 @@ export function ListeningQuestionBankView({
                     onClick={() => handleSelectTrack(idx)}
                     className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 hover:shadow-md ${
                       isCurrent
-                        ? 'border-[#5555d9] bg-gradient-to-br from-white to-[#f4f3ff] ring-2 ring-[#5555d9]/30'
+                        ? 'border-student-primary bg-gradient-to-br from-white to-[#f4f3ff] ring-2 ring-student-primary/30'
                         : isTrackComplete
                         ? 'border-emerald-200 bg-white hover:border-emerald-300'
-                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]'
+                        : 'border-student-border bg-white hover:border-student-primary'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-[#eeedff] text-[#5555d9]">
+                        <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-student-soft text-student-primary">
                           Task 0{track.trackNumber}
                         </span>
                         <span
@@ -507,22 +513,22 @@ export function ListeningQuestionBankView({
                         </span>
                       </div>
 
-                      <h3 className="text-base font-black text-[#111322] leading-snug">{track.title}</h3>
-                      <p className="text-xs text-[#73798b] font-medium">{track.hindiTitle}</p>
-                      <p className="text-[11px] text-[#8c93a8] line-clamp-2">
+                      <h3 className="text-base font-black text-student-ink leading-snug">{track.title}</h3>
+                      <p className="text-xs text-student-muted font-medium">{track.hindiTitle}</p>
+                      <p className="text-[11px] text-student-muted line-clamp-2">
                         Questions {track.questions[0].questionNumber} to{' '}
                         {track.questions[track.questions.length - 1].questionNumber} · {track.category}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-[#f1f3f7] flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-[#8c93a8] flex items-center gap-1">
+                    <div className="pt-3 border-t border-student-border flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-student-muted flex items-center gap-1">
                         <Clock className="h-3 w-3" />
                         ~{track.estimatedDurationSec}s audio
                       </span>
                       <button
                         type="button"
-                        className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline"
+                        className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
                       >
                         <span>Open Task {track.trackNumber}</span>
                         <ChevronRight className="h-3.5 w-3.5" />
@@ -607,22 +613,22 @@ export function ListeningQuestionBankView({
             </div>
 
             {/* ── HIGH VISIBILITY AUDIO PLAYER STATION (PROMINENT CONTROLS) ── */}
-            <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-white p-5 sm:p-6 shadow-md flex flex-col gap-5 relative overflow-hidden">
+            <div className="rounded-2xl border-2 border-student-primary/30 bg-white p-5 sm:p-6 shadow-md flex flex-col gap-5 relative overflow-hidden">
               {/* Audio Header Details */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-[#5555d9] text-white">
+                    <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-student-primary text-white">
                       AUDIO TASK 0{activeTrack.trackNumber} OF 10
                     </span>
-                    <span className="text-xs text-[#5555d9] font-bold bg-[#eeedff] px-2.5 py-0.5 rounded-lg">
+                    <span className="text-xs text-student-primary font-bold bg-student-soft px-2.5 py-0.5 rounded-lg">
                       {activeTrack.category}
                     </span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#111322] mt-1.5 tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-black text-student-ink mt-1.5 tracking-tight">
                     {activeTrack.title}
                   </h2>
-                  <p className="text-xs text-[#73798b] font-medium mt-0.5">
+                  <p className="text-xs text-student-muted font-medium mt-0.5">
                     {activeTrack.hindiTitle} · Est. Duration: ~{activeTrack.estimatedDurationSec}s · Questions{' '}
                     {activeTrack.questions[0].questionNumber} to{' '}
                     {activeTrack.questions[activeTrack.questions.length - 1].questionNumber}
@@ -630,8 +636,8 @@ export function ListeningQuestionBankView({
                 </div>
 
                 {/* Speed Controls */}
-                <div className="flex items-center gap-1 bg-[#f1f3f7] p-1 rounded-xl border border-[#e2e5ec] self-start sm:self-center">
-                  <span className="text-[10px] font-black uppercase text-[#8c93a8] px-2">Speed:</span>
+                <div className="flex items-center gap-1 bg-student-canvas p-1 rounded-xl border border-student-border self-start sm:self-center">
+                  <span className="text-[10px] font-black uppercase text-student-muted px-2">Speed:</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -639,7 +645,7 @@ export function ListeningQuestionBankView({
                       if (isPlaying) stopAudio();
                     }}
                     className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                      playbackSpeed === 0.75 ? 'bg-white text-[#5555d9] shadow-2xs' : 'text-[#73798b]'
+                      playbackSpeed === 0.75 ? 'bg-white text-student-primary shadow-card' : 'text-student-muted'
                     }`}
                   >
                     0.75x Slow
@@ -651,7 +657,7 @@ export function ListeningQuestionBankView({
                       if (isPlaying) stopAudio();
                     }}
                     className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                      playbackSpeed === 1.0 ? 'bg-white text-[#5555d9] shadow-2xs' : 'text-[#73798b]'
+                      playbackSpeed === 1.0 ? 'bg-white text-student-primary shadow-card' : 'text-student-muted'
                     }`}
                   >
                     1.0x Normal
@@ -663,7 +669,7 @@ export function ListeningQuestionBankView({
                       if (isPlaying) stopAudio();
                     }}
                     className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                      playbackSpeed === 1.25 ? 'bg-white text-[#5555d9] shadow-2xs' : 'text-[#73798b]'
+                      playbackSpeed === 1.25 ? 'bg-white text-student-primary shadow-card' : 'text-student-muted'
                     }`}
                   >
                     1.25x Fast
@@ -672,7 +678,7 @@ export function ListeningQuestionBankView({
               </div>
 
               {/* ── AUDIO PLAY / PAUSE ACTION ROW (CLEARLY VISIBLE BUTTONS) ── */}
-              <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#f7f8fe] via-[#fafbff] to-[#f4f3ff] p-4 rounded-xl border border-[#e3e6fc]">
+              <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#f7f8fe] via-student-canvas to-[#f4f3ff] p-4 rounded-xl border border-[#e3e6fc]">
                 <div className="flex items-center gap-3">
                   {/* Primary PLAY / PAUSE Button */}
                   <button
@@ -681,7 +687,7 @@ export function ListeningQuestionBankView({
                     className={`flex items-center gap-3 px-6 py-3.5 rounded-xl font-black text-sm transition-all shadow-md active:scale-95 cursor-pointer ${
                       isPlaying
                         ? 'bg-amber-500 hover:bg-amber-600 text-white ring-4 ring-amber-200 animate-pulse'
-                        : 'bg-[#5555d9] hover:bg-[#4343c4] text-white ring-4 ring-[#eeedff]'
+                        : 'bg-student-primary hover:bg-student-primary-hover text-white ring-4 ring-student-soft'
                     }`}
                   >
                     {isPlaying ? (
@@ -704,7 +710,7 @@ export function ListeningQuestionBankView({
                       stopAudio();
                       togglePlayAudio();
                     }}
-                    className="flex items-center gap-1.5 px-3.5 py-3.5 rounded-xl border border-[#d8dce6] bg-white text-xs font-bold text-[#44495e] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all shadow-2xs cursor-pointer"
+                    className="flex items-center gap-1.5 px-3.5 py-3.5 rounded-xl border border-student-border bg-white text-xs font-bold text-[#44495e] hover:bg-student-soft hover:text-student-primary transition-all shadow-card cursor-pointer"
                     title="Replay Audio from start"
                   >
                     <RotateCcw className="h-4 w-4" />
@@ -727,8 +733,8 @@ export function ListeningQuestionBankView({
                     onClick={() => setShowTranscript(!showTranscript)}
                     className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       showTranscript
-                        ? 'bg-[#eeedff] text-[#5555d9] border-[#d8d6fc]'
-                        : 'bg-white text-[#636982] border-[#e2e5ec] hover:text-[#202438] hover:bg-[#f8f9fb]'
+                        ? 'bg-student-soft text-student-primary border-student-soft'
+                        : 'bg-white text-[#636982] border-student-border hover:text-student-ink hover:bg-student-canvas'
                     }`}
                   >
                     {showTranscript ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -739,13 +745,13 @@ export function ListeningQuestionBankView({
 
               {/* Playback Progress Bar */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-[#8c93a8]">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-student-muted">
                   <span>Progress</span>
                   <span>{Math.round(audioProgress)}%</span>
                 </div>
-                <div className="w-full bg-[#f1f3f7] rounded-full h-2.5 overflow-hidden">
+                <div className="w-full bg-student-canvas rounded-full h-2.5 overflow-hidden">
                   <div
-                    className="bg-[#5555d9] h-2.5 transition-all duration-300 rounded-full"
+                    className="bg-student-primary h-2.5 transition-all duration-300 rounded-full"
                     style={{ width: `${audioProgress}%` }}
                   />
                 </div>
@@ -753,17 +759,17 @@ export function ListeningQuestionBankView({
 
               {/* Collapsible Audio Script Box */}
               {showTranscript && (
-                <div className="rounded-xl border border-[#d8d6fc] bg-[#fafbff] p-4 text-xs leading-relaxed text-[#33374b] animate-in fade-in duration-200">
+                <div className="rounded-xl border border-student-soft bg-student-canvas p-4 text-xs leading-relaxed text-[#33374b] animate-in fade-in duration-200">
                   <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-[#e9ebfa]">
                     <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-[#5555d9]" />
-                      <span className="font-extrabold uppercase tracking-wider text-[#5555d9] text-[11px]">
+                      <FileText className="h-4 w-4 text-student-primary" />
+                      <span className="font-extrabold uppercase tracking-wider text-student-primary text-[11px]">
                         Audio Script / Transcript (ऑडियो स्क्रिप्ट):
                       </span>
                     </div>
-                    <span className="text-[10px] text-[#73798b]">Listen carefully before reading</span>
+                    <span className="text-[10px] text-student-muted">Listen carefully before reading</span>
                   </div>
-                  <p className="text-sm font-medium text-[#202438] leading-relaxed">
+                  <p className="text-sm font-medium text-student-ink leading-relaxed">
                     {activeTrack.audioScript}
                   </p>
                 </div>
@@ -771,24 +777,24 @@ export function ListeningQuestionBankView({
             </div>
 
             {/* ── ALL QUESTIONS FOR THIS ACTIVE AUDIO TASK ── */}
-            <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs flex flex-col gap-6">
-              <div className="flex items-center justify-between pb-3 border-b border-[#f1f3f7]">
+            <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs flex flex-col gap-6">
+              <div className="flex items-center justify-between pb-3 border-b border-student-border">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9] text-xs font-black">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-black">
                     <ListChecks className="h-4 w-4" />
                   </span>
                   <div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-[#111322]">
+                    <h3 className="text-sm sm:text-base font-extrabold text-student-ink">
                       Questions for Audio Task {activeTrack.trackNumber}
                     </h3>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Answer all 3 questions based on the spoken audio passage above
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[#5555d9] bg-[#eeedff] px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-bold text-student-primary bg-student-soft px-2.5 py-1 rounded-lg">
                     {currentTaskAnsweredCount} / 3 Answered
                   </span>
                 </div>
@@ -804,18 +810,18 @@ export function ListeningQuestionBankView({
                   return (
                     <div
                       key={question.id}
-                      className="p-4 sm:p-5 rounded-2xl border border-[#e7e9ef] bg-[#fafbfd] flex flex-col gap-4"
+                      className="p-4 sm:p-5 rounded-2xl border border-student-border bg-student-canvas flex flex-col gap-4"
                     >
                       {/* Question Header & Prompt */}
                       <div className="flex items-start gap-3">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#5555d9] text-white text-xs font-black shadow-xs">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-student-primary text-white text-xs font-black shadow-xs">
                           {question.questionNumber}
                         </span>
                         <div className="flex-1">
-                          <h4 className="text-sm sm:text-base font-bold text-[#111322] leading-snug">
+                          <h4 className="text-sm sm:text-base font-bold text-student-ink leading-snug">
                             {question.question}
                           </h4>
-                          <span className="text-[11px] text-[#8c93a8] font-medium">
+                          <span className="text-[11px] text-student-muted font-medium">
                             Question {qIdx + 1} of 3 in Task {activeTrack.trackNumber}
                           </span>
                         </div>
@@ -828,7 +834,7 @@ export function ListeningQuestionBankView({
                           const isCorrectChoice = opt.key === question.correctAnswer;
 
                           let optionStyle =
-                            'border-[#e2e5ec] bg-white text-[#202438] hover:border-[#5555d9] hover:bg-[#fafbff]';
+                            'border-student-border bg-white text-student-ink hover:border-student-primary hover:bg-student-canvas';
 
                           if (isCurrentTaskChecked) {
                             if (isCorrectChoice) {
@@ -840,7 +846,7 @@ export function ListeningQuestionBankView({
                             }
                           } else if (isSelected) {
                             optionStyle =
-                              'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold ring-2 ring-[#d8d6fc]';
+                              'border-student-primary bg-student-soft text-student-primary font-bold ring-2 ring-student-soft';
                           }
 
                           return (
@@ -858,8 +864,8 @@ export function ListeningQuestionBankView({
                                     : isCurrentTaskChecked && isSelected && !isCorrectChoice
                                     ? 'bg-red-600 text-white border-red-600'
                                     : isSelected
-                                    ? 'bg-[#5555d9] text-white border-[#5555d9]'
-                                    : 'border-[#d0d4e4] bg-[#f8f9fb] text-[#4f556d]'
+                                    ? 'bg-student-primary text-white border-student-primary'
+                                    : 'border-[#d0d4e4] bg-student-canvas text-student-muted'
                                 }`}
                               >
                                 {opt.key}
@@ -904,7 +910,7 @@ export function ListeningQuestionBankView({
               </div>
 
               {/* ── TASK NAVIGATION FOOTER ── */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#f1f3f7]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-student-border">
                 {/* Previous Task Button */}
                 <button
                   type="button"
@@ -912,7 +918,7 @@ export function ListeningQuestionBankView({
                   onClick={() => {
                     handleSelectTrack(selectedTrackIdx - 1);
                   }}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#e2e5ec] bg-[#f8f9fb] text-xs font-bold text-[#44495e] hover:bg-[#eeedff] hover:text-[#5555d9] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-student-border bg-student-canvas text-xs font-bold text-[#44495e] hover:bg-student-soft hover:text-student-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Previous Task</span>
@@ -925,11 +931,11 @@ export function ListeningQuestionBankView({
                     onClick={handleToggleCheckTask}
                     className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all ${
                       checkedTaskMap[activeTrack.id]
-                        ? 'bg-[#eeedff] text-[#5555d9] border-[#d8d6fc]'
-                        : 'bg-white text-[#4f556d] border-[#d8dce6] hover:bg-[#f1f3f7]'
+                        ? 'bg-student-soft text-student-primary border-student-soft'
+                        : 'bg-white text-student-muted border-student-border hover:bg-student-canvas'
                     }`}
                   >
-                    <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
+                    <CheckCircle2 className="h-4 w-4 text-student-primary" />
                     <span>
                       {checkedTaskMap[activeTrack.id]
                         ? 'Hide Task Explanations'
@@ -945,7 +951,7 @@ export function ListeningQuestionBankView({
                     onClick={() => {
                       handleSelectTrack(selectedTrackIdx + 1);
                     }}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                   >
                     <span>Next: Audio Task {selectedTrackIdx + 2}</span>
                     <ChevronRight className="h-4 w-4" />
@@ -958,7 +964,7 @@ export function ListeningQuestionBankView({
                         handleSubmitTest();
                         setIsTask10Finished(true);
                       }}
-                      className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                     >
                       <Check className="h-4 w-4" />
                       <span>Finish Task</span>
@@ -982,5 +988,16 @@ export function ListeningQuestionBankView({
         )}
       </div>
     </div>
+  );
+}
+
+type ListeningQuestionBankViewBlocks = ListeningQuestionBankDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ListeningQuestionBankView(props: ListeningQuestionBankViewProps) {
+  return (
+    <LessonContentGate<ListeningQuestionBankViewBlocks> lessonKey="10_lis_bank">
+      {(content) => <ListeningQuestionBankViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

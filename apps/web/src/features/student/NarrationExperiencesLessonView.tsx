@@ -35,11 +35,13 @@ import {
   Lock,
   FileText,
 } from 'lucide-react';
-import {
-  NARRATION_EXPERIENCES_DATA,
-  type ModelNarration,
-  type SequencingEvent,
-} from './narrationExperiencesData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b1_u01_narration).
+// Original import, kept for reference:
+// import {
+//   NARRATION_EXPERIENCES_DATA,
+//   type ModelNarration,
+//   type SequencingEvent,
+// } from './narrationExperiencesData';
 import {
   evaluateEnglishText,
   type GrammarIssue,
@@ -54,6 +56,8 @@ import {
   type VoiceAnswerRecord,
 } from './resultTracker';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ModelNarration, SequencingEvent, NarrationExperiencesDataContent } from './content/types/narrationExperiencesData';
 
 interface NarrationExperiencesLessonViewProps {
   onBackToDashboard: () => void;
@@ -63,13 +67,15 @@ interface NarrationExperiencesLessonViewProps {
   studentName?: string;
 }
 
-export function NarrationExperiencesLessonView({
+function NarrationExperiencesLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: NarrationExperiencesLessonViewProps) {
+  content,
+}: NarrationExperiencesLessonViewProps & { content: NarrationExperiencesLessonViewBlocks }) {
+  const { NARRATION_EXPERIENCES_DATA } = content;
   // Active lesson duration tracking
   const lessonOpenedAtRef = useRef<number>(Date.now());
   const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
@@ -195,6 +201,7 @@ export function NarrationExperiencesLessonView({
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isRecordingRef = useRef<boolean>(false);
   const isRestartingRecognitionRef = useRef<boolean>(false);
+  const speechBlockedRef = useRef<boolean>(false);
 
   // Stop Web Speech Audio
   function stopTTSAudio() {
@@ -455,12 +462,28 @@ export function NarrationExperiencesLessonView({
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
           isRestartingRecognitionRef.current = false;
         }
+        // 'network' never recovers offline (always the case in the desktop app
+        // and the offline lab) - stop the restart loop; the student types the
+        // transcript instead (see transcriptWarning).
+        if (
+          e.error === 'network' ||
+          e.error === 'not-allowed' ||
+          e.error === 'service-not-allowed' ||
+          e.error === 'audio-capture' ||
+          e.error === 'language-not-supported'
+        ) {
+          speechBlockedRef.current = true;
+        }
       };
 
       recognition.onend = () => {
         if (recognitionRef.current !== recognition) return;
         commitPendingInterim();
-        if (isRecordingRef.current && !isRestartingRecognitionRef.current) {
+        if (
+          isRecordingRef.current &&
+          !isRestartingRecognitionRef.current &&
+          !speechBlockedRef.current
+        ) {
           isRestartingRecognitionRef.current = true;
           restartTimerRef.current = setTimeout(() => {
             isRestartingRecognitionRef.current = false;
@@ -717,9 +740,9 @@ export function NarrationExperiencesLessonView({
       cefrLevel: 'B1',
       timeSpentSeconds: Math.max(1, durationSecs),
       errors: feedback.grammarIssues.map((iss) => ({
-        question: `${iss.category}: ${iss.message}`,
-        given: iss.original,
-        expected: iss.suggestion,
+        prompt: `${iss.type}: ${iss.message}`,
+        given: iss.originalText || null,
+        correct: iss.suggestedReplacement || null,
       })),
       weakAreas: feedback.tips,
       recommendations: feedback.strengths.join(' '),
@@ -756,6 +779,7 @@ export function NarrationExperiencesLessonView({
       audioChunksRef.current = [];
     }
     setTranscriptWarning(null);
+    speechBlockedRef.current = false;
 
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -887,9 +911,9 @@ export function NarrationExperiencesLessonView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <header className="sticky top-0 z-30 border-b border-[#e7e9ef] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -898,39 +922,39 @@ export function NarrationExperiencesLessonView({
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7] transition-all shadow-2xs"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-student-border bg-white text-student-muted hover:bg-student-canvas transition-all shadow-card"
               title="Back to dashboard"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#5555d9]">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-student-primary">
                   B1 · Intermediate · Unit 01
                 </span>
-                <span className="text-xs text-[#73798b]">English Storytelling Lab</span>
+                <span className="text-xs text-student-muted">English Storytelling Lab</span>
               </div>
-              <h1 className="text-base sm:text-lg font-black text-[#202438]">
-                Narration and Experiences <span className="font-normal text-xs text-[#73798b]">(घटना और अनुभव)</span>
+              <h1 className="text-base sm:text-lg font-black text-student-ink">
+                Narration and Experiences <span className="font-normal text-xs text-student-muted">(घटना और अनुभव)</span>
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
 
             {/* Audio Speed Selector */}
-            <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-0.5 text-xs font-bold text-[#454954]">
+            <div className="flex items-center rounded-xl border border-student-border bg-student-canvas p-0.5 text-xs font-bold text-student-muted">
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                 <button
                   key={spd}
                   type="button"
                   onClick={() => setAudioSpeed(spd)}
                   className={`rounded-lg px-2 py-1 transition-all ${
-                    audioSpeed === spd ? 'bg-white text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                    audioSpeed === spd ? 'bg-white text-student-primary shadow-card' : 'hover:text-student-ink'
                   }`}
                 >
                   {spd}
@@ -958,7 +982,7 @@ export function NarrationExperiencesLessonView({
                 const studioEl = document.getElementById('section-audio-recording-studio');
                 if (studioEl) studioEl.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-[#4343c4] hover:to-indigo-700 transition-all"
+              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-student-primary-hover hover:to-student-primary transition-all"
             >
               <Mic className="h-3.5 w-3.5" />
               <span>Record Narration</span>
@@ -987,8 +1011,8 @@ export function NarrationExperiencesLessonView({
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`whitespace-nowrap rounded-xl px-3 py-1.5 transition-all ${
                 activeTab === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] hover:bg-[#f1f3f7] hover:text-[#202438] border border-[#e7e9ef]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted hover:bg-student-canvas hover:text-student-ink border border-student-border'
               }`}
             >
               {tab.label}
@@ -1001,17 +1025,17 @@ export function NarrationExperiencesLessonView({
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-8">
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <VideoIcon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {NARRATION_EXPERIENCES_DATA.video.title}
                   </h2>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     {NARRATION_EXPERIENCES_DATA.video.description}
                   </p>
                 </div>
@@ -1037,9 +1061,9 @@ export function NarrationExperiencesLessonView({
                   Your browser does not support HTML5 video.
                 </video>
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                   <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                    <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                    <VideoIcon className="h-8 w-8 text-student-primary" />
                   </div>
                   <h3 className="text-xl font-black">Narration & Experiences Video Masterclass</h3>
                   <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -1054,7 +1078,7 @@ export function NarrationExperiencesLessonView({
                       setVideoHasError(false);
                       if (videoRef.current) videoRef.current.load();
                     }}
-                    className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                    className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retry Loading Video</span>
@@ -1086,17 +1110,17 @@ export function NarrationExperiencesLessonView({
         {(activeTab === 'all' || activeTab === 'concepts') && (
           <div className="space-y-6">
             {/* 1. What is Narration? */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     1
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {NARRATION_EXPERIENCES_DATA.section1NarrationDef.headingEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {NARRATION_EXPERIENCES_DATA.section1NarrationDef.headingHindi}
                     </span>
                   </div>
@@ -1110,24 +1134,24 @@ export function NarrationExperiencesLessonView({
                       `${NARRATION_EXPERIENCES_DATA.section1NarrationDef.english} For example: ${NARRATION_EXPERIENCES_DATA.section1NarrationDef.example.englishText}`
                     )
                   }
-                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs ${
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-card ${
                     activeAudioKey === 'def_narration' && isPlayingAudio
-                      ? 'border-indigo-400 bg-indigo-50 text-[#5555d9]'
-                      : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                      ? 'border-student-primary bg-student-soft text-student-primary'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+                  <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                   <span>{activeAudioKey === 'def_narration' && isPlayingAudio ? 'Speaking...' : 'Listen Audio'}</span>
                 </button>
               </div>
 
               {/* Definition Box */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                     English Meaning
                   </span>
-                  <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+                  <p className="text-sm font-semibold text-student-ink leading-relaxed">
                     {NARRATION_EXPERIENCES_DATA.section1NarrationDef.english}
                   </p>
                 </div>
@@ -1147,27 +1171,27 @@ export function NarrationExperiencesLessonView({
                 <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 border border-slate-200 block mb-2 w-fit">
                   {NARRATION_EXPERIENCES_DATA.section1NarrationDef.example.titleEnglish} ({NARRATION_EXPERIENCES_DATA.section1NarrationDef.example.titleHindi})
                 </span>
-                <p className="text-sm font-medium text-[#202438] leading-relaxed mb-2">
+                <p className="text-sm font-medium text-student-ink leading-relaxed mb-2">
                   {NARRATION_EXPERIENCES_DATA.section1NarrationDef.example.englishText}
                 </p>
-                <p className="text-xs font-medium text-[#73798b] leading-relaxed border-t border-slate-200/80 pt-2">
+                <p className="text-xs font-medium text-student-muted leading-relaxed border-t border-slate-200/80 pt-2">
                   {NARRATION_EXPERIENCES_DATA.section1NarrationDef.example.hindiText}
                 </p>
               </div>
             </section>
 
             {/* 2. What are Experiences? */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     2
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {NARRATION_EXPERIENCES_DATA.section2ExperiencesDef.headingEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {NARRATION_EXPERIENCES_DATA.section2ExperiencesDef.headingHindi}
                     </span>
                   </div>
@@ -1184,23 +1208,23 @@ export function NarrationExperiencesLessonView({
                   className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-all"
                   title="Listen definition"
                 >
-                  <Volume2 className="h-4 w-4 text-[#5555d9]" />
+                  <Volume2 className="h-4 w-4 text-student-primary" />
                 </button>
               </div>
 
               {/* Definition Box */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-                <div className="rounded-2xl border border-purple-100 bg-purple-50/40 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block mb-1">
+                <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                     English Definition
                   </span>
-                  <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+                  <p className="text-sm font-semibold text-student-ink leading-relaxed">
                     {NARRATION_EXPERIENCES_DATA.section2ExperiencesDef.english}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                     हिंदी में समझें
                   </span>
                   <p className="text-sm font-semibold text-slate-800 leading-relaxed">
@@ -1217,16 +1241,16 @@ export function NarrationExperiencesLessonView({
                 {NARRATION_EXPERIENCES_DATA.section2ExperiencesDef.examples.map((exp, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-3 hover:border-indigo-200 transition-all shadow-2xs"
+                    className="flex items-center justify-between rounded-xl border border-student-border bg-white p-3 hover:border-student-primary/25 transition-all shadow-card"
                   >
                     <div>
-                      <div className="text-xs font-black text-[#202438]">{exp.english}</div>
-                      <div className="text-[11px] text-[#73798b]">{exp.hindi}</div>
+                      <div className="text-xs font-black text-student-ink">{exp.english}</div>
+                      <div className="text-[11px] text-student-muted">{exp.hindi}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => playTTSAudio(`exp_${idx}`, exp.english)}
-                      className="text-slate-400 hover:text-[#5555d9] p-1"
+                      className="text-slate-400 hover:text-student-primary p-1"
                       title="Pronounce"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
@@ -1240,22 +1264,22 @@ export function NarrationExperiencesLessonView({
 
         {/* ── SECTION 3: STRUCTURE OF NARRATION (5 PARTS) ── */}
         {(activeTab === 'all' || activeTab === 'structure') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   3
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {NARRATION_EXPERIENCES_DATA.section3Structure.headingEnglish}
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {NARRATION_EXPERIENCES_DATA.section3Structure.headingHindi}
                   </span>
                 </div>
               </div>
-              <span className="text-xs font-bold text-[#5555d9] bg-indigo-50 px-3 py-1 rounded-full">
+              <span className="text-xs font-bold text-student-primary bg-student-soft px-3 py-1 rounded-full">
                 {NARRATION_EXPERIENCES_DATA.section3Structure.summaryEnglish} ({NARRATION_EXPERIENCES_DATA.section3Structure.summaryHindi})
               </span>
             </div>
@@ -1265,7 +1289,7 @@ export function NarrationExperiencesLessonView({
               {NARRATION_EXPERIENCES_DATA.section3Structure.parts.map((p) => (
                 <div
                   key={p.partNumber}
-                  className={`flex flex-col justify-between rounded-2xl border p-4 shadow-2xs transition-all ${p.colorClass}`}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 shadow-card transition-all ${p.colorClass}`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
@@ -1314,17 +1338,17 @@ export function NarrationExperiencesLessonView({
           <div className="space-y-6">
             {/* 4. Important Tenses Used in Narration */}
             {(activeTab === 'all' || activeTab === 'tenses') && (
-              <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+              <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                       4
                     </span>
                     <div>
-                      <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                      <h2 className="text-base sm:text-lg font-black text-student-ink">
                         {NARRATION_EXPERIENCES_DATA.section4Tenses.headingEnglish}
                       </h2>
-                      <span className="text-xs font-medium text-[#73798b]">
+                      <span className="text-xs font-medium text-student-muted">
                         {NARRATION_EXPERIENCES_DATA.section4Tenses.headingHindi}
                       </span>
                     </div>
@@ -1338,9 +1362,9 @@ export function NarrationExperiencesLessonView({
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-[#e7e9ef] mb-3">
+                <div className="overflow-hidden rounded-2xl border border-student-border mb-3">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#f8f9fb] border-b border-[#e7e9ef] text-[#73798b]">
+                    <thead className="bg-student-canvas border-b border-student-border text-student-muted">
                       <tr>
                         <th className="py-2.5 px-3 font-bold">Tense</th>
                         <th className="py-2.5 px-4 font-bold">When to use</th>
@@ -1349,18 +1373,18 @@ export function NarrationExperiencesLessonView({
                         <th className="py-2.5 px-3 text-center w-12">Audio</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#f0f1f6] text-[#202438]">
+                    <tbody className="divide-y divide-student-border text-student-ink">
                       {NARRATION_EXPERIENCES_DATA.section4Tenses.tenses.map((t) => (
                         <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-2.5 px-3 font-black text-[#5555d9]">{t.tense}</td>
+                          <td className="py-2.5 px-3 font-black text-student-primary">{t.tense}</td>
                           <td className="py-2.5 px-4 font-semibold text-slate-800">{t.whenToUse}</td>
-                          <td className="py-2.5 px-4 font-bold font-mono text-[#202438]">{t.example}</td>
-                          <td className="py-2.5 px-4 font-medium text-[#73798b]">{t.hindiExplanation}</td>
+                          <td className="py-2.5 px-4 font-bold font-mono text-student-ink">{t.example}</td>
+                          <td className="py-2.5 px-4 font-medium text-student-muted">{t.hindiExplanation}</td>
                           <td className="py-2.5 px-3 text-center">
                             <button
                               type="button"
                               onClick={() => playTTSAudio(`tense_${t.id}`, `${t.tense}: ${t.example}`)}
-                              className="p-1 rounded-lg hover:bg-indigo-50 text-[#5555d9] transition-all"
+                              className="p-1 rounded-lg hover:bg-student-soft text-student-primary transition-all"
                               title="Listen"
                             >
                               <Volume2 className="h-3.5 w-3.5" />
@@ -1372,7 +1396,7 @@ export function NarrationExperiencesLessonView({
                   </table>
                 </div>
 
-                <div className="rounded-xl bg-indigo-50/50 p-3 text-xs text-indigo-900 border border-indigo-100">
+                <div className="rounded-xl bg-student-soft/50 p-3 text-xs text-student-primary border border-student-primary/25">
                   <span className="font-bold">महत्वपूर्ण नियम: </span>
                   {NARRATION_EXPERIENCES_DATA.section4Tenses.importantRuleHindi}
                 </div>
@@ -1381,22 +1405,22 @@ export function NarrationExperiencesLessonView({
 
             {/* 5. Useful Vocabulary for Narration */}
             {(activeTab === 'all' || activeTab === 'vocabulary') && (
-              <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+              <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                       5
                     </span>
                     <div>
-                      <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                      <h2 className="text-base sm:text-lg font-black text-student-ink">
                         {NARRATION_EXPERIENCES_DATA.section5Vocabulary.headingEnglish}
                       </h2>
-                      <span className="text-xs font-medium text-[#73798b]">
+                      <span className="text-xs font-medium text-student-muted">
                         {NARRATION_EXPERIENCES_DATA.section5Vocabulary.headingHindi}
                       </span>
                     </div>
                   </div>
-                  <div className="text-xs text-[#73798b]">
+                  <div className="text-xs text-student-muted">
                     {NARRATION_EXPERIENCES_DATA.section5Vocabulary.summaryHindi}
                   </div>
                 </div>
@@ -1405,14 +1429,14 @@ export function NarrationExperiencesLessonView({
                   {NARRATION_EXPERIENCES_DATA.section5Vocabulary.words.map((w, idx) => (
                     <div
                       key={idx}
-                      className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/30 p-3 hover:border-indigo-300 transition-all flex flex-col justify-between"
+                      className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-student-soft/30 p-3 hover:border-student-primary transition-all flex flex-col justify-between"
                     >
                       <div className="flex items-start justify-between">
-                        <span className="text-xs font-black text-[#5555d9]">{w.english}</span>
+                        <span className="text-xs font-black text-student-primary">{w.english}</span>
                         <button
                           type="button"
                           onClick={() => playTTSAudio(`voc_${idx}`, w.english)}
-                          className="text-slate-400 hover:text-[#5555d9] p-0.5"
+                          className="text-slate-400 hover:text-student-primary p-0.5"
                           title="Listen pronunciation"
                         >
                           <Volume2 className="h-3 w-3" />
@@ -1431,22 +1455,22 @@ export function NarrationExperiencesLessonView({
 
         {/* ── SECTION 6: FIVE MODEL EXAMPLES WITH AUDIO ── */}
         {(activeTab === 'all' || activeTab === 'examples') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   6
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Five Examples of Narration and Experiences
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     पाँच आदर्श अनुभव और कहानियाँ (English + Hindi)
                   </span>
                 </div>
               </div>
-              <div className="text-xs text-[#73798b]">
+              <div className="text-xs text-student-muted">
                 Click any story to read and listen.
               </div>
             </div>
@@ -1463,8 +1487,8 @@ export function NarrationExperiencesLessonView({
                   }}
                   className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all border ${
                     selectedExampleId === ex.id
-                      ? 'border-[#5555d9] bg-indigo-50/70 text-[#5555d9] shadow-2xs'
-                      : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f8f9fb]'
+                      ? 'border-student-primary bg-student-soft/70 text-student-primary shadow-card'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
                   <span className="h-5 w-5 rounded-md bg-white flex items-center justify-center text-[10px] font-black border border-slate-200">
@@ -1479,8 +1503,8 @@ export function NarrationExperiencesLessonView({
             </div>
 
             {/* Selected Model Card */}
-            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/30 via-white to-slate-50 p-5 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 pb-3 mb-4">
+            <div className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/30 via-white to-slate-50 p-5 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-primary/25 pb-3 mb-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${currentExample.badgeColor}`}>
@@ -1488,21 +1512,21 @@ export function NarrationExperiencesLessonView({
                     </span>
                     <span className="text-xs text-slate-500 font-medium">~{currentExample.approxWords} words</span>
                   </div>
-                  <h3 className="text-base font-black text-[#202438] mt-1">
-                    {currentExample.titleEnglish} <span className="font-normal text-xs text-[#73798b]">({currentExample.titleHindi})</span>
+                  <h3 className="text-base font-black text-student-ink mt-1">
+                    {currentExample.titleEnglish} <span className="font-normal text-xs text-student-muted">({currentExample.titleHindi})</span>
                   </h3>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => playTTSAudio(currentExample.audioKey, currentExample.englishText)}
-                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-2xs ${
+                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-card ${
                     activeAudioKey === currentExample.audioKey && isPlayingAudio
-                      ? 'border border-indigo-400 bg-indigo-50 text-[#5555d9] animate-pulse'
-                      : 'border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                      ? 'border border-student-primary bg-student-soft text-student-primary animate-pulse'
+                      : 'border border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
-                  <Volume2 className="h-4 w-4 text-[#5555d9]" />
+                  <Volume2 className="h-4 w-4 text-student-primary" />
                   <span>
                     {activeAudioKey === currentExample.audioKey && isPlayingAudio
                       ? 'Playing English Audio...'
@@ -1513,10 +1537,10 @@ export function NarrationExperiencesLessonView({
 
               {/* English Version */}
               <div className="mb-4">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                   English Narration:
                 </span>
-                <p className="text-sm font-medium text-[#202438] leading-relaxed bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                <p className="text-sm font-medium text-student-ink leading-relaxed bg-white p-4 rounded-xl border border-slate-200 shadow-card">
                   {currentExample.englishText}
                 </p>
               </div>
@@ -1536,29 +1560,29 @@ export function NarrationExperiencesLessonView({
 
         {/* ── SECTION 7: SPEAKING PRACTICE (TELL YOUR EXPERIENCE) ── */}
         {(activeTab === 'all' || activeTab === 'speaking') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   7
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {NARRATION_EXPERIENCES_DATA.section7SpeakingPractice.headingEnglish}
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {NARRATION_EXPERIENCES_DATA.section7SpeakingPractice.headingHindi}
                   </span>
                 </div>
               </div>
-              <span className="text-xs text-[#73798b] italic">
+              <span className="text-xs text-student-muted italic">
                 {NARRATION_EXPERIENCES_DATA.section7SpeakingPractice.summaryHindi}
               </span>
             </div>
 
             {/* Speaking Rules */}
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 mb-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+            <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4 mb-4">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                 Instructions for Students (निर्देश):
               </span>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-800">
@@ -1578,15 +1602,15 @@ export function NarrationExperiencesLessonView({
               {NARRATION_EXPERIENCES_DATA.section7SpeakingPractice.topics.map((t) => (
                 <div
                   key={t.id}
-                  className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white p-3 hover:border-indigo-300 transition-all shadow-2xs"
+                  className="flex items-center justify-between rounded-xl border border-student-border bg-white p-3 hover:border-student-primary transition-all shadow-card"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-100 text-[#5555d9] text-xs font-black">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-black">
                       {t.number}
                     </span>
                     <div>
-                      <div className="text-xs font-black text-[#202438]">{t.titleEnglish}</div>
-                      <div className="text-[11px] text-[#73798b]">{t.titleHindi}</div>
+                      <div className="text-xs font-black text-student-ink">{t.titleEnglish}</div>
+                      <div className="text-[11px] text-student-muted">{t.titleHindi}</div>
                     </div>
                   </div>
 
@@ -1598,7 +1622,7 @@ export function NarrationExperiencesLessonView({
                       const studioEl = document.getElementById('section-audio-recording-studio');
                       if (studioEl) studioEl.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className="flex items-center gap-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#5555d9] px-2 py-1 text-[11px] font-bold transition-all"
+                    className="flex items-center gap-1 rounded-lg bg-student-soft hover:bg-student-soft text-student-primary px-2 py-1 text-[11px] font-bold transition-all"
                   >
                     <Mic className="h-3 w-3" />
                     <span>Record</span>
@@ -1613,17 +1637,17 @@ export function NarrationExperiencesLessonView({
         {(activeTab === 'all' || activeTab === 'tasks') && (
           <div className="space-y-6">
             {/* Task 1: Complete the Story */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     8.1
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {NARRATION_EXPERIENCES_DATA.section8Tasks.task1CompleteStory.titleEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {NARRATION_EXPERIENCES_DATA.section8Tasks.task1CompleteStory.titleHindi} · Topic: {NARRATION_EXPERIENCES_DATA.section8Tasks.task1CompleteStory.topic}
                     </span>
                   </div>
@@ -1633,7 +1657,7 @@ export function NarrationExperiencesLessonView({
                 </span>
               </div>
 
-              <p className="text-xs text-[#73798b] mb-3">
+              <p className="text-xs text-student-muted mb-3">
                 {NARRATION_EXPERIENCES_DATA.section8Tasks.task1CompleteStory.templateLeading}
                 <span className="text-slate-800 font-medium"> [Fill in the steps below to complete the story]:</span>
               </p>
@@ -1648,7 +1672,7 @@ export function NarrationExperiencesLessonView({
                       value={task1Inputs[b.id] || ''}
                       onChange={(e) => setTask1Inputs({ ...task1Inputs, [b.id]: e.target.value })}
                       placeholder={b.hint}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-[#5555d9] focus:outline-hidden"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-student-primary focus:outline-hidden"
                     />
                   </div>
                 ))}
@@ -1658,7 +1682,7 @@ export function NarrationExperiencesLessonView({
                 <button
                   type="button"
                   onClick={() => setShowTask1Sample(!showTask1Sample)}
-                  className="text-xs font-bold text-[#5555d9] hover:underline"
+                  className="text-xs font-bold text-student-primary hover:underline"
                 >
                   {showTask1Sample ? 'Hide Exemplar Answer' : 'View Sample Completed Story'}
                 </button>
@@ -1673,17 +1697,17 @@ export function NarrationExperiencesLessonView({
             </section>
 
             {/* Task 2: Arrange the Events in Correct Order */}
-            <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+            <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                     8.2
                   </span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                    <h2 className="text-base sm:text-lg font-black text-student-ink">
                       {NARRATION_EXPERIENCES_DATA.section8Tasks.task2Arranging.titleEnglish}
                     </h2>
-                    <span className="text-xs font-medium text-[#73798b]">
+                    <span className="text-xs font-medium text-student-muted">
                       {NARRATION_EXPERIENCES_DATA.section8Tasks.task2Arranging.titleHindi} ({NARRATION_EXPERIENCES_DATA.section8Tasks.task2Arranging.instructionHindi})
                     </span>
                   </div>
@@ -1701,7 +1725,7 @@ export function NarrationExperiencesLessonView({
                   <button
                     type="button"
                     onClick={checkSequenceOrder}
-                    className="rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-2xs transition-all"
+                    className="rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-card transition-all"
                   >
                     Check Order
                   </button>
@@ -1722,10 +1746,10 @@ export function NarrationExperiencesLessonView({
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-[#5555d9] font-black text-xs">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-student-primary font-black text-xs">
                         {idx + 1}
                       </span>
-                      <span className="text-xs font-semibold text-[#202438]">{item.text}</span>
+                      <span className="text-xs font-semibold text-student-ink">{item.text}</span>
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -1768,9 +1792,9 @@ export function NarrationExperiencesLessonView({
             {/* Task 3 & 4: Topics for Written and Situational Narration */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Task 3 */}
-              <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 shadow-2xs">
-                <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-3 mb-3">
-                  <h3 className="text-sm font-black text-[#202438]">
+              <section className="rounded-3xl border border-student-border bg-white p-5 shadow-card">
+                <div className="flex items-center justify-between border-b border-student-border pb-3 mb-3">
+                  <h3 className="text-sm font-black text-student-ink">
                     {NARRATION_EXPERIENCES_DATA.section8Tasks.task3WriteExperience.titleEnglish}
                   </h3>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800">
@@ -1780,7 +1804,7 @@ export function NarrationExperiencesLessonView({
                 <ul className="space-y-2 text-xs text-slate-700">
                   {NARRATION_EXPERIENCES_DATA.section8Tasks.task3WriteExperience.topics.map((top, idx) => (
                     <li key={idx} className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="h-5 w-5 rounded-md bg-white border border-slate-200 flex items-center justify-center font-bold text-[10px] text-[#5555d9]">
+                      <span className="h-5 w-5 rounded-md bg-white border border-slate-200 flex items-center justify-center font-bold text-[10px] text-student-primary">
                         {idx + 1}
                       </span>
                       <span className="font-medium">{top}</span>
@@ -1790,12 +1814,12 @@ export function NarrationExperiencesLessonView({
               </section>
 
               {/* Task 4 */}
-              <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 shadow-2xs">
-                <div className="flex items-center justify-between border-b border-[#f0f1f6] pb-3 mb-3">
-                  <h3 className="text-sm font-black text-[#202438]">
+              <section className="rounded-3xl border border-student-border bg-white p-5 shadow-card">
+                <div className="flex items-center justify-between border-b border-student-border pb-3 mb-3">
+                  <h3 className="text-sm font-black text-student-ink">
                     {NARRATION_EXPERIENCES_DATA.section8Tasks.task4Situational.titleEnglish}
                   </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-student-soft text-student-primary">
                     {NARRATION_EXPERIENCES_DATA.section8Tasks.task4Situational.difficulty}
                   </span>
                 </div>
@@ -1803,7 +1827,7 @@ export function NarrationExperiencesLessonView({
                   {NARRATION_EXPERIENCES_DATA.section8Tasks.task4Situational.scenarios.map((sc, idx) => (
                     <li key={sc.id} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100">
                       <div className="flex items-center gap-2">
-                        <span className="h-5 w-5 rounded-md bg-white border border-slate-200 flex items-center justify-center font-bold text-[10px] text-[#5555d9]">
+                        <span className="h-5 w-5 rounded-md bg-white border border-slate-200 flex items-center justify-center font-bold text-[10px] text-student-primary">
                           {idx + 1}
                         </span>
                         <span className="font-medium">{sc.prompt}</span>
@@ -1816,7 +1840,7 @@ export function NarrationExperiencesLessonView({
                           const studioEl = document.getElementById('section-audio-recording-studio');
                           if (studioEl) studioEl.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className="text-[10px] text-[#5555d9] font-bold hover:underline shrink-0 ml-2"
+                        className="text-[10px] text-student-primary font-bold hover:underline shrink-0 ml-2"
                       >
                         Speak
                       </button>
@@ -1830,17 +1854,17 @@ export function NarrationExperiencesLessonView({
 
         {/* ── SECTION 9: INTERACTIVE PRACTICE TEST (10 MCQS) ── */}
         {(activeTab === 'all' || activeTab === 'quiz') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-5">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-5">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   9
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {NARRATION_EXPERIENCES_DATA.section9Quiz.title}
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {NARRATION_EXPERIENCES_DATA.section9Quiz.subtitle}
                   </span>
                 </div>
@@ -1863,13 +1887,13 @@ export function NarrationExperiencesLessonView({
                 return (
                   <div
                     key={q.id}
-                    className="rounded-2xl border border-[#e7e9ef] bg-white p-4 shadow-2xs"
+                    className="rounded-2xl border border-student-border bg-white p-4 shadow-card"
                   >
                     <div className="flex items-start gap-2.5 mb-3">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-[#5555d9] font-black text-xs">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-student-soft text-student-primary font-black text-xs">
                         {qIdx + 1}
                       </span>
-                      <h4 className="text-sm font-black text-[#202438]">{q.question}</h4>
+                      <h4 className="text-sm font-black text-student-ink">{q.question}</h4>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1885,7 +1909,7 @@ export function NarrationExperiencesLessonView({
                             btnStyle = 'border-rose-300 bg-rose-50 text-rose-900 line-through';
                           }
                         } else if (isThisSelected) {
-                          btnStyle = 'border-[#5555d9] bg-indigo-50/70 text-[#5555d9] font-bold shadow-2xs';
+                          btnStyle = 'border-student-primary bg-student-soft/70 text-student-primary font-bold shadow-card';
                         }
 
                         return (
@@ -1906,8 +1930,8 @@ export function NarrationExperiencesLessonView({
                     </div>
 
                     {isQuizSubmitted && showExplanations && (
-                      <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-2.5 text-xs text-slate-700">
-                        <span className="font-bold text-[#5555d9]">Explanation: </span>
+                      <div className="mt-3 rounded-xl border border-student-primary/25 bg-student-soft/40 p-2.5 text-xs text-slate-700">
+                        <span className="font-bold text-student-primary">Explanation: </span>
                         {q.explanation}
                       </div>
                     )}
@@ -1917,10 +1941,10 @@ export function NarrationExperiencesLessonView({
             </div>
 
             {/* Quiz Action Bar */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
-              <div className="text-xs text-[#73798b]">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-student-border pt-4">
+              <div className="text-xs text-student-muted">
                 {quizScore !== null ? (
-                  <span className="font-bold text-[#5555d9]">
+                  <span className="font-bold text-student-primary">
                     Result: {quizScore} / {NARRATION_EXPERIENCES_DATA.section9Quiz.totalQuestions} Marks (
                     {quizScore >= NARRATION_EXPERIENCES_DATA.section9Quiz.passingScore ? 'Passed ✓' : 'Practice More'}
                     )
@@ -1935,7 +1959,7 @@ export function NarrationExperiencesLessonView({
                   <button
                     type="button"
                     onClick={handleResetQuiz}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-card"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Retake Test</span>
@@ -1946,7 +1970,7 @@ export function NarrationExperiencesLessonView({
                   <button
                     type="button"
                     onClick={handleSubmitQuiz}
-                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-5 py-2 text-xs font-bold text-white shadow-xs hover:from-[#4343c4] hover:to-indigo-700 transition-all"
+                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-5 py-2 text-xs font-bold text-white shadow-xs hover:from-student-primary-hover hover:to-student-primary transition-all"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>Submit Test</span>
@@ -1955,7 +1979,7 @@ export function NarrationExperiencesLessonView({
                   <button
                     type="button"
                     onClick={() => setShowExplanations(!showExplanations)}
-                    className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-[#5555d9] hover:bg-indigo-100 transition-all"
+                    className="rounded-xl border border-student-primary/25 bg-student-soft px-4 py-2 text-xs font-bold text-student-primary hover:bg-student-soft transition-all"
                   >
                     {showExplanations ? 'Hide Explanations' : 'Show Explanations'}
                   </button>
@@ -1969,30 +1993,30 @@ export function NarrationExperiencesLessonView({
         {(activeTab === 'all' || activeTab === 'recorder') && (
           <section
             id="section-audio-recording-studio"
-            className="rounded-3xl border-2 border-indigo-200 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
+            className="rounded-3xl border-2 border-student-primary/25 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#5555d9] via-purple-500 to-indigo-600" />
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-student-primary via-student-primary to-student-primary" />
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-4 mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-4 mb-5">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="rounded-full bg-indigo-100 text-[#5555d9] text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider">
+                  <span className="rounded-full bg-student-soft text-student-primary text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider">
                     Audio Studio
                   </span>
                   <span className="text-xs font-bold text-slate-500">Speaking Practice</span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Record a Narration & Experience
                 </h2>
-                <p className="text-xs font-medium text-[#73798b]">
+                <p className="text-xs font-medium text-student-muted">
                   अपने शब्दों में कहानी या अनुभव बोलकर रिकॉर्ड करें (Target: 1–2 minutes)
                 </p>
               </div>
 
               {/* Live Recording Clock */}
-              <div className="flex items-center gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-2">
-                <Timer className={`h-4 w-4 ${isRecording ? 'text-rose-600 animate-pulse' : 'text-[#5555d9]'}`} />
-                <div className="text-sm font-black font-mono text-[#202438]">
+              <div className="flex items-center gap-2 rounded-2xl border border-student-primary/25 bg-student-soft/50 px-4 py-2">
+                <Timer className={`h-4 w-4 ${isRecording ? 'text-rose-600 animate-pulse' : 'text-student-primary'}`} />
+                <div className="text-sm font-black font-mono text-student-ink">
                   {formatSecs(recordingDurationSeconds)}
                 </div>
                 {isRecording && (
@@ -2002,7 +2026,7 @@ export function NarrationExperiencesLessonView({
             </div>
 
             {/* Topic Selection for Recording */}
-            <div className="mb-5 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/20 p-4">
+            <div className="mb-5 rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/40 via-white to-student-soft/20 p-4">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <label htmlFor="recording-topic-select" className="text-xs font-bold text-slate-700">
                   Select your Narration Topic:
@@ -2019,10 +2043,10 @@ export function NarrationExperiencesLessonView({
                 value={selectedRecordingTopic}
                 disabled={isRecording}
                 onChange={(e) => setSelectedRecordingTopic(e.target.value)}
-                className={`w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold focus:border-[#5555d9] focus:outline-hidden transition-all ${
+                className={`w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold focus:border-student-primary focus:outline-hidden transition-all ${
                   isRecording
                     ? 'bg-slate-100 text-slate-500 cursor-not-allowed opacity-75'
-                    : 'bg-white text-[#202438]'
+                    : 'bg-white text-student-ink'
                 }`}
               >
                 {NARRATION_EXPERIENCES_DATA.section7SpeakingPractice.topics.map((t) => (
@@ -2035,23 +2059,23 @@ export function NarrationExperiencesLessonView({
               {/* 5-step prompt reminder */}
               <div className="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-medium text-slate-600">
                 <div className="p-2 rounded-lg bg-white border border-slate-200 text-center">
-                  <span className="font-bold text-[#5555d9] block">1. Intro</span>
+                  <span className="font-bold text-student-primary block">1. Intro</span>
                   When & Where
                 </div>
                 <div className="p-2 rounded-lg bg-white border border-slate-200 text-center">
-                  <span className="font-bold text-[#5555d9] block">2. Background</span>
+                  <span className="font-bold text-student-primary block">2. Background</span>
                   Who was with you
                 </div>
                 <div className="p-2 rounded-lg bg-white border border-slate-200 text-center">
-                  <span className="font-bold text-[#5555d9] block">3. Event</span>
+                  <span className="font-bold text-student-primary block">3. Event</span>
                   Step by step
                 </div>
                 <div className="p-2 rounded-lg bg-white border border-slate-200 text-center">
-                  <span className="font-bold text-[#5555d9] block">4. Feelings</span>
+                  <span className="font-bold text-student-primary block">4. Feelings</span>
                   How you felt
                 </div>
                 <div className="p-2 rounded-lg bg-white border border-slate-200 text-center col-span-2 sm:col-span-1">
-                  <span className="font-bold text-[#5555d9] block">5. Conclusion</span>
+                  <span className="font-bold text-student-primary block">5. Conclusion</span>
                   Lesson learned
                 </div>
               </div>
@@ -2074,7 +2098,7 @@ export function NarrationExperiencesLessonView({
                       ? 'Click to Continue Recording Narration'
                       : 'Click to Start Recording Narration'}
                   </span>
-                  <span className="text-[11px] text-[#73798b]">
+                  <span className="text-[11px] text-student-muted">
                     Target: Speak for 1–2 minutes using Simple Past Tense
                   </span>
                 </div>
@@ -2107,12 +2131,12 @@ export function NarrationExperiencesLessonView({
 
               {/* Recorded Audio Player & Speech-to-Text Transcript */}
               {(isRecording || recordedAudioUrl || transcribedText) && (
-                <div className="mt-4 w-full max-w-xl rounded-2xl border border-indigo-200 bg-white p-4 shadow-2xs space-y-3">
+                <div className="mt-4 w-full max-w-xl rounded-2xl border border-student-primary/25 bg-white p-4 shadow-card space-y-3">
                   {recordedAudioUrl && !isRecording && (
                     <>
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                          <Headphones className="h-3.5 w-3.5 text-[#5555d9]" />
+                          <Headphones className="h-3.5 w-3.5 text-student-primary" />
                           Recorded Narration ({formatSecs(recordingDurationSeconds)})
                         </span>
                         <button
@@ -2142,7 +2166,7 @@ export function NarrationExperiencesLessonView({
                           className="w-full"
                         />
                       ) : (
-                        <div className="rounded-xl bg-indigo-50/70 p-3 text-xs text-indigo-900 border border-indigo-100 flex items-center justify-between">
+                        <div className="rounded-xl bg-student-soft/70 p-3 text-xs text-student-primary border border-student-primary/25 flex items-center justify-between">
                           <span>✓ Voice audio captured successfully ({formatSecs(recordingDurationSeconds)})</span>
                         </div>
                       )}
@@ -2153,7 +2177,7 @@ export function NarrationExperiencesLessonView({
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-[#5555d9]" />
+                        <FileText className="h-3.5 w-3.5 text-student-primary" />
                         <span>Speech-to-Text Transcript</span>
                         {isRecording && (
                           <span className="text-[10px] font-bold text-rose-600 animate-pulse">
@@ -2187,7 +2211,7 @@ export function NarrationExperiencesLessonView({
                           if (transcriptWarning) setTranscriptWarning(null);
                         }}
                         placeholder="Your spoken narration transcript appears here. You can also review or type/edit if your browser speech recognition was unavailable."
-                        className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-[#5555d9] focus:outline-hidden leading-relaxed"
+                        className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-student-primary focus:outline-hidden leading-relaxed"
                       />
                     )}
                   </div>
@@ -2203,7 +2227,7 @@ export function NarrationExperiencesLessonView({
                     <button
                       type="button"
                       onClick={submitNarrationForAssessment}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 py-2.5 text-xs font-bold text-white hover:from-[#4343c4] hover:to-indigo-700 transition-all shadow-xs cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-student-primary to-student-primary py-2.5 text-xs font-bold text-white hover:from-student-primary-hover hover:to-student-primary transition-all shadow-xs cursor-pointer"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>
@@ -2220,7 +2244,7 @@ export function NarrationExperiencesLessonView({
             {/* Assessment Feedback Report */}
             {recordingFeedback && (
               <div
-                className={`rounded-2xl border p-5 shadow-2xs animate-in fade-in-50 space-y-4 ${
+                className={`rounded-2xl border p-5 shadow-card animate-in fade-in-50 space-y-4 ${
                   recordingFeedback.isNarration
                     ? 'border-emerald-200 bg-gradient-to-br from-emerald-50/40 via-white to-slate-50'
                     : 'border-amber-300 bg-gradient-to-br from-amber-50/40 via-white to-slate-50'
@@ -2239,7 +2263,7 @@ export function NarrationExperiencesLessonView({
                       <h4 className="text-sm font-black text-slate-800">
                         Narration &amp; Grammar Evaluation: {recordingFeedback.grade}
                       </h4>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Topic: {selectedRecordingTopic} · Duration: {formatSecs(recordingDurationSeconds)} ·{' '}
                         {recordingFeedback.wordCount} words
                       </p>
@@ -2260,15 +2284,15 @@ export function NarrationExperiencesLessonView({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                   <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between">
                     <span className="font-bold text-slate-600">Narration &amp; Structure</span>
-                    <span className="font-black text-[#5555d9]">{recordingFeedback.narrationScore} / 8</span>
+                    <span className="font-black text-student-primary">{recordingFeedback.narrationScore} / 8</span>
                   </div>
                   <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between">
                     <span className="font-bold text-slate-600">Grammar ({recordingFeedback.grammarAccuracy}%)</span>
-                    <span className="font-black text-[#5555d9]">{recordingFeedback.grammarScore} / 8</span>
+                    <span className="font-black text-student-primary">{recordingFeedback.grammarScore} / 8</span>
                   </div>
                   <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between">
                     <span className="font-bold text-slate-600">Fluency &amp; Timing</span>
-                    <span className="font-black text-[#5555d9]">{recordingFeedback.timingScore} / 4</span>
+                    <span className="font-black text-student-primary">{recordingFeedback.timingScore} / 4</span>
                   </div>
                 </div>
 
@@ -2313,7 +2337,7 @@ export function NarrationExperiencesLessonView({
                       Grammatical Error Check ({recordingFeedback.grammarIssues.length} issue
                       {recordingFeedback.grammarIssues.length === 1 ? '' : 's'})
                     </span>
-                    <span className="font-bold text-[#5555d9]">
+                    <span className="font-bold text-student-primary">
                       Accuracy: {recordingFeedback.grammarAccuracy}%
                     </span>
                   </div>
@@ -2330,13 +2354,13 @@ export function NarrationExperiencesLessonView({
                           className="rounded-lg border border-amber-200 bg-amber-50/50 p-2.5 space-y-0.5"
                         >
                           <div className="font-bold text-slate-800">
-                            {issue.category}: {issue.message}
+                            {issue.type}: {issue.message}
                           </div>
                           <div className="text-[11px] text-slate-700">
-                            Found: <span className="line-through text-rose-700 font-semibold">{issue.original}</span>{' '}
-                            → Suggested: <span className="text-emerald-700 font-bold">{issue.suggestion}</span>
+                            Found: <span className="line-through text-rose-700 font-semibold">{issue.originalText}</span>{' '}
+                            → Suggested: <span className="text-emerald-700 font-bold">{issue.suggestedReplacement}</span>
                           </div>
-                          <p className="text-[11px] text-slate-600">{issue.explanation}</p>
+                          <p className="text-[11px] text-slate-600">{issue.hindiExplanation}</p>
                         </li>
                       ))}
                     </ul>
@@ -2372,7 +2396,7 @@ export function NarrationExperiencesLessonView({
                     <button
                       type="button"
                       onClick={openGrammarAttemptHistory}
-                      className="inline-flex items-center gap-1.5 font-bold text-[#5555d9] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-bold text-student-primary hover:underline cursor-pointer"
                     >
                       <History className="h-3.5 w-3.5" />
                       <span>View in Attempt History</span>
@@ -2386,11 +2410,11 @@ export function NarrationExperiencesLessonView({
 
         {/* ── END OF PAGE ACTIONS (Shown after narration voice recording is submitted) ── */}
         {recordingSavedToHistory && (
-          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-student-border">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -2400,7 +2424,7 @@ export function NarrationExperiencesLessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Mark lesson done and proceed to next lesson"
             >
               <span>Next Lesson</span>
@@ -2413,3 +2437,13 @@ export function NarrationExperiencesLessonView({
   );
 }
 
+type NarrationExperiencesLessonViewBlocks = NarrationExperiencesDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function NarrationExperiencesLessonView(props: NarrationExperiencesLessonViewProps) {
+  return (
+    <LessonContentGate<NarrationExperiencesLessonViewBlocks> lessonKey="b1_u01_narration">
+      {(content) => <NarrationExperiencesLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

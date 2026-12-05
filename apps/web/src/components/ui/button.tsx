@@ -10,7 +10,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-brand text-brand-ink hover:bg-brand-hover',
+        default: 'bg-brand text-primary-foreground hover:bg-brand-hover',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         // bg-card, not bg-transparent: an outline button over the cream canvas
         // needs its own surface to read as a control rather than as text.

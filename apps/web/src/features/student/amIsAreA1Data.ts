@@ -70,7 +70,7 @@ export const EXAMPLE_GROUPS: ExampleGroup[] = [
   {
     verb: 'Am',
     hindiMeaning: 'हूँ',
-    color: 'from-purple-500 to-indigo-600',
+    color: 'from-student-primary to-student-primary-hover',
     sentences: [
       { en: 'I am a student.', hi: 'मैं एक विद्यार्थी हूँ।' },
       { en: 'I am happy.', hi: 'मैं खुश हूँ।' },

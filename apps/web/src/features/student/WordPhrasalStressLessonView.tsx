@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 import languageLabImg from '../../assets/language-lab.jpg';
+import { LessonContentGate } from './content/LessonContentGate';
 
 interface WordPhrasalStressLessonViewProps {
   onBackToDashboard: () => void;
@@ -27,13 +28,14 @@ interface WordPhrasalStressLessonViewProps {
   studentName?: string;
 }
 
-export function WordPhrasalStressLessonView({
+function WordPhrasalStressLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: WordPhrasalStressLessonViewProps) {
+  content,
+}: WordPhrasalStressLessonViewProps & { content: WordPhrasalStressLessonViewBlocks }) {
   // ── Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -90,63 +92,16 @@ export function WordPhrasalStressLessonView({
   };
 
   // 1. Word Stress Examples Data
-  const wordStressExamples = [
-    { no: 1, word: 'TA-ble', displayWord: 'TABLE', stressPart: 'पहले भाग पर', hindi: 'मेज़', raw: 'table' },
-    { no: 2, word: 'DOC-tor', displayWord: 'DOCTOR', stressPart: 'पहले भाग पर', hindi: 'डॉक्टर', raw: 'doctor' },
-    { no: 3, word: 'TEA-cher', displayWord: 'TEACHER', stressPart: 'पहले भाग पर', hindi: 'शिक्षक', raw: 'teacher' },
-    { no: 4, word: 'a-BOUT', displayWord: 'ABOUT', stressPart: 'दूसरे भाग पर', hindi: 'के बारे में', raw: 'about' },
-    { no: 5, word: 'be-GIN', displayWord: 'BEGIN', stressPart: 'दूसरे भाग पर', hindi: 'शुरू करना', raw: 'begin' },
-    { no: 6, word: 'IM-por-tant', displayWord: 'IMPORTANT', stressPart: 'पहले भाग पर', hindi: 'महत्वपूर्ण', raw: 'important' },
-    { no: 7, word: 'COM-pu-ter', displayWord: 'COMPUTER', stressPart: 'पहले भाग पर', hindi: 'कंप्यूटर', raw: 'computer' },
-    { no: 8, word: 'ED-u-cate', displayWord: 'EDUCATE', stressPart: 'पहले भाग पर', hindi: 'शिक्षा देना', raw: 'educate' },
-  ];
+  const wordStressExamples = content.wordStressExamples /* lesson content from the database; original in content-source/WordPhrasalStressLessonView.content.ts */;
 
   // 2. Phrasal Stress Examples Data
-  const phrasalStressExamples = [
-    { no: 1, phrase: 'GOOD morning', stressedWord: 'GOOD', hindi: 'सुप्रभात' },
-    { no: 2, phrase: 'VERY beautiful', stressedWord: 'VERY, BEAUTIFUL', hindi: 'बहुत सुंदर' },
-    { no: 3, phrase: 'BLACK coffee', stressedWord: 'BLACK, COFFEE', hindi: 'बिना दूध की कॉफी' },
-    { no: 4, phrase: 'BOOK store', stressedWord: 'BOOK, STORE', hindi: 'किताबों की दुकान' },
-    { no: 5, phrase: 'NEW car', stressedWord: 'NEW, CAR', hindi: 'नई कार' },
-    { no: 6, phrase: 'HARD work', stressedWord: 'HARD, WORK', hindi: 'कठिन काम' },
-  ];
+  const phrasalStressExamples = content.phrasalStressExamples /* lesson content from the database; original in content-source/WordPhrasalStressLessonView.content.ts */;
 
   // 3. Difference Data
-  const differenceItems = [
-    {
-      feature: 'Definition (परिभाषा)',
-      wordStress: 'Stress within a word (शब्द के अंदर ज़ोर देना)',
-      phrasalStress: 'Stress within a phrase (वाक्यांश में महत्वपूर्ण शब्द पर ज़ोर देना)',
-    },
-    {
-      feature: 'Core Unit (मुख्य केंद्र)',
-      wordStress: 'Focuses on syllables (अक्षरांशों पर केंद्रित)',
-      phrasalStress: 'Focuses on words (शब्दों पर केंद्रित)',
-    },
-    {
-      feature: 'Example 1 (उदाहरण 1)',
-      wordStress: 'TA-ble',
-      phrasalStress: 'I WANT tea',
-    },
-    {
-      feature: 'Example 2 (उदाहरण 2)',
-      wordStress: 'DOC-tor',
-      phrasalStress: 'VERY GOOD',
-    },
-    {
-      feature: 'Example 3 (उदाहरण 3)',
-      wordStress: 'a-BOUT',
-      phrasalStress: 'COME HERE',
-    },
-  ];
+  const differenceItems = content.differenceItems /* lesson content from the database; original in content-source/WordPhrasalStressLessonView.content.ts */;
 
   // Interactive Quick Drill Items
-  const quickDrillItems = [
-    { id: 1, prompt: 'In the word "ABOUT", which syllable is stressed?', options: ['First (a-)', 'Second (-BOUT)'], correct: 'Second (-BOUT)', audio: 'about' },
-    { id: 2, prompt: 'In the word "DOCTOR", which syllable is stressed?', options: ['First (DOC-)', 'Second (-tor)'], correct: 'First (DOC-)', audio: 'doctor' },
-    { id: 3, prompt: 'In "GOOD morning", which word carries the primary greeting stress?', options: ['GOOD', 'morning'], correct: 'GOOD', audio: 'good morning' },
-    { id: 4, prompt: 'In the word "BEGIN", which syllable receives extra emphasis?', options: ['First (be-)', 'Second (-GIN)'], correct: 'Second (-GIN)', audio: 'begin' },
-  ];
+  const quickDrillItems = content.quickDrillItems /* lesson content from the database; original in content-source/WordPhrasalStressLessonView.content.ts */;
 
   const handleDrillChoice = (id: number, chosen: string, correct: string) => {
     setSelectedDrillAnswers((prev) => ({ ...prev, [id]: chosen }));
@@ -157,13 +112,13 @@ export function WordPhrasalStressLessonView({
   };
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 bg-[#f8f9fb]">
+    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 bg-student-canvas">
       {/* ── Top Subheader Bar ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <button
           type="button"
           onClick={onBackToDashboard}
-          className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors w-fit"
+          className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors w-fit"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to dashboard</span>
@@ -171,9 +126,9 @@ export function WordPhrasalStressLessonView({
 
         <div className="flex items-center gap-3 self-end sm:self-auto">
           {/* Study Timer Badge */}
-          <div className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs text-[#73798b]">
+          <div className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs text-student-muted">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-semibold text-[#202438]">Study Time: {formattedStudyTime}</span>
+            <span className="font-semibold text-student-ink">Study Time: {formattedStudyTime}</span>
           </div>
 
           {/* Top Save & Exit Button */}
@@ -181,10 +136,10 @@ export function WordPhrasalStressLessonView({
             <button
               type="button"
               onClick={onSaveAndExit}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3.5 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
-              <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
+              <CheckCircle2 className="h-4 w-4 text-student-primary" />
               <span>Save &amp; Exit</span>
             </button>
           )}
@@ -194,7 +149,7 @@ export function WordPhrasalStressLessonView({
             <button
               type="button"
               onClick={onNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Save and advance to next lesson"
             >
               <span>Next Lesson</span>
@@ -205,41 +160,41 @@ export function WordPhrasalStressLessonView({
       </div>
 
       {/* ── Lesson Title Banner ── */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#e7e9ef] bg-white px-6 py-4 shadow-2xs shrink-0">
+      <div className="flex items-center justify-between rounded-2xl border border-student-border bg-white px-6 py-4 shadow-card shrink-0">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-bold text-[#5555d9] uppercase tracking-wide">
+            <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-bold text-student-primary uppercase tracking-wide">
               MODULE 1 · PRONUNCIATION LAB
             </span>
-            <span className="text-xs font-medium text-[#73798b]">
+            <span className="text-xs font-medium text-student-muted">
               Module 03 · Stress &amp; Prominence
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#202438]">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-student-ink">
             Word Stress and Phrasal Stress (शब्द और वाक्यांश में तनाव)
           </h1>
-          <p className="text-xs text-[#73798b]">
+          <p className="text-xs text-student-muted">
             Learn how giving extra emphasis to syllables and key words creates natural English rhythm and clarity.
           </p>
         </div>
 
-        <div className="hidden sm:flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eeedff] text-[#5555d9]">
+        <div className="hidden sm:flex h-12 w-12 items-center justify-center rounded-2xl bg-student-soft text-student-primary">
           <Headphones className="h-6 w-6" />
         </div>
       </div>
 
       {/* ── 1. MASTERCLASS VIDEO SECTION (PLACE FOR VIDEO) ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+      <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <VideoIcon className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#202438]">
+              <h3 className="text-base font-extrabold text-student-ink">
                 Word &amp; Phrasal Stress Masterclass (उच्चारण मास्टरक्लास)
               </h3>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 Watch the masterclass video explaining syllable stress rules and phrasal rhythm in spoken English.
               </p>
             </div>
@@ -247,7 +202,7 @@ export function WordPhrasalStressLessonView({
 
           {/* Video Playback Speed Toggle */}
           <div className="flex items-center gap-1.5 self-start sm:self-auto">
-            <span className="text-[11px] font-semibold text-[#73798b]">Playback Speed:</span>
+            <span className="text-[11px] font-semibold text-student-muted">Playback Speed:</span>
             {[0.75, 1, 1.25, 1.5].map((speed) => (
               <button
                 key={speed}
@@ -255,8 +210,8 @@ export function WordPhrasalStressLessonView({
                 onClick={() => handleVideoSpeedChange(speed)}
                 className={`rounded-md px-2 py-0.5 text-xs font-bold transition-all ${
                   activeSpeed === speed
-                    ? 'bg-[#5555d9] text-white'
-                    : 'bg-slate-100 text-[#5a6072] hover:bg-slate-200'
+                    ? 'bg-student-primary text-white'
+                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                 }`}
               >
                 {speed}×
@@ -282,11 +237,11 @@ export function WordPhrasalStressLessonView({
 
           {/* Masterclass Overlay Backdrop */}
           {!isVideoPlaying && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950/90 via-slate-900/80 to-indigo-950/90 p-6 text-center pointer-events-none">
-              <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5555d9]/40 text-white shadow-lg backdrop-blur-md border border-white/20">
-                <VideoIcon className="h-8 w-8 text-[#a5a4ff]" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950/90 via-slate-900/80 to-student-primary/90 p-6 text-center pointer-events-none">
+              <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-student-primary/40 text-white shadow-lg backdrop-blur-md border border-white/20">
+                <VideoIcon className="h-8 w-8 text-student-soft" />
               </div>
-              <span className="rounded-full bg-[#5555d9] px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
+              <span className="rounded-full bg-student-primary px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
                 Module 1 · Pronunciation Lab · Masterclass
               </span>
               <h4 className="mt-3 text-xl font-black text-white sm:text-2xl">
@@ -329,23 +284,23 @@ export function WordPhrasalStressLessonView({
       </section>
 
       {/* ── CORE DEFINITION OVERVIEW CARD ── */}
-      <section className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-[#eeedff]/60 via-white to-[#eeedff]/60 p-6 shadow-2xs space-y-4">
-        <div className="flex items-center gap-2 text-[#5555d9]">
+      <section className="rounded-2xl border border-student-primary/25 bg-gradient-to-r from-student-soft/60 via-white to-student-soft/60 p-6 shadow-card space-y-4">
+        <div className="flex items-center gap-2 text-student-primary">
           <Sparkles className="h-5 w-5" />
-          <h2 className="text-base font-extrabold text-[#202438]">
+          <h2 className="text-base font-extrabold text-student-ink">
             What is Stress in English? (अंग्रेज़ी में Stress क्या है?)
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm leading-relaxed">
-          <div className="rounded-xl bg-white border border-[#e7e9ef] p-4 space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9]">In English</span>
+          <div className="rounded-xl bg-white border border-student-border p-4 space-y-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary">In English</span>
             <p className="text-[#334155] font-medium">
               In English pronunciation, <strong>stress</strong> means giving extra emphasis to a particular syllable or word while speaking.
             </p>
           </div>
 
-          <div className="rounded-xl bg-white border border-[#e7e9ef] p-4 space-y-1">
+          <div className="rounded-xl bg-white border border-student-border p-4 space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">हिंदी में</span>
             <p className="text-[#334155] font-medium">
               हिंदी में <strong>Stress</strong> का अर्थ है किसी शब्द या वाक्यांश को बोलते समय किसी विशेष अक्षरांश (Syllable) या शब्द पर अधिक ज़ोर देना।
@@ -354,9 +309,9 @@ export function WordPhrasalStressLessonView({
         </div>
 
         <div className="pt-2 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-[#73798b]">There are two important types:</span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#5555d9]" />
+          <span className="text-xs font-bold text-student-muted">There are two important types:</span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-student-soft px-3 py-1 text-xs font-bold text-student-primary">
+            <span className="h-1.5 w-1.5 rounded-full bg-student-primary" />
             1. Word Stress (शब्द में तनाव)
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
@@ -367,18 +322,18 @@ export function WordPhrasalStressLessonView({
       </section>
 
       {/* ── 1. WORD STRESS SECTION ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+      <section className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
             1
           </span>
-          <h2 className="text-lg font-extrabold text-[#202438]">1. Word Stress (शब्द में तनाव)</h2>
+          <h2 className="text-lg font-extrabold text-student-ink">1. Word Stress (शब्द में तनाव)</h2>
         </div>
 
         {/* English & Hindi Explanations */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/50 p-4 space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5555d9]">Explanation in English</h3>
+          <div className="rounded-xl border border-student-border bg-slate-50/50 p-4 space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-student-primary">Explanation in English</h3>
             <p className="text-xs text-[#475569] leading-relaxed">
               <strong>Word stress</strong> means giving extra emphasis to one particular syllable in a word.
             </p>
@@ -407,15 +362,15 @@ export function WordPhrasalStressLessonView({
         {/* Word Stress Examples Table */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#202438]">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-student-ink">
               Examples of Word Stress (शब्द तनाव के उदाहरण)
             </h4>
-            <span className="text-[11px] text-[#73798b]">Tap the speaker to hear stress emphasis</span>
+            <span className="text-[11px] text-student-muted">Tap the speaker to hear stress emphasis</span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+          <div className="overflow-x-auto rounded-xl border border-student-border">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f8f9fb] text-[#64748b] font-semibold uppercase tracking-wider border-b border-[#e7e9ef]">
+              <thead className="bg-student-canvas text-student-muted font-semibold uppercase tracking-wider border-b border-student-border">
                 <tr>
                   <th className="px-4 py-3 w-12 text-center">No.</th>
                   <th className="px-4 py-3 min-w-[130px]">Word (Syllables)</th>
@@ -425,15 +380,15 @@ export function WordPhrasalStressLessonView({
                   <th className="px-4 py-3 text-right">Listen Audio</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e7e9ef] text-[#202438]">
+              <tbody className="divide-y divide-student-border text-student-ink">
                 {wordStressExamples.map((item) => (
                   <tr key={item.no} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-4 py-3 text-center text-[#73798b] font-medium">{item.no}</td>
+                    <td className="px-4 py-3 text-center text-student-muted font-medium">{item.no}</td>
                     <td className="px-4 py-3">
-                      <span className="font-bold text-sm text-[#202438]">{item.word}</span>
+                      <span className="font-bold text-sm text-student-ink">{item.word}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-extrabold text-sm text-[#5555d9] bg-[#eeedff] px-2.5 py-1 rounded-md tracking-wider">
+                      <span className="font-extrabold text-sm text-student-primary bg-student-soft px-2.5 py-1 rounded-md tracking-wider">
                         {item.displayWord}
                       </span>
                     </td>
@@ -447,7 +402,7 @@ export function WordPhrasalStressLessonView({
                       <button
                         type="button"
                         onClick={() => speakWord(item.raw)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-semibold text-[#5555d9] hover:bg-[#eeedff] transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-semibold text-student-primary hover:bg-student-soft transition-colors"
                         title={`Listen to ${item.raw}`}
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -477,18 +432,18 @@ export function WordPhrasalStressLessonView({
       </section>
 
       {/* ── 2. PHRASAL STRESS SECTION ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+      <section className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold text-emerald-800">
             2
           </span>
-          <h2 className="text-lg font-extrabold text-[#202438]">2. Phrasal Stress (वाक्यांश में तनाव)</h2>
+          <h2 className="text-lg font-extrabold text-student-ink">2. Phrasal Stress (वाक्यांश में तनाव)</h2>
         </div>
 
         {/* English & Hindi Explanations */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[#e7e9ef] bg-slate-50/50 p-4 space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5555d9]">Explanation in English</h3>
+          <div className="rounded-xl border border-student-border bg-slate-50/50 p-4 space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-student-primary">Explanation in English</h3>
             <p className="text-xs text-[#475569] leading-relaxed">
               <strong>Phrasal stress</strong> means giving extra emphasis to an important word or words within a phrase.
             </p>
@@ -517,15 +472,15 @@ export function WordPhrasalStressLessonView({
         {/* Phrasal Stress Examples Table */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#202438]">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-student-ink">
               Examples of Phrasal Stress (वाक्यांश तनाव के उदाहरण)
             </h4>
-            <span className="text-[11px] text-[#73798b]">Tap the speaker to hear phrase rhythm</span>
+            <span className="text-[11px] text-student-muted">Tap the speaker to hear phrase rhythm</span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+          <div className="overflow-x-auto rounded-xl border border-student-border">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f8f9fb] text-[#64748b] font-semibold uppercase tracking-wider border-b border-[#e7e9ef]">
+              <thead className="bg-student-canvas text-student-muted font-semibold uppercase tracking-wider border-b border-student-border">
                 <tr>
                   <th className="px-4 py-3 w-12 text-center">No.</th>
                   <th className="px-4 py-3 min-w-[160px]">Phrase</th>
@@ -534,12 +489,12 @@ export function WordPhrasalStressLessonView({
                   <th className="px-4 py-3 text-right">Listen Audio</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e7e9ef] text-[#202438]">
+              <tbody className="divide-y divide-student-border text-student-ink">
                 {phrasalStressExamples.map((item) => (
                   <tr key={item.no} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-4 py-3 text-center text-[#73798b] font-medium">{item.no}</td>
+                    <td className="px-4 py-3 text-center text-student-muted font-medium">{item.no}</td>
                     <td className="px-4 py-3">
-                      <span className="font-bold text-sm text-[#202438]">{item.phrase}</span>
+                      <span className="font-bold text-sm text-student-ink">{item.phrase}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span className="font-extrabold text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md tracking-wide">
@@ -553,7 +508,7 @@ export function WordPhrasalStressLessonView({
                       <button
                         type="button"
                         onClick={() => speakWord(item.phrase, 0.9)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors"
                         title={`Listen to ${item.phrase}`}
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -569,22 +524,22 @@ export function WordPhrasalStressLessonView({
       </section>
 
       {/* ── 3. DIFFERENCE BETWEEN WORD STRESS AND PHRASAL STRESS ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
+      <section className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 text-xs font-bold text-amber-800">
             3
           </span>
-          <h2 className="text-base font-extrabold text-[#202438]">
+          <h2 className="text-base font-extrabold text-student-ink">
             3. Difference Between Word Stress and Phrasal Stress (शब्द और वाक्यांश तनाव में अंतर)
           </h2>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+        <div className="overflow-x-auto rounded-xl border border-student-border">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f8f9fb] text-[#64748b] font-semibold uppercase tracking-wider border-b border-[#e7e9ef]">
+            <thead className="bg-student-canvas text-student-muted font-semibold uppercase tracking-wider border-b border-student-border">
               <tr>
                 <th className="px-4 py-3 min-w-[140px]">Feature</th>
-                <th className="px-6 py-3 min-w-[200px] text-sm text-[#5555d9]">
+                <th className="px-6 py-3 min-w-[200px] text-sm text-student-primary">
                   Word Stress (शब्द में तनाव)
                 </th>
                 <th className="px-6 py-3 min-w-[200px] text-sm text-emerald-800">
@@ -593,11 +548,11 @@ export function WordPhrasalStressLessonView({
                 <th className="px-4 py-3 text-right">Audio</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e7e9ef] text-[#202438]">
+            <tbody className="divide-y divide-student-border text-student-ink">
               {differenceItems.map((item, idx) => (
                 <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-4 py-3 font-bold text-[#73798b]">{item.feature}</td>
-                  <td className="px-6 py-3 font-semibold text-sm text-[#202438]">
+                  <td className="px-4 py-3 font-bold text-student-muted">{item.feature}</td>
+                  <td className="px-6 py-3 font-semibold text-sm text-student-ink">
                     {item.wordStress}
                   </td>
                   <td className="px-6 py-3 font-semibold text-sm text-emerald-950">
@@ -609,7 +564,7 @@ export function WordPhrasalStressLessonView({
                         <button
                           type="button"
                           onClick={() => speakWord(item.wordStress.replace(/-/g, ''))}
-                          className="p-1 rounded text-[#5555d9] hover:bg-[#eeedff]"
+                          className="p-1 rounded text-student-primary hover:bg-student-soft"
                           title={`Listen ${item.wordStress}`}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -633,10 +588,10 @@ export function WordPhrasalStressLessonView({
       </section>
 
       {/* ── 4. INTERACTIVE PRACTICE DRILL ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
+      <section className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-          <Sparkles className="h-5 w-5 text-[#5555d9]" />
-          <h2 className="text-base font-extrabold text-[#202438]">
+          <Sparkles className="h-5 w-5 text-student-primary" />
+          <h2 className="text-base font-extrabold text-student-ink">
             Quick Stress Ear-Training Drill (त्वरित तनाव अभ्यास)
           </h2>
         </div>
@@ -647,13 +602,13 @@ export function WordPhrasalStressLessonView({
             const feedback = drillFeedback[drill.id];
 
             return (
-              <div key={drill.id} className="rounded-xl border border-[#e7e9ef] p-4 bg-slate-50/50 space-y-3">
+              <div key={drill.id} className="rounded-xl border border-student-border p-4 bg-slate-50/50 space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-bold text-[#202438]">{drill.prompt}</p>
+                  <p className="text-xs font-bold text-student-ink">{drill.prompt}</p>
                   <button
                     type="button"
                     onClick={() => speakWord(drill.audio)}
-                    className="p-1 rounded text-[#5555d9] hover:bg-[#eeedff] shrink-0"
+                    className="p-1 rounded text-student-primary hover:bg-student-soft shrink-0"
                     title={`Listen ${drill.audio}`}
                   >
                     <Volume2 className="h-4 w-4" />
@@ -699,18 +654,18 @@ export function WordPhrasalStressLessonView({
       </section>
 
       {/* ── FINAL ACTION FOOTER: SAVE & EXIT + NEXT LESSON BUTTONS ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center sm:text-left">
           <div className="flex items-center justify-center sm:justify-start gap-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
               <Check className="h-3 w-3" /> Masterclass Ready
             </span>
-            <span className="text-xs text-[#73798b]">Module 1 · Pronunciation Lab</span>
+            <span className="text-xs text-student-muted">Module 1 · Pronunciation Lab</span>
           </div>
-          <h3 className="text-base font-bold text-[#202438]">
+          <h3 className="text-base font-bold text-student-ink">
             Finished studying Word &amp; Phrasal Stress?
           </h3>
-          <p className="text-xs text-[#73798b]">
+          <p className="text-xs text-student-muted">
             Save your progress to mark this lesson completed, or advance directly to the next lesson (Back Chaining).
           </p>
         </div>
@@ -722,10 +677,10 @@ export function WordPhrasalStressLessonView({
             <button
               type="button"
               onClick={onSaveAndExit}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
-              <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
+              <CheckCircle2 className="h-4 w-4 text-student-primary" />
               <span>Save &amp; Exit</span>
             </button>
           )}
@@ -735,7 +690,7 @@ export function WordPhrasalStressLessonView({
             <button
               type="button"
               onClick={onNextLesson}
-              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Save progress and advance to next lesson"
             >
               <span>Next Lesson</span>
@@ -745,5 +700,16 @@ export function WordPhrasalStressLessonView({
         </div>
       </div>
     </main>
+  );
+}
+
+type WordPhrasalStressLessonViewBlocks = { wordStressExamples: { no: number; word: string; displayWord: string; stressPart: string; hindi: string; raw: string; }[] } & { phrasalStressExamples: { no: number; phrase: string; stressedWord: string; hindi: string; }[] } & { differenceItems: { feature: string; wordStress: string; phrasalStress: string; }[] } & { quickDrillItems: { id: number; prompt: string; options: string[]; correct: string; audio: string; }[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function WordPhrasalStressLessonView(props: WordPhrasalStressLessonViewProps) {
+  return (
+    <LessonContentGate<WordPhrasalStressLessonViewBlocks> lessonKey="07_word_stress">
+      {(content) => <WordPhrasalStressLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

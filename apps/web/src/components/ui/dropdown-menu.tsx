@@ -102,7 +102,7 @@ export function DropdownMenuContent({
   return (
     <div
       className={cn(
-        'absolute top-full z-50 mt-1 min-w-[220px] max-h-72 overflow-y-auto rounded-xl border border-[#e7e9ef] bg-white p-1 text-[#202438] shadow-lg animate-in fade-in-0 zoom-in-95',
+        'absolute top-full z-50 mt-1 min-w-[220px] max-h-72 overflow-y-auto rounded-control border border-border bg-card p-1 text-foreground shadow-lg animate-in fade-in-0 zoom-in-95',
         align === 'end' ? 'right-0' : align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0',
         className
       )}
@@ -142,7 +142,7 @@ export function DropdownMenuItem({
         ctx?.setOpen(false);
       }}
       className={cn(
-        'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#202438] transition-colors hover:bg-[#eeedff] hover:text-[#5555d9] focus:bg-[#eeedff] focus:text-[#5555d9] focus:outline-none text-left',
+        'flex w-full cursor-pointer items-center gap-2 rounded-field px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none text-left',
         className
       )}
       {...props}
@@ -156,7 +156,7 @@ export function DropdownMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<'div'>) {
-  return <div className={cn('-mx-1 my-1 h-px bg-slate-100', className)} {...props} />;
+  return <div className={cn('-mx-1 my-1 h-px bg-border', className)} {...props} />;
 }
 
 export function DropdownMenuLabel({
@@ -165,7 +165,7 @@ export function DropdownMenuLabel({
 }: React.ComponentProps<'div'>) {
   return (
     <div
-      className={cn('px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#73798b]', className)}
+      className={cn('px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground', className)}
       {...props}
     />
   );

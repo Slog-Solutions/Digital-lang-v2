@@ -1,0 +1,1193 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  BookMarked,
+  CheckCircle2,
+  ClipboardList,
+  Compass,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  Headphones,
+  Languages,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Sparkles,
+  User,
+  Users,
+} from 'lucide-react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  Breadcrumb,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
+import type { StudentSessionUser } from '../../stores/student-session-store';
+import { BellIcon, QuestionIcon } from './LingoWorkspace';
+import { GermanAlphabetWidget } from './GermanAlphabetWidget';
+import { GermanGreetingsLessonView } from './GermanGreetingsLessonView';
+import { GermanSelfIntroLessonView } from './GermanSelfIntroLessonView';
+import { GermanNumbersLessonView } from './GermanNumbersLessonView';
+import { GermanNounsLessonView } from './GermanNounsLessonView';
+import { GERMAN_COURSE_SPACES, GERMAN_UNIT_CONTENT } from './content/german-lab-content';
+import type { GermanCourseSpace, GermanUnitItem } from './content/types/german-syllabus-data';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import {
+//   GERMAN_COURSE_SPACES,
+//   GERMAN_UNIT_CONTENT,
+//   type GermanCourseSpace,
+//   type GermanUnitItem,
+// } from './german-syllabus-data';
+
+interface GermanLabWorkspaceProps {
+  student: StudentSessionUser;
+  seatText?: string | null;
+  isActive?: boolean;
+  onOpenDrawer?: () => void;
+  onExit?: () => void;
+  onSignOut?: () => void;
+  onOpenDictionary?: () => void;
+  onOpenAssignments?: () => void;
+}
+
+function getGermanSpaceIcon(iconKey: GermanCourseSpace['iconKey']) {
+  switch (iconKey) {
+    case 'intro':
+      return Compass;
+    case 'a1':
+    case 'a2':
+    case 'b1':
+    case 'b2':
+    case 'c1':
+    case 'c2':
+      return Languages;
+    case 'resources':
+      return BookMarked;
+    case 'exam':
+      return ClipboardList;
+    case 'media':
+      return Headphones;
+    case 'teacher':
+      return Users;
+    case 'student':
+      return FileText;
+    default:
+      return FolderOpen;
+  }
+}
+
+export function GermanLabWorkspace({
+  student,
+  seatText,
+  isActive: _isActive = true,
+  onOpenDrawer,
+  onExit,
+  onSignOut,
+  onOpenAssignments,
+}: GermanLabWorkspaceProps) {
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string>(GERMAN_COURSE_SPACES[0].id);
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
+  const [contentLang, setContentLang] = useState<'en' | 'hi' | 'both'>('en');
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState<boolean>(false);
+  const [unitNotice, setUnitNotice] = useState<string | null>(null);
+  const [isHeaderBellOpen, setIsHeaderBellOpen] = useState<boolean>(false);
+  const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const headerBellRef = useRef<HTMLDivElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [selectedUnitId, selectedSpaceId]);
+
+  useEffect(() => {
+    if (!isHeaderBellOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (headerBellRef.current && !headerBellRef.current.contains(e.target as Node)) {
+        setIsHeaderBellOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isHeaderBellOpen]);
+
+  const currentSpace =
+    GERMAN_COURSE_SPACES.find((s) => s.id === selectedSpaceId) || GERMAN_COURSE_SPACES[0];
+  const activeUnit = selectedUnitId
+    ? currentSpace.units.find((u) => u.id === selectedUnitId) || null
+    : null;
+  const activeUnitContent = activeUnit ? GERMAN_UNIT_CONTENT[activeUnit.id] || null : null;
+
+  const displayStudentId = student.fullName || student.serviceNumber || 'Student';
+  const displaySystemNo = seatText || 'Lab Station';
+
+  const handleUnitClick = (unit: GermanUnitItem) => {
+    if (GERMAN_UNIT_CONTENT[unit.id]) {
+      setSelectedUnitId(unit.id);
+      setUnitNotice(null);
+      return;
+    }
+    setUnitNotice(
+      `Selected "${unit.displayName}" (${currentSpace.folderName}/${unit.folderName}). Lesson content pages will be added next.`
+    );
+  };
+
+  return (
+    <div className="student-shell relative flex flex-col flex-1 h-screen w-screen overflow-hidden bg-student-canvas text-student-ink font-sans antialiased">
+      {/* ── TOP HEADER (FULL PAGE LENGTH / WIDTH — Matches Home & English Lab) */}
+      <header className="flex h-16 w-full items-center justify-between border-b border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink px-4 sm:px-6 shrink-0 z-30">
+        {/* Navigation / Mobile Menu Hamburger + Language Lab Brand Logo */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenDrawer ? onOpenDrawer : () => setIsSidebarExpanded((v) => !v)}
+            aria-label="Open menu"
+            className="flex h-9 w-9 items-center justify-center -ml-1.5 rounded-control text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink active:scale-95 transition-all cursor-pointer"
+            title="Open navigation menu"
+          >
+            <Menu className="h-[22px] w-[22px] stroke-[2.2] text-student-sidebar-ink" />
+          </button>
+
+          <div className="flex items-center gap-2.5 select-none ml-1">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-student-soft">
+              <BrandLogo variant="mark" className="h-7 w-7 object-contain shrink-0" decorative />
+            </span>
+            <span className="text-lg sm:text-xl font-bold tracking-tight text-student-sidebar-ink">Language Lab</span>
+          </div>
+        </div>
+
+        {/* Account Controls */}
+        <div className="flex items-center gap-3 sm:gap-4">
+          {/* Notification Bell */}
+          <div ref={headerBellRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsHeaderBellOpen((prev) => !prev)}
+              aria-label="Notifications"
+              className="relative rounded-full p-2 text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-student-soft transition-colors cursor-pointer"
+              title="Teacher assignments & notifications"
+            >
+              <BellIcon className="h-[22px] w-[22px]" />
+            </button>
+
+            {isHeaderBellOpen && (
+              <div className="absolute right-0 mt-2 w-80 rounded-card border border-student-border bg-student-card text-student-ink p-3 shadow-lg z-50 space-y-2.5 max-h-96 overflow-y-auto">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-bold text-student-ink">Notifications</span>
+                  {onOpenAssignments && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsHeaderBellOpen(false);
+                        onOpenAssignments();
+                      }}
+                      className="text-[11px] font-semibold text-student-primary hover:underline cursor-pointer"
+                    >
+                      Open Assignments
+                    </button>
+                  )}
+                </div>
+                <div className="rounded-control border border-dashed border-student-border bg-student-canvas px-3 py-4 text-center text-xs text-student-muted">
+                  No assignments from your teacher yet.
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Help & Learning Support Trigger */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsHelpOpen((prev) => !prev)}
+              aria-label="Help & learning support"
+              className="rounded-full p-1.5 text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-student-soft transition-colors cursor-pointer"
+              title="Help & learning support"
+            >
+              <QuestionIcon className="h-6 w-6" />
+            </button>
+
+            {isHelpOpen && (
+              <div className="absolute right-0 mt-2 w-72 rounded-card border border-student-border bg-student-card text-student-ink p-3.5 shadow-lg z-50 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-student-ink">German Language Lab</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsHelpOpen(false)}
+                    className="text-[11px] font-semibold text-student-primary hover:underline cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+                <p className="text-xs text-student-muted leading-relaxed">
+                  Browse the 12 course folders in the left sidebar from Course Introduction through A1–C2 and Student Resources.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="h-5 w-[1px] bg-student-sidebar-border" />
+
+          {/* Student Profile & Station Info HoverCard */}
+          <HoverCard>
+            <HoverCardTrigger
+              delay={10}
+              closeDelay={100}
+              render={
+                <button
+                  type="button"
+                  className="flex h-9 w-9 items-center justify-center rounded-full ring-2 ring-white/15 hover:ring-student-soft/60 hover:shadow-xs transition-all cursor-pointer focus:outline-none"
+                  title="Student Profile & Station Info"
+                >
+                  <Avatar className="h-9 w-9">
+                    <AvatarImage src="" alt={displayStudentId} />
+                    <AvatarFallback className="bg-student-sidebar-active text-student-soft font-bold text-xs">
+                      <User className="h-4.5 w-4.5" />
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              }
+            />
+            <HoverCardContent align="end" className="flex w-64 flex-col gap-2.5 border-student-border bg-student-card text-student-ink">
+              <div className="flex items-center gap-3">
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src="" alt={displayStudentId} />
+                  <AvatarFallback className="bg-student-primary text-white font-bold text-xs">
+                    <User className="h-5 w-5" />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col min-w-0">
+                  <div className="font-bold text-sm text-student-ink truncate">{displayStudentId}</div>
+                  <div className="text-xs font-semibold text-student-primary bg-student-soft px-2 py-0.5 rounded-md w-fit mt-0.5">
+                    {displaySystemNo}
+                  </div>
+                </div>
+              </div>
+
+              <div className="h-px bg-student-border my-0.5" />
+
+              <div className="flex flex-col gap-1.5">
+                {onExit && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onExit}
+                    className="flex w-full items-center justify-center gap-2 h-8 px-2.5 text-xs text-student-ink hover:bg-student-soft hover:text-student-primary cursor-pointer text-center"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5 text-student-muted" />
+                    <span>Exit Lab</span>
+                  </Button>
+                )}
+
+                {onSignOut && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onSignOut}
+                    className="flex w-full items-center justify-center gap-2 h-8 px-2.5 text-xs font-semibold text-red-600 border-red-200 bg-red-50/50 hover:bg-red-100 hover:text-red-700 cursor-pointer text-center"
+                  >
+                    <LogOut className="h-3.5 w-3.5 text-red-500" />
+                    <span>Sign out</span>
+                  </Button>
+                )}
+              </div>
+            </HoverCardContent>
+          </HoverCard>
+        </div>
+      </header>
+
+      {/* ── BODY ROW: SIDEBAR + MAIN CONTENT AREA ─────────────────────────── */}
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
+        <aside
+          onMouseEnter={() => setIsSidebarExpanded(true)}
+          onMouseLeave={() => setIsSidebarExpanded(false)}
+          style={{
+            width: isSidebarExpanded ? '288px' : '68px',
+            minWidth: isSidebarExpanded ? '288px' : '68px',
+          }}
+          className="relative flex flex-col justify-between border-r border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink select-none shrink-0 h-full z-20 px-2.5 py-3 transition-[width,min-width] duration-300 ease-in-out overflow-x-hidden"
+        >
+          <div className="space-y-3 flex flex-col min-h-0 flex-1">
+            {/* Primary Navigation */}
+            <nav className="space-y-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setUnitNotice(null);
+                  setSelectedUnitId(null);
+                  setSelectedSpaceId(GERMAN_COURSE_SPACES[0].id);
+                }}
+                title="My dashboard"
+                className="relative flex items-center h-10 w-full rounded-control transition-colors cursor-pointer bg-student-sidebar-active text-student-sidebar-ink font-semibold"
+              >
+                {isSidebarExpanded && (
+                  <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-student-soft" aria-hidden />
+                )}
+                <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
+                  <LayoutDashboard className="h-5 w-5 text-student-soft" />
+                </div>
+                <span
+                  className={`truncate text-sm font-semibold transition-all duration-200 ${
+                    isSidebarExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+                  }`}
+                >
+                  My dashboard
+                </span>
+              </button>
+            </nav>
+
+            {/* Syllabus Heading & Scrollable Folder List */}
+            <div className="flex-1 min-h-0 flex flex-col pt-1">
+              <div className="h-6 shrink-0 flex items-center px-1 overflow-hidden">
+                <div
+                  className={`flex w-full items-center justify-between text-[10px] font-semibold uppercase tracking-[0.08em] text-student-sidebar-muted transition-opacity duration-200 ${
+                    isSidebarExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  <span>GERMAN SYLLABUS</span>
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-student-sidebar-muted">
+                    {GERMAN_COURSE_SPACES.length} folders
+                  </span>
+                </div>
+              </div>
+
+              <div className="sidebar-scroll flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5 overflow-x-hidden">
+                {GERMAN_COURSE_SPACES.map((space) => {
+                  const isActive = space.id === currentSpace.id;
+                  const Icon = getGermanSpaceIcon(space.iconKey);
+                  return (
+                    <button
+                      key={space.id}
+                      type="button"
+                      title={space.displayName}
+                      onClick={() => {
+                        setSelectedSpaceId(space.id);
+                        setSelectedUnitId(null);
+                        setUnitNotice(null);
+                      }}
+                      className={`relative flex items-center h-10 w-full rounded-control transition-colors text-left cursor-pointer ${
+                        isActive
+                          ? 'bg-student-sidebar-active text-student-sidebar-ink font-semibold'
+                          : 'text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink font-medium'
+                      }`}
+                    >
+                      {isActive && isSidebarExpanded && (
+                        <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-student-soft" aria-hidden />
+                      )}
+                      <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
+                        <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-student-soft' : ''}`} />
+                      </div>
+                      <div
+                        className={`flex flex-1 items-center justify-between min-w-0 pr-2 transition-all duration-200 ${
+                          isSidebarExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'
+                        }`}
+                      >
+                        <span className="truncate text-[13px] font-medium">{space.sidebarLabel}</span>
+                        <span className={`text-[11px] font-bold shrink-0 ml-1.5 ${isActive ? 'text-student-soft' : 'text-student-sidebar-muted'}`}>
+                          {space.units.length}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Learner Support Card */}
+          <div className="pt-2 shrink-0 space-y-1.5 border-t border-student-sidebar-border">
+            <div
+              className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                isSidebarExpanded ? 'max-h-20 opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
+              }`}
+            >
+              <div className="w-[262px] rounded-control border border-white/10 bg-student-sidebar-active/90 p-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-student-soft">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-student-soft" />
+                  <span className="truncate">Kleine Schritte, großer Fortschritt.</span>
+                </div>
+                <p className="mt-1 text-[11px] text-student-sidebar-muted leading-snug">
+                  A little German every day goes a long way.
+                </p>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* ── MAIN CONTENT AREA (DASHBOARD) ─────────────────────────────────── */}
+        <div className="flex flex-1 flex-col min-h-0 overflow-hidden h-full bg-student-canvas">
+          {/* Breadcrumbs */}
+          <div className="px-4 sm:px-6 lg:px-8 pt-4 pb-1 shrink-0 select-none">
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    onClick={() => {
+                      setSelectedSpaceId(GERMAN_COURSE_SPACES[0].id);
+                      setSelectedUnitId(null);
+                      setUnitNotice(null);
+                    }}
+                    className="font-medium text-student-muted hover:text-student-primary transition-colors cursor-pointer"
+                  >
+                    GERMAN_LANGUAGE_COURSE
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+
+                <BreadcrumbSeparator />
+
+                <BreadcrumbItem>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          className="flex h-5 w-5 items-center justify-center rounded text-student-muted hover:bg-slate-100 hover:text-student-ink cursor-pointer"
+                          title="Jump to any German course folder"
+                        >
+                          <BreadcrumbEllipsis />
+                          <span className="sr-only">Toggle German syllabus folders</span>
+                        </button>
+                      }
+                    />
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuGroup>
+                        {GERMAN_COURSE_SPACES.map((space) => (
+                          <DropdownMenuItem
+                            key={space.id}
+                            onClick={() => {
+                              setSelectedSpaceId(space.id);
+                              setSelectedUnitId(null);
+                              setUnitNotice(null);
+                            }}
+                          >
+                            {space.folderName}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </BreadcrumbItem>
+
+                <BreadcrumbSeparator />
+
+                <BreadcrumbItem>
+                  {activeUnitContent ? (
+                    <BreadcrumbLink
+                      onClick={() => {
+                        setSelectedUnitId(null);
+                        setUnitNotice(null);
+                      }}
+                      className="font-medium text-student-muted hover:text-student-primary transition-colors cursor-pointer"
+                    >
+                      {currentSpace.displayName} ({currentSpace.folderName})
+                    </BreadcrumbLink>
+                  ) : (
+                    <BreadcrumbPage className="font-semibold text-student-ink">
+                      {currentSpace.displayName} ({currentSpace.folderName})
+                    </BreadcrumbPage>
+                  )}
+                </BreadcrumbItem>
+
+                {activeUnitContent && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage className="font-semibold text-student-ink">
+                        {activeUnitContent.title}
+                      </BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                )}
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
+
+          <main
+            ref={mainRef}
+            className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col justify-start gap-5 sm:gap-6 bg-student-canvas"
+          >
+            {activeUnitContent ? (
+              <div
+                className={
+                  activeUnitContent.courseOverview ||
+                  activeUnitContent.alphabetWidget ||
+                  activeUnitContent.greetingsLesson ||
+                  activeUnitContent.selfIntroLesson ||
+                  activeUnitContent.numbersLesson ||
+                  activeUnitContent.nounsLesson
+                    ? 'w-full space-y-5'
+                    : 'max-w-6xl w-full space-y-5'
+                }
+              >
+                <div className="flex items-center justify-between flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUnitId(null)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-2 text-xs font-semibold text-student-ink hover:border-student-primary/40 hover:text-student-primary transition-colors shadow-card cursor-pointer"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Back to {currentSpace.displayName}</span>
+                  </button>
+
+                  {activeUnitContent.paragraphsHi && (
+                    <div className="inline-flex items-center rounded-xl border border-student-border bg-white p-1 shadow-card">
+                      {(
+                        [
+                          { id: 'en', label: 'English' },
+                          { id: 'hi', label: 'हिन्दी' },
+                          { id: 'both', label: 'Bilingual' },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setContentLang(tab.id)}
+                          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                            contentLang === tab.id
+                              ? 'bg-student-primary text-white shadow-card'
+                              : 'text-student-muted hover:text-student-ink'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className={
+                    activeUnitContent.infobox || activeUnitContent.courseOverview
+                      ? 'grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start'
+                      : 'space-y-6'
+                  }
+                >
+                  {/* Left Column: Lesson Paragraphs + Visuals */}
+                  <div className="space-y-6">
+                    <article className="rounded-card border border-student-border bg-white p-7 sm:p-8 shadow-card space-y-5 overflow-hidden">
+                      <div
+                        className={`relative -mx-7 -mt-7 sm:-mx-8 sm:-mt-8 px-7 pt-7 pb-6 sm:px-8 sm:pt-8 sm:pb-8 border-b border-student-border overflow-hidden ${
+                          activeUnitContent.headerBg ? 'min-h-[170px] flex flex-col justify-center' : ''
+                        }`}
+                        style={
+                          activeUnitContent.headerBg
+                            ? {
+                                backgroundImage: `url(${activeUnitContent.headerBg})`,
+                                backgroundSize: '100% auto',
+                                backgroundPosition: 'bottom center',
+                                backgroundRepeat: 'no-repeat',
+                              }
+                            : undefined
+                        }
+                      >
+                        {activeUnitContent.headerBg && (
+                          <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/70 to-white/30 pointer-events-none" />
+                        )}
+                        <div className="relative z-10 space-y-1.5">
+                          <span className="inline-flex items-center rounded-full bg-student-soft px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
+                            {currentSpace.displayName}
+                          </span>
+                          <h1 className="text-2xl font-bold tracking-tight text-student-ink">
+                            {contentLang === 'hi' && activeUnitContent.titleHi
+                              ? activeUnitContent.titleHi
+                              : activeUnitContent.title}
+                          </h1>
+                          {contentLang === 'both' && activeUnitContent.titleHi && (
+                            <p className="text-base font-semibold text-student-primary">
+                              {activeUnitContent.titleHi}
+                            </p>
+                          )}
+                          <p className="text-xs font-mono text-student-muted">
+                            {activeUnitContent.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-6 text-[15px] leading-relaxed text-student-ink">
+                        {activeUnitContent.alphabetWidget && <GermanAlphabetWidget />}
+
+                        {activeUnitContent.greetingsLesson && <GermanGreetingsLessonView />}
+
+                        {activeUnitContent.selfIntroLesson && <GermanSelfIntroLessonView />}
+
+                        {activeUnitContent.numbersLesson && <GermanNumbersLessonView />}
+
+                        {activeUnitContent.nounsLesson && <GermanNounsLessonView />}
+
+                        {activeUnitContent.courseOverview && (
+                          <div className="space-y-6">
+                            {/* Course Description */}
+                            <section className="space-y-3 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">Course Description</h2>
+                              <div className="space-y-2.5">
+                                {activeUnitContent.courseOverview.description.map((p, i) => (
+                                  <p key={i}>{p}</p>
+                                ))}
+                              </div>
+                            </section>
+
+                            {/* 01. Introduction to German */}
+                            <section className="space-y-2.5 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.introSection.heading}
+                              </h2>
+                              {activeUnitContent.courseOverview.introSection.paragraphs.map(
+                                (p, i) => (
+                                  <p key={i}>{p}</p>
+                                )
+                              )}
+                            </section>
+
+                            {/* 02. Course Objectives */}
+                            <section className="space-y-3 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.objectivesSection.heading}
+                              </h2>
+                              <p className="text-sm text-student-muted">
+                                {activeUnitContent.courseOverview.objectivesSection.intro}
+                              </p>
+                              <ol className="list-decimal list-inside grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                                {activeUnitContent.courseOverview.objectivesSection.items.map(
+                                  (item, i) => (
+                                    <li
+                                      key={i}
+                                      className="rounded-xl border border-student-border bg-student-canvas px-3.5 py-2.5 text-student-ink"
+                                    >
+                                      {item}
+                                    </li>
+                                  )
+                                )}
+                              </ol>
+                            </section>
+
+                            {/* 03. Course Structure */}
+                            <section className="space-y-3 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.structureSection.heading}
+                              </h2>
+                              <div className="overflow-x-auto rounded-2xl border border-student-border">
+                                <table className="w-full text-left text-sm">
+                                  <thead className="bg-student-soft text-student-ink text-xs font-bold uppercase">
+                                    <tr>
+                                      <th className="px-4 py-3">Level</th>
+                                      <th className="px-4 py-3">Proficiency</th>
+                                      <th className="px-4 py-3">Learning Focus</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-student-border bg-white">
+                                    {activeUnitContent.courseOverview.structureSection.rows.map(
+                                      (row) => (
+                                        <tr key={row.level}>
+                                          <td className="px-4 py-2.5 font-bold text-student-primary">
+                                            {row.level}
+                                          </td>
+                                          <td className="px-4 py-2.5 font-semibold text-student-ink">
+                                            {row.proficiency}
+                                          </td>
+                                          <td className="px-4 py-2.5 text-student-muted">
+                                            {row.focus}
+                                          </td>
+                                        </tr>
+                                      )
+                                    )}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </section>
+
+                            {/* 04. Learning Components */}
+                            <section className="space-y-3 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.componentsSection.heading}
+                              </h2>
+                              <p className="text-sm text-student-muted">
+                                {activeUnitContent.courseOverview.componentsSection.intro}
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {activeUnitContent.courseOverview.componentsSection.items.map(
+                                  (comp, i) => (
+                                    <div
+                                      key={i}
+                                      className="rounded-2xl border border-student-border bg-student-canvas p-4 space-y-1"
+                                    >
+                                      <div className="text-sm font-bold text-student-primary">
+                                        {comp.title}
+                                      </div>
+                                      <p className="text-xs text-student-muted leading-relaxed">
+                                        {comp.description}
+                                      </p>
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            </section>
+
+                            {/* 05. Teaching and Learning Methodology */}
+                            <section className="space-y-3 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.methodologySection.heading}
+                              </h2>
+                              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                                {activeUnitContent.courseOverview.methodologySection.items.map(
+                                  (item, i) => (
+                                    <li
+                                      key={i}
+                                      className="flex items-start gap-2 rounded-xl border border-student-border bg-student-canvas px-3.5 py-2.5"
+                                    >
+                                      <CheckCircle2 className="h-4 w-4 text-student-primary shrink-0 mt-0.5" />
+                                      <span>{item}</span>
+                                    </li>
+                                  )
+                                )}
+                              </ul>
+                            </section>
+
+                            {/* 06. Assessment and Evaluation */}
+                            <section className="space-y-3 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.assessmentSection.heading}
+                              </h2>
+                              <div className="overflow-x-auto rounded-2xl border border-student-border">
+                                <table className="w-full text-left text-sm">
+                                  <thead className="bg-student-soft text-student-ink text-xs font-bold uppercase">
+                                    <tr>
+                                      <th className="px-4 py-3">Assessment</th>
+                                      <th className="px-4 py-3">Evaluation Area</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-student-border bg-white">
+                                    {activeUnitContent.courseOverview.assessmentSection.rows.map(
+                                      (row) => (
+                                        <tr key={row.assessment}>
+                                          <td className="px-4 py-2.5 font-semibold text-student-ink">
+                                            {row.assessment}
+                                          </td>
+                                          <td className="px-4 py-2.5 text-student-muted">{row.area}</td>
+                                        </tr>
+                                      )
+                                    )}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </section>
+
+                            {/* 07. Learning Outcomes */}
+                            <section className="space-y-2.5 pb-5 border-b border-student-border">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.outcomesSection.heading}
+                              </h2>
+                              <p>{activeUnitContent.courseOverview.outcomesSection.text}</p>
+                            </section>
+
+                            {/* 08. Learning Path */}
+                            <section className="space-y-3">
+                              <h2 className="text-lg font-bold text-student-ink">
+                                {activeUnitContent.courseOverview.learningPathSection.heading}
+                              </h2>
+                              <div className="rounded-2xl border border-student-border bg-student-canvas p-4 space-y-2.5">
+                                <div className="text-xs font-bold uppercase tracking-wider text-student-muted">
+                                  {activeUnitContent.courseOverview.learningPathSection.label}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {activeUnitContent.courseOverview.learningPathSection.steps.map(
+                                    (step, idx, arr) => (
+                                      <div key={step} className="flex items-center gap-2">
+                                        <span className="rounded-lg bg-student-soft px-3 py-1.5 text-xs font-bold text-student-primary">
+                                          {step}
+                                        </span>
+                                        {idx < arr.length - 1 && (
+                                          <ArrowRight className="h-3.5 w-3.5 text-student-muted" />
+                                        )}
+                                      </div>
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                            </section>
+                          </div>
+                        )}
+
+                        {activeUnitContent.whatIsGerman && (
+                          <section className="space-y-4 pb-5 border-b border-student-border">
+                            <h2 className="text-lg font-bold text-student-ink">
+                              {activeUnitContent.whatIsGerman.heading}
+                            </h2>
+                            <div className="space-y-2.5">
+                              {activeUnitContent.whatIsGerman.paragraphs.map((p, i) => (
+                                <p key={i}>{p}</p>
+                              ))}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-2xl border border-student-border bg-student-canvas p-4 text-xs">
+                              {activeUnitContent.whatIsGerman.facts.map((fact, i) => (
+                                <div key={i} className="flex flex-col">
+                                  <span className="font-bold text-student-primary">{fact.label}</span>
+                                  <span className="text-student-ink font-medium mt-0.5">
+                                    {fact.value}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+
+                            <div className="rounded-2xl border border-student-border bg-student-canvas p-4 space-y-3">
+                              <div className="text-sm font-bold text-student-ink">
+                                {activeUnitContent.whatIsGerman.officialTitle}
+                              </div>
+                              <ol className="list-decimal list-inside grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-sm text-student-ink">
+                                {activeUnitContent.whatIsGerman.officialCountries.map((c, i) => (
+                                  <li key={i} className="font-medium">
+                                    {c}
+                                  </li>
+                                ))}
+                              </ol>
+                              <p className="text-xs text-student-muted">
+                                {activeUnitContent.whatIsGerman.officialFooter}
+                              </p>
+
+                              <div className="grid grid-cols-3 gap-3 pt-1">
+                                {activeUnitContent.whatIsGerman.flags.map((flag, i) => (
+                                  <div
+                                    key={i}
+                                    className="rounded-xl border border-student-border bg-white p-2 text-center space-y-1.5"
+                                  >
+                                    <img
+                                      src={flag.src}
+                                      alt={`Flag of ${flag.country}`}
+                                      className="w-full h-auto aspect-[3/2] object-contain rounded"
+                                    />
+                                    <div className="text-[11px] font-bold text-student-ink">
+                                      {flag.country}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </section>
+                        )}
+
+                        {activeUnitContent.whyLearnGerman && (
+                          <section className="space-y-3 pb-5 border-b border-student-border">
+                            <h2 className="text-lg font-bold text-student-ink">
+                              {activeUnitContent.whyLearnGerman.heading}
+                            </h2>
+                            <p className="text-sm text-student-muted">
+                              {activeUnitContent.whyLearnGerman.intro}
+                            </p>
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                              {activeUnitContent.whyLearnGerman.reasons.map((r, i) => (
+                                <li
+                                  key={i}
+                                  className="rounded-xl border border-student-border bg-student-canvas px-3.5 py-2.5"
+                                >
+                                  <span className="font-bold text-student-primary">{r.label}: </span>
+                                  <span className="text-student-ink">{r.description}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </section>
+                        )}
+
+                        {contentLang === 'en' &&
+                          activeUnitContent.paragraphs.map((paragraph, idx) => (
+                            <p key={idx}>{paragraph}</p>
+                          ))}
+
+                        {contentLang === 'hi' &&
+                          (activeUnitContent.paragraphsHi || activeUnitContent.paragraphs).map(
+                            (paragraph, idx) => <p key={idx}>{paragraph}</p>
+                          )}
+
+                        {contentLang === 'both' &&
+                          activeUnitContent.paragraphs.map((paragraph, idx) => (
+                            <div
+                              key={idx}
+                              className="space-y-2 pb-4 border-b border-student-border last:border-b-0 last:pb-0"
+                            >
+                              <p>{paragraph}</p>
+                              {activeUnitContent.paragraphsHi?.[idx] && (
+                                <p className="text-[14.5px] text-student-muted bg-student-canvas rounded-xl px-4 py-3 border border-student-border">
+                                  {activeUnitContent.paragraphsHi[idx]}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                      </div>
+                    </article>
+                  </div>
+
+                  {/* Right Column: Course Overview Sidebar / German Fact Infobox */}
+                  {(activeUnitContent.infobox || activeUnitContent.courseOverview) && (
+                    <aside className="space-y-4">
+                      {activeUnitContent.courseOverview && (
+                        <>
+                          <figure className="rounded-card border border-student-border bg-white p-3.5 shadow-card space-y-2.5 overflow-hidden">
+                            <div className="overflow-hidden rounded-xl bg-student-canvas border border-student-border">
+                              <img
+                                src={activeUnitContent.courseOverview.heroImage.src}
+                                alt={activeUnitContent.courseOverview.heroImage.alt}
+                                className="w-full h-auto block object-contain"
+                              />
+                            </div>
+                            <figcaption className="text-xs font-semibold text-student-muted px-1 text-center">
+                              {activeUnitContent.courseOverview.heroImage.caption}
+                            </figcaption>
+                          </figure>
+
+                          <div className="rounded-card border border-student-border bg-white shadow-card overflow-hidden text-xs">
+                            <div className="bg-student-soft px-5 py-3 border-b border-student-border">
+                              <div className="text-sm font-bold text-student-ink">Course Summary</div>
+                            </div>
+                            <div className="divide-y divide-student-border px-5">
+                              {activeUnitContent.courseOverview.meta.map((item) => (
+                                <div
+                                  key={item.label}
+                                  className="py-3 grid grid-cols-[125px_1fr] gap-2.5"
+                                >
+                                  <div className="font-bold text-student-ink">{item.label}</div>
+                                  <div className="font-semibold text-student-primary">{item.value}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {activeUnitContent.infobox &&
+                        (contentLang === 'both'
+                        ? [activeUnitContent.infobox.en, activeUnitContent.infobox.hi]
+                        : [
+                            contentLang === 'hi'
+                              ? activeUnitContent.infobox.hi
+                              : activeUnitContent.infobox.en,
+                          ]
+                      ).map((box, boxIdx) => (
+                        <div
+                          key={boxIdx}
+                          className="rounded-card border border-student-border bg-white shadow-card overflow-hidden text-xs"
+                        >
+                          <div className="bg-student-soft px-5 py-3.5 border-b border-student-border text-center">
+                            <div className="text-lg font-bold text-student-ink">{box.heading}</div>
+                            <div className="text-xs font-semibold text-student-primary italic">
+                              {box.subheading}
+                            </div>
+                          </div>
+
+                          <div className="divide-y divide-student-border px-5">
+                            {box.rows.map((row, rIdx) => (
+                              <div key={rIdx} className="py-2.5 grid grid-cols-[110px_1fr] gap-2.5">
+                                <div className="font-bold text-student-ink">{row.label}</div>
+                                <div className="text-student-muted space-y-0.5">
+                                  {row.values.map((val, vIdx) => (
+                                    <div key={vIdx}>{val}</div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="bg-student-canvas px-5 py-2 border-y border-student-border text-center font-bold text-student-ink">
+                            {box.officialHeading}
+                          </div>
+
+                          <div className="divide-y divide-student-border px-5">
+                            {box.officialRows.map((row, rIdx) => (
+                              <div key={rIdx} className="py-2.5 grid grid-cols-[110px_1fr] gap-2.5">
+                                <div className="font-bold text-student-ink">{row.label}</div>
+                                <div className="text-student-muted space-y-0.5">
+                                  {row.values.map((val, vIdx) => (
+                                    <div key={vIdx}>{val}</div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+
+                      {activeUnitContent.whyLearnGerman?.sideImage && (
+                        <figure className="rounded-card border border-student-border bg-white p-3.5 shadow-card space-y-2.5 overflow-hidden">
+                          <div className="overflow-hidden rounded-xl bg-student-canvas border border-student-border">
+                            <img
+                              src={activeUnitContent.whyLearnGerman.sideImage.src}
+                              alt={activeUnitContent.whyLearnGerman.sideImage.alt}
+                              className="w-full h-auto block object-contain"
+                            />
+                          </div>
+                          <figcaption className="text-xs font-semibold text-student-muted px-1 text-center">
+                            {activeUnitContent.whyLearnGerman.sideImage.caption}
+                          </figcaption>
+                        </figure>
+                      )}
+
+                      {activeUnitContent.images &&
+                        activeUnitContent.images.map((img, idx) => (
+                          <figure
+                            key={idx}
+                            className="rounded-card border border-student-border bg-white p-3.5 shadow-card space-y-2.5 overflow-hidden"
+                          >
+                            <div className="overflow-hidden rounded-xl bg-student-canvas border border-student-border">
+                              <img
+                                src={img.src}
+                                alt={img.alt}
+                                className="w-full h-auto block object-contain"
+                              />
+                            </div>
+                            <figcaption className="text-xs font-semibold text-student-muted px-1 text-center">
+                              {img.caption}
+                            </figcaption>
+                          </figure>
+                        ))}
+                    </aside>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+            {/* Welcome Greeting Row */}
+            <div className="flex items-center justify-between shrink-0 flex-wrap gap-3">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-student-ink">
+                  Übung macht den Meister.
+                </h1>
+                <p className="mt-1 text-sm text-student-muted">
+                  Welcome back, {displayStudentId}. Explore the German Language Course structure.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 shadow-card">
+                <GraduationCap className="h-4 w-4 text-student-primary" />
+                <span className="text-xs font-bold text-student-ink">{currentSpace.tag}</span>
+              </div>
+            </div>
+
+            {/* Pick Up Where You Left Off Card */}
+            <div className="shrink-0 rounded-card border border-student-border bg-white p-6 shadow-card flex items-center justify-between relative overflow-hidden">
+              <div className="space-y-2 flex-1 pr-6">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
+                  SELECTED COURSE FOLDER
+                </span>
+                <div>
+                  <h2 className="text-xl font-bold text-student-ink">
+                    {currentSpace.displayName}
+                  </h2>
+                  <p className="text-xs text-student-muted mt-0.5">
+                    {currentSpace.folderName} · {currentSpace.units.length} modules
+                  </p>
+                </div>
+                <p className="text-xs text-student-muted max-w-2xl">
+                  {currentSpace.description}
+                </p>
+                <div className="pt-2 flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => handleUnitClick(currentSpace.units[0])}
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
+                  >
+                    <span>Start {currentSpace.units[0]?.displayName}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="text-xs font-medium text-student-muted">
+                    0 / {currentSpace.units.length} completed
+                  </span>
+                </div>
+              </div>
+              <div className="hidden md:flex h-24 w-24 items-center justify-center rounded-2xl bg-student-soft text-student-primary shrink-0">
+                <BookOpen className="h-10 w-10" />
+              </div>
+            </div>
+
+            {unitNotice && (
+              <div className="rounded-xl border border-student-primary/30 bg-student-soft px-4 py-3 text-xs font-semibold text-student-primary-hover flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{unitNotice}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setUnitNotice(null)}
+                  className="text-[11px] font-bold underline cursor-pointer shrink-0"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {/* Folder Units / Lessons List */}
+            <div className="rounded-card border border-student-border bg-white p-6 shadow-card space-y-4">
+              <div className="flex items-center justify-between border-b border-student-border pb-3 flex-wrap gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-student-ink">
+                    {currentSpace.displayName} — Modules ({currentSpace.units.length})
+                  </h3>
+                  <p className="text-xs text-student-muted">
+                    Folder: <span className="font-mono font-semibold">{currentSpace.folderName}/</span>
+                  </p>
+                </div>
+                <span className="rounded-full bg-student-canvas px-3 py-1 text-xs font-bold text-student-muted">
+                  0% Completed
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {currentSpace.units.map((unit) => (
+                  <div
+                    key={unit.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-student-border bg-student-canvas p-4 hover:border-student-primary/40 hover:bg-white transition-all"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            unit.type === 'exercise'
+                              ? 'bg-amber-100 text-amber-800'
+                              : unit.type === 'resource'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-student-soft text-student-primary'
+                          }`}
+                        >
+                          {unit.type}
+                        </span>
+                        <h4 className="text-sm font-bold text-student-ink">{unit.displayName}</h4>
+                      </div>
+                      <p className="text-xs font-mono text-student-muted">
+                        {currentSpace.folderName}/{unit.folderName}/
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleUnitClick(unit)}
+                      className="shrink-0 flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-card cursor-pointer self-start sm:self-center"
+                    >
+                      <span>Start lesson</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+              </>
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

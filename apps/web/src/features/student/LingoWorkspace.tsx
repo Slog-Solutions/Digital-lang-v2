@@ -105,34 +105,40 @@ import {
   evaluateTenseExam,
   buildTenseErrors,
 } from './proceduralTenseEngine';
-import {
-  DATABASE_SYLLABUS_SPACES,
-  STUDENT_SCORE_RECORDS,
-  SENTENCE_READING_DATA,
-  PRE_A1_STORIES,
-  TENSE_WISE_QUIZZES_DATA,
-  TENSES_DATABASE,
-  getStudentOverallSummary,
-  type SyllabusSpace,
-  type SyllabusNodeItem,
-  type ReadingSentence,
-  type ReadingLevel,
-  type ParagraphStory,
-  type TenseQuizQuestion,
-  type TenseQuizSection,
-  type TenseReference,
-} from './syllabus-data';
-import {
-  READ_UP_SPEED_UP_DATA,
-  ACTIVE_LISTENING_LAB_DATA,
-  type SpeedReadingExercise,
-  type SpeedReadingQuestion,
-  type ActiveListeningMCQQuestion,
-  type ActiveListeningClozeQuestion,
-} from './reading-listening-data';
-import {
-  EXTENDED_ACTIVE_LISTENING_EXERCISES,
-} from './activeListeningExtendedData';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import {
+//   DATABASE_SYLLABUS_SPACES,
+//   STUDENT_SCORE_RECORDS,
+//   SENTENCE_READING_DATA,
+//   PRE_A1_STORIES,
+//   TENSE_WISE_QUIZZES_DATA,
+//   TENSES_DATABASE,
+//   getStudentOverallSummary,
+//   type SyllabusSpace,
+//   type SyllabusNodeItem,
+//   type ReadingSentence,
+//   type ReadingLevel,
+//   type ParagraphStory,
+//   type TenseQuizQuestion,
+//   type TenseQuizSection,
+//   type TenseReference,
+// } from './syllabus-data';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import {
+//   READ_UP_SPEED_UP_DATA,
+//   ACTIVE_LISTENING_LAB_DATA,
+//   type SpeedReadingExercise,
+//   type SpeedReadingQuestion,
+//   type ActiveListeningMCQQuestion,
+//   type ActiveListeningClozeQuestion,
+// } from './reading-listening-data';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import {
+//   EXTENDED_ACTIVE_LISTENING_EXERCISES,
+// } from './activeListeningExtendedData';
 import { ActiveListeningExerciseView } from './ActiveListeningExerciseView';
 import { UppercaseLowercaseLessonView } from './UppercaseLowercaseLessonView';
 import { LetterNamesSoundsLessonView } from './LetterNamesSoundsLessonView';
@@ -220,6 +226,9 @@ import {
   type WrittenTaskSubmissionDetails,
 } from './resultTracker';
 import { HelpAndSupportModal } from './HelpAndSupportModal';
+import { DATABASE_SYLLABUS_SPACES, STUDENT_SCORE_RECORDS, SENTENCE_READING_DATA, PRE_A1_STORIES, TENSE_WISE_QUIZZES_DATA, TENSES_DATABASE, getStudentOverallSummary, READ_UP_SPEED_UP_DATA, ACTIVE_LISTENING_LAB_DATA, EXTENDED_ACTIVE_LISTENING_EXERCISES } from './content/english-lab-content';
+import type { SyllabusSpace, SyllabusNodeItem, ReadingSentence, ReadingLevel, ParagraphStory, TenseQuizQuestion, TenseQuizSection, TenseReference } from './content/types/syllabus-data';
+import type { SpeedReadingExercise, SpeedReadingQuestion, ActiveListeningMCQQuestion, ActiveListeningClozeQuestion } from './content/types/reading-listening-data';
 
 export const BellIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
@@ -4643,7 +4652,7 @@ export function LingoWorkspace({
   ]);
 
   return (
-    <div className="flex flex-col h-screen w-screen max-h-screen overflow-hidden bg-[#fdf6e7] text-[#202438] font-sans antialiased select-none">
+    <div className="student-shell flex flex-col h-screen w-screen max-h-screen overflow-hidden bg-student-canvas text-student-ink font-sans antialiased select-none">
       {/* ── GLOBAL VIDEO FAVOURITE AUTO-DECORATOR ── */}
       <VideoFavouriteAutoDecorator
         selectedSpaceId={selectedSpaceId}
@@ -4651,29 +4660,30 @@ export function LingoWorkspace({
         activeLessonTitle={activeLessonTitle}
       />
 
-      {/* ── LEFT NAVIGATION SIDEBAR (Slidable & Collapsible) ─────────────── */}
       {/* ── TOP HEADER (FULL PAGE LENGTH / WIDTH) ─────────────────────────── */}
-      <header className="flex h-16 w-full items-center justify-between border-b border-[#e7e9ef] bg-white px-6 shrink-0 z-30 shadow-2xs">
+      <header className="flex h-16 w-full items-center justify-between border-b border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink px-4 sm:px-6 shrink-0 z-30">
         {/* Navigation / Mobile Menu Hamburger + Language Lab Brand Logo */}
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onOpenDrawer ? onOpenDrawer : toggleSidebar}
             aria-label="Open menu"
-            className="flex h-9 w-9 items-center justify-center -ml-1.5 rounded-lg text-[#73798b] hover:bg-slate-100 hover:text-[#202438] active:scale-95 transition-all cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center -ml-1.5 rounded-control text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink active:scale-95 transition-all cursor-pointer"
             title="Open navigation menu"
           >
-            <Menu className="h-[22px] w-[22px] stroke-[2.2] text-[#202438]" />
+            <Menu className="h-[22px] w-[22px] stroke-[2.2] text-student-sidebar-ink" />
           </button>
 
-          <div className="flex items-center gap-2.5 select-none ml-2.5">
-            <BrandLogo variant="mark" className="h-7 w-7 object-contain shrink-0" decorative />
-            <span className="text-xl font-bold tracking-tight text-[#202438]">Language Lab</span>
+          <div className="flex items-center gap-2.5 select-none ml-1">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-student-soft">
+              <BrandLogo variant="mark" className="h-7 w-7 object-contain shrink-0" decorative />
+            </span>
+            <span className="text-lg sm:text-xl font-bold tracking-tight text-student-sidebar-ink">Language Lab</span>
           </div>
         </div>
 
         {/* Account Controls */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
 
             {/* Notification Bell */}
             <div ref={headerBellRef} className="relative">
@@ -4688,21 +4698,21 @@ export function LingoWorkspace({
                   }
                 }}
                 aria-label="Notifications"
-                className="relative rounded-full p-2 text-[#202438] hover:bg-slate-100 transition-colors"
+                className="relative rounded-full p-2 text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-student-soft transition-colors cursor-pointer"
                 title="Teacher assignments & notifications"
               >
-                <BellIcon className="h-[22px] w-[22px] text-[#202438]" />
+                <BellIcon className="h-[22px] w-[22px]" />
                 {unseenAssignedCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5555d9] px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-student-primary ring-1 ring-white/25 px-1 text-[10px] font-bold text-white">
                     {unseenAssignedCount}
                   </span>
                 )}
               </button>
 
               {isHeaderBellOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#dfe4f0] bg-white p-3 shadow-xl z-50 space-y-2.5 max-h-96 overflow-y-auto">
+                <div className="absolute right-0 mt-2 w-80 rounded-card border border-student-border bg-student-card text-student-ink p-3 shadow-lg z-50 space-y-2.5 max-h-96 overflow-y-auto">
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-bold text-[#1f2437]">
+                    <span className="text-xs font-bold text-student-ink">
                       Notifications
                       {unseenAssignedCount > 0 ? ` (${unseenAssignedCount} new)` : ''}
                     </span>
@@ -4713,14 +4723,14 @@ export function LingoWorkspace({
                           setIsHeaderBellOpen(false);
                           onOpenAssignments();
                         }}
-                        className="text-[11px] font-semibold text-[#5555d9] hover:underline"
+                        className="text-[11px] font-semibold text-student-primary hover:underline cursor-pointer"
                       >
                         Open Assignments
                       </button>
                     )}
                   </div>
                   {sortedAssignedTasks.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#e5e8f2] bg-[#fafbfe] px-3 py-4 text-center text-xs text-[#73798b]">
+                    <div className="rounded-control border border-dashed border-student-border bg-student-canvas px-3 py-4 text-center text-xs text-student-muted">
                       No assignments from your teacher yet.
                     </div>
                   ) : (
@@ -4729,7 +4739,7 @@ export function LingoWorkspace({
                         <AssignmentNotificationRow
                           key={row.assignment.id}
                           row={row}
-                          variant="indigo"
+                          variant="emerald"
                           onSelect={() => {
                             markNotificationsSeen();
                             setIsHeaderBellOpen(false);
@@ -4749,13 +4759,13 @@ export function LingoWorkspace({
               type="button"
               onClick={() => setIsHelpModalOpen(true)}
               aria-label="Help & learning support"
-              className="rounded-full p-1.5 text-[#202438] hover:bg-slate-100 transition-colors"
+              className="rounded-full p-1.5 text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-student-soft transition-colors cursor-pointer"
               title="Help & learning support (Syllabus, Rules & Features)"
             >
-              <QuestionIcon className="h-6 w-6 text-[#202438]" />
+              <QuestionIcon className="h-6 w-6" />
             </button>
 
-            <div className="h-5 w-[1px] bg-[#e7e9ef]" />
+            <div className="h-5 w-[1px] bg-student-sidebar-border" />
 
             {/* Student Profile & Station Info HoverCard */}
             <HoverCard>
@@ -4765,35 +4775,35 @@ export function LingoWorkspace({
                 render={
                   <button
                     type="button"
-                    className="flex h-9 w-9 items-center justify-center rounded-full ring-2 ring-[#e7e9ef] hover:ring-[#5555d9]/60 hover:shadow-xs transition-all cursor-pointer focus:outline-none"
+                    className="flex h-9 w-9 items-center justify-center rounded-full ring-2 ring-white/15 hover:ring-student-soft/60 hover:shadow-xs transition-all cursor-pointer focus:outline-none"
                     title="Student Profile & Station Info"
                   >
                     <Avatar className="h-9 w-9">
                       <AvatarImage src="" alt={displayStudentId} />
-                      <AvatarFallback className="bg-[#eeedff] text-[#202438] font-bold text-xs">
-                        <User className="h-4.5 w-4.5 text-[#202438]" />
+                      <AvatarFallback className="bg-student-sidebar-active text-student-soft font-bold text-xs">
+                        <User className="h-4.5 w-4.5" />
                       </AvatarFallback>
                     </Avatar>
                   </button>
                 }
               />
-              <HoverCardContent align="end" className="flex w-64 flex-col gap-2.5">
+              <HoverCardContent align="end" className="flex w-64 flex-col gap-2.5 border-student-border bg-student-card text-student-ink">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-10 w-10">
                     <AvatarImage src="" alt={displayStudentId} />
-                    <AvatarFallback className="bg-[#5555d9] text-white font-bold text-xs">
+                    <AvatarFallback className="bg-student-primary text-white font-bold text-xs">
                       <User className="h-5 w-5" />
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col min-w-0">
-                    <div className="font-bold text-sm text-[#202438] truncate">{displayStudentId}</div>
-                    <div className="text-xs font-semibold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded-md w-fit mt-0.5">
+                    <div className="font-bold text-sm text-student-ink truncate">{displayStudentId}</div>
+                    <div className="text-xs font-semibold text-student-primary bg-student-soft px-2 py-0.5 rounded-md w-fit mt-0.5">
                       {displaySystemNo}
                     </div>
                   </div>
                 </div>
 
-                <div className="h-px bg-[#e7e9ef] my-0.5" />
+                <div className="h-px bg-student-border my-0.5" />
 
                 <div className="flex flex-col gap-1.5">
                   {onExit && (
@@ -4801,9 +4811,9 @@ export function LingoWorkspace({
                       variant="outline"
                       size="sm"
                       onClick={onExit}
-                      className="flex w-full items-center justify-center gap-2 h-8 px-2.5 text-xs text-[#202438] hover:bg-slate-50 cursor-pointer text-center"
+                      className="flex w-full items-center justify-center gap-2 h-8 px-2.5 text-xs text-student-ink hover:bg-student-soft hover:text-student-primary cursor-pointer text-center"
                     >
-                      <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />
+                      <ArrowLeft className="h-3.5 w-3.5 text-student-muted" />
                       <span>Exit Lab</span>
                     </Button>
                   )}
@@ -4834,7 +4844,7 @@ export function LingoWorkspace({
             width: isExpanded ? '288px' : '68px',
             minWidth: isExpanded ? '288px' : '68px',
           }}
-          className="relative flex flex-col justify-between border-r border-[#e7e9ef] bg-white select-none shrink-0 h-full z-20 px-2.5 py-3 transition-[width,min-width] duration-300 ease-in-out overflow-x-hidden"
+          className="relative flex flex-col justify-between border-r border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink select-none shrink-0 h-full z-20 px-2.5 py-3 transition-[width,min-width] duration-300 ease-in-out overflow-x-hidden"
         >
           <div className="space-y-3 flex flex-col min-h-0 flex-1">
             {/* Primary Navigation */}
@@ -4855,19 +4865,17 @@ export function LingoWorkspace({
                   setActiveTab('dashboard');
                 }}
                 title="My dashboard"
-                className={`relative flex items-center h-10 w-full rounded-xl transition-colors ${
+                className={`relative flex items-center h-10 w-full rounded-control transition-colors cursor-pointer ${
                   activeTab === 'dashboard'
-                    ? isExpanded
-                      ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs ring-1 ring-[#5555d9]/30'
-                      : 'text-[#5555d9] font-bold'
-                    : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438] font-medium'
+                    ? 'bg-student-sidebar-active text-student-sidebar-ink font-semibold'
+                    : 'text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink font-medium'
                 }`}
               >
+                {activeTab === 'dashboard' && isExpanded && (
+                  <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-student-soft" aria-hidden />
+                )}
                 <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
-                  {!isExpanded && activeTab === 'dashboard' && (
-                    <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
-                  )}
-                  <LayoutDashboard className="h-5 w-5 text-[#202438]" />
+                  <LayoutDashboard className={`h-5 w-5 ${activeTab === 'dashboard' ? 'text-student-soft' : ''}`} />
                 </div>
                 <span
                   className={`truncate text-sm font-semibold transition-all duration-200 ${
@@ -4888,19 +4896,17 @@ export function LingoWorkspace({
                   setActiveTab('learning_path');
                 }}
                 title="My learning path"
-                className={`relative flex items-center h-10 w-full rounded-xl transition-colors ${
+                className={`relative flex items-center h-10 w-full rounded-control transition-colors cursor-pointer ${
                   activeTab === 'learning_path'
-                    ? isExpanded
-                      ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs ring-1 ring-[#5555d9]/30'
-                      : 'text-[#5555d9] font-bold'
-                    : 'text-[#73798b] hover:bg-slate-50 hover:text-[#202438] font-medium'
+                    ? 'bg-student-sidebar-active text-student-sidebar-ink font-semibold'
+                    : 'text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink font-medium'
                 }`}
               >
+                {activeTab === 'learning_path' && isExpanded && (
+                  <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-student-soft" aria-hidden />
+                )}
                 <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
-                  {!isExpanded && activeTab === 'learning_path' && (
-                    <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
-                  )}
-                  <Route className="h-5 w-5 text-[#202438]" />
+                  <Route className={`h-5 w-5 ${activeTab === 'learning_path' ? 'text-student-soft' : ''}`} />
                 </div>
                 <span
                   className={`truncate text-sm font-semibold transition-all duration-200 ${
@@ -4916,19 +4922,19 @@ export function LingoWorkspace({
             <div className="flex-1 min-h-0 flex flex-col pt-1">
               <div className="h-6 shrink-0 flex items-center px-1 overflow-hidden">
                 <div
-                  className={`flex w-full items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#73798b] transition-opacity duration-200 ${
+                  className={`flex w-full items-center justify-between text-[10px] font-semibold uppercase tracking-[0.08em] text-student-sidebar-muted transition-opacity duration-200 ${
                     isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
                 >
                   <span>YOUR SYLLABUS</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#73798b]">
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-student-sidebar-muted">
                     11 spaces
                   </span>
                 </div>
               </div>
 
               {/* Syllabus Module List from PostgreSQL database */}
-              <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5 overflow-x-hidden thin-scrollbar">
+              <div className="sidebar-scroll flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5 overflow-x-hidden">
                 {DATABASE_SYLLABUS_SPACES.map((mod) => {
                   const isActive = mod.id === currentSpace.id;
                   const Icon = getSpaceIcon(mod.iconType);
@@ -4982,29 +4988,27 @@ export function LingoWorkspace({
                           setActiveUnitId(null);
                           setActiveTab('dashboard');
                         }}
-                        className={`relative flex items-center h-10 w-full rounded-xl transition-colors text-left ${
+                        className={`relative flex items-center h-10 w-full rounded-control transition-colors text-left ${
                           !isSpaceOpen
-                            ? 'text-slate-400 bg-slate-50/70 opacity-60 cursor-not-allowed font-medium'
+                            ? 'text-student-sidebar-muted/50 opacity-55 cursor-not-allowed font-medium'
                             : isActive
-                              ? isExpanded
-                                ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-xs ring-1 ring-[#5555d9]/30'
-                                : 'text-[#5555d9] font-bold'
-                              : 'text-[#202438] hover:bg-slate-100/70 font-medium'
+                              ? 'bg-student-sidebar-active text-student-sidebar-ink font-semibold cursor-pointer'
+                              : 'text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink font-medium cursor-pointer'
                         }`}
                       >
+                        {isActive && isSpaceOpen && isExpanded && (
+                          <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-student-soft" aria-hidden />
+                        )}
                         <div className="relative flex shrink-0 items-center justify-center h-10 w-10">
-                          {!isExpanded && isActive && isSpaceOpen && (
-                            <div className="absolute inset-1 rounded-lg bg-[#eeedff] ring-1 ring-[#5555d9]/30 -z-1" />
-                          )}
-                          <Icon className="h-5 w-5 shrink-0 text-[#202438]" />
+                          <Icon className={`h-5 w-5 shrink-0 ${isActive && isSpaceOpen ? 'text-student-soft' : ''}`} />
                           {!isSpaceOpen && (
-                            <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-slate-200">
-                              <Lock className="h-2 w-2 text-[#202438]" />
+                            <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-white/15">
+                              <Lock className="h-2 w-2 text-student-sidebar-ink" />
                             </span>
                           )}
                           {isSpaceOpen && spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' && (
-                            <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-[#eaf5ed]">
-                              <CheckCircle2 className="h-2.5 w-2.5 text-[#202438]" />
+                            <span className="absolute bottom-1 right-1 flex h-3 w-3 items-center justify-center rounded-full bg-status-online/30">
+                              <CheckCircle2 className="h-2.5 w-2.5 text-student-soft" />
                             </span>
                           )}
                         </div>
@@ -5017,14 +5021,14 @@ export function LingoWorkspace({
                           <span className="truncate text-[13px] font-medium">{cleanLabel}</span>
                           <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                             {isActive && percentText && (
-                              <span className="text-[11px] font-bold text-[#5555d9]">
+                              <span className="text-[11px] font-bold text-student-soft">
                                 {percentText}
                               </span>
                             )}
                             {!isSpaceOpen ? (
-                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#202438]" />
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-student-sidebar-muted" />
                             ) : spaceProg?.allCompleted && mod.id !== '13_scores_and_progress' ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#202438]" />
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-student-soft" />
                             ) : null}
                           </div>
                         </div>
@@ -5037,18 +5041,18 @@ export function LingoWorkspace({
           </div>
 
           {/* Bottom Learner Support Cards & Controls */}
-          <div className="pt-2 shrink-0 space-y-1.5 border-t border-[#e7e9ef]">
+          <div className="pt-2 shrink-0 space-y-1.5 border-t border-student-sidebar-border">
             <div
               className={`overflow-hidden transition-all duration-300 ease-in-out ${
                 isExpanded ? 'max-h-20 opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
               }`}
             >
-              <div className="w-[262px] rounded-xl border border-[#cbe8d7] bg-[#eaf5ed] p-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#31835f]">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#202438]" />
+              <div className="w-[262px] rounded-control border border-white/10 bg-student-sidebar-active/90 p-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-student-soft">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-student-soft" />
                   <span className="truncate">Small steps, big progress.</span>
                 </div>
-                <p className="mt-1 text-[11px] text-[#31835f]/90 leading-snug">
+                <p className="mt-1 text-[11px] text-student-sidebar-muted leading-snug">
                   A little English every day goes a long way.
                 </p>
               </div>
@@ -5057,11 +5061,11 @@ export function LingoWorkspace({
             <button
               type="button"
               onClick={() => setIsHelpModalOpen(true)}
-              className="relative flex h-10 w-full items-center rounded-xl text-[#73798b] hover:text-[#5555d9] hover:bg-slate-50 transition-colors"
+              className="relative flex h-10 w-full items-center rounded-control text-student-sidebar-muted hover:text-student-sidebar-ink hover:bg-student-sidebar-hover transition-colors cursor-pointer"
               title="Help & learning support (Syllabus, Rules & Features)"
             >
               <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
-                <QuestionIcon className="h-5 w-5 text-[#202438]" />
+                <QuestionIcon className="h-5 w-5" />
               </div>
               <span
                 className={`truncate text-xs font-medium transition-all duration-200 ${
@@ -5075,10 +5079,10 @@ export function LingoWorkspace({
         </aside>
 
       {/* ── MAIN CONTENT AREA ──────────────────────────────────────────────── */}
-      <div className="flex flex-1 flex-col min-h-0 overflow-hidden h-full bg-[#fdf6e7]">
-        {/* Workspace Top Header (Seamless #fdf6e7 warm canvas) */}
+      <div className="flex flex-1 flex-col min-h-0 overflow-hidden h-full bg-student-canvas">
+        {/* Workspace Top Breadcrumbs */}
         {/* ── BREADCRUMBS (Clean address text, no background, using Breadcrumb UI components) ── */}
-        <div className="px-8 pt-3.5 pb-1 shrink-0 select-none">
+        <div className="px-4 sm:px-6 lg:px-8 pt-4 pb-1 shrink-0 select-none">
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -5090,7 +5094,7 @@ export function LingoWorkspace({
                     setActiveUnitId(null);
                     setActiveTab('dashboard');
                   }}
-                  className="font-medium text-[#73798b] hover:text-[#5555d9] transition-colors"
+                  className="font-medium text-student-muted hover:text-student-primary transition-colors"
                   title="Go to Home / Dashboard"
                 >
                   Home
@@ -5106,7 +5110,7 @@ export function LingoWorkspace({
                     render={
                       <button
                         type="button"
-                        className="flex h-5 w-5 items-center justify-center rounded text-[#73798b] hover:bg-slate-100 hover:text-[#202438] cursor-pointer"
+                        className="flex h-5 w-5 items-center justify-center rounded text-student-muted hover:bg-slate-100 hover:text-student-ink cursor-pointer"
                         title="Jump to any syllabus space"
                       >
                         <BreadcrumbEllipsis />
@@ -5149,7 +5153,7 @@ export function LingoWorkspace({
                         setActiveUnitId(null);
                         setActiveTab('dashboard');
                       }}
-                      className="font-medium text-[#73798b] hover:text-[#5555d9] transition-colors"
+                      className="font-medium text-student-muted hover:text-student-primary transition-colors"
                       title="Dashboard"
                     >
                       Dashboard
@@ -5165,7 +5169,7 @@ export function LingoWorkspace({
                         setActiveUnitId(null);
                         setActiveTab('dashboard');
                       }}
-                      className="font-semibold text-[#202438]"
+                      className="font-semibold text-student-ink"
                       title={`${currentSpace.displayName} Dashboard`}
                     >
                       {currentSpace.displayName}
@@ -5183,7 +5187,7 @@ export function LingoWorkspace({
                         setActiveUnitId(null);
                         setActiveTab('learning_path');
                       }}
-                      className="font-medium text-[#73798b] hover:text-[#5555d9] transition-colors"
+                      className="font-medium text-student-muted hover:text-student-primary transition-colors"
                       title="View Learning Path"
                     >
                       My Learning Path
@@ -5202,7 +5206,7 @@ export function LingoWorkspace({
                         setActiveUnitId(null);
                         setActiveTab('learning_path');
                       }}
-                      className="font-semibold text-[#202438]"
+                      className="font-semibold text-student-ink"
                       title={currentSpace.displayName}
                     >
                       {currentSpace.id === '13_scores_and_progress' ? 'All Courses' : currentSpace.displayName}
@@ -5222,7 +5226,7 @@ export function LingoWorkspace({
                         setActiveUnitId(null);
                         setActiveTab('learning_path');
                       }}
-                      className="text-[#73798b] hover:text-[#5555d9] transition-colors truncate max-w-[220px]"
+                      className="text-student-muted hover:text-student-primary transition-colors truncate max-w-[220px]"
                       title={`View syllabus: ${currentSpace.displayName}`}
                     >
                       {currentSpace.displayName}
@@ -5243,7 +5247,7 @@ export function LingoWorkspace({
                               setActiveLessonTitle(null);
                               setActiveTab('learning_path');
                             }}
-                            className="text-[#73798b] hover:text-[#5555d9] transition-colors truncate max-w-[200px]"
+                            className="text-student-muted hover:text-student-primary transition-colors truncate max-w-[200px]"
                             title={`View unit: ${activeUnitTitle}`}
                           >
                             {activeUnitTitle}
@@ -5260,7 +5264,7 @@ export function LingoWorkspace({
                         stopAudio();
                         setActiveTab('lesson');
                       }}
-                      className="font-semibold text-[#202438] truncate max-w-[320px] sm:max-w-md xl:max-w-xl"
+                      className="font-semibold text-student-ink truncate max-w-[320px] sm:max-w-md xl:max-w-xl"
                       title={activeLessonDisplayName}
                     >
                       {activeLessonDisplayName || 'Lesson'}
@@ -5274,20 +5278,20 @@ export function LingoWorkspace({
 
         {/* ── VIEW 1: LEARNER DASHBOARD ──────────────────────────────────────── */}
         {activeTab === 'dashboard' ? (
-          <main className="flex-1 min-h-0 overflow-y-auto px-8 py-5 flex flex-col justify-start gap-6 bg-[#fdf6e7]">
+          <main className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col justify-start gap-5 sm:gap-6 bg-student-canvas">
             {/* Welcome Greeting Row */}
             <div className="flex items-center justify-between shrink-0">
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-[#202438]">
+                <h1 className="text-2xl font-bold tracking-tight text-student-ink">
                   A little practice. A lot of possibility.
                 </h1>
-                <p className="mt-1 text-sm text-[#73798b]">
+                <p className="mt-1 text-sm text-student-muted">
                   Welcome back, {displayStudentId}. Let’s keep your English growing.
                 </p>
               </div>
-              <div className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 shadow-2xs">
-                <GraduationCap className="h-4 w-4 text-[#5555d9]" />
-                <span className="text-xs font-bold text-[#202438]">{currentSpace.tag}</span>
+              <div className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 shadow-card">
+                <GraduationCap className="h-4 w-4 text-student-primary" />
+                <span className="text-xs font-bold text-student-ink">{currentSpace.tag}</span>
               </div>
             </div>
 
@@ -5329,20 +5333,20 @@ export function LingoWorkspace({
               }
 
               return (
-                <div className="shrink-0 rounded-[20px] border border-[#e7e9ef] bg-white p-6 shadow-2xs flex items-center justify-between relative overflow-hidden">
+                <div className="shrink-0 rounded-card border border-student-border bg-white p-6 shadow-card flex items-center justify-between relative overflow-hidden">
                   <div className="space-y-3 flex-1 pr-6">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
                       PICK UP WHERE YOU LEFT OFF
                     </span>
                     <div>
-                      <h2 className="text-xl font-bold text-[#202438]">{displayTitle}</h2>
-                      <p className="text-xs text-[#73798b] mt-0.5">{displayUnit}</p>
+                      <h2 className="text-xl font-bold text-student-ink">{displayTitle}</h2>
+                      <p className="text-xs text-student-muted mt-0.5">{displayUnit}</p>
                     </div>
                     <div className="flex items-center gap-4 text-xs">
-                      <span className="font-semibold text-[#5555d9]">
+                      <span className="font-semibold text-student-primary">
                         {pickupSpaceState.space.tag}
                       </span>
-                      <span className="text-[#73798b]">{pickupSpaceState.space.pickup.timeEstimate}</span>
+                      <span className="text-student-muted">{pickupSpaceState.space.pickup.timeEstimate}</span>
                     </div>
                     <div className="pt-2 flex items-center gap-4">
                       <button
@@ -5354,12 +5358,12 @@ export function LingoWorkspace({
                             setActiveTab('learning_path');
                           }
                         }}
-                        className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                        className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
                       >
                         <span>Continue lesson</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
-                      <span className="text-xs font-bold text-[#5555d9]">
+                      <span className="text-xs font-bold text-student-primary">
                         {resumeProgressText}
                       </span>
                     </div>
@@ -5380,23 +5384,23 @@ export function LingoWorkspace({
             {/* ── COURSE UNITS & LESSONS BROWSER (INTEGRATED DIRECTLY FROM DATABASE) ── */}
             {currentSpace.id === '13_scores_and_progress' ? (
               /* ── FIGMA: SCORES & PROGRESS — COMPACT DASHBOARD (#57:2) ── */
-              <div className="rounded-2xl border border-[#DEE4EF] bg-[#F7F9FC] p-6 sm:p-7 shadow-2xs space-y-6">
+              <div className="rounded-2xl border border-student-border bg-student-canvas p-6 sm:p-7 shadow-card space-y-6">
                 {/* Page heading (#57:3) */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DEE4EF] pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-student-border pb-4">
                   <div>
-                    <h2 className="text-2xl font-bold tracking-tight text-[#17243D]">
+                    <h2 className="text-2xl font-bold tracking-tight text-student-ink">
                       Scores &amp; Progress
                     </h2>
-                    <p className="text-[13px] text-[#66758C] mt-0.5">
+                    <p className="text-[13px] text-student-muted mt-0.5">
                       Course curriculum &amp; lessons · Student gradebook and analytics
                     </p>
                   </div>
                   <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0">
-                    <span className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#E8F7EF] border border-[#BDE8D2] px-3 py-1 text-xs font-semibold text-[#087B5B]">
+                    <span className="inline-flex items-center gap-1.5 rounded-[7px] bg-student-soft border border-student-border px-3 py-1 text-xs font-semibold text-student-primary">
                       <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                       <span>Synced with Teacher Reports</span>
                     </span>
-                    <span className="text-xs text-[#66758C] font-medium">
+                    <span className="text-xs text-student-muted font-medium">
                       Student: {displayStudentId} ({displaySystemNo})
                     </span>
                   </div>
@@ -5426,16 +5430,16 @@ export function LingoWorkspace({
                       return (
                         <div
                           key={skill.label}
-                          className="p-3.5 rounded-xl border border-[#DEE4EF] bg-white shadow-2xs flex flex-col justify-between h-[100px] space-y-2 hover:border-[#5850D9]/40 transition-colors"
+                          className="p-3.5 rounded-xl border border-student-border bg-white shadow-card flex flex-col justify-between h-[100px] space-y-2 hover:border-student-primary/40 transition-colors"
                         >
-                          <div className="text-[13px] font-medium text-[#66758C] truncate" title={skill.label}>
+                          <div className="text-[13px] font-medium text-student-muted truncate" title={skill.label}>
                             {skill.label}
                           </div>
                           <div className="flex items-baseline justify-between gap-1">
-                            <span className="text-[26px] font-bold text-[#17243D] leading-none">
+                            <span className="text-[26px] font-bold text-student-ink leading-none">
                               {avg !== null ? `${avg}%` : '—'}
                             </span>
-                            <span className="text-xs text-[#66758C] font-medium shrink-0">
+                            <span className="text-xs text-student-muted font-medium shrink-0">
                               {skillAtts.length} tests
                             </span>
                           </div>
@@ -5449,21 +5453,21 @@ export function LingoWorkspace({
                 <div className="space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <h3 className="text-lg font-semibold text-[#17243D]">
+                      <h3 className="text-lg font-semibold text-student-ink">
                         Assessment history
                       </h3>
-                      <span className="rounded-[7px] bg-[#EEECFF] border border-[#5850D9]/20 px-2.5 py-0.5 text-xs font-semibold text-[#5850D9]">
+                      <span className="rounded-[7px] bg-student-soft border border-student-primary/20 px-2.5 py-0.5 text-xs font-semibold text-student-primary">
                         {filteredStudentAttempts.length} verified attempts
                       </span>
                     </div>
                     <div className="relative w-full sm:w-72">
-                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#66758C]" />
+                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-student-muted" />
                       <input
                         type="text"
                         placeholder="Search attempts by topic…"
                         value={scoresSearchQuery}
                         onChange={(e) => setScoresSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 bg-white border border-[#DEE4EF] rounded-lg text-[13px] font-normal text-[#17243D] placeholder-[#66758C] focus:outline-hidden focus:ring-2 focus:ring-[#5850D9]/30 focus:border-[#5850D9] shadow-2xs transition-all"
+                        className="w-full pl-9 pr-3 py-2 bg-white border border-student-border rounded-lg text-[13px] font-normal text-student-ink placeholder-student-muted focus:outline-hidden focus:ring-2 focus:ring-student-primary/30 focus:border-student-primary shadow-card transition-all"
                       />
                     </div>
                   </div>
@@ -5486,8 +5490,8 @@ export function LingoWorkspace({
                         onClick={() => setScoresFilterModule(mod.id)}
                         className={`rounded-[7px] px-3 py-1.5 text-xs font-semibold transition-all ${
                           scoresFilterModule === mod.id
-                            ? 'bg-[#5850D9] text-white shadow-2xs'
-                            : 'bg-[#E9EDF4] text-[#46546C] hover:bg-[#dde2ec]'
+                            ? 'bg-student-primary text-white shadow-card'
+                            : 'bg-student-canvas text-student-muted hover:bg-[#dde2ec]'
                         }`}
                       >
                         {mod.label}
@@ -5499,13 +5503,13 @@ export function LingoWorkspace({
                 {/* Assessment History Table (#57:6) */}
                 {studentAttempts.length === 0 ? (
                   /* Clean Empty State Card - zero dummy entries */
-                  <div className="rounded-xl border border-dashed border-[#d8dce6] bg-white p-10 text-center space-y-4">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eeedff] text-[#5555d9]">
+                  <div className="rounded-xl border border-dashed border-student-border bg-white p-10 text-center space-y-4">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-student-soft text-student-primary">
                       <Award className="h-7 w-7" />
                     </div>
                     <div className="max-w-md mx-auto space-y-1">
-                      <h4 className="text-sm font-bold text-[#202438]">No Verified Assessment Attempts on Record</h4>
-                      <p className="text-xs text-[#73798b] leading-relaxed">
+                      <h4 className="text-sm font-bold text-student-ink">No Verified Assessment Attempts on Record</h4>
+                      <p className="text-xs text-student-muted leading-relaxed">
                         Exercises, diagnostic exams, and reading quizzes attempted across the syllabus will be tracked here with comprehensive section analytics, CEFR grading, and weak area diagnostics.
                       </p>
                     </div>
@@ -5520,7 +5524,7 @@ export function LingoWorkspace({
                               handleLaunchFromLearningPath(gSpace.space, firstUnit);
                             }
                           }}
-                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                          className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
                         >
                           <Target className="h-4 w-4" />
                           <span>Launch Tense-Wise Quiz (50 Questions)</span>
@@ -5538,7 +5542,7 @@ export function LingoWorkspace({
                             setActiveTab('dashboard');
                           }
                         }}
-                        className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-2xs"
+                        className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-card"
                       >
                         <BookOpen className="h-4 w-4" />
                         <span>Start Pre-A1 Learning Path</span>
@@ -5546,10 +5550,10 @@ export function LingoWorkspace({
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#E0E6EF] bg-white shadow-2xs overflow-hidden">
+                  <div className="rounded-xl border border-student-border bg-white shadow-card overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs min-w-[1050px]">
-                        <thead className="bg-[#F1F4F9] text-[#64748B] text-xs font-semibold uppercase tracking-wider border-b border-[#E0E6EF] h-11">
+                        <thead className="bg-student-canvas text-student-muted text-xs font-semibold uppercase tracking-wider border-b border-student-border h-11">
                           <tr>
                             <th className="px-3 py-3 w-10 text-center"></th>
                             <th className="px-4 py-3 w-32">DATE &amp; TIME</th>
@@ -5561,7 +5565,7 @@ export function LingoWorkspace({
                             <th className="px-4 py-3 w-32 text-right pr-6">DIAGNOSTICS</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E0E6EF]">
+                        <tbody className="divide-y divide-student-border">
                           {filteredStudentAttempts.length === 0 ? (
                             <tr>
                               <td colSpan={8} className="py-8 text-center text-gray-500 font-medium">
@@ -5583,10 +5587,10 @@ export function LingoWorkspace({
                               }
 
                               const rowBg = isExpanded
-                                ? 'bg-[#EEECFF]/30'
+                                ? 'bg-student-soft/30'
                                 : isEven
-                                  ? 'bg-white hover:bg-[#F2F4FB]'
-                                  : 'bg-[#F9FAFD] hover:bg-[#F2F4FB]';
+                                  ? 'bg-white hover:bg-student-soft'
+                                  : 'bg-student-canvas hover:bg-student-soft';
 
                               return (
                                 <Fragment key={record.attemptId}>
@@ -5599,13 +5603,13 @@ export function LingoWorkspace({
                                     style={{ overflowAnchor: 'none' }}
                                     className={`cursor-pointer transition-colors ${rowBg}`}
                                   >
-                                    <td className="px-3 py-3.5 text-center font-bold text-[#64748B]">
+                                    <td className="px-3 py-3.5 text-center font-bold text-student-muted">
                                       <button
                                         type="button"
                                         className={`p-1 rounded-md transition-transform ${
                                           isExpanded
-                                            ? 'bg-[#5850D9] text-white rotate-90'
-                                            : 'text-[#64748B] hover:text-[#17243D]'
+                                            ? 'bg-student-primary text-white rotate-90'
+                                            : 'text-student-muted hover:text-student-ink'
                                         }`}
                                         aria-label={isExpanded ? 'Collapse' : 'Expand'}
                                       >
@@ -5615,24 +5619,24 @@ export function LingoWorkspace({
 
                                     {/* DATE & TIME (Column 2) */}
                                     <td className="px-4 py-3.5 whitespace-nowrap">
-                                      <div className="text-[13px] font-medium text-[#17243D]">{datePart}</div>
+                                      <div className="text-[13px] font-medium text-student-ink">{datePart}</div>
                                       {timePart && (
-                                        <div className="text-xs text-[#64748B]">{timePart}</div>
+                                        <div className="text-xs text-student-muted">{timePart}</div>
                                       )}
                                     </td>
 
                                     {/* ASSESSMENT / TOPIC (Column 3) */}
                                     <td className="px-4 py-3.5">
-                                      <div className="font-semibold text-[13px] text-[#17243D] leading-snug">
+                                      <div className="font-semibold text-[13px] text-student-ink leading-snug">
                                         {record.topicName}
                                       </div>
                                       {record.unitName && (
-                                        <div className="text-xs text-[#64748B] truncate max-w-sm mt-0.5">
+                                        <div className="text-xs text-student-muted truncate max-w-sm mt-0.5">
                                           {record.unitName}
                                         </div>
                                       )}
                                       {record.category && (
-                                        <div className="text-[11px] font-medium text-[#5850D9] mt-0.5">
+                                        <div className="text-[11px] font-medium text-student-primary mt-0.5">
                                           {record.category}
                                         </div>
                                       )}
@@ -5640,14 +5644,14 @@ export function LingoWorkspace({
 
                                     {/* SYLLABUS MODULE (Column 4) */}
                                     <td className="px-4 py-3.5 whitespace-nowrap">
-                                      <span className="text-[13px] font-medium text-[#17243D]">
+                                      <span className="text-[13px] font-medium text-student-ink">
                                         {record.spaceName}
                                       </span>
                                     </td>
 
                                     {/* RESULT (Column 5) */}
                                     <td className="px-4 py-3.5 whitespace-nowrap">
-                                      <div className="font-semibold text-[13px] text-[#17243D]">
+                                      <div className="font-semibold text-[13px] text-student-ink">
                                         {record.score} / {record.total}
                                       </div>
                                       <div
@@ -5660,25 +5664,25 @@ export function LingoWorkspace({
                                     </td>
 
                                     {/* GRADE (Column 6) */}
-                                    <td className="px-4 py-3.5 whitespace-nowrap font-medium text-[13px] text-[#17243D]">
+                                    <td className="px-4 py-3.5 whitespace-nowrap font-medium text-[13px] text-student-ink">
                                       {record.grade}
                                     </td>
 
                                     {/* TIME SPENT (Column 7) */}
                                     <td className="px-4 py-3.5 whitespace-nowrap">
-                                      <div className="text-xs text-[#64748B]">
+                                      <div className="text-xs text-student-muted">
                                         <span className="text-slate-400 font-medium inline-block w-12">Lesson</span>{' '}
-                                        <span className="font-medium text-[#17243D]">{durations.formattedLessonDuration}</span>
+                                        <span className="font-medium text-student-ink">{durations.formattedLessonDuration}</span>
                                       </div>
-                                      <div className="text-xs text-[#64748B] mt-0.5">
+                                      <div className="text-xs text-student-muted mt-0.5">
                                         <span className="text-slate-400 font-medium inline-block w-12">Test</span>{' '}
-                                        <span className="font-medium text-[#17243D]">{durations.formattedAssessmentDuration}</span>
+                                        <span className="font-medium text-student-ink">{durations.formattedAssessmentDuration}</span>
                                       </div>
                                     </td>
 
                                     {/* DIAGNOSTICS (Column 8) */}
                                     <td className="px-4 py-3.5 text-right pr-6 whitespace-nowrap">
-                                      <span className="text-[13px] font-semibold text-[#5850D9] hover:underline cursor-pointer inline-flex items-center gap-1">
+                                      <span className="text-[13px] font-semibold text-student-primary hover:underline cursor-pointer inline-flex items-center gap-1">
                                         {isExpanded ? 'Hide Details' : 'Breakdown →'}
                                       </span>
                                     </td>
@@ -5686,17 +5690,17 @@ export function LingoWorkspace({
 
 {/* Expandable Accordion Drawer with Full Subject, Topic & Diagnostic Info */}
                                   {isExpanded && (
-                                    <tr className="bg-gradient-to-b from-[#f8f9fe] to-[#f4f5fa] border-y border-[#5555d9]/30">
+                                    <tr className="bg-gradient-to-b from-student-canvas to-student-canvas border-y border-student-primary/30">
                                       <td colSpan={8} className="p-2.5 sm:p-3">
-                                        <div className="rounded-xl border border-[#e2e4f0] bg-white p-3.5 sm:p-4 shadow-2xs space-y-3">
+                                        <div className="rounded-xl border border-student-border bg-white p-3.5 sm:p-4 shadow-card space-y-3">
                                           {/* Header Banner */}
-                                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-[#e7e9ef]">
+                                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-student-border">
                                             <div className="space-y-0.5">
                                               <div className="flex flex-wrap items-center gap-1.5">
-                                                <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                                                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                                                   {record.spaceName}
                                                 </span>
-                                                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-[#73798b]">
+                                                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-student-muted">
                                                   {record.category}
                                                 </span>
                                                 {record.paperType && (
@@ -5714,15 +5718,15 @@ export function LingoWorkspace({
                                                   </span>
                                                 )}
                                               </div>
-                                              <h4 className="text-sm font-bold text-[#202438]">
+                                              <h4 className="text-sm font-bold text-student-ink">
                                                 {record.topicName}
                                               </h4>
-                                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#73798b]">
+                                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-student-muted">
                                                 <span>
-                                                  Curriculum: <strong className="text-[#202438]">{record.unitName}</strong> · Completed on <span className="font-semibold">{record.formattedDate}</span>
+                                                  Curriculum: <strong className="text-student-ink">{record.unitName}</strong> · Completed on <span className="font-semibold">{record.formattedDate}</span>
                                                 </span>
                                                 <span className="hidden sm:inline text-slate-300">•</span>
-                                                <span className="inline-flex items-center gap-1 font-semibold text-[#5555d9] bg-[#eeedff] px-1.5 py-0.5 rounded text-[10px]">
+                                                <span className="inline-flex items-center gap-1 font-semibold text-student-primary bg-student-soft px-1.5 py-0.5 rounded text-[10px]">
                                                   📖 1. Lesson: {durations.formattedLessonDuration}
                                                 </span>
                                                 <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">
@@ -5738,7 +5742,7 @@ export function LingoWorkspace({
                                                   e.stopPropagation();
                                                   openAttemptRecordInWorkspace(record, false);
                                                 }}
-                                                className="flex items-center gap-1.5 rounded-lg border border-[#5555d9] bg-[#eeedff] px-2.5 py-1.5 text-[11px] font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
+                                                className="flex items-center gap-1.5 rounded-lg border border-student-primary bg-student-soft px-2.5 py-1.5 text-[11px] font-bold text-student-primary hover:bg-student-primary hover:text-white transition-all shadow-card"
                                               >
                                                 <BookOpen className="h-3 w-3" />
                                                 <span>Review Topic</span>
@@ -5749,7 +5753,7 @@ export function LingoWorkspace({
                                                   e.stopPropagation();
                                                   openAttemptRecordInWorkspace(record, true);
                                                 }}
-                                                className="flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                                                className="flex items-center gap-1.5 rounded-lg bg-student-primary px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                                               >
                                                 <RotateCcw className="h-3 w-3" />
                                                 <span>Retake</span>
@@ -5763,36 +5767,36 @@ export function LingoWorkspace({
 
                                           {/* Metrics Grid (Score, Accuracy, 1. Lesson Duration, 2. Assessment Duration, Total Time) */}
                                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/60 p-2 sm:p-2.5">
-                                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
+                                            <div className="rounded-lg border border-student-border bg-slate-50/60 p-2 sm:p-2.5">
+                                              <span className="text-[10px] font-bold uppercase tracking-wider text-student-muted">
                                                 Final Score
                                               </span>
                                               <div className="mt-0.5 flex items-baseline gap-1">
-                                                <span className="text-lg font-black text-[#202438]">
+                                                <span className="text-lg font-black text-student-ink">
                                                   {record.score}
                                                 </span>
-                                                <span className="text-[10px] font-bold text-[#73798b]">
+                                                <span className="text-[10px] font-bold text-student-muted">
                                                   / {record.total} pts
                                                 </span>
                                               </div>
                                               <div className="mt-0.5">
-                                                <span className="inline-flex items-center rounded bg-[#eeedff] px-1.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                                                <span className="inline-flex items-center rounded bg-student-soft px-1.5 py-0.5 text-[10px] font-bold text-student-primary">
                                                   Grade {record.grade} ({record.difficulty || 'Standard'})
                                                 </span>
                                               </div>
                                             </div>
 
-                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/60 p-2 sm:p-2.5">
-                                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
+                                            <div className="rounded-lg border border-student-border bg-slate-50/60 p-2 sm:p-2.5">
+                                              <span className="text-[10px] font-bold uppercase tracking-wider text-student-muted">
                                                 Accuracy
                                               </span>
                                               <div className="mt-0.5 flex items-baseline gap-1">
-                                                <span className={`text-lg font-black ${record.percentage >= 80 ? 'text-[#31835f]' : record.percentage >= 60 ? 'text-blue-700' : 'text-amber-700'}`}>
+                                                <span className={`text-lg font-black ${record.percentage >= 80 ? 'text-student-primary' : record.percentage >= 60 ? 'text-blue-700' : 'text-amber-700'}`}>
                                                   {record.percentage}%
                                                 </span>
                                               </div>
                                               <div className="mt-0.5">
-                                                <span className="text-[10px] font-semibold text-[#73798b]">
+                                                <span className="text-[10px] font-semibold text-student-muted">
                                                   {record.percentage >= 75 ? 'Benchmark Met' : 'Practice Needed'}
                                                 </span>
                                               </div>
@@ -5836,20 +5840,20 @@ export function LingoWorkspace({
                                               </div>
                                             </div>
 
-                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/60 p-2 sm:p-2.5 col-span-2 sm:col-span-1">
+                                            <div className="rounded-lg border border-student-border bg-slate-50/60 p-2 sm:p-2.5 col-span-2 sm:col-span-1">
                                               <div className="flex items-center justify-between">
-                                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b]">
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-student-muted">
                                                   Total Time
                                                 </span>
                                                 <span className="text-xs" aria-hidden="true">⌛</span>
                                               </div>
                                               <div className="mt-0.5 flex items-baseline gap-1">
-                                                <span className="text-lg font-black text-[#202438]">
+                                                <span className="text-lg font-black text-student-ink">
                                                   {durations.formattedTotalDuration}
                                                 </span>
                                               </div>
                                               <div className="mt-0.5">
-                                                <span className="text-[10px] font-medium text-[#73798b]">
+                                                <span className="text-[10px] font-medium text-student-muted">
                                                   Lesson + test total
                                                 </span>
                                               </div>
@@ -5859,26 +5863,26 @@ export function LingoWorkspace({
                                           {/* Curricular Section Breakdown (if available) */}
                                           {record.sectionBreakdown && record.sectionBreakdown.length > 0 && (
                                             <div className="space-y-1.5">
-                                              <h5 className="text-[11px] font-bold uppercase tracking-wider text-[#202438] flex items-center gap-1.5">
-                                                <Target className="h-3.5 w-3.5 text-[#5555d9]" />
+                                              <h5 className="text-[11px] font-bold uppercase tracking-wider text-student-ink flex items-center gap-1.5">
+                                                <Target className="h-3.5 w-3.5 text-student-primary" />
                                                 <span>Curricular Section Diagnostics</span>
                                               </h5>
                                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                                 {record.sectionBreakdown.map((sec, sIdx) => (
                                                   <div
                                                     key={sIdx}
-                                                    className="rounded-lg border border-[#e7e9ef] bg-[#fbfcfd] p-2 space-y-1"
+                                                    className="rounded-lg border border-student-border bg-[#fbfcfd] p-2 space-y-1"
                                                   >
                                                     <div className="flex items-center justify-between text-[11px]">
-                                                      <span className="font-bold text-[#202438]">{sec.name}</span>
-                                                      <span className="font-extrabold text-[#5555d9]">
+                                                      <span className="font-bold text-student-ink">{sec.name}</span>
+                                                      <span className="font-extrabold text-student-primary">
                                                         {sec.score} / {sec.total} ({sec.percentage}%)
                                                       </span>
                                                     </div>
                                                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                                                       <div
                                                         className={`h-full transition-all rounded-full ${sec.percentage >= 80
-                                                          ? 'bg-[#31835f]'
+                                                          ? 'bg-student-primary'
                                                           : sec.percentage >= 60
                                                             ? 'bg-blue-600'
                                                             : 'bg-amber-500'
@@ -5895,8 +5899,8 @@ export function LingoWorkspace({
                                           {/* Weak Areas and Remediation */}
                                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                             {/* Diagnostic Weak Areas */}
-                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/70 p-2.5 sm:p-3 space-y-1">
-                                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1">
+                                            <div className="rounded-lg border border-student-border bg-slate-50/70 p-2.5 sm:p-3 space-y-1">
+                                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-student-muted flex items-center gap-1">
                                                 <AlertCircle className="h-3 w-3 text-amber-500" />
                                                 <span>Identified Weak Areas / Grammar Aspects</span>
                                               </span>
@@ -5912,7 +5916,7 @@ export function LingoWorkspace({
                                                   ))}
                                                 </div>
                                               ) : (
-                                                <div className="flex items-center gap-1.5 pt-0.5 text-[11px] font-bold text-[#31835f]">
+                                                <div className="flex items-center gap-1.5 pt-0.5 text-[11px] font-bold text-student-primary">
                                                   <CheckCircle2 className="h-3.5 w-3.5" />
                                                   <span>No critical gaps detected. High proficiency across all tested items.</span>
                                                 </div>
@@ -5920,35 +5924,35 @@ export function LingoWorkspace({
                                             </div>
 
                                             {/* Pedagogical Guidance */}
-                                            <div className="rounded-lg border border-[#e7e9ef] bg-slate-50/70 p-2.5 sm:p-3 space-y-1">
-                                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#73798b] flex items-center gap-1">
+                                            <div className="rounded-lg border border-student-border bg-slate-50/70 p-2.5 sm:p-3 space-y-1">
+                                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-student-muted flex items-center gap-1">
                                                 <Lightbulb className="h-3 w-3 text-amber-500" />
                                                 <span>Pedagogical Action & Recommendations</span>
                                               </span>
-                                              <p className="text-[11px] text-[#202438] leading-relaxed font-medium">
+                                              <p className="text-[11px] text-student-ink leading-relaxed font-medium">
                                                 {record.recommendations || 'Continue scheduled syllabus exercises to maintain recall velocity and mastery.'}
                                               </p>
                                             </div>
                                           </div>
 
                                           {/* Teacher Evaluation & Audit Notes */}
-                                          <div className="rounded-lg border border-[#e7e9ef] bg-[#fafafa] p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                                          <div className="rounded-lg border border-student-border bg-student-canvas p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                                             <div className="space-y-0.5">
-                                              <span className="font-bold text-[#73798b] uppercase tracking-wider text-[9px]">
+                                              <span className="font-bold text-student-muted uppercase tracking-wider text-[9px]">
                                                 Instructor / Institutional Evaluation
                                               </span>
-                                              <p className="font-semibold text-[#202438] text-[11px]">
+                                              <p className="font-semibold text-student-ink text-[11px]">
                                                 {record.teacherNotes || 'Verified against institutional CEFR proficiency criteria.'}
                                               </p>
                                             </div>
-                                            <div className="shrink-0 text-[10px] text-[#73798b] text-right">
-                                              <div>Candidate ID: <strong className="text-[#202438]">{record.studentId}</strong></div>
-                                              <div>Station: <span className="font-semibold text-[#202438]">{displaySystemNo}</span></div>
+                                            <div className="shrink-0 text-[10px] text-student-muted text-right">
+                                              <div>Candidate ID: <strong className="text-student-ink">{record.studentId}</strong></div>
+                                              <div>Station: <span className="font-semibold text-student-ink">{displaySystemNo}</span></div>
                                             </div>
                                           </div>
 
-                                          <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-2">
-                                            <p className="text-[11px] text-[#73798b]">
+                                          <div className="flex items-center justify-between border-t border-student-border pt-2">
+                                            <p className="text-[11px] text-student-muted">
                                               Finished reviewing this attempt breakdown?
                                             </p>
                                             <button
@@ -5957,7 +5961,7 @@ export function LingoWorkspace({
                                                 e.stopPropagation();
                                                 handleToggleScoresAttempt(record.attemptId);
                                               }}
-                                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#e2e4f0] bg-white text-[11px] font-bold text-[#5555d9] hover:bg-[#eeedff] transition-colors"
+                                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-student-border bg-white text-[11px] font-bold text-student-primary hover:bg-student-soft transition-colors"
                                             >
                                               <ChevronUp className="h-3 w-3" />
                                               <span>Collapse details</span>
@@ -5977,8 +5981,8 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Table footer (#57:261) */}
-                    <div className="h-14 px-4 sm:px-6 bg-white border-t border-[#E0E6EF] flex items-center justify-between">
-                      <div className="text-[13px] text-[#64748B] font-medium">
+                    <div className="h-14 px-4 sm:px-6 bg-white border-t border-student-border flex items-center justify-between">
+                      <div className="text-[13px] text-student-muted font-medium">
                         Showing {filteredStudentAttempts.length} of {studentAttempts.length} verified attempts
                       </div>
                       {(scoresFilterModule !== 'all' || scoresSearchQuery.trim() !== '') && (
@@ -5988,7 +5992,7 @@ export function LingoWorkspace({
                             setScoresFilterModule('all');
                             setScoresSearchQuery('');
                           }}
-                          className="inline-flex items-center gap-1 rounded-[7px] bg-[#EEECFF] hover:bg-[#e2e0fb] px-3.5 py-1.5 text-[13px] font-semibold text-[#5850D9] transition-colors"
+                          className="inline-flex items-center gap-1 rounded-[7px] bg-student-soft hover:bg-student-soft px-3.5 py-1.5 text-[13px] font-semibold text-student-primary transition-colors"
                         >
                           <span>View all {studentAttempts.length} attempts →</span>
                         </button>
@@ -5999,20 +6003,20 @@ export function LingoWorkspace({
               </div>
             ) : (
               /* Standard Curriculum View: Units & Lessons List */
-              <div className="rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-3">
+              <div className="rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-4">
+                <div className="flex items-center justify-between border-b border-student-border pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                       <FolderOpen className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-[#202438]">
+                      <h3 className="text-sm font-bold text-student-ink">
                         {currentSpace.displayName} — Course Curriculum & Lessons
                       </h3>
-                      <p className="text-xs text-[#73798b]">{currentSpace.description}</p>
+                      <p className="text-xs text-student-muted">{currentSpace.description}</p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#5555d9] border border-[#e7e9ef]">
+                  <span className="rounded-full bg-student-canvas px-3 py-1 text-xs font-bold text-student-primary border border-student-border">
                     {currentSpace.totalItems} items
                   </span>
                 </div>
@@ -6032,7 +6036,7 @@ export function LingoWorkspace({
                           key={unit.id}
                           className={`rounded-xl border overflow-hidden ${folderLocked
                             ? 'border-slate-200 bg-slate-50/70'
-                            : 'border-[#e7e9ef] bg-[#fdfdfd]'
+                            : 'border-student-border bg-student-card'
                             }`}
                         >
                           <button
@@ -6040,27 +6044,27 @@ export function LingoWorkspace({
                             onClick={() =>
                               setExpandedUnitId((prev) => (prev === unit.id ? null : unit.id))
                             }
-                            className="flex w-full items-center justify-between px-4 py-3 bg-[#f8f9fb] hover:bg-slate-100 transition-colors text-left"
+                            className="flex w-full items-center justify-between px-4 py-3 bg-student-canvas hover:bg-slate-100 transition-colors text-left"
                           >
                             <div className="flex items-center gap-2.5 flex-wrap">
                               <span
                                 className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold text-white ${folderDone
-                                  ? 'bg-[#31835f]'
+                                  ? 'bg-student-primary'
                                   : folderLocked
                                     ? 'bg-slate-400'
-                                    : 'bg-[#5555d9]'
+                                    : 'bg-student-primary'
                                   }`}
                               >
                                 {uIdx + 1}
                               </span>
-                              <span className="text-sm font-bold text-[#202438]">
+                              <span className="text-sm font-bold text-student-ink">
                                 {unit.displayName || unit.name}
                               </span>
-                              <span className="text-xs text-[#73798b]">
+                              <span className="text-xs text-student-muted">
                                 ({unitProg ? `${unitProg.doneLessons}/${unitProg.totalLessons}` : `${unit.children?.length ?? 0} lessons & exercises`})
                               </span>
                               {folderDone ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-2 py-0.5 text-[10px] font-bold text-[#31835f]">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-student-soft border border-student-border px-2 py-0.5 text-[10px] font-bold text-student-primary">
                                   <CheckCircle2 className="h-3 w-3" />
                                   Done
                                 </span>
@@ -6072,7 +6076,7 @@ export function LingoWorkspace({
                               ) : null}
                             </div>
                             <ChevronDown
-                              className={`h-4 w-4 text-[#73798b] transition-transform ${isExpanded ? 'rotate-180' : ''
+                              className={`h-4 w-4 text-student-muted transition-transform ${isExpanded ? 'rotate-180' : ''
                                 }`}
                             />
                           </button>
@@ -6101,7 +6105,7 @@ export function LingoWorkspace({
                                     key={child.id}
                                     className={`flex items-center justify-between rounded-lg border p-3 transition-all ${!isChildUnlocked
                                       ? 'border-slate-200 bg-slate-50/75 opacity-75'
-                                      : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
+                                      : 'border-student-border bg-white hover:border-student-primary/60 hover:shadow-card'
                                       }`}
                                   >
                                     <div className="space-y-0.5 pr-2">
@@ -6109,16 +6113,16 @@ export function LingoWorkspace({
                                         <span
                                           className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${child.type === 'exercise'
                                             ? 'bg-amber-100 text-amber-800'
-                                            : 'bg-[#eeedff] text-[#5555d9]'
+                                            : 'bg-student-soft text-student-primary'
                                             }`}
                                         >
                                           {child.type}
                                         </span>
-                                        <h4 className={`text-xs font-bold ${!isChildUnlocked ? 'text-slate-500' : 'text-[#202438]'}`}>
+                                        <h4 className={`text-xs font-bold ${!isChildUnlocked ? 'text-slate-500' : 'text-student-ink'}`}>
                                           {child.displayName || child.name}
                                         </h4>
                                         {isChildDone && (
-                                          <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-1.5 py-0.5 text-[10px] font-bold text-[#31835f]">
+                                          <span className="inline-flex items-center gap-1 rounded-md bg-student-soft border border-student-border px-1.5 py-0.5 text-[10px] font-bold text-student-primary">
                                             <CheckCircle2 className="h-2.5 w-2.5" />
                                             Done
                                           </span>
@@ -6135,7 +6139,7 @@ export function LingoWorkspace({
                                           {childProg.lockedReason}
                                         </p>
                                       ) : child.description ? (
-                                        <p className="text-[11px] text-[#73798b] line-clamp-1">
+                                        <p className="text-[11px] text-student-muted line-clamp-1">
                                           {child.description}
                                         </p>
                                       ) : null}
@@ -6541,11 +6545,11 @@ export function LingoWorkspace({
                                         }
                                         setActiveTab('lesson');
                                       }}
-                                      className={`shrink-0 flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all shadow-2xs ${!isChildUnlocked
+                                      className={`shrink-0 flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all shadow-card ${!isChildUnlocked
                                         ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                                         : isChildDone
-                                          ? 'border border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
-                                          : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                                          ? 'border border-student-primary bg-student-soft text-student-primary hover:bg-student-primary hover:text-white'
+                                          : 'bg-student-primary text-white hover:bg-student-primary-hover'
                                         }`}
                                     >
                                       {!isChildUnlocked ? (
@@ -6671,7 +6675,7 @@ export function LingoWorkspace({
                         key={unit.id}
                         className={`flex items-center justify-between rounded-xl border p-4 transition-all ${!isUnitUnlocked
                           ? 'border-slate-200 bg-slate-50/75 opacity-75'
-                          : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:shadow-2xs'
+                          : 'border-student-border bg-white hover:border-student-primary/60 hover:shadow-card'
                           }`}
                       >
                         <div className="space-y-1 pr-4">
@@ -6681,16 +6685,16 @@ export function LingoWorkspace({
                                 ? 'bg-amber-100 text-amber-800'
                                 : unit.type === 'resource'
                                   ? 'bg-slate-100 text-slate-700'
-                                  : 'bg-[#eeedff] text-[#5555d9]'
+                                  : 'bg-student-soft text-student-primary'
                                 }`}
                             >
                               {unit.type}
                             </span>
-                            <h4 className={`text-sm font-bold ${!isUnitUnlocked ? 'text-slate-500' : 'text-[#202438]'}`}>
+                            <h4 className={`text-sm font-bold ${!isUnitUnlocked ? 'text-slate-500' : 'text-student-ink'}`}>
                               {unit.displayName || unit.name}
                             </h4>
                             {unit.id === '10_attempt_history' && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-[#eeedff] border border-[#5555d9]/30 px-2 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-student-soft border border-student-primary/30 px-2 py-0.5 text-[11px] font-bold text-student-primary">
                                 {studentAttempts.filter(isWrittenTaskSubmission).length} writing tasks stored
                               </span>
                             )}
@@ -6700,7 +6704,7 @@ export function LingoWorkspace({
                                 Locked
                               </span>
                             ) : isUnitDone ? (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-[#eaf5ed] border border-[#cbe8d7] px-2 py-0.5 text-[11px] font-bold text-[#31835f]">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-student-soft border border-student-border px-2 py-0.5 text-[11px] font-bold text-student-primary">
                                 <CheckCircle2 className="h-3 w-3" />
                                 Done
                               </span>
@@ -6711,7 +6715,7 @@ export function LingoWorkspace({
                               {unitProg.lockedReason}
                             </p>
                           ) : unit.description ? (
-                            <p className="text-xs text-[#73798b] line-clamp-2">
+                            <p className="text-xs text-student-muted line-clamp-2">
                               {unit.description}
                             </p>
                           ) : null}
@@ -7190,11 +7194,11 @@ export function LingoWorkspace({
                             }
                             setActiveTab('lesson');
                           }}
-                          className={`shrink-0 flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shadow-2xs ${!isUnitUnlocked
+                          className={`shrink-0 flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shadow-card ${!isUnitUnlocked
                             ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                             : isUnitDone
-                              ? 'border-2 border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
-                              : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                              ? 'border-2 border-student-primary bg-student-soft text-student-primary hover:bg-student-primary hover:text-white'
+                              : 'bg-student-primary text-white hover:bg-student-primary-hover'
                             }`}
                           title={
                             !isUnitUnlocked
@@ -7570,8 +7574,8 @@ export function LingoWorkspace({
               markA2LessonDoneAndExit(
                 'b2_u07_debates',
                 'Debates_And_Discussions',
-                '05_level_b2_upper_intermediate',
-                'Assessment'
+                '06_level_c1_advanced',
+                'Professional_Communication'
               );
             }}
             studentId={student.id || student.serviceNumber}
@@ -7587,6 +7591,15 @@ export function LingoWorkspace({
             onSaveAndExit={() =>
               markA2LessonDoneAndExit('c1_u01_prof_comm', 'Professional_Communication')
             }
+            onNextLesson={() => {
+              pendingNextLessonRef.current = true;
+              markA2LessonDoneAndExit(
+                'c1_u01_prof_comm',
+                'Professional_Communication',
+                '06_level_c1_advanced',
+                'Advanced_Vocabulary'
+              );
+            }}
             studentId={student.id || student.serviceNumber}
             studentName={student.fullName}
           />
@@ -9766,8 +9779,8 @@ export function LingoWorkspace({
                 markA2LessonDoneAndExit(
                   'b2_u07_debates',
                   'Debates_And_Discussions',
-                  '05_level_b2_upper_intermediate',
-                  'Assessment'
+                  '06_level_c1_advanced',
+                  'Professional_Communication'
                 );
               }}
               studentId={student.id || student.serviceNumber}
@@ -9877,24 +9890,15 @@ export function LingoWorkspace({
                 stopAudio();
                 setActiveTab('dashboard');
               }}
-              lessonTitle={
-                activeUnitId === 'b2_u08_assessment' ? 'B2 Assessment' : 'Presentations'
-              }
+              lessonTitle="Presentations"
               onSaveAndExit={() =>
-                markA2LessonDoneAndExit(
-                  activeUnitId === 'b2_u08_assessment'
-                    ? 'b2_u08_assessment'
-                    : 'b2_u01_presentations',
-                  activeUnitId === 'b2_u08_assessment' ? 'Assessment' : 'Presentations'
-                )
+                markA2LessonDoneAndExit('b2_u01_presentations', 'Presentations')
               }
               onNextLesson={() => {
                 pendingNextLessonRef.current = true;
                 markA2LessonDoneAndExit(
-                  activeUnitId === 'b2_u08_assessment'
-                    ? 'b2_u08_assessment'
-                    : 'b2_u01_presentations',
-                  activeUnitId === 'b2_u08_assessment' ? 'Assessment' : 'Presentations',
+                  'b2_u01_presentations',
+                  'Presentations',
                   '05_level_b2_upper_intermediate',
                   'Grammer'
                 );
@@ -9974,13 +9978,22 @@ export function LingoWorkspace({
               onSaveAndExit={() =>
                 markA2LessonDoneAndExit('c1_u01_prof_comm', 'Professional_Communication')
               }
+              onNextLesson={() => {
+                pendingNextLessonRef.current = true;
+                markA2LessonDoneAndExit(
+                  'c1_u01_prof_comm',
+                  'Professional_Communication',
+                  '06_level_c1_advanced',
+                  'Advanced_Vocabulary'
+                );
+              }}
               studentId={student.id || student.serviceNumber}
               studentName={student.fullName}
             />
           )
         ) : currentSpace.id === 'pre_a1' ? (
           /* ── VIEW 2A: PRE-A1 READING BATTERY (THE TORTOISE AND THE HARE + STORIES) ── */
-          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-[#f8f9fb]">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-student-canvas">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button
@@ -9989,31 +10002,31 @@ export function LingoWorkspace({
                   stopAudio();
                   setActiveTab('dashboard');
                 }}
-                className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors"
+                className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to dashboard
               </button>
-              <div className="flex items-center gap-2 text-xs text-[#73798b]">
-                <span className="flex h-2 w-2 rounded-full bg-[#31835f]" />
+              <div className="flex items-center gap-2 text-xs text-student-muted">
+                <span className="flex h-2 w-2 rounded-full bg-student-primary" />
                 <span>Pre-A1 Bilingual Reading Lab · Native Voice Read-Aloud Active</span>
               </div>
             </div>
 
             {/* Lesson Title Banner */}
-            <div className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white px-5 py-2.5 shadow-2xs shrink-0">
+            <div className="flex items-center justify-between rounded-xl border border-student-border bg-white px-5 py-2.5 shadow-card shrink-0">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                  <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-bold text-student-primary">
                     PRE-A1 · CLASSICAL READING LAB
                   </span>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {preA1Mode === 'story'
                       ? `Story ${activeStory.storyNumber} of ${PRE_A1_STORIES.length} · ${activeStory.title}`
                       : `${activeReadingLevel.title} · ${activeReadingLevel.rangeText}`}
                   </span>
                 </div>
-                <h1 className="text-base font-bold tracking-tight text-[#202438]">
+                <h1 className="text-base font-bold tracking-tight text-student-ink">
                   {preA1Mode === 'story'
                     ? `${activeStory.title} (${activeStory.hindiTitle})`
                     : 'Pre-A1 Placement Diagnostic: Progressive Sentence Reading (60 Sentences)'}
@@ -10025,7 +10038,7 @@ export function LingoWorkspace({
                   <button
                     type="button"
                     onClick={handleSaveAndQuitSentences}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] transition-colors cursor-pointer shadow-xs"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary transition-colors cursor-pointer shadow-xs"
                     title="Save quiz score, mark as Done, and return to dashboard"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -10039,9 +10052,9 @@ export function LingoWorkspace({
             {/* 2-Column Pre-A1 Workspace */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 flex-1 min-h-0">
               {/* Left 2 Cols: Main Reader */}
-              <div className="lg:col-span-2 rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs flex flex-col justify-between min-h-0">
+              <div className="lg:col-span-2 rounded-2xl border border-student-border bg-white p-5 shadow-card flex flex-col justify-between min-h-0">
                 {/* Mode Selector Tabs (Moral Stories vs 60 Sentences) */}
-                <div className="flex items-center justify-between pb-2 shrink-0 border-b border-[#e7e9ef]">
+                <div className="flex items-center justify-between pb-2 shrink-0 border-b border-student-border">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -10050,8 +10063,8 @@ export function LingoWorkspace({
                         setPreA1Mode('story');
                       }}
                       className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${preA1Mode === 'story'
-                        ? 'bg-[#5555d9] text-white shadow-2xs'
-                        : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                        ? 'bg-student-primary text-white shadow-card'
+                        : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
                         }`}
                     >
                       <BookMarked className="h-3.5 w-3.5" />
@@ -10082,8 +10095,8 @@ export function LingoWorkspace({
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${!isSentencesUnlocked
                             ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-70'
                             : preA1Mode === 'sentences'
-                              ? 'bg-[#5555d9] text-white shadow-2xs'
-                              : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                              ? 'bg-student-primary text-white shadow-card'
+                              : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
                             }`}
                         >
                           {!isSentencesUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Route className="h-3.5 w-3.5" />}
@@ -10097,7 +10110,7 @@ export function LingoWorkspace({
                   <button
                     type="button"
                     onClick={() => setShowHindi(!showHindi)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5555d9] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-student-primary hover:underline"
                   >
                     {showHindi ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     <span>{showHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
@@ -10108,19 +10121,19 @@ export function LingoWorkspace({
                 {preA1Mode === 'story' ? (
                   <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto space-y-4 my-2 pr-1">
                     {/* Story Header with Full Story Audio Listeners */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 bg-[#eeedff]/40 rounded-xl p-3 border border-[#5555d9]/20">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 bg-student-soft/40 rounded-xl p-3 border border-student-primary/20">
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">{activeStory.icon || '🐢'}</span>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h2 className="text-base font-bold text-[#202438]">
+                            <h2 className="text-base font-bold text-student-ink">
                               {activeStory.title}
                             </h2>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#73798b] bg-white px-2 py-0.5 rounded-md border border-[#e7e9ef]">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-student-muted bg-white px-2 py-0.5 rounded-md border border-student-border">
                               3 Paragraphs
                             </span>
                           </div>
-                          <p className="text-xs font-semibold text-[#5555d9]">
+                          <p className="text-xs font-semibold text-student-primary">
                             {activeStory.hindiTitle}
                           </p>
                         </div>
@@ -10140,9 +10153,9 @@ export function LingoWorkspace({
                               playAudio(fullEn, undefined, 'en', key);
                             }
                           }}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs ${isPlayingAudio && playingAudioKey === 'story-full-en'
-                            ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/40'
-                            : 'bg-white text-[#5555d9] border border-[#5555d9]/30 hover:bg-[#5555d9] hover:text-white'
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-card ${isPlayingAudio && playingAudioKey === 'story-full-en'
+                            ? 'bg-student-primary text-white ring-2 ring-student-primary/40'
+                            : 'bg-white text-student-primary border border-student-primary/30 hover:bg-student-primary hover:text-white'
                             }`}
                           title="Listen to full story in English voice"
                         >
@@ -10166,7 +10179,7 @@ export function LingoWorkspace({
                               playAudio(fullHi, undefined, 'hi', key);
                             }
                           }}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs ${isPlayingAudio && playingAudioKey === 'story-full-hi'
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-card ${isPlayingAudio && playingAudioKey === 'story-full-hi'
                             ? 'bg-amber-600 text-white ring-2 ring-amber-600/40'
                             : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-600 hover:text-white'
                             }`}
@@ -10193,20 +10206,20 @@ export function LingoWorkspace({
                           <div
                             key={pIdx}
                             className={`rounded-xl border p-4 transition-all ${isPlayingEn
-                              ? 'border-[#5555d9] bg-[#eeedff]/30 shadow-xs'
+                              ? 'border-student-primary bg-student-soft/30 shadow-xs'
                               : isPlayingHi
                                 ? 'border-amber-400 bg-amber-50/40 shadow-xs'
-                                : 'border-[#e7e9ef] bg-white hover:border-slate-300'
+                                : 'border-student-border bg-white hover:border-slate-300'
                               }`}
                           >
                             <div className="flex items-start justify-between gap-3">
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-[#73798b]">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-student-muted">
                                 {pIdx + 1}
                               </span>
 
                               <div className="space-y-2 flex-1">
                                 {/* English Paragraph */}
-                                <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+                                <p className="text-sm font-semibold text-student-ink leading-relaxed">
                                   {enPara}
                                 </p>
 
@@ -10228,9 +10241,9 @@ export function LingoWorkspace({
                                     if (isPlayingEn) stopAudio();
                                     else playAudio(enPara, pIdx, 'en', key);
                                   }}
-                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-2xs ${isPlayingEn
-                                    ? 'bg-[#5555d9] text-white ring-2 ring-[#5555d9]/30'
-                                    : 'bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-card ${isPlayingEn
+                                    ? 'bg-student-primary text-white ring-2 ring-student-primary/30'
+                                    : 'bg-student-soft text-student-primary hover:bg-student-primary hover:text-white'
                                     }`}
                                   title="Listen in English voice"
                                 >
@@ -10250,7 +10263,7 @@ export function LingoWorkspace({
                                     if (isPlayingHi) stopAudio();
                                     else playAudio(hiPara, pIdx, 'hi', key);
                                   }}
-                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-2xs ${isPlayingHi
+                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-card ${isPlayingHi
                                     ? 'bg-amber-600 text-white ring-2 ring-amber-600/30'
                                     : 'bg-amber-100 text-amber-900 border border-amber-200 hover:bg-amber-600 hover:text-white'
                                     }`}
@@ -10271,15 +10284,15 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Moral Banner with English & Hindi Voice */}
-                    <div className="rounded-xl border border-[#cbe8d7] bg-[#eaf5ed] p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shrink-0">
+                    <div className="rounded-xl border border-student-border bg-student-soft p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shrink-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <Sparkles className="h-4 w-4 text-[#31835f] shrink-0" />
-                        <span className="text-xs font-bold text-[#31835f]">Moral / सीख:</span>
-                        <span className="text-xs font-bold text-[#202438]">
+                        <Sparkles className="h-4 w-4 text-student-primary shrink-0" />
+                        <span className="text-xs font-bold text-student-primary">Moral / सीख:</span>
+                        <span className="text-xs font-bold text-student-ink">
                           “{activeStory.englishMoral}”
                         </span>
                         {showHindi && (
-                          <span className="text-xs font-semibold text-[#31835f]">
+                          <span className="text-xs font-semibold text-student-primary">
                             ({activeStory.hindiMoral})
                           </span>
                         )}
@@ -10295,8 +10308,8 @@ export function LingoWorkspace({
                             else playAudio(activeStory.englishMoral, undefined, 'en', key);
                           }}
                           className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all ${isPlayingAudio && playingAudioKey === 'moral-en'
-                            ? 'bg-[#31835f] text-white'
-                            : 'bg-white text-[#31835f] border border-[#cbe8d7] hover:bg-[#31835f] hover:text-white'
+                            ? 'bg-student-primary text-white'
+                            : 'bg-white text-student-primary border border-student-border hover:bg-student-primary hover:text-white'
                             }`}
                           title="Listen to Moral in English"
                         >
@@ -10334,10 +10347,10 @@ export function LingoWorkspace({
                     {/* Interactive Vocabulary Chips with Pronunciation Audio */}
                     <div className="space-y-1.5 shrink-0">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold text-[#202438]">
+                        <h3 className="text-xs font-bold text-student-ink">
                           Story Vocabulary & Key Phrases ({activeStory.vocabulary.length})
                         </h3>
-                        <span className="text-[10px] text-[#73798b]">Click any word to hear English / हिन्दी pronunciation</span>
+                        <span className="text-[10px] text-student-muted">Click any word to hear English / हिन्दी pronunciation</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {activeStory.vocabulary.map((vocab, vIdx) => {
@@ -10347,11 +10360,11 @@ export function LingoWorkspace({
                           return (
                             <div
                               key={vIdx}
-                              className={`inline-flex items-center gap-1.5 rounded-lg border bg-white px-2.5 py-1 text-xs shadow-2xs transition-all ${isPlayingVocabEn
-                                ? 'border-[#5555d9] bg-[#eeedff]/40 ring-1 ring-[#5555d9]'
+                              className={`inline-flex items-center gap-1.5 rounded-lg border bg-white px-2.5 py-1 text-xs shadow-card transition-all ${isPlayingVocabEn
+                                ? 'border-student-primary bg-student-soft/40 ring-1 ring-student-primary'
                                 : isPlayingVocabHi
                                   ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400'
-                                  : 'border-[#e7e9ef]'
+                                  : 'border-student-border'
                                 }`}
                             >
                               <button
@@ -10361,13 +10374,13 @@ export function LingoWorkspace({
                                   if (isPlayingVocabEn) stopAudio();
                                   else playAudio(vocab.word, undefined, 'en', key);
                                 }}
-                                className="font-bold text-[#5555d9] hover:underline flex items-center gap-1"
+                                className="font-bold text-student-primary hover:underline flex items-center gap-1"
                                 title="Listen in English"
                               >
                                 <Volume2 className="h-3 w-3 inline opacity-70" />
                                 {vocab.word}
                               </button>
-                              <span className="text-[11px] text-[#73798b] font-medium">=</span>
+                              <span className="text-[11px] text-student-muted font-medium">=</span>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -10388,11 +10401,11 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Interactive 5-Question Comprehension Quiz */}
-                    <div id="assessment-section" data-assessment-section="true" className="rounded-xl border border-[#e7e9ef] bg-[#fdfdfd] p-4 space-y-3 shrink-0">
-                      <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-2 flex-wrap gap-2">
+                    <div id="assessment-section" data-assessment-section="true" className="rounded-xl border border-student-border bg-student-card p-4 space-y-3 shrink-0">
+                      <div className="flex items-center justify-between border-b border-student-border pb-2 flex-wrap gap-2">
                         <div className="flex items-center gap-2">
-                          <HelpCircle className="h-4 w-4 text-[#5555d9]" />
-                          <span className="text-xs font-bold text-[#202438]">
+                          <HelpCircle className="h-4 w-4 text-student-primary" />
+                          <span className="text-xs font-bold text-student-ink">
                             Story Comprehension Quiz — Question {storyQuizIdx + 1} of{' '}
                             {totalQuizQuestions}
                           </span>
@@ -10400,7 +10413,7 @@ export function LingoWorkspace({
 
                         {/* Question progress and direct jump pills (1 to 5) */}
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] font-medium text-[#73798b] mr-1 hidden sm:inline">
+                          <span className="text-[11px] font-medium text-student-muted mr-1 hidden sm:inline">
                             {answeredQuizCount} / {totalQuizQuestions} attempted
                           </span>
                           {activeStory.quiz.map((_, qIndex) => {
@@ -10412,10 +10425,10 @@ export function LingoWorkspace({
                                 type="button"
                                 onClick={() => setStoryQuizIdx(qIndex)}
                                 className={`h-6 w-6 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${isCurrent
-                                  ? 'bg-[#5555d9] text-white shadow-2xs ring-2 ring-[#5555d9]/30'
+                                  ? 'bg-student-primary text-white shadow-card ring-2 ring-student-primary/30'
                                   : isAnswered
-                                    ? 'bg-[#eeedff] text-[#5555d9] border border-[#5555d9]/40 hover:bg-[#5555d9] hover:text-white'
-                                    : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                                    ? 'bg-student-soft text-student-primary border border-student-primary/40 hover:bg-student-primary hover:text-white'
+                                    : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                                   }`}
                                 title={`Go to Question ${qIndex + 1}${isAnswered ? ' (Attempted)' : ' (Not attempted)'}`}
                               >
@@ -10426,7 +10439,7 @@ export function LingoWorkspace({
                         </div>
                       </div>
 
-                      <h4 className="text-xs font-bold text-[#202438]">
+                      <h4 className="text-xs font-bold text-student-ink">
                         {activeQuizQuestion.question}
                       </h4>
 
@@ -10435,7 +10448,7 @@ export function LingoWorkspace({
                           const isSelected = storyQuizAnswers[storyQuizIdx] === oIdx;
                           const isCorrect = oIdx === activeQuizQuestion.correctIndex;
 
-                          let style = 'border-[#e7e9ef] hover:border-slate-300 bg-white';
+                          let style = 'border-student-border hover:border-slate-300 bg-white';
                           if (storyQuizSubmitted) {
                             if (isCorrect) {
                               style = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -10445,7 +10458,7 @@ export function LingoWorkspace({
                               style = 'border-slate-200 bg-slate-50 text-slate-400';
                             }
                           } else if (isSelected) {
-                            style = 'border-[#5555d9] bg-[#eeedff]/60 shadow-xs ring-1 ring-[#5555d9]';
+                            style = 'border-student-primary bg-student-soft/60 shadow-xs ring-1 ring-student-primary';
                           }
 
                           return (
@@ -10469,21 +10482,21 @@ export function LingoWorkspace({
                                       ? 'bg-rose-600 text-white'
                                       : 'bg-slate-200 text-slate-500'
                                   : isSelected
-                                    ? 'bg-[#5555d9] text-white'
-                                    : 'bg-slate-100 text-[#73798b]'
+                                    ? 'bg-student-primary text-white'
+                                    : 'bg-slate-100 text-student-muted'
                                   }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
                               </span>
-                              <span className="text-xs font-medium text-[#202438]">{opt}</span>
+                              <span className="text-xs font-medium text-student-ink">{opt}</span>
                             </button>
                           );
                         })}
                       </div>
 
                       {storyQuizSubmitted && activeQuizQuestion.explanation && (
-                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-[#73798b]">
-                          <span className="font-bold text-[#202438]">Explanation: </span>
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-student-muted">
+                          <span className="font-bold text-student-ink">Explanation: </span>
                           {activeQuizQuestion.explanation}
                         </div>
                       )}
@@ -10494,7 +10507,7 @@ export function LingoWorkspace({
                           type="button"
                           disabled={storyQuizIdx === 0}
                           onClick={() => setStoryQuizIdx((prev) => Math.max(0, prev - 1))}
-                          className="text-xs font-semibold text-[#73798b] hover:text-[#202438] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                          className="text-xs font-semibold text-student-muted hover:text-student-ink disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                         >
                           ← Previous Question
                         </button>
@@ -10504,7 +10517,7 @@ export function LingoWorkspace({
                             <button
                               type="button"
                               onClick={() => setStoryQuizIdx((prev) => Math.min(totalQuizQuestions - 1, prev + 1))}
-                              className="rounded-lg bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-2xs transition-all cursor-pointer"
+                              className="rounded-lg bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-card transition-all cursor-pointer"
                             >
                               Next Question →
                             </button>
@@ -10513,7 +10526,7 @@ export function LingoWorkspace({
                               type="button"
                               disabled={!allQuizAttempted}
                               onClick={() => setStoryQuizSubmitted(true)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-2xs transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-card transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               title={
                                 allQuizAttempted
                                   ? 'Submit Quiz Answers'
@@ -10530,7 +10543,7 @@ export function LingoWorkspace({
                               <button
                                 type="button"
                                 onClick={handleSaveAndQuitStory}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#31835f] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#276e4f] shadow-2xs transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary shadow-card transition-all cursor-pointer"
                                 title="Save test score and return to dashboard"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -10547,7 +10560,7 @@ export function LingoWorkspace({
                   /* ── SUB-MODE 2: 60 PROGRESSIVE BILINGUAL SENTENCES ── */
                   <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-between space-y-3 my-2 pr-1">
                     {/* Level Tabs */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-[#e7e9ef]">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-student-border">
                       {SENTENCE_READING_DATA.SENTENCE_READING_LEVELS.map((lvl, idx) => (
                         <button
                           key={lvl.levelId}
@@ -10560,8 +10573,8 @@ export function LingoWorkspace({
                             setPreA1SelectedOption(null);
                           }}
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${preA1LevelIdx === idx
-                            ? 'bg-[#5555d9] text-white shadow-2xs'
-                            : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                            ? 'bg-student-primary text-white shadow-card'
+                            : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
                             }`}
                         >
                           {lvl.shortName} ({lvl.sentences.length})
@@ -10571,7 +10584,7 @@ export function LingoWorkspace({
 
                     {/* Sentence Stepper Header */}
                     <div className="flex items-center justify-between text-xs font-bold shrink-0 pt-1 flex-wrap gap-2">
-                      <div className="flex items-center gap-2 text-[#5555d9]">
+                      <div className="flex items-center gap-2 text-student-primary">
                         <BookOpen className="h-4 w-4" />
                         <span>
                           {activeReadingLevel.title.toUpperCase()} · SENTENCE{' '}
@@ -10582,10 +10595,10 @@ export function LingoWorkspace({
                         <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200" title="1 question = 1 mark (Total 60 Marks)">
                           Score: {preA1CorrectCount} / 60 marks (1 mark/Q)
                         </span>
-                        <span className="rounded-full bg-[#eeedff] px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                        <span className="rounded-full bg-student-soft px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                           Answered: {preA1AnsweredCount} / {totalPreA1Sentences}
                         </span>
-                        <span className="rounded-full bg-[#f8f9fb] px-2.5 py-0.5 text-[11px] font-semibold text-[#73798b] border border-[#e7e9ef]">
+                        <span className="rounded-full bg-student-canvas px-2.5 py-0.5 text-[11px] font-semibold text-student-muted border border-student-border">
                           Overall: Sentence #{activeSentence.id} of {totalPreA1Sentences}
                         </span>
                       </div>
@@ -10607,10 +10620,10 @@ export function LingoWorkspace({
                             }}
                             title={`Sentence #${sItem.id}${isAnswered ? ' (Attempted)' : ''}`}
                             className={`h-2 rounded-full transition-all cursor-pointer ${i === preA1SentenceIdx
-                              ? 'bg-[#5555d9]'
+                              ? 'bg-student-primary'
                               : isAnswered || i < preA1SentenceIdx
-                                ? 'bg-[#31835f]'
-                                : 'bg-[#e7e9ef] hover:bg-slate-300'
+                                ? 'bg-student-primary'
+                                : 'bg-student-border hover:bg-slate-300'
                               }`}
                           />
                         );
@@ -10618,11 +10631,11 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Active Sentence Display Box */}
-                    <div className="rounded-2xl border-2 border-[#5555d9]/30 bg-gradient-to-br from-white via-white to-[#eeedff]/30 p-5 text-center shadow-xs space-y-2 shrink-0">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5555d9]">
+                    <div className="rounded-2xl border-2 border-student-primary/30 bg-gradient-to-br from-white via-white to-student-soft/30 p-5 text-center shadow-xs space-y-2 shrink-0">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-student-primary">
                         ENGLISH SENTENCE • READ ALOUD
                       </span>
-                      <h2 className="text-2xl font-bold tracking-tight text-[#202438] leading-snug">
+                      <h2 className="text-2xl font-bold tracking-tight text-student-ink leading-snug">
                         “{activeSentence.en}”
                       </h2>
 
@@ -10640,7 +10653,7 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Audio Player */}
-                    <div className="rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-3 space-y-2 shrink-0">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-3 space-y-2 shrink-0">
                       <div className="flex items-center gap-4">
                         <button
                           type="button"
@@ -10648,7 +10661,7 @@ export function LingoWorkspace({
                             if (isPlayingAudio) stopAudio();
                             else playAudio(activeSentence.en);
                           }}
-                          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-2xs hover:bg-[#4444c4] transition-all shrink-0"
+                          className="flex h-10 w-10 items-center justify-center rounded-full bg-student-primary text-white shadow-card hover:bg-student-primary-hover transition-all shrink-0"
                         >
                           {isPlayingAudio ? (
                             <Pause className="h-4 w-4 fill-white" />
@@ -10658,7 +10671,7 @@ export function LingoWorkspace({
                         </button>
 
                         <div className="flex-1 space-y-1">
-                          <div className="flex justify-between text-xs font-semibold text-[#73798b]">
+                          <div className="flex justify-between text-xs font-semibold text-student-muted">
                             <span>
                               {isPlayingAudio ? 'Speaking native model audio...' : 'Native voice ready'}
                             </span>
@@ -10673,8 +10686,8 @@ export function LingoWorkspace({
                               <div
                                 key={i}
                                 className={`flex-1 rounded-full transition-all ${isPlayingAudio && i % 2 === 0
-                                  ? 'bg-[#5555d9]'
-                                  : 'bg-[#e7e9ef]'
+                                  ? 'bg-student-primary'
+                                  : 'bg-student-border'
                                   }`}
                                 style={{ height: `${height}%` }}
                               />
@@ -10690,14 +10703,14 @@ export function LingoWorkspace({
                                 audioSpeed === '1×' ? '0.75×' : audioSpeed === '0.75×' ? '1.25×' : '1×',
                               )
                             }
-                            className="rounded-lg border border-[#e7e9ef] bg-white px-2 py-1 text-xs font-bold text-[#202438] hover:bg-slate-100"
+                            className="rounded-lg border border-student-border bg-white px-2 py-1 text-xs font-bold text-student-ink hover:bg-slate-100"
                           >
                             {audioSpeed}
                           </button>
                           <button
                             type="button"
                             onClick={() => setIsMuted(!isMuted)}
-                            className="rounded-lg p-1.5 text-[#73798b] hover:bg-slate-200"
+                            className="rounded-lg p-1.5 text-student-muted hover:bg-slate-200"
                           >
                             {isMuted ? (
                               <VolumeX className="h-4 w-4" />
@@ -10711,12 +10724,12 @@ export function LingoWorkspace({
 
                     {/* Comprehension Drill */}
                     <div className="space-y-1.5 shrink-0">
-                      <div className="flex items-center justify-between text-xs font-bold text-[#202438]">
+                      <div className="flex items-center justify-between text-xs font-bold text-student-ink">
                         <span>Comprehension Check: Select the matching Hindi translation</span>
                         {(preA1Checked || preA1QuizSubmitted) && (
                           <span
                             className={`text-xs font-bold ${currentPreA1Selection === activeSentence.id
-                              ? 'text-[#31835f]'
+                              ? 'text-student-primary'
                               : 'text-red-500'
                               }`}
                           >
@@ -10732,7 +10745,7 @@ export function LingoWorkspace({
                       <div className="grid grid-cols-2 gap-2">
                         {preA1Options.map((opt, oIdx) => {
                           const isSelected = currentPreA1Selection === opt.id;
-                          let style = 'border-[#e7e9ef] hover:border-slate-300 bg-white';
+                          let style = 'border-student-border hover:border-slate-300 bg-white';
                           if (preA1QuizSubmitted) {
                             if (opt.correct) {
                               style = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
@@ -10744,10 +10757,10 @@ export function LingoWorkspace({
                           } else if (isSelected) {
                             if (preA1Checked) {
                               style = opt.correct
-                                ? 'border-[#31835f] bg-[#eaf5ed]'
+                                ? 'border-student-primary bg-student-soft'
                                 : 'border-red-500 bg-red-50';
                             } else {
-                              style = 'border-[#5555d9] bg-[#eeedff]/40 shadow-xs';
+                              style = 'border-student-primary bg-student-soft/40 shadow-xs';
                             }
                           }
 
@@ -10776,13 +10789,13 @@ export function LingoWorkspace({
                                       ? 'bg-rose-600 text-white'
                                       : 'bg-slate-200 text-slate-500'
                                   : isSelected
-                                    ? 'bg-[#5555d9] text-white'
-                                    : 'bg-slate-100 text-[#73798b]'
+                                    ? 'bg-student-primary text-white'
+                                    : 'bg-slate-100 text-student-muted'
                                   }`}
                               >
                                 {String.fromCharCode(65 + oIdx)}
                               </span>
-                              <span className="text-xs font-medium text-[#202438] truncate">
+                              <span className="text-xs font-medium text-student-ink truncate">
                                 {opt.text}
                               </span>
                             </button>
@@ -10792,12 +10805,12 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Sentence Stepper Controls */}
-                    <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-2 shrink-0 flex-wrap gap-2">
+                    <div className="flex items-center justify-between border-t border-student-border pt-2 shrink-0 flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={preA1LevelIdx === 0 && preA1SentenceIdx === 0}
                         onClick={handlePrevSentence}
-                        className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-100 disabled:opacity-40 transition-all"
+                        className="flex items-center gap-1.5 rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-student-ink hover:bg-slate-100 disabled:opacity-40 transition-all"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         <span>Previous sentence</span>
@@ -10809,7 +10822,7 @@ export function LingoWorkspace({
                             type="button"
                             disabled={currentPreA1Selection === null}
                             onClick={() => setPreA1Checked(true)}
-                            className="rounded-xl border border-[#5555d9] text-[#5555d9] px-4 py-2 text-xs font-bold hover:bg-[#eeedff] disabled:opacity-40 transition-all"
+                            className="rounded-xl border border-student-primary text-student-primary px-4 py-2 text-xs font-bold hover:bg-student-soft disabled:opacity-40 transition-all"
                           >
                             Check translation
                           </button>
@@ -10819,7 +10832,7 @@ export function LingoWorkspace({
                           <button
                             type="button"
                             onClick={handleNextSentence}
-                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#4343c4] transition-all"
+                            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white shadow-card hover:bg-student-primary-hover transition-all"
                           >
                             <span>
                               {preA1SentenceIdx < activeReadingLevel.sentences.length - 1
@@ -10835,7 +10848,7 @@ export function LingoWorkspace({
                               stopAudio();
                               setPreA1QuizSubmitted(true);
                             }}
-                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white shadow-card hover:bg-student-primary-hover transition-all cursor-pointer"
                             title="Submit all 60 progressive sentences quiz answers"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -10845,7 +10858,7 @@ export function LingoWorkspace({
                           <button
                             type="button"
                             onClick={handleSaveAndQuitSentences}
-                            className="flex items-center gap-1.5 rounded-xl bg-[#31835f] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#276e4f] transition-all cursor-pointer"
+                            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white shadow-card hover:bg-student-primary transition-all cursor-pointer"
                             title="Save score, mark as Done, and return to dashboard"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -10857,17 +10870,17 @@ export function LingoWorkspace({
 
                     {/* End of 60th Question Action Bar: Submit first, then Save & Quit */}
                     {(isFinal60thSentence || preA1QuizSubmitted) && (
-                      <div className="rounded-2xl border-2 border-[#31835f]/30 bg-gradient-to-r from-[#eaf5ed] via-white to-[#eaf5ed] p-4 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs animate-in fade-in duration-300">
+                      <div className="rounded-2xl border-2 border-student-primary/30 bg-gradient-to-r from-student-soft via-white to-student-soft p-4 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs animate-in fade-in duration-300">
                         <div className="space-y-1 text-center sm:text-left">
                           <div className="flex items-center justify-center sm:justify-start gap-2">
-                            <CheckCircle2 className="h-5 w-5 text-[#31835f]" />
-                            <h4 className="text-sm font-bold text-[#202438]">
+                            <CheckCircle2 className="h-5 w-5 text-student-primary" />
+                            <h4 className="text-sm font-bold text-student-ink">
                               {!preA1QuizSubmitted
                                 ? `Sentence #60 of ${totalPreA1Sentences} Reached — Ready to Submit`
                                 : `Quiz Submitted! Score: ${preA1CorrectCount} / 60 marks (${Math.round((preA1CorrectCount / totalPreA1Sentences) * 100)}%)`}
                             </h4>
                           </div>
-                          <p className="text-xs text-[#73798b]">
+                          <p className="text-xs text-student-muted">
                             {!preA1QuizSubmitted
                               ? `${preA1AnsweredCount} of 60 questions answered. Each question is worth 1 mark (Total 60 marks). Click Submit Quiz to evaluate your score.`
                               : `Evaluated 60 questions at 1 mark each: ${preA1CorrectCount} marks obtained out of 60 marks (${preA1AnsweredCount} attempted). Click Save & Quit to record your score.`}
@@ -10881,7 +10894,7 @@ export function LingoWorkspace({
                               stopAudio();
                               setPreA1QuizSubmitted(true);
                             }}
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] active:scale-98 transition-all shrink-0 cursor-pointer"
+                            className="inline-flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover active:scale-98 transition-all shrink-0 cursor-pointer"
                             title="Submit Quiz Answers"
                           >
                             <CheckCircle2 className="h-4 w-4" />
@@ -10892,7 +10905,7 @@ export function LingoWorkspace({
                             <button
                               type="button"
                               onClick={handleSaveAndQuitSentences}
-                              className="inline-flex items-center gap-2 rounded-xl bg-[#31835f] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#276e4f] active:scale-98 transition-all shrink-0 cursor-pointer"
+                              className="inline-flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary active:scale-98 transition-all shrink-0 cursor-pointer"
                               title="Save score, mark Done, and return to dashboard"
                             >
                               <CheckCircle2 className="h-4 w-4" />
@@ -10931,21 +10944,21 @@ export function LingoWorkspace({
 
                     if (preA1QuizSubmitted) {
                       return (
-                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                        <div className="rounded-2xl border border-student-border bg-student-soft p-3.5 space-y-2 shrink-0 shadow-card">
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary">
                               <Award className="h-4 w-4" />
                               <span>Diagnostic Score (Evaluated)</span>
                             </div>
-                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                            <span className="rounded-full bg-student-primary text-white px-2 py-0.5 text-[10px] font-extrabold">
                               {pct}% • Grade {grade}
                             </span>
                           </div>
-                          <div className="text-xs text-[#202438] space-y-1">
-                            <div className="font-bold text-sm text-[#31835f]">
+                          <div className="text-xs text-student-ink space-y-1">
+                            <div className="font-bold text-sm text-student-primary">
                               Score: {preA1CorrectCount} / 60 marks
                             </div>
-                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                            <p className="text-[11px] text-student-primary/90 leading-snug">
                               Calculated from 60 questions (1 mark per question). {preA1CorrectCount} correct, {60 - preA1CorrectCount} incorrect/unanswered.
                             </p>
                           </div>
@@ -10955,21 +10968,21 @@ export function LingoWorkspace({
 
                     if (latestSentenceAttempt) {
                       return (
-                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                        <div className="rounded-2xl border border-student-border bg-student-soft p-3.5 space-y-2 shrink-0 shadow-card">
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary">
                               <Award className="h-4 w-4" />
                               <span>Diagnostic Score on Record</span>
                             </div>
-                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                            <span className="rounded-full bg-student-primary text-white px-2 py-0.5 text-[10px] font-extrabold">
                               {latestSentenceAttempt.percentage}% • Grade {latestSentenceAttempt.grade}
                             </span>
                           </div>
-                          <div className="text-xs text-[#202438] space-y-1">
+                          <div className="text-xs text-student-ink space-y-1">
                             <div className="font-bold">
                               Score: {latestSentenceAttempt.score} / {latestSentenceAttempt.total} marks
                             </div>
-                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                            <p className="text-[11px] text-student-primary/90 leading-snug">
                               60 questions evaluated at 1 mark each. {latestSentenceAttempt.teacherNotes || 'Verified placement baseline.'}
                             </p>
                           </div>
@@ -10978,21 +10991,21 @@ export function LingoWorkspace({
                     }
 
                     return (
-                      <div className="rounded-2xl border border-indigo-100 bg-[#eeedff]/40 p-3.5 space-y-2 shrink-0 shadow-2xs">
+                      <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-3.5 space-y-2 shrink-0 shadow-card">
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#5555d9]">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary">
                             <Award className="h-4 w-4" />
                             <span>Sentence Diagnostic Scoring</span>
                           </div>
-                          <span className="rounded-full bg-[#5555d9] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                          <span className="rounded-full bg-student-primary text-white px-2 py-0.5 text-[10px] font-extrabold">
                             1 Mark / Q
                           </span>
                         </div>
-                        <div className="text-xs text-[#202438] space-y-1">
-                          <div className="font-bold text-sm text-[#5555d9]">
+                        <div className="text-xs text-student-ink space-y-1">
+                          <div className="font-bold text-sm text-student-primary">
                             Current Score: {preA1CorrectCount} / 60 marks
                           </div>
-                          <p className="text-[11px] text-[#73798b] leading-snug">
+                          <p className="text-[11px] text-student-muted leading-snug">
                             Total 60 questions · 1 mark per question. {preA1AnsweredCount} of 60 answered ({preA1AnsweredCount > 0 ? Math.round((preA1CorrectCount / preA1AnsweredCount) * 100) : 0}% accuracy).
                           </p>
                         </div>
@@ -11015,19 +11028,19 @@ export function LingoWorkspace({
                       ).length;
                       const sPct = Math.round((sCorrect / total) * 100);
                       return (
-                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                        <div className="rounded-2xl border border-student-border bg-student-soft p-3.5 space-y-2 shrink-0 shadow-card">
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary">
                               <Award className="h-4 w-4" />
                               <span>Story Quiz Evaluated</span>
                             </div>
-                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                            <span className="rounded-full bg-student-primary text-white px-2 py-0.5 text-[10px] font-extrabold">
                               {sPct}%
                             </span>
                           </div>
-                          <div className="text-xs text-[#202438] space-y-1">
+                          <div className="text-xs text-student-ink space-y-1">
                             <div className="font-bold">Score: {sCorrect} / {total} correct</div>
-                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                            <p className="text-[11px] text-student-primary/90 leading-snug">
                               {activeStory.title} comprehension quiz submitted.
                             </p>
                           </div>
@@ -11036,19 +11049,19 @@ export function LingoWorkspace({
                     }
                     if (matchedStoryAttempt) {
                       return (
-                        <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                        <div className="rounded-2xl border border-student-border bg-student-soft p-3.5 space-y-2 shrink-0 shadow-card">
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary">
                               <Award className="h-4 w-4" />
                               <span>Story Score on Record</span>
                             </div>
-                            <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                            <span className="rounded-full bg-student-primary text-white px-2 py-0.5 text-[10px] font-extrabold">
                               {matchedStoryAttempt.percentage}% • Grade {matchedStoryAttempt.grade}
                             </span>
                           </div>
-                          <div className="text-xs text-[#202438] space-y-1">
+                          <div className="text-xs text-student-ink space-y-1">
                             <div className="font-bold">Score: {matchedStoryAttempt.score} / {matchedStoryAttempt.total} correct</div>
-                            <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                            <p className="text-[11px] text-student-primary/90 leading-snug">
                               {matchedStoryAttempt.recommendations || 'Verified fable reading baseline.'}
                             </p>
                           </div>
@@ -11056,19 +11069,19 @@ export function LingoWorkspace({
                       );
                     }
                     return (
-                      <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-2 shrink-0 shadow-2xs">
+                      <div className="rounded-2xl border border-student-border bg-student-soft p-3.5 space-y-2 shrink-0 shadow-card">
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary">
                             <Award className="h-4 w-4" />
                             <span>Story Reading Mode</span>
                           </div>
-                          <span className="rounded-full bg-[#31835f] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                          <span className="rounded-full bg-student-primary text-white px-2 py-0.5 text-[10px] font-extrabold">
                             5 Questions
                           </span>
                         </div>
-                        <div className="text-xs text-[#202438] space-y-1">
+                        <div className="text-xs text-student-ink space-y-1">
                           <div className="font-bold">{activeStory.title}</div>
-                          <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                          <p className="text-[11px] text-student-primary/90 leading-snug">
                             Read the bilingual story and complete the 5-question comprehension quiz.
                           </p>
                         </div>
@@ -11078,13 +11091,13 @@ export function LingoWorkspace({
                 )}
 
                 {/* Pre-A1 Study Notebook */}
-                <div className="rounded-2xl border border-[#e7e9ef] bg-white p-4 flex flex-col justify-between flex-1 min-h-0 shadow-2xs">
+                <div className="rounded-2xl border border-student-border bg-white p-4 flex flex-col justify-between flex-1 min-h-0 shadow-card">
                   <div className="flex items-center justify-between shrink-0 pb-1">
-                    <h3 className="text-xs font-bold text-[#202438]">My notebook</h3>
+                    <h3 className="text-xs font-bold text-student-ink">My notebook</h3>
                     <button
                       type="button"
                       onClick={() => setIsAddingNote(true)}
-                      className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline"
+                      className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Add note</span>
@@ -11095,7 +11108,7 @@ export function LingoWorkspace({
                     {notes.map((note, i) => (
                       <div
                         key={i}
-                        className="rounded-lg bg-slate-50 p-2 text-xs text-[#202438] border border-[#e7e9ef]/60"
+                        className="rounded-lg bg-slate-50 p-2 text-xs text-student-ink border border-student-border/60"
                       >
                         {note}
                       </div>
@@ -11106,7 +11119,7 @@ export function LingoWorkspace({
                           value={newNote}
                           onChange={(e) => setNewNote(e.target.value)}
                           placeholder="Type study note..."
-                          className="w-full rounded-md border border-[#5555d9] p-2 text-xs outline-hidden resize-none"
+                          className="w-full rounded-md border border-student-primary p-2 text-xs outline-hidden resize-none"
                           rows={2}
                           autoFocus
                         />
@@ -11127,7 +11140,7 @@ export function LingoWorkspace({
                                 setIsAddingNote(false);
                               }
                             }}
-                            className="rounded bg-[#5555d9] px-2.5 py-1 text-xs font-bold text-white"
+                            className="rounded bg-student-primary px-2.5 py-1 text-xs font-bold text-white"
                           >
                             Save
                           </button>
@@ -11330,7 +11343,9 @@ export function LingoWorkspace({
                 score: Math.round(score),
                 total: total,
                 percentage: pct,
-                grade: submission.overallBand.split(' · ')[0] || 'Band 8.0',
+                grade: submission.transcriptUnavailable
+                  ? 'Pending review'
+                  : submission.overallBand.split(' · ')[0] || 'Band 8.0',
                 difficulty: 'B2-C1 Assessment',
                 cefrLevel: 'B2-C1',
                 timeSpentSeconds: submission.durationSeconds,
@@ -11354,7 +11369,9 @@ export function LingoWorkspace({
                       audioDataUrl: submission.audioUrl,
                       durationSeconds: submission.durationSeconds,
                       score: Math.round(score),
-                      grade: submission.overallBand,
+                      grade: submission.transcriptUnavailable
+                        ? 'Pending teacher review'
+                        : submission.overallBand,
                     },
                   ],
                 },
@@ -11475,7 +11492,7 @@ export function LingoWorkspace({
           activeUnitId !== '10_rd_bank' &&
           activeUnitId !== '10_spk_tasks' ? (
           /* ── VIEW 2C: TENSE-WISE QUIZZES & 12 TENSES MASTERCLASS (DATABASE + PROCEDURAL ENGINE) ── */
-          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-[#f8f9fb] relative">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-student-canvas relative">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button
@@ -11484,7 +11501,7 @@ export function LingoWorkspace({
                   stopAudio();
                   setActiveTab('dashboard');
                 }}
-                className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors"
+                className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Return to Grammar Hub</span>
@@ -11518,7 +11535,7 @@ export function LingoWorkspace({
                   <button
                     type="button"
                     onClick={handleGenerateFreshPaper}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
                     title="Synthesize 50 brand-new procedural questions"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
@@ -11529,13 +11546,13 @@ export function LingoWorkspace({
                 {/* Wall-Clock Continuous Timer */}
                 <div
                   className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${isTestSubmitted
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-2xs'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-card'
                     : tenseTimerSeconds < 300
                       ? 'bg-red-50 text-red-600 border-red-200 animate-pulse'
-                      : 'bg-white text-[#202438] border-[#e7e9ef] shadow-2xs'
+                      : 'bg-white text-student-ink border-student-border shadow-card'
                     }`}
                 >
-                  <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+                  <Clock3 className="h-3.5 w-3.5 text-student-primary" />
                   <span>
                     {isTestSubmitted ? 'Finished' : formatTenseTimer(tenseTimerSeconds)}
                   </span>
@@ -11566,8 +11583,8 @@ export function LingoWorkspace({
                   )}
                 </div>
 
-                <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#202438] shadow-2xs">
-                  <Target className="h-3.5 w-3.5 text-[#5555d9]" />
+                <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink shadow-card">
+                  <Target className="h-3.5 w-3.5 text-student-primary" />
                   <span>Pass: 30/50</span>
                 </div>
               </div>
@@ -11578,16 +11595,16 @@ export function LingoWorkspace({
               !tenseTimerActive && !isTestSubmitted ? (
                 /* ── TENSE QUIZ LOCKED INSTRUCTIONS & START SCREEN ── */
                 <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-start py-6 px-4 sm:px-6">
-                  <div className="w-full max-w-4xl rounded-3xl border border-[#e2e4ef] bg-white p-6 sm:p-8 shadow-xs space-y-6">
+                  <div className="w-full max-w-4xl rounded-3xl border border-student-border bg-white p-6 sm:p-8 shadow-xs space-y-6">
                     {/* Header with lock status */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2e4ef] pb-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-student-border pb-5">
                       <div className="flex items-start gap-3.5">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md">
                           <Lock className="h-6 w-6" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9]">
+                            <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
                               Grammar &amp; Test Bank • Tenses Wise Quizzes
                             </span>
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-black text-amber-800 border border-amber-200">
@@ -11595,10 +11612,10 @@ export function LingoWorkspace({
                               Test Locked (परीक्षा लॉक है)
                             </span>
                           </div>
-                          <h2 className="text-xl sm:text-2xl font-black text-[#202438] mt-0.5">
+                          <h2 className="text-xl sm:text-2xl font-black text-student-ink mt-0.5">
                             Tense-Wise Comprehensive Assessment
                           </h2>
-                          <p className="text-xs sm:text-sm font-semibold text-[#5555d9]">
+                          <p className="text-xs sm:text-sm font-semibold text-student-primary">
                             काल-वार व्याकरण प्रश्नोत्तरी (12 Tenses Assessment)
                           </p>
                         </div>
@@ -11621,128 +11638,128 @@ export function LingoWorkspace({
 
                     {/* Quick Stats Grid (4 Badges) */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="rounded-2xl border border-indigo-100 bg-[#fbfbff] p-4 text-center space-y-1">
-                        <span className="text-[11px] font-extrabold text-[#5555d9] uppercase tracking-wide block">
+                      <div className="rounded-2xl border border-student-primary/25 bg-student-canvas p-4 text-center space-y-1">
+                        <span className="text-[11px] font-extrabold text-student-primary uppercase tracking-wide block">
                           Total Questions
                         </span>
-                        <div className="text-xl sm:text-2xl font-black text-[#202438]">50 MCQs</div>
-                        <span className="text-[11px] text-[#5d6377]">All 12 Tenses Covered</span>
+                        <div className="text-xl sm:text-2xl font-black text-student-ink">50 MCQs</div>
+                        <span className="text-[11px] text-student-muted">All 12 Tenses Covered</span>
                       </div>
 
                       <div className="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 text-center space-y-1">
                         <span className="text-[11px] font-extrabold text-blue-700 uppercase tracking-wide block">
                           Time Allowed
                         </span>
-                        <div className="text-xl sm:text-2xl font-black text-[#202438]">25 Mins</div>
-                        <span className="text-[11px] text-[#5d6377]">Continuous Countdown</span>
+                        <div className="text-xl sm:text-2xl font-black text-student-ink">25 Mins</div>
+                        <span className="text-[11px] text-student-muted">Continuous Countdown</span>
                       </div>
 
                       <div className="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 text-center space-y-1">
                         <span className="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wide block">
                           Pass Benchmark
                         </span>
-                        <div className="text-xl sm:text-2xl font-black text-[#202438]">30 / 50</div>
-                        <span className="text-[11px] text-[#5d6377]">60% Passing Score</span>
+                        <div className="text-xl sm:text-2xl font-black text-student-ink">30 / 50</div>
+                        <span className="text-[11px] text-student-muted">60% Passing Score</span>
                       </div>
 
                       <div className="rounded-2xl border border-amber-100 bg-amber-50/40 p-4 text-center space-y-1">
                         <span className="text-[11px] font-extrabold text-amber-800 uppercase tracking-wide block">
                           Evaluation
                         </span>
-                        <div className="text-xl sm:text-2xl font-black text-[#202438]">Instant</div>
-                        <span className="text-[11px] text-[#5d6377]">Score &amp; Explanations</span>
+                        <div className="text-xl sm:text-2xl font-black text-student-ink">Instant</div>
+                        <span className="text-[11px] text-student-muted">Score &amp; Explanations</span>
                       </div>
                     </div>
 
                     {/* Instructions Box (Easy, Simple, Short) */}
-                    <div className="rounded-2xl border border-[#e2e4ef] bg-[#f7f8fc] p-5 sm:p-6 space-y-4">
+                    <div className="rounded-2xl border border-student-border bg-student-canvas p-5 sm:p-6 space-y-4">
                       <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-[#5555d9]" />
-                        <h3 className="text-sm sm:text-base font-extrabold text-[#202438]">
+                        <Sparkles className="h-4 w-4 text-student-primary" />
+                        <h3 className="text-sm sm:text-base font-extrabold text-student-ink">
                           Important Instructions &amp; Rules (महत्वपूर्ण निर्देश एवं नियम)
                         </h3>
                       </div>
 
-                      <div className="space-y-3 text-xs sm:text-sm text-[#202438]">
-                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                      <div className="space-y-3 text-xs sm:text-sm text-student-ink">
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-student-border shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-student-soft text-xs font-black text-student-primary">
                             1
                           </span>
                           <div>
-                            <p className="font-bold text-[#202438]">
+                            <p className="font-bold text-student-ink">
                               50 Questions on All 12 Tenses (सभी 12 Tenses के प्रश्न)
                             </p>
-                            <p className="text-xs text-[#5d6377] mt-0.5">
+                            <p className="text-xs text-student-muted mt-0.5">
                               Present, Past, and Future tenses (Simple, Continuous, Perfect, Perfect Continuous).
-                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                              <span className="text-student-muted ml-1 block sm:inline">
                                 • वर्तमान, भूत और भविष्य काल के सभी 12 रूपों का परीक्षण किया जाएगा।
                               </span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-student-border shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-student-soft text-xs font-black text-student-primary">
                             2
                           </span>
                           <div>
-                            <p className="font-bold text-[#202438]">
+                            <p className="font-bold text-student-ink">
                               Select One Option (A, B, C, or D) (एक सही विकल्प चुनें)
                             </p>
-                            <p className="text-xs text-[#5d6377] mt-0.5">
+                            <p className="text-xs text-student-muted mt-0.5">
                               Read each sentence carefully and select the best answer. You can change your choice anytime before finishing.
-                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                              <span className="text-student-muted ml-1 block sm:inline">
                                 • प्रत्येक वाक्य को पढ़कर सही विकल्प चुनें। आप सबमिट करने से पहले उत्तर बदल सकते हैं।
                               </span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-student-border shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-student-soft text-xs font-black text-student-primary">
                             3
                           </span>
                           <div>
-                            <p className="font-bold text-[#202438]">
+                            <p className="font-bold text-student-ink">
                               25-Minute Countdown Starts on Click (टाइमर शुरू करने के निर्देश)
                             </p>
-                            <p className="text-xs text-[#5d6377] mt-0.5">
+                            <p className="text-xs text-student-muted mt-0.5">
                               The test remains <strong>locked</strong> until you click the <strong>Start Test</strong> button. Once started, the 25-minute timer cannot be paused.
-                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                              <span className="text-student-muted ml-1 block sm:inline">
                                 • जब तक आप "Start Test" नहीं दबाते, टेस्ट लॉक रहेगा। शुरू होने पर टाइमर नहीं रुकेगा।
                               </span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-student-border shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-student-soft text-xs font-black text-student-primary">
                             4
                           </span>
                           <div>
-                            <p className="font-bold text-[#202438]">
+                            <p className="font-bold text-student-ink">
                               Free Question Navigation (प्रश्नों के बीच नेविगेशन)
                             </p>
-                            <p className="text-xs text-[#5d6377] mt-0.5">
+                            <p className="text-xs text-student-muted mt-0.5">
                               Use the Question Palette on the right or Next/Previous buttons to move between questions freely.
-                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                              <span className="text-student-muted ml-1 block sm:inline">
                                 • आप किसी भी प्रश्न (1-50) पर कभी भी जा सकते हैं।
                               </span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-[#e2e4ef] shadow-xs">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eeedff] text-xs font-black text-[#5555d9]">
+                        <div className="flex items-start gap-3 rounded-xl bg-white p-3.5 border border-student-border shadow-xs">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-student-soft text-xs font-black text-student-primary">
                             5
                           </span>
                           <div>
-                            <p className="font-bold text-[#202438]">
+                            <p className="font-bold text-student-ink">
                               No Negative Marking &amp; Instant Submission (कोई नकारात्मक अंक नहीं)
                             </p>
-                            <p className="text-xs text-[#5d6377] mt-0.5">
+                            <p className="text-xs text-student-muted mt-0.5">
                               There is no negative marking. Attempt all 50 questions, then click <strong>Finish Test</strong> to see your score and explanations.
-                              <span className="text-[#8c92a4] ml-1 block sm:inline">
+                              <span className="text-student-muted ml-1 block sm:inline">
                                 • कोई निगेटिव मार्किंग नहीं है। सभी 50 प्रश्नों का उत्तर अवश्य दें।
                               </span>
                             </p>
@@ -11753,7 +11770,7 @@ export function LingoWorkspace({
 
                     {/* Bottom Action Footer with Start Button */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-                      <div className="flex items-center gap-2 text-xs text-[#5d6377]">
+                      <div className="flex items-center gap-2 text-xs text-student-muted">
                         <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />
                         <span>The test is currently locked. Click Start Test when you are ready to begin.</span>
                       </div>
@@ -11765,7 +11782,7 @@ export function LingoWorkspace({
                             stopAudio();
                             setTenseMode('guide');
                           }}
-                          className="rounded-xl border border-[#e2e4ef] bg-white px-4 py-2.5 text-xs font-bold text-[#202438] hover:bg-[#f7f8fc] transition-all cursor-pointer shadow-xs"
+                          className="rounded-xl border border-student-border bg-white px-4 py-2.5 text-xs font-bold text-student-ink hover:bg-student-canvas transition-all cursor-pointer shadow-xs"
                         >
                           Study 12 Tenses Guide
                         </button>
@@ -11790,7 +11807,7 @@ export function LingoWorkspace({
                 <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
                 {/* Review Mode Banner (Visible only after test is finished) */}
                 {isTestSubmitted && (
-                  <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs shrink-0 shadow-2xs">
+                  <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs shrink-0 shadow-card">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-white font-extrabold text-[11px]">
                         ✓
@@ -11820,7 +11837,7 @@ export function LingoWorkspace({
                       <button
                         type="button"
                         onClick={handleGenerateFreshPaper}
-                        className="flex items-center gap-1.5 rounded-lg bg-[#5555d9] px-3 py-1 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                        className="flex items-center gap-1.5 rounded-lg bg-student-primary px-3 py-1 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>Generate Fresh 50 Questions</span>
@@ -11831,25 +11848,25 @@ export function LingoWorkspace({
 
                 <div className="flex-1 min-h-0 flex gap-4 overflow-hidden">
                   {/* ── LEFT: QUESTION & ANSWER PANEL (70%) ───────────────────── */}
-                  <div className="flex-1 min-w-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-[#e7e9ef] p-6 shadow-2xs">
+                  <div className="flex-1 min-w-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-student-border p-6 shadow-card">
                     {/* Section Title & Progress Bar */}
-                    <div className="space-y-2 shrink-0 pb-3 border-b border-[#e7e9ef]">
+                    <div className="space-y-2 shrink-0 pb-3 border-b border-student-border">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                          <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                             {currentTenseQuestion.section}
                           </span>
-                          <span className="text-xs text-[#73798b]">
+                          <span className="text-xs text-student-muted">
                             Question {currentTenseQuestion.number} of {totalTenseQuestions}
                           </span>
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-[#73798b]">
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-student-muted">
                             Attempt #{tenseAttemptCount} · {currentPaperType}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs font-semibold text-[#73798b]">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-student-muted">
                           <span>
                             Answered:{' '}
-                            <strong className="text-[#202438]">
+                            <strong className="text-student-ink">
                               {examEvaluation.answeredCount}
                             </strong>{' '}
                             / 50
@@ -11860,7 +11877,7 @@ export function LingoWorkspace({
                       {/* Progress track */}
                       <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#5555d9] transition-all duration-300"
+                          className="h-full bg-student-primary transition-all duration-300"
                           style={{ width: `${((tenseCurrentQIdx + 1) / totalTenseQuestions) * 100}%` }}
                         />
                       </div>
@@ -11869,19 +11886,19 @@ export function LingoWorkspace({
                     {/* Scrollable Question Content */}
                     <div className="flex-1 min-h-0 overflow-y-auto py-4 space-y-5 pr-1">
                       {/* Prompt Box */}
-                      <div className="flex items-start justify-between gap-4 bg-[#f8f9fb] p-5 rounded-xl border border-[#e7e9ef]">
+                      <div className="flex items-start justify-between gap-4 bg-student-canvas p-5 rounded-xl border border-student-border">
                         <div className="space-y-1">
-                          <span className="text-[11px] font-bold text-[#5555d9] uppercase tracking-wider">
+                          <span className="text-[11px] font-bold text-student-primary uppercase tracking-wider">
                             Fill in the blank with the correct verb form
                           </span>
-                          <h3 className="text-xl font-bold text-[#202438] leading-relaxed">
+                          <h3 className="text-xl font-bold text-student-ink leading-relaxed">
                             Q{currentTenseQuestion.number}. {currentTenseQuestion.question}
                           </h3>
                         </div>
                         <button
                           type="button"
                           onClick={() => playAudio(currentTenseQuestion.question.replace(/_{2,}/g, 'blank'))}
-                          className="shrink-0 flex items-center justify-center h-10 w-10 rounded-xl bg-white border border-[#e7e9ef] text-[#5555d9] hover:bg-[#eeedff] hover:border-[#5555d9]/40 transition-colors shadow-2xs"
+                          className="shrink-0 flex items-center justify-center h-10 w-10 rounded-xl bg-white border border-student-border text-student-primary hover:bg-student-soft hover:border-student-primary/40 transition-colors shadow-card"
                           title="Listen to question"
                         >
                           <Volume2 className="h-5 w-5" />
@@ -11890,7 +11907,7 @@ export function LingoWorkspace({
 
                       {/* 4 Options Grid */}
                       <div className="space-y-2.5">
-                        <div className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                        <div className="text-xs font-bold uppercase tracking-wider text-student-muted">
                           Choose the correct option:
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -11900,23 +11917,23 @@ export function LingoWorkspace({
                             const isCorrectOption = optIdx === currentTenseQuestion.correctIndex;
 
                             let cardStyle =
-                              'border-[#e7e9ef] bg-white text-[#202438] hover:border-[#5555d9]/60 hover:bg-slate-50/50';
+                              'border-student-border bg-white text-student-ink hover:border-student-primary/60 hover:bg-slate-50/50';
                             let badgeStyle = 'bg-slate-100 text-slate-700';
 
                             if (!isTestSubmitted) {
                               // During active exam: only show user selection, no right/wrong indicators
                               if (isSelected) {
                                 cardStyle =
-                                  'border-[#5555d9] bg-[#eeedff]/50 text-[#5555d9] shadow-2xs ring-2 ring-[#5555d9]/30';
-                                badgeStyle = 'bg-[#5555d9] text-white';
+                                  'border-student-primary bg-student-soft/50 text-student-primary shadow-card ring-2 ring-student-primary/30';
+                                badgeStyle = 'bg-student-primary text-white';
                               }
                             } else {
                               // After test finished: show exact correct and wrong indicators
                               if (isCorrectOption) {
-                                cardStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-950 shadow-2xs ring-1 ring-emerald-400';
+                                cardStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-950 shadow-card ring-1 ring-emerald-400';
                                 badgeStyle = 'bg-emerald-600 text-white';
                               } else if (isSelected && !isCorrectOption) {
-                                cardStyle = 'border-rose-400 bg-rose-50/80 text-rose-950 shadow-2xs';
+                                cardStyle = 'border-rose-400 bg-rose-50/80 text-rose-950 shadow-card';
                                 badgeStyle = 'bg-rose-500 text-white';
                               } else {
                                 cardStyle = 'border-slate-200 bg-slate-50/40 text-slate-400 opacity-70';
@@ -11948,7 +11965,7 @@ export function LingoWorkspace({
                                 <span className="flex-1 text-sm font-bold">{opt}</span>
 
                                 {!isTestSubmitted && isSelected && (
-                                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9] text-white text-[10px] font-bold">
+                                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary text-white text-[10px] font-bold">
                                     ✓
                                   </span>
                                 )}
@@ -12010,7 +12027,7 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Navigation Action Footer */}
-                    <div className="shrink-0 pt-4 border-t border-[#e7e9ef] flex items-center justify-between">
+                    <div className="shrink-0 pt-4 border-t border-student-border flex items-center justify-between">
                       <button
                         type="button"
                         disabled={tenseCurrentQIdx === 0}
@@ -12018,7 +12035,7 @@ export function LingoWorkspace({
                           stopAudio();
                           if (tenseCurrentQIdx > 0) setTenseCurrentQIdx(tenseCurrentQIdx - 1);
                         }}
-                        className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-all shadow-2xs"
+                        className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-all shadow-card"
                       >
                         <ArrowLeft className="h-4 w-4" />
                         <span>Previous</span>
@@ -12045,7 +12062,7 @@ export function LingoWorkspace({
                           <button
                             type="button"
                             onClick={handleGenerateFreshPaper}
-                            className="flex items-center gap-2 rounded-xl border border-[#5555d9] bg-[#eeedff] px-4 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs"
+                            className="flex items-center gap-2 rounded-xl border border-student-primary bg-student-soft px-4 py-2 text-xs font-bold text-student-primary hover:bg-student-primary hover:text-white transition-all shadow-card"
                           >
                             <Sparkles className="h-4 w-4" />
                             <span>Generate Fresh Paper</span>
@@ -12059,7 +12076,7 @@ export function LingoWorkspace({
                               stopAudio();
                               setTenseCurrentQIdx(tenseCurrentQIdx + 1);
                             }}
-                            className="flex items-center gap-2 rounded-xl bg-[#202438] px-5 py-2 text-xs font-bold text-white hover:bg-black transition-all shadow-xs"
+                            className="flex items-center gap-2 rounded-xl bg-student-ink px-5 py-2 text-xs font-bold text-white hover:bg-black transition-all shadow-xs"
                           >
                             <span>Next</span>
                             <ArrowRight className="h-4 w-4" />
@@ -12091,14 +12108,14 @@ export function LingoWorkspace({
                   </div>
 
                   {/* ── RIGHT: 50 QUESTIONS JUMP GRID & ACTION CONTROLS (~320px) ───── */}
-                  <div className="w-80 shrink-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-[#e7e9ef] p-4 shadow-2xs">
+                  <div className="w-80 shrink-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-student-border p-4 shadow-card">
                     <div className="flex-1 min-h-0 flex flex-col">
                       {/* Header */}
-                      <div className="flex items-center justify-between pb-2.5 border-b border-[#e7e9ef]">
-                        <h4 className="text-xs font-bold text-[#202438] uppercase tracking-wider">
+                      <div className="flex items-center justify-between pb-2.5 border-b border-student-border">
+                        <h4 className="text-xs font-bold text-student-ink uppercase tracking-wider">
                           Question Navigator
                         </h4>
-                        <span className="text-[11px] font-semibold text-[#73798b]">
+                        <span className="text-[11px] font-semibold text-student-muted">
                           {isTestSubmitted
                             ? `${examEvaluation.score} / 50 Correct`
                             : `${examEvaluation.answeredCount} / 50 Answered`}
@@ -12119,8 +12136,8 @@ export function LingoWorkspace({
                             type="button"
                             onClick={() => setTenseSectionFilter(sec.id as any)}
                             className={`rounded-lg py-1 text-[11px] font-bold transition-all text-center ${tenseSectionFilter === sec.id
-                              ? 'bg-[#5555d9] text-white shadow-2xs'
-                              : 'bg-slate-100 text-[#73798b] hover:bg-slate-200'
+                              ? 'bg-student-primary text-white shadow-card'
+                              : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                               }`}
                           >
                             {sec.label}
@@ -12142,7 +12159,7 @@ export function LingoWorkspace({
                             if (!isTestSubmitted) {
                               // During active exam: highlight answered vs unanswered
                               if (selected !== undefined && selected.trim() !== '') {
-                                btnStyle = 'bg-[#eeedff] text-[#5555d9] font-bold border-[#5555d9]/60 shadow-2xs';
+                                btnStyle = 'bg-student-soft text-student-primary font-bold border-student-primary/60 shadow-card';
                               }
                             } else {
                               // After exam submission: show correct (green) vs incorrect (red)
@@ -12163,7 +12180,7 @@ export function LingoWorkspace({
                                   stopAudio();
                                   setTenseCurrentQIdx(idx);
                                 }}
-                                className={`h-9 rounded-lg border text-xs font-bold transition-all flex items-center justify-center ${btnStyle} ${isCurrent ? 'ring-2 ring-[#5555d9] ring-offset-1 scale-105 shadow-xs z-10' : ''
+                                className={`h-9 rounded-lg border text-xs font-bold transition-all flex items-center justify-center ${btnStyle} ${isCurrent ? 'ring-2 ring-student-primary ring-offset-1 scale-105 shadow-xs z-10' : ''
                                   }`}
                                 title={`Q${q.number}: ${q.question}`}
                               >
@@ -12176,32 +12193,32 @@ export function LingoWorkspace({
                     </div>
 
                     {/* Navigator Footer Controls */}
-                    <div className="shrink-0 pt-3 border-t border-[#e7e9ef] space-y-2">
-                      <div className="flex items-center justify-between text-xs font-medium text-[#73798b] px-1">
+                    <div className="shrink-0 pt-3 border-t border-student-border space-y-2">
+                      <div className="flex items-center justify-between text-xs font-medium text-student-muted px-1">
                         {isTestSubmitted ? (
                           <>
                             <span className="flex items-center gap-1.5">
                               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                              Correct: <strong className="text-[#202438]">{examEvaluation.score}</strong>
+                              Correct: <strong className="text-student-ink">{examEvaluation.score}</strong>
                             </span>
                             <span className="flex items-center gap-1.5">
                               <span className="h-2 w-2 rounded-full bg-rose-500" />
-                              Wrong: <strong className="text-[#202438]">{50 - examEvaluation.score - examEvaluation.unansweredCount}</strong>
+                              Wrong: <strong className="text-student-ink">{50 - examEvaluation.score - examEvaluation.unansweredCount}</strong>
                             </span>
                             <span className="flex items-center gap-1.5">
                               <span className="h-2 w-2 rounded-full bg-slate-300" />
-                              Skipped: <strong className="text-[#202438]">{examEvaluation.unansweredCount}</strong>
+                              Skipped: <strong className="text-student-ink">{examEvaluation.unansweredCount}</strong>
                             </span>
                           </>
                         ) : (
                           <>
                             <span className="flex items-center gap-1.5">
-                              <span className="h-2.5 w-2.5 rounded-full bg-[#5555d9]" />
-                              Answered: <strong className="text-[#202438]">{examEvaluation.answeredCount}</strong>
+                              <span className="h-2.5 w-2.5 rounded-full bg-student-primary" />
+                              Answered: <strong className="text-student-ink">{examEvaluation.answeredCount}</strong>
                             </span>
                             <span className="flex items-center gap-1.5">
                               <span className="h-2.5 w-2.5 rounded-full bg-slate-200 border border-slate-300" />
-                              Remaining: <strong className="text-[#202438]">{examEvaluation.unansweredCount}</strong>
+                              Remaining: <strong className="text-student-ink">{examEvaluation.unansweredCount}</strong>
                             </span>
                           </>
                         )}
@@ -12227,7 +12244,7 @@ export function LingoWorkspace({
                         <button
                           type="button"
                           onClick={handleGenerateFreshPaper}
-                          className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                          className="w-full flex items-center justify-center gap-2 rounded-xl bg-student-primary py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
                         >
                           <Sparkles className="h-4 w-4" />
                           <span>Generate Fresh Paper</span>
@@ -12240,9 +12257,9 @@ export function LingoWorkspace({
                           stopAudio();
                           setTenseMode('guide');
                         }}
-                        className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#e7e9ef] bg-slate-50 py-2 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-colors shadow-2xs"
+                        className="w-full flex items-center justify-center gap-2 rounded-xl border border-student-border bg-slate-50 py-2 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors shadow-card"
                       >
-                        <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
+                        <BookOpen className="h-3.5 w-3.5 text-student-primary" />
                         <span>12 Tenses Reference Guide</span>
                       </button>
                     </div>
@@ -12254,12 +12271,12 @@ export function LingoWorkspace({
               /* ── SUB-VIEW B: 12 TENSES MASTERCLASS REFERENCE ───────────────────────── */
               <div className="flex-1 min-h-0 flex gap-4 overflow-hidden">
                 {/* Left: 12 Tenses Navigation Accordion (280px) */}
-                <div className="w-72 shrink-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-[#e7e9ef] p-3 shadow-2xs">
-                  <div className="flex items-center justify-between pb-2 px-1 border-b border-[#e7e9ef]">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                <div className="w-72 shrink-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-student-border p-3 shadow-card">
+                  <div className="flex items-center justify-between pb-2 px-1 border-b border-student-border">
+                    <span className="text-xs font-bold uppercase tracking-wider text-student-muted">
                       12 English Tenses
                     </span>
-                    <span className="rounded-full bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                    <span className="rounded-full bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                       12 Modules
                     </span>
                   </div>
@@ -12277,15 +12294,15 @@ export function LingoWorkspace({
                             setTenseGuideSubTab('rules');
                           }}
                           className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-left transition-all ${isSel
-                            ? 'bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs'
-                            : 'text-[#202438] hover:bg-slate-50 font-medium'
+                            ? 'bg-student-soft text-student-primary font-bold shadow-card'
+                            : 'text-student-ink hover:bg-slate-50 font-medium'
                             }`}
                         >
                           <div className="truncate pr-2">
                             <div className="text-xs font-bold truncate">{t.name}</div>
-                            <div className="text-[10px] text-[#73798b] truncate">{t.category}</div>
+                            <div className="text-[10px] text-student-muted truncate">{t.category}</div>
                           </div>
-                          <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold border border-[#e7e9ef]">
+                          <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold border border-student-border">
                             {t.quiz.length} Qs
                           </span>
                         </button>
@@ -12299,7 +12316,7 @@ export function LingoWorkspace({
                       stopAudio();
                       setTenseMode('quiz');
                     }}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] transition-colors shadow-xs"
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-student-primary py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover transition-colors shadow-xs"
                   >
                     <BookCheck className="h-3.5 w-3.5" />
                     <span>Return to Diagnostic Exam</span>
@@ -12307,19 +12324,19 @@ export function LingoWorkspace({
                 </div>
 
                 {/* Right: Masterclass Content for Selected Tense */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-[#e7e9ef] p-6 shadow-2xs">
+                <div className="flex-1 min-w-0 flex flex-col justify-between overflow-hidden bg-white rounded-2xl border border-student-border p-6 shadow-card">
                   {/* Tense Header & Subtab Switch */}
-                  <div className="flex items-center justify-between pb-3 border-b border-[#e7e9ef] shrink-0">
+                  <div className="flex items-center justify-between pb-3 border-b border-student-border shrink-0">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#5555d9]">
+                        <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-bold uppercase text-student-primary">
                           {activeTenseGuide.category}
                         </span>
-                        <h3 className="text-lg font-bold text-[#202438]">
+                        <h3 className="text-lg font-bold text-student-ink">
                           {activeTenseGuide.name}
                         </h3>
                       </div>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Lesson {activeTenseGuide.lessonId}: {activeTenseGuide.lessonTitle}
                       </p>
                     </div>
@@ -12329,8 +12346,8 @@ export function LingoWorkspace({
                         type="button"
                         onClick={() => setTenseGuideSubTab('rules')}
                         className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${tenseGuideSubTab === 'rules'
-                          ? 'bg-white text-[#202438] shadow-2xs'
-                          : 'text-[#73798b] hover:text-[#202438]'
+                          ? 'bg-white text-student-ink shadow-card'
+                          : 'text-student-muted hover:text-student-ink'
                           }`}
                       >
                         Grammar Rules & Structure
@@ -12339,8 +12356,8 @@ export function LingoWorkspace({
                         type="button"
                         onClick={() => setTenseGuideSubTab('quiz')}
                         className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${tenseGuideSubTab === 'quiz'
-                          ? 'bg-white text-[#202438] shadow-2xs'
-                          : 'text-[#73798b] hover:text-[#202438]'
+                          ? 'bg-white text-student-ink shadow-card'
+                          : 'text-student-muted hover:text-student-ink'
                           }`}
                       >
                         Practice Drills ({activeTenseGuide.quiz.length})
@@ -12353,45 +12370,45 @@ export function LingoWorkspace({
                     {tenseGuideSubTab === 'rules' ? (
                       <>
                         {/* Formula Card */}
-                        <div className="bg-[#eeedff]/40 rounded-xl p-4 border border-[#5555d9]/30 space-y-1.5">
+                        <div className="bg-student-soft/40 rounded-xl p-4 border border-student-primary/30 space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5555d9]">
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-student-primary">
                               Tense Construction Formula
                             </span>
                             <button
                               type="button"
                               onClick={() => playAudio(activeTenseGuide.formula)}
-                              className="flex items-center gap-1.5 text-xs font-semibold text-[#5555d9] hover:underline"
+                              className="flex items-center gap-1.5 text-xs font-semibold text-student-primary hover:underline"
                             >
                               <Volume2 className="h-3.5 w-3.5" />
                               <span>Listen</span>
                             </button>
                           </div>
-                          <code className="block rounded-lg bg-white p-3 font-mono text-sm font-bold text-[#202438] border border-[#e7e9ef]">
+                          <code className="block rounded-lg bg-white p-3 font-mono text-sm font-bold text-student-ink border border-student-border">
                             {activeTenseGuide.formula}
                           </code>
                         </div>
 
                         {/* Usage Card */}
                         <div className="space-y-1.5">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">
                             Core Pedagogical Usage & Concept
                           </h4>
-                          <p className="text-sm text-[#202438] bg-slate-50 p-4 rounded-xl border border-slate-200/60 leading-relaxed font-medium">
+                          <p className="text-sm text-student-ink bg-slate-50 p-4 rounded-xl border border-slate-200/60 leading-relaxed font-medium">
                             {activeTenseGuide.usage}
                           </p>
                         </div>
 
                         {/* Keywords Pills */}
                         <div className="space-y-1.5">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">
                             Signal Words & Time Keywords
                           </h4>
                           <div className="flex flex-wrap gap-2">
                             {activeTenseGuide.keywords.map((kw) => (
                               <span
                                 key={kw}
-                                className="rounded-lg bg-white border border-[#e7e9ef] px-3 py-1 text-xs font-bold text-[#5555d9] shadow-2xs"
+                                className="rounded-lg bg-white border border-student-border px-3 py-1 text-xs font-bold text-student-primary shadow-card"
                               >
                                 {kw}
                               </span>
@@ -12416,10 +12433,10 @@ export function LingoWorkspace({
 
                         {/* Pedagogical Summary */}
                         <div className="space-y-1.5">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">
                             Grammatical Summary & Application Notes
                           </h4>
-                          <p className="text-xs text-[#73798b] leading-relaxed bg-white p-4 rounded-xl border border-[#e7e9ef]">
+                          <p className="text-xs text-student-muted leading-relaxed bg-white p-4 rounded-xl border border-student-border">
                             {activeTenseGuide.summary}
                           </p>
                         </div>
@@ -12428,7 +12445,7 @@ export function LingoWorkspace({
                       /* Drill Questions for this Tense */
                       <div className="space-y-4">
                         <div className="flex items-center justify-between pb-1">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                          <span className="text-xs font-bold uppercase tracking-wider text-student-muted">
                             Targeted Drills ({activeTenseGuide.quiz.length} Questions)
                           </span>
                         </div>
@@ -12441,16 +12458,16 @@ export function LingoWorkspace({
                           return (
                             <div
                               key={q.id}
-                              className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-3 shadow-2xs"
+                              className="rounded-xl border border-student-border bg-white p-4 space-y-3 shadow-card"
                             >
                               <div className="flex items-start justify-between gap-3">
-                                <span className="text-sm font-bold text-[#202438]">
+                                <span className="text-sm font-bold text-student-ink">
                                   {qIdx + 1}. {q.question}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => playAudio(q.question.replace(/_{2,}/g, 'blank'))}
-                                  className="shrink-0 text-[#73798b] hover:text-[#5555d9]"
+                                  className="shrink-0 text-student-muted hover:text-student-primary"
                                   title="Listen"
                                 >
                                   <Volume2 className="h-4 w-4" />
@@ -12460,9 +12477,9 @@ export function LingoWorkspace({
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                 {q.options.map((opt) => {
                                   const isSel = userAns === opt;
-                                  let style = 'bg-slate-50 border-slate-200 text-[#202438] hover:bg-slate-100';
+                                  let style = 'bg-slate-50 border-slate-200 text-student-ink hover:bg-slate-100';
                                   if (isSel && !isChk) {
-                                    style = 'bg-[#eeedff] border-[#5555d9] text-[#5555d9] font-bold';
+                                    style = 'bg-student-soft border-student-primary text-student-primary font-bold';
                                   } else if (isChk) {
                                     if (opt === q.answer) {
                                       style = 'bg-emerald-50 border-emerald-500 text-emerald-800 font-bold';
@@ -12494,7 +12511,7 @@ export function LingoWorkspace({
                                     onClick={() =>
                                       setGuideQuizChecked((prev) => ({ ...prev, [q.id]: true }))
                                     }
-                                    className="rounded-lg bg-[#5555d9] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#4343c4] disabled:opacity-40 transition-all"
+                                    className="rounded-lg bg-student-primary px-3 py-1.5 text-[11px] font-bold text-white hover:bg-student-primary-hover disabled:opacity-40 transition-all"
                                   >
                                     Check
                                   </button>
@@ -12507,7 +12524,7 @@ export function LingoWorkspace({
                                   </span>
                                 )}
                                 {isChk && (
-                                  <span className="text-[11px] text-[#73798b]">
+                                  <span className="text-[11px] text-student-muted">
                                     {q.explanation}
                                   </span>
                                 )}
@@ -12523,27 +12540,27 @@ export function LingoWorkspace({
             ) : (
               /* ── SUB-VIEW C: SCORE & PERFORMANCE SUMMARY VIEW ──────────────────────── */
                             /* ── SUB-VIEW C: SCORE & PERFORMANCE SUMMARY VIEW ──────────────────────── */
-              <div className="flex-1 min-h-0 overflow-y-auto bg-white rounded-2xl border border-[#e7e9ef] p-8 shadow-2xs space-y-6">
+              <div className="flex-1 min-h-0 overflow-y-auto bg-white rounded-2xl border border-student-border p-8 shadow-card space-y-6">
                 {/* Result Hero Banner */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-2xl bg-gradient-to-r from-[#eeedff] to-white border border-[#5555d9]/30">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-2xl bg-gradient-to-r from-student-soft to-white border border-student-primary/30">
                   <div className="space-y-2 text-center sm:text-left">
-                    <span className="rounded-full bg-[#5555d9] px-3 py-1 text-xs font-bold text-white uppercase tracking-wider">
+                    <span className="rounded-full bg-student-primary px-3 py-1 text-xs font-bold text-white uppercase tracking-wider">
                       Assessment Diagnostics
                     </span>
-                    <h2 className="text-2xl font-bold text-[#202438]">
+                    <h2 className="text-2xl font-bold text-student-ink">
                       Tense-Wise Examination Result
                     </h2>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       Candidate: <strong>{displayStudentId}</strong> · Attempt #{tenseAttemptCount} ({currentPaperType === 'procedural' ? 'Procedurally Generated 50-Question Paper' : 'Standard Baseline Paper'}) · Time spent: {Math.floor((1500 - tenseTimerSeconds) / 60)}m {(1500 - tenseTimerSeconds) % 60}s
                     </p>
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <div className="text-center p-4 bg-white rounded-xl border border-[#e7e9ef] shadow-2xs min-w-[130px]">
-                      <div className="text-3xl font-extrabold text-[#5555d9]">
+                    <div className="text-center p-4 bg-white rounded-xl border border-student-border shadow-card min-w-[130px]">
+                      <div className="text-3xl font-extrabold text-student-primary">
                         {examEvaluation.score} / 50
                       </div>
-                      <div className="text-xs font-bold text-[#73798b] uppercase tracking-wider mt-1">
+                      <div className="text-xs font-bold text-student-muted uppercase tracking-wider mt-1">
                         Score: {examEvaluation.percentage}%
                       </div>
                     </div>
@@ -12570,7 +12587,7 @@ export function LingoWorkspace({
 
                 {/* Section Breakdown Grid */}
                 <div className="space-y-3">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#73798b]">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-student-muted">
                     Curricular Section Breakdown
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -12602,13 +12619,13 @@ export function LingoWorkspace({
                     ].map((sec) => (
                       <div
                         key={sec.key}
-                        className="rounded-xl border border-[#e7e9ef] p-4 bg-slate-50/50 space-y-2"
+                        className="rounded-xl border border-student-border p-4 bg-slate-50/50 space-y-2"
                       >
-                        <div className="text-xs font-bold text-[#202438]">{sec.title}</div>
-                        <div className="text-[11px] text-[#73798b]">{sec.range}</div>
-                        <div className="flex items-center justify-between text-sm font-bold pt-2 border-t border-[#e7e9ef]">
+                        <div className="text-xs font-bold text-student-ink">{sec.title}</div>
+                        <div className="text-[11px] text-student-muted">{sec.range}</div>
+                        <div className="flex items-center justify-between text-sm font-bold pt-2 border-t border-student-border">
                           <span>Correct:</span>
-                          <span className="text-[#5555d9]">
+                          <span className="text-student-primary">
                             {sec.data.correct} / {sec.data.total} ({Math.round((sec.data.correct / sec.data.total) * 100)}%)
                           </span>
                         </div>
@@ -12636,14 +12653,14 @@ export function LingoWorkspace({
                 )}
 
                 {/* Bottom Action Buttons */}
-                <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#e7e9ef]">
+                <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-student-border">
                   <button
                     type="button"
                     onClick={() => {
                       stopAudio();
                       setTenseMode('quiz');
                     }}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                   >
                     <BookCheck className="h-4 w-4" />
                     <span>Review All 50 Questions & Explanations</span>
@@ -12663,7 +12680,7 @@ export function LingoWorkspace({
                       setSelectedSpaceId('13_scores_and_progress');
                       setActiveTab('dashboard');
                     }}
-                    className="flex items-center gap-2 rounded-xl bg-[#202438] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#151724] transition-all shadow-xs"
+                    className="flex items-center gap-2 rounded-xl bg-student-ink px-5 py-2.5 text-xs font-bold text-white hover:bg-[#151724] transition-all shadow-xs"
                   >
                     <Award className="h-4 w-4 text-amber-400" />
                     <span>View in Scores & Progress</span>
@@ -12674,9 +12691,9 @@ export function LingoWorkspace({
                       stopAudio();
                       setActiveTab('dashboard');
                     }}
-                    className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-5 py-2.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs"
+                    className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-5 py-2.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all shadow-card"
                   >
-                    <LayoutDashboard className="h-4 w-4 text-[#5555d9]" />
+                    <LayoutDashboard className="h-4 w-4 text-student-primary" />
                     <span>Return to Dashboard</span>
                   </button>
                   <button
@@ -12685,7 +12702,7 @@ export function LingoWorkspace({
                       stopAudio();
                       setTenseMode('guide');
                     }}
-                    className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-5 py-2.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs"
+                    className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-5 py-2.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all shadow-card"
                   >
                     <BookOpen className="h-4 w-4" />
                     <span>Study 12 Tenses Masterclass</span>
@@ -12697,16 +12714,16 @@ export function LingoWorkspace({
             {/* ── FINISH EXAM CONFIRMATION MODAL ───────────────────────────── */}
             {showFinishConfirmModal && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e7e9ef] space-y-4">
+                <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-student-border space-y-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700 shrink-0">
                       <AlertCircle className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         Ready to finish your exam?
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         You have answered <strong>{examEvaluation.answeredCount}</strong> of 50 questions
                         ({examEvaluation.unansweredCount} remaining).
                       </p>
@@ -12723,7 +12740,7 @@ export function LingoWorkspace({
                     <button
                       type="button"
                       onClick={() => setShowFinishConfirmModal(false)}
-                      className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors"
+                      className="rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-student-muted hover:bg-slate-50 transition-colors"
                     >
                       Continue Test
                     </button>
@@ -12741,7 +12758,7 @@ export function LingoWorkspace({
           </main>
         ) : (currentSpace.id === '09_reading_and_listening_lab' || currentSpace.sidebarLabel === 'Reading_Listening_Lab') ? (
           /* ── VIEW 2D: READING & LISTENING LAB (DATABASE: READ UP SPEED UP & ACTIVE LISTENING) ── */
-          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-[#f8f9fb] relative">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-3 bg-student-canvas relative">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button
@@ -12752,14 +12769,14 @@ export function LingoWorkspace({
                   setIsCustomStopwatchRunning(false);
                   setActiveTab('dashboard');
                 }}
-                className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors"
+                className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to dashboard
               </button>
 
               {/* Lesson Switcher Pill */}
-              <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white p-1 shadow-2xs">
+              <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white p-1 shadow-card">
                 <button
                   type="button"
                   onClick={() => {
@@ -12769,8 +12786,8 @@ export function LingoWorkspace({
                     setRlLabMode('read_up_speed_up');
                   }}
                   className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${rlLabMode === 'read_up_speed_up'
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-student-primary text-white shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                     }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
@@ -12785,8 +12802,8 @@ export function LingoWorkspace({
                     setRlLabMode('active_listening');
                   }}
                   className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${rlLabMode === 'active_listening'
-                      ? 'bg-[#5555d9] text-white shadow-xs'
-                      : 'text-[#73798b] hover:text-[#202438]'
+                      ? 'bg-student-primary text-white shadow-xs'
+                      : 'text-student-muted hover:text-student-ink'
                     }`}
                 >
                   <Headphones className="h-3.5 w-3.5" />
@@ -12795,8 +12812,8 @@ export function LingoWorkspace({
               </div>
 
               {/* Status Indicator */}
-              <div className="flex items-center gap-2 text-xs text-[#73798b]">
-                <span className={`flex h-2 w-2 rounded-full ${isPlayingAudio ? 'bg-amber-500 animate-pulse' : 'bg-[#31835f]'}`} />
+              <div className="flex items-center gap-2 text-xs text-student-muted">
+                <span className={`flex h-2 w-2 rounded-full ${isPlayingAudio ? 'bg-amber-500 animate-pulse' : 'bg-student-primary'}`} />
                 <span>{isPlayingAudio ? 'Audio Speaking...' : 'Reading & Listening Lab Active'}</span>
               </div>
             </div>
@@ -12814,10 +12831,10 @@ export function LingoWorkspace({
                     speedLevelIdx + 1 <= unlockedSpeedTaskMax;
 
                   return (
-                    <div className="flex flex-wrap items-center justify-between rounded-xl border border-[#e7e9ef] bg-white px-4 py-2.5 shadow-2xs shrink-0 gap-3">
+                    <div className="flex flex-wrap items-center justify-between rounded-xl border border-student-border bg-white px-4 py-2.5 shadow-card shrink-0 gap-3">
                       <div className="flex items-center gap-3 flex-1 min-w-[280px]">
-                        <label htmlFor="read-up-speed-up-select" className="text-xs font-bold text-[#73798b] whitespace-nowrap flex items-center gap-1.5">
-                          <Timer className="h-3.5 w-3.5 text-[#5555d9]" />
+                        <label htmlFor="read-up-speed-up-select" className="text-xs font-bold text-student-muted whitespace-nowrap flex items-center gap-1.5">
+                          <Timer className="h-3.5 w-3.5 text-student-primary" />
                           <span>Reading Task:</span>
                         </label>
                         <div className="relative flex-1 max-w-lg">
@@ -12825,7 +12842,7 @@ export function LingoWorkspace({
                             id="read-up-speed-up-select"
                             value={speedLevelIdx}
                             onChange={(e) => handleSelectSpeedLevel(Number(e.target.value))}
-                            className="w-full appearance-none rounded-xl border border-[#d6d9e4] bg-[#f8f9fb] hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none focus:ring-2 focus:ring-[#5555d9]/20 transition-all cursor-pointer shadow-2xs"
+                            className="w-full appearance-none rounded-xl border border-student-border bg-student-canvas hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-student-ink focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20 transition-all cursor-pointer shadow-card"
                           >
                             <optgroup label="Timed Reading Tasks (Sequential Progression)">
                               {READ_UP_SPEED_UP_DATA.exercises.map((ex, idx) => {
@@ -12846,7 +12863,7 @@ export function LingoWorkspace({
                               </option>
                             </optgroup>
                           </select>
-                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#73798b]" />
+                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-student-muted" />
                         </div>
 
                         {/* Level badge */}
@@ -12857,26 +12874,26 @@ export function LingoWorkspace({
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : currentEx.levelCode === 'medium'
                                 ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-purple-50 text-purple-700 border border-purple-200'
+                                : 'bg-student-soft text-student-primary border border-student-primary/25'
                             }`}
                           >
                             {currentEx.levelCode}
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider shrink-0 hidden sm:inline-flex bg-student-soft text-student-primary border border-student-primary/25">
                             Live WPM
                           </span>
                         )}
 
                         {/* Stepper buttons (Prev / Next) */}
-                        <div className="flex items-center gap-1 border-l border-[#e7e9ef] pl-2">
+                        <div className="flex items-center gap-1 border-l border-student-border pl-2">
                           <button
                             type="button"
                             disabled={!hasPrev}
                             onClick={() => {
                               if (hasPrev) handleSelectSpeedLevel(speedLevelIdx - 1);
                             }}
-                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="p-1.5 rounded-lg border border-student-border text-student-muted hover:text-student-ink hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             title="Previous Task"
                           >
                             <ChevronLeft className="h-4 w-4" />
@@ -12887,7 +12904,7 @@ export function LingoWorkspace({
                             onClick={() => {
                               if (hasNext) handleSelectSpeedLevel(speedLevelIdx + 1);
                             }}
-                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="p-1.5 rounded-lg border border-student-border text-student-muted hover:text-student-ink hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             title={hasNext ? 'Next Task' : 'Next Task is locked (submit current task to unlock)'}
                           >
                             <ChevronRight className="h-4 w-4" />
@@ -12897,8 +12914,8 @@ export function LingoWorkspace({
 
                       {/* Right side controls: Hindi toggle & Phase */}
                       {!isCustom && (
-                        <div className="flex items-center gap-3 text-xs text-[#73798b] shrink-0">
-                          <span className="text-xs font-semibold text-[#73798b] hidden md:inline">
+                        <div className="flex items-center gap-3 text-xs text-student-muted shrink-0">
+                          <span className="text-xs font-semibold text-student-muted hidden md:inline">
                             Task {speedLevelIdx + 1} of {READ_UP_SPEED_UP_DATA.exercises.length}
                           </span>
 
@@ -12907,7 +12924,7 @@ export function LingoWorkspace({
                             onClick={() => setSpeedShowHindi((v) => !v)}
                             className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                               speedShowHindi
-                                ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                ? 'border-student-primary bg-student-soft text-student-primary hover:bg-student-primary hover:text-white'
                                 : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                             }`}
                             title={speedShowHindi ? 'Click to hide Hindi translations' : 'Click to show Hindi translations'}
@@ -12916,7 +12933,7 @@ export function LingoWorkspace({
                             <span>{speedShowHindi ? 'Hide Hindi' : 'Show Hindi'}</span>
                           </button>
 
-                          <span className="font-semibold text-[#5555d9] border-l border-[#e7e9ef] pl-3 hidden lg:inline">
+                          <span className="font-semibold text-student-primary border-l border-student-border pl-3 hidden lg:inline">
                             Phase: {speedReadingPhase === 'reading' ? '1. Read Passage' : speedReadingPhase === 'quiz' ? '2. Answer Quiz' : '3. Results'}
                           </span>
                         </div>
@@ -12929,20 +12946,20 @@ export function LingoWorkspace({
                 {speedLevelIdx < READ_UP_SPEED_UP_DATA.exercises.length ? (() => {
                   if (speedLevelIdx > unlockedSpeedTaskMax) {
                     return (
-                      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-2xl border border-[#e7e9ef] bg-white p-8 text-center space-y-4">
+                      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-2xl border border-student-border bg-white p-8 text-center space-y-4">
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
                           <Lock className="h-8 w-8" />
                         </div>
                         <div className="space-y-1 max-w-md">
-                          <h3 className="text-base font-bold text-[#202438]">This Task is Locked</h3>
-                          <p className="text-xs text-[#73798b]">
+                          <h3 className="text-base font-bold text-student-ink">This Task is Locked</h3>
+                          <p className="text-xs text-student-muted">
                             Complete and submit previous tasks in sequence to unlock Task {speedLevelIdx + 1}.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleSelectSpeedLevel(unlockedSpeedTaskMax)}
-                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                          className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                         >
                           <span>Go to Current Task (Task {unlockedSpeedTaskMax + 1})</span>
                           <ArrowRight className="h-4 w-4" />
@@ -12959,19 +12976,19 @@ export function LingoWorkspace({
                   return (
                     <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
                       {/* ── LEFT HAND SIDE: SCROLLABLE FIXED PASSAGE DIV ── */}
-                      <div className="lg:col-span-6 flex flex-col min-h-0 rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs overflow-hidden">
+                      <div className="lg:col-span-6 flex flex-col min-h-0 rounded-2xl border border-student-border bg-white p-5 shadow-card overflow-hidden">
                         {/* Passage Header */}
-                        <div className="flex items-center justify-between pb-3.5 border-b border-[#e7e9ef] shrink-0">
+                        <div className="flex items-center justify-between pb-3.5 border-b border-student-border shrink-0">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-extrabold text-[#5555d9]">
+                              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-extrabold text-student-primary">
                                 {currentEx.badge}
                               </span>
                               <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
                                 {wordCount} words
                               </span>
                             </div>
-                            <h2 className="text-base font-bold text-[#202438]">{currentEx.title}</h2>
+                            <h2 className="text-base font-bold text-student-ink">{currentEx.title}</h2>
                           </div>
 
                           {/* Audio & Translation Controls */}
@@ -12980,9 +12997,9 @@ export function LingoWorkspace({
                               <button
                                 type="button"
                                 onClick={() => setSpeedShowHindi((v) => !v)}
-                                className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition-all shadow-2xs cursor-pointer ${
+                                className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition-all shadow-card cursor-pointer ${
                                   speedShowHindi
-                                    ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                    ? 'border-student-primary bg-student-soft text-student-primary hover:bg-student-primary hover:text-white'
                                     : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                                 }`}
                               >
@@ -12997,20 +13014,20 @@ export function LingoWorkspace({
                                 if (isPlayingAudio) stopAudio();
                                 else playAudio(currentEx.passage);
                               }}
-                              className="flex items-center gap-1.5 rounded-xl border border-[#5555d9] bg-[#eeedff] px-2.5 py-1 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9] hover:text-white transition-all shadow-2xs cursor-pointer"
+                              className="flex items-center gap-1.5 rounded-xl border border-student-primary bg-student-soft px-2.5 py-1 text-xs font-bold text-student-primary hover:bg-student-primary hover:text-white transition-all shadow-card cursor-pointer"
                             >
                               {isPlayingAudio ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                               <span>{isPlayingAudio ? 'Stop' : 'Read Aloud'}</span>
                             </button>
 
-                            <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 text-[10px] font-semibold text-[#73798b]">
+                            <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 text-[10px] font-semibold text-student-muted">
                               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                                 <button
                                   key={spd}
                                   type="button"
                                   onClick={() => setAudioSpeed(spd)}
                                   className={`rounded px-1.5 py-0.5 transition-all cursor-pointer ${
-                                    audioSpeed === spd ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                                    audioSpeed === spd ? 'bg-white font-bold text-student-primary shadow-card' : 'hover:text-student-ink'
                                   }`}
                                 >
                                   {spd}
@@ -13023,15 +13040,15 @@ export function LingoWorkspace({
                         {/* Passage Body: Scrollable & Fixed */}
                         <div className="flex-1 min-h-0 overflow-y-auto py-3.5 pr-2">
                           <div className="space-y-3">
-                            <div className="flex items-center gap-1.5 text-xs text-[#73798b] font-semibold">
-                              <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
+                            <div className="flex items-center gap-1.5 text-xs text-student-muted font-semibold">
+                              <BookOpen className="h-3.5 w-3.5 text-student-primary" />
                               <span>Reading Passage (Reference text for comprehension questions on the right):</span>
                             </div>
-                            <div className="text-[14.5px] leading-[1.85] text-[#202438] font-normal tracking-wide whitespace-pre-line bg-[#fbfbfe] p-5 rounded-2xl border border-[#e7e9ef]/80 select-text">
+                            <div className="text-[14.5px] leading-[1.85] text-student-ink font-normal tracking-wide whitespace-pre-line bg-student-canvas p-5 rounded-2xl border border-student-border/80 select-text">
                               {currentEx.passage}
                             </div>
                             {speedShowHindi && currentEx.passageHi && (
-                              <div className="mt-4 pt-4 border-t border-[#e7e9ef]">
+                              <div className="mt-4 pt-4 border-t border-student-border">
                                 <div className="flex items-center justify-between mb-2">
                                   <div className="flex items-center gap-2">
                                     <span className="rounded-md bg-amber-100 text-amber-900 px-2 py-0.5 text-[11px] font-bold border border-amber-200">
@@ -13056,76 +13073,76 @@ export function LingoWorkspace({
                         </div>
 
                         {/* Passage Footer Info */}
-                        <div className="pt-3 border-t border-[#e7e9ef] shrink-0 flex items-center justify-between text-xs text-[#73798b]">
+                        <div className="pt-3 border-t border-student-border shrink-0 flex items-center justify-between text-xs text-student-muted">
                           <div className="flex items-center gap-1.5">
-                            <Sparkles className="h-3.5 w-3.5 text-[#5555d9]" />
+                            <Sparkles className="h-3.5 w-3.5 text-student-primary" />
                             <span>{currentEx.instruction}</span>
                           </div>
-                          <span className="text-[11px] font-semibold text-[#8c93a8]">
+                          <span className="text-[11px] font-semibold text-student-muted">
                             Scrollable Reference Passage
                           </span>
                         </div>
                       </div>
 
                       {/* ── RIGHT HAND SIDE: QUIZ & RESULTS DIV ── */}
-                      <div className="lg:col-span-6 flex flex-col min-h-0 rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs overflow-hidden">
+                      <div className="lg:col-span-6 flex flex-col min-h-0 rounded-2xl border border-student-border bg-white p-5 shadow-card overflow-hidden">
                         {/* Phase 1: Reading Pace & Start Quiz Card */}
                         {speedReadingPhase === 'reading' && (
                           <div className="flex-1 min-h-0 flex flex-col justify-between">
-                            <div className="flex items-center justify-between pb-3.5 border-b border-[#e7e9ef] shrink-0">
+                            <div className="flex items-center justify-between pb-3.5 border-b border-student-border shrink-0">
                               <div className="space-y-0.5">
-                                <span className="text-xs font-bold uppercase tracking-wider text-[#5555d9]">
+                                <span className="text-xs font-bold uppercase tracking-wider text-student-primary">
                                   Step 1: Reading Pace Timer
                                 </span>
-                                <h3 className="text-base font-bold text-[#202438]">
+                                <h3 className="text-base font-bold text-student-ink">
                                   Timed Reading in Progress
                                 </h3>
                               </div>
-                              <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-[#e7e9ef] px-3.5 py-1.5">
-                                <Timer className="h-4 w-4 text-[#5555d9] animate-pulse" />
-                                <span className="text-xs font-mono font-bold text-[#202438]">{timeFormatted}</span>
+                              <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-student-border px-3.5 py-1.5">
+                                <Timer className="h-4 w-4 text-student-primary animate-pulse" />
+                                <span className="text-xs font-mono font-bold text-student-ink">{timeFormatted}</span>
                               </div>
                             </div>
 
                             <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center text-center p-4">
                               <div className="max-w-md space-y-4 my-auto">
-                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eeedff] text-[#5555d9]">
+                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-student-soft text-student-primary">
                                   <BookOpen className="h-7 w-7" />
                                 </div>
 
                                 <div>
-                                  <h4 className="text-lg font-bold text-[#202438]">
+                                  <h4 className="text-lg font-bold text-student-ink">
                                     Read the Passage on the Left
                                   </h4>
-                                  <p className="text-xs text-[#73798b] mt-1.5 leading-relaxed">
+                                  <p className="text-xs text-student-muted mt-1.5 leading-relaxed">
                                     Take your time to read the passage on the left side. When you finish reading, click the button below to start the comprehension quiz questions on this panel!
                                   </p>
                                 </div>
 
-                                <div className="rounded-2xl border border-[#e7e9ef] bg-[#fafbfc] p-4 flex items-center justify-around">
+                                <div className="rounded-2xl border border-student-border bg-student-canvas p-4 flex items-center justify-around">
                                   <div>
-                                    <span className="text-[10px] font-bold uppercase text-[#8c93a8] block">Passage Words</span>
-                                    <span className="text-xl font-extrabold text-[#202438]">{wordCount}</span>
+                                    <span className="text-[10px] font-bold uppercase text-student-muted block">Passage Words</span>
+                                    <span className="text-xl font-extrabold text-student-ink">{wordCount}</span>
                                   </div>
                                   <div className="h-8 w-px bg-slate-200" />
                                   <div>
-                                    <span className="text-[10px] font-bold uppercase text-[#8c93a8] block">Target Time</span>
-                                    <span className="text-xl font-extrabold text-[#5555d9]">~{currentEx.durationMinutes}m</span>
+                                    <span className="text-[10px] font-bold uppercase text-student-muted block">Target Time</span>
+                                    <span className="text-xl font-extrabold text-student-primary">~{currentEx.durationMinutes}m</span>
                                   </div>
                                   <div className="h-8 w-px bg-slate-200" />
                                   <div>
-                                    <span className="text-[10px] font-bold uppercase text-[#8c93a8] block">Quiz Questions</span>
+                                    <span className="text-[10px] font-bold uppercase text-student-muted block">Quiz Questions</span>
                                     <span className="text-xl font-extrabold text-emerald-600">{currentEx.questions.length} MCQs</span>
                                   </div>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="pt-3.5 border-t border-[#e7e9ef] shrink-0">
+                            <div className="pt-3.5 border-t border-student-border shrink-0">
                               <button
                                 type="button"
                                 onClick={() => handleFinishReadingPassage(currentEx)}
-                                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] py-3.5 px-6 text-xs font-extrabold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                                className="w-full flex items-center justify-center gap-2 rounded-xl bg-student-primary py-3.5 px-6 text-xs font-extrabold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                               >
                                 <span>I'm Done Reading — Start Quiz ({currentEx.questions.length} Questions)</span>
                                 <ArrowRight className="h-4 w-4" />
@@ -13138,17 +13155,17 @@ export function LingoWorkspace({
                         {speedReadingPhase === 'quiz' && (
                           <div className="flex-1 min-h-0 flex flex-col justify-between">
                             {/* Quiz Header */}
-                            <div className="flex items-center justify-between pb-3.5 border-b border-[#e7e9ef] shrink-0">
+                            <div className="flex items-center justify-between pb-3.5 border-b border-student-border shrink-0">
                               <div className="space-y-0.5">
                                 <div className="flex items-center gap-2">
                                   <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
                                     Reading Speed: {calculatedWpm} WPM ({timeFormatted})
                                   </span>
-                                  <span className="text-xs text-[#73798b]">
+                                  <span className="text-xs text-student-muted">
                                     Question {speedQuizCurrentQ + 1} of {currentEx.questions.length}
                                   </span>
                                 </div>
-                                <h3 className="text-sm font-bold text-[#202438]">{currentEx.title} — Comprehension</h3>
+                                <h3 className="text-sm font-bold text-student-ink">{currentEx.title} — Comprehension</h3>
                               </div>
 
                               <div className="flex items-center gap-2">
@@ -13158,7 +13175,7 @@ export function LingoWorkspace({
                                     onClick={() => setSpeedShowHindi((v) => !v)}
                                     className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                                       speedShowHindi
-                                        ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                        ? 'border-student-primary bg-student-soft text-student-primary hover:bg-student-primary hover:text-white'
                                         : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                                     }`}
                                   >
@@ -13169,7 +13186,7 @@ export function LingoWorkspace({
                                 <button
                                   type="button"
                                   onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
-                                  className="flex items-center gap-1.5 text-xs font-semibold text-[#73798b] hover:text-[#202438] hover:underline cursor-pointer"
+                                  className="flex items-center gap-1.5 text-xs font-semibold text-student-muted hover:text-student-ink hover:underline cursor-pointer"
                                   title="Restart reading timer and quiz from beginning"
                                 >
                                   <RotateCcw className="h-3 w-3" />
@@ -13187,11 +13204,11 @@ export function LingoWorkspace({
 
                                 return (
                                   <div className="space-y-4">
-                                    <div className="rounded-xl bg-slate-50 p-4 border border-[#e7e9ef]">
-                                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+                                    <div className="rounded-xl bg-slate-50 p-4 border border-student-border">
+                                      <span className="text-[11px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                                         Question {speedQuizCurrentQ + 1}
                                       </span>
-                                      <h4 className="text-sm font-bold text-[#202438] leading-snug">{currQ.question}</h4>
+                                      <h4 className="text-sm font-bold text-student-ink leading-snug">{currQ.question}</h4>
                                       {speedShowHindi && currQ.questionHi && (
                                         <p className="text-xs font-medium text-slate-600 mt-2 pt-2 border-t border-slate-200/60 leading-relaxed">
                                           {currQ.questionHi}
@@ -13211,15 +13228,15 @@ export function LingoWorkspace({
                                             onClick={() => setSpeedQuizAnswers((prev) => ({ ...prev, [currQ.id]: oIdx }))}
                                             className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-xs text-left transition-all cursor-pointer ${
                                               isChosen
-                                                ? 'border-[#5555d9] bg-[#eeedff]/60 text-[#111322] font-semibold ring-2 ring-[#5555d9]/25 shadow-xs'
-                                                : 'border-[#e7e9ef] bg-white hover:border-[#5555d9]/60 hover:bg-slate-50/70 text-[#202438]'
+                                                ? 'border-student-primary bg-student-soft/60 text-student-ink font-semibold ring-2 ring-student-primary/25 shadow-xs'
+                                                : 'border-student-border bg-white hover:border-student-primary/60 hover:bg-slate-50/70 text-student-ink'
                                             }`}
                                           >
                                             <div className="flex items-start gap-2.5">
                                               <span
                                                 className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold transition-colors shrink-0 mt-0.5 ${
                                                   isChosen
-                                                    ? 'bg-[#5555d9] text-white shadow-2xs'
+                                                    ? 'bg-student-primary text-white shadow-card'
                                                     : 'bg-slate-100 text-[#4c5166]'
                                                 }`}
                                               >
@@ -13236,7 +13253,7 @@ export function LingoWorkspace({
                                             </div>
                                             <div
                                               className={`h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ml-2 ${
-                                                isChosen ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300 bg-white'
+                                                isChosen ? 'border-student-primary bg-student-primary' : 'border-slate-300 bg-white'
                                               }`}
                                             >
                                               {isChosen && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
@@ -13246,10 +13263,10 @@ export function LingoWorkspace({
                                       })}
                                     </div>
 
-                                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-[#636a80] flex items-center justify-between">
+                                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-student-muted flex items-center justify-between">
                                       <span>
                                         {isAnswered ? (
-                                          <span className="text-[#5555d9] font-bold">
+                                          <span className="text-student-primary font-bold">
                                             ✓ Option {String.fromCharCode(65 + userSelected)} selected
                                           </span>
                                         ) : (
@@ -13258,7 +13275,7 @@ export function LingoWorkspace({
                                           </span>
                                         )}
                                       </span>
-                                      <span className="text-[11px] text-[#8c93a8]">
+                                      <span className="text-[11px] text-student-muted">
                                         Answers revealed after submit
                                       </span>
                                     </div>
@@ -13268,12 +13285,12 @@ export function LingoWorkspace({
                             </div>
 
                             {/* Footer Quiz Navigation */}
-                            <div className="flex items-center justify-between pt-3.5 border-t border-[#e7e9ef] shrink-0">
+                            <div className="flex items-center justify-between pt-3.5 border-t border-student-border shrink-0">
                               <button
                                 type="button"
                                 disabled={speedQuizCurrentQ === 0}
                                 onClick={() => setSpeedQuizCurrentQ((prev) => Math.max(0, prev - 1))}
-                                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-2 text-xs font-bold text-[#73798b] hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
+                                className="flex items-center gap-1.5 rounded-xl border border-student-border px-3.5 py-2 text-xs font-bold text-student-muted hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
                               >
                                 <ArrowLeft className="h-3.5 w-3.5" />
                                 <span>Previous</span>
@@ -13290,9 +13307,9 @@ export function LingoWorkspace({
                                       onClick={() => setSpeedQuizCurrentQ(idx)}
                                       className={`h-2.5 rounded-full transition-all cursor-pointer ${
                                         isCurrent
-                                          ? 'w-6 bg-[#5555d9]'
+                                          ? 'w-6 bg-student-primary'
                                           : isAns
-                                            ? 'w-2.5 bg-[#5555d9]/60'
+                                            ? 'w-2.5 bg-student-primary/60'
                                             : 'w-2.5 bg-slate-200'
                                       }`}
                                       title={`Question ${idx + 1}${isAns ? ' (Answered)' : ' (Unanswered)'}`}
@@ -13310,7 +13327,7 @@ export function LingoWorkspace({
                                     handleSubmitSpeedQuiz(currentEx);
                                   }
                                 }}
-                                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-colors cursor-pointer"
+                                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-colors cursor-pointer"
                               >
                                 <span>{speedQuizCurrentQ < currentEx.questions.length - 1 ? 'Next' : 'Submit Quiz'}</span>
                                 <ArrowRight className="h-3.5 w-3.5" />
@@ -13323,12 +13340,12 @@ export function LingoWorkspace({
                       {speedReadingPhase === 'results' && (
                         <div className="flex-1 min-h-0 flex flex-col justify-between">
                           {/* Results Header */}
-                          <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
+                          <div className="flex items-center justify-between pb-4 border-b border-student-border shrink-0">
                             <div className="space-y-1">
                               <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
                                 Verified Assessment Result
                               </span>
-                              <h3 className="text-base font-bold text-[#202438]">{currentEx.title} — Complete</h3>
+                              <h3 className="text-base font-bold text-student-ink">{currentEx.title} — Complete</h3>
                             </div>
 
                             <div className="flex items-center gap-2">
@@ -13338,7 +13355,7 @@ export function LingoWorkspace({
                                   onClick={() => setSpeedShowHindi((v) => !v)}
                                   className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                                     speedShowHindi
-                                      ? 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] hover:bg-[#5555d9] hover:text-white'
+                                      ? 'border-student-primary bg-student-soft text-student-primary hover:bg-student-primary hover:text-white'
                                       : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                                   }`}
                                 >
@@ -13349,7 +13366,7 @@ export function LingoWorkspace({
                               <button
                                 type="button"
                                 onClick={() => handleSelectSpeedLevel(speedLevelIdx)}
-                                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-1.5 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors cursor-pointer"
+                                className="flex items-center gap-1.5 rounded-xl border border-student-border px-3.5 py-1.5 text-xs font-bold text-student-muted hover:bg-slate-50 transition-colors cursor-pointer"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 <span>Retake Assessment</span>
@@ -13361,9 +13378,9 @@ export function LingoWorkspace({
                           <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2">
                             <div className="max-w-2xl mx-auto space-y-6">
                               <div className="grid grid-cols-3 gap-4">
-                                <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-4 text-center">
-                                  <span className="text-[11px] font-bold uppercase text-[#73798b] block mb-1">Comprehension</span>
-                                  <span className="text-2xl font-extrabold text-[#202438]">
+                                <div className="rounded-2xl border border-student-border bg-slate-50/70 p-4 text-center">
+                                  <span className="text-[11px] font-bold uppercase text-student-muted block mb-1">Comprehension</span>
+                                  <span className="text-2xl font-extrabold text-student-ink">
                                     {currentEx.questions.filter((q) => speedQuizAnswers[q.id] === q.correctIndex).length} / {currentEx.questions.length}
                                   </span>
                                   <span className="text-[11px] font-bold text-emerald-600 block mt-1">
@@ -13371,30 +13388,30 @@ export function LingoWorkspace({
                                   </span>
                                 </div>
 
-                                <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-4 text-center">
-                                  <span className="text-[11px] font-bold uppercase text-[#73798b] block mb-1">Reading Velocity</span>
-                                  <span className="text-2xl font-extrabold text-[#5555d9]">
+                                <div className="rounded-2xl border border-student-border bg-slate-50/70 p-4 text-center">
+                                  <span className="text-[11px] font-bold uppercase text-student-muted block mb-1">Reading Velocity</span>
+                                  <span className="text-2xl font-extrabold text-student-primary">
                                     {calculatedWpm || 180}
                                   </span>
-                                  <span className="text-[11px] font-bold text-[#5555d9] block mt-1">Words / Min</span>
+                                  <span className="text-[11px] font-bold text-student-primary block mt-1">Words / Min</span>
                                 </div>
 
-                                <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-4 text-center">
-                                  <span className="text-[11px] font-bold uppercase text-[#73798b] block mb-1">Time Elapsed</span>
-                                  <span className="text-2xl font-extrabold text-[#202438]">
+                                <div className="rounded-2xl border border-student-border bg-slate-50/70 p-4 text-center">
+                                  <span className="text-[11px] font-bold uppercase text-student-muted block mb-1">Time Elapsed</span>
+                                  <span className="text-2xl font-extrabold text-student-ink">
                                     {timeFormatted}
                                   </span>
-                                  <span className="text-[11px] font-semibold text-[#73798b] block mt-1">Total Time</span>
+                                  <span className="text-[11px] font-semibold text-student-muted block mt-1">Total Time</span>
                                 </div>
                               </div>
 
                               {/* Question Breakdown */}
                               <div className="space-y-4">
-                                <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-2">
-                                  <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                                <div className="flex items-center justify-between border-b border-student-border pb-2">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-student-muted">
                                     Question Review &amp; Explanations
                                   </span>
-                                  <span className="text-[11px] font-semibold text-[#5555d9]">
+                                  <span className="text-[11px] font-semibold text-student-primary">
                                     Answers &amp; reasoning revealed after submission
                                   </span>
                                 </div>
@@ -13420,7 +13437,7 @@ export function LingoWorkspace({
                                             >
                                               Question {idx + 1}
                                             </span>
-                                            <span className="font-bold text-[#202438] text-sm">
+                                            <span className="font-bold text-student-ink text-sm">
                                               {q.question}
                                             </span>
                                           </div>
@@ -13521,8 +13538,8 @@ export function LingoWorkspace({
                           </div>
 
                           {/* Footer Next Level CTA */}
-                          <div className="flex items-center justify-between pt-4 border-t border-[#e7e9ef] shrink-0">
-                            <span className="text-xs text-[#73798b]">
+                          <div className="flex items-center justify-between pt-4 border-t border-student-border shrink-0">
+                            <span className="text-xs text-student-muted">
                               Saved to verified student score history automatically.
                             </span>
 
@@ -13530,7 +13547,7 @@ export function LingoWorkspace({
                               <button
                                 type="button"
                                 onClick={() => handleSelectSpeedLevel(speedLevelIdx + 1)}
-                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                                className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                               >
                                 <span>Advance to Next Task ({READ_UP_SPEED_UP_DATA.exercises[speedLevelIdx + 1].level})</span>
                                 <ArrowRight className="h-4 w-4" />
@@ -13547,7 +13564,7 @@ export function LingoWorkspace({
                                     'Reading_Listening_Lab'
                                   );
                                 }}
-                                className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                                className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                                 title="Mark Read Up Speed Up completed and return to dashboard"
                               >
                                 <span>Save &amp; Quit</span>
@@ -13572,26 +13589,26 @@ export function LingoWorkspace({
                     const stopwatchFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
                     return (
-                      <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs">
+                      <div className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-student-border bg-white p-6 shadow-card">
                         {/* Header */}
-                        <div className="flex items-center justify-between pb-4 border-b border-[#e7e9ef] shrink-0">
+                        <div className="flex items-center justify-between pb-4 border-b border-student-border shrink-0">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-extrabold text-[#5555d9]">
+                              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-extrabold text-student-primary">
                                 {cEx.badge}
                               </span>
-                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-[#73798b]">
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-student-muted">
                                 {words} words • ~{estSec}s est.
                               </span>
                             </div>
-                            <h2 className="text-lg font-bold text-[#202438]">{cEx.title}</h2>
+                            <h2 className="text-lg font-bold text-student-ink">{cEx.title}</h2>
                           </div>
 
                           {/* Stopwatch Controls */}
                           <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-[#e7e9ef] px-3.5 py-1.5">
-                              <Timer className={`h-4 w-4 ${isCustomStopwatchRunning ? 'text-amber-500 animate-pulse' : 'text-[#73798b]'}`} />
-                              <span className="text-xs font-mono font-bold text-[#202438]">{stopwatchFormatted}</span>
+                            <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-student-border px-3.5 py-1.5">
+                              <Timer className={`h-4 w-4 ${isCustomStopwatchRunning ? 'text-amber-500 animate-pulse' : 'text-student-muted'}`} />
+                              <span className="text-xs font-mono font-bold text-student-ink">{stopwatchFormatted}</span>
                             </div>
 
                             {!isCustomStopwatchRunning && customWpmResult === null && (
@@ -13659,7 +13676,7 @@ export function LingoWorkspace({
                                   setCustomStopwatchSeconds(0);
                                   setIsCustomStopwatchRunning(false);
                                 }}
-                                className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] px-3.5 py-1.5 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors"
+                                className="flex items-center gap-1.5 rounded-xl border border-student-border px-3.5 py-1.5 text-xs font-bold text-student-muted hover:bg-slate-50 transition-colors"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 <span>Reset Timer</span>
@@ -13671,13 +13688,13 @@ export function LingoWorkspace({
                         {/* Text Input / Reading Box */}
                         <div className="flex-1 min-h-0 overflow-y-auto py-5 pr-2 space-y-4">
                           <div className="space-y-2">
-                            <div className="flex items-center justify-between text-xs text-[#73798b]">
+                            <div className="flex items-center justify-between text-xs text-student-muted">
                               <span className="font-semibold">Type or paste any English passage to test reading speed:</span>
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
                                   onClick={() => setCustomText(READ_UP_SPEED_UP_DATA.customLevel.defaultSampleText)}
-                                  className="text-[#5555d9] hover:underline font-semibold"
+                                  className="text-student-primary hover:underline font-semibold"
                                 >
                                   Load Sample Text
                                 </button>
@@ -13698,14 +13715,14 @@ export function LingoWorkspace({
                               disabled={isCustomStopwatchRunning}
                               rows={8}
                               placeholder="Paste any article, novel excerpt, or speech here..."
-                              className="w-full rounded-2xl border border-[#e7e9ef] bg-[#fbfbfe] p-5 text-sm leading-relaxed text-[#202438] outline-none focus:border-[#5555d9] transition-all disabled:opacity-90 resize-none"
+                              className="w-full rounded-2xl border border-student-border bg-student-canvas p-5 text-sm leading-relaxed text-student-ink outline-none focus:border-student-primary transition-all disabled:opacity-90 resize-none"
                             />
                           </div>
 
                           {/* Benchmark Comparison Card */}
-                          <div className="rounded-2xl border border-[#e7e9ef] bg-slate-50/70 p-5 space-y-3">
+                          <div className="rounded-2xl border border-student-border bg-slate-50/70 p-5 space-y-3">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold uppercase tracking-wider text-[#73798b]">
+                              <span className="text-xs font-bold uppercase tracking-wider text-student-muted">
                                 Standard Adult Reading Speed Benchmarks
                               </span>
                               {customWpmResult !== null && (
@@ -13729,14 +13746,14 @@ export function LingoWorkspace({
                                   <div
                                     key={bm.range}
                                     className={`rounded-xl border p-3 text-center transition-all ${isCurrent
-                                        ? 'border-[#5555d9] bg-[#eeedff] shadow-2xs scale-[1.02]'
-                                        : 'border-[#e7e9ef] bg-white'
+                                        ? 'border-student-primary bg-student-soft shadow-card scale-[1.02]'
+                                        : 'border-student-border bg-white'
                                       }`}
                                   >
-                                    <span className={`text-[10px] font-extrabold uppercase block ${isCurrent ? 'text-[#5555d9]' : 'text-[#73798b]'}`}>
+                                    <span className={`text-[10px] font-extrabold uppercase block ${isCurrent ? 'text-student-primary' : 'text-student-muted'}`}>
                                       {bm.range}
                                     </span>
-                                    <span className="text-xs font-bold text-[#202438] block mt-0.5 truncate">{bm.label}</span>
+                                    <span className="text-xs font-bold text-student-ink block mt-0.5 truncate">{bm.label}</span>
                                   </div>
                                 );
                               })}
@@ -13779,9 +13796,9 @@ export function LingoWorkspace({
                     currentIdx + 1 <= unlockedListeningExMax;
 
                   return (
-                    <div className="flex flex-wrap items-center justify-between rounded-xl border border-[#e7e9ef] bg-white px-4 py-2.5 shadow-2xs shrink-0 gap-3">
+                    <div className="flex flex-wrap items-center justify-between rounded-xl border border-student-border bg-white px-4 py-2.5 shadow-card shrink-0 gap-3">
                       <div className="flex items-center gap-3 flex-1 min-w-[280px]">
-                        <label htmlFor="active-listening-select" className="text-xs font-bold text-[#73798b] whitespace-nowrap flex items-center gap-1.5">
+                        <label htmlFor="active-listening-select" className="text-xs font-bold text-student-muted whitespace-nowrap flex items-center gap-1.5">
                           <span>Exercise:</span>
                         </label>
                         <div className="relative flex-1 max-w-lg">
@@ -13794,7 +13811,7 @@ export function LingoWorkspace({
                               stopAudio();
                               setActiveListeningSubTab(e.target.value);
                             }}
-                            className="w-full appearance-none rounded-xl border border-[#d6d9e4] bg-[#f8f9fb] hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-[#202438] focus:border-[#5555d9] focus:outline-none focus:ring-2 focus:ring-[#5555d9]/20 transition-all cursor-pointer shadow-2xs"
+                            className="w-full appearance-none rounded-xl border border-student-border bg-student-canvas hover:bg-white pl-3.5 pr-9 py-2 text-xs font-bold text-student-ink focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20 transition-all cursor-pointer shadow-card"
                           >
                             <optgroup label="Foundation Exercises (Sequential Progression)">
                               {ALL_ACTIVE_LISTENING_TABS.slice(0, 3).map((tab, idx) => {
@@ -13828,7 +13845,7 @@ export function LingoWorkspace({
                               })()}
                             </optgroup>
                           </select>
-                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#73798b]" />
+                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-student-muted" />
                         </div>
 
                         <span
@@ -13838,8 +13855,8 @@ export function LingoWorkspace({
                               : currentTab.level === 'Medium'
                               ? 'bg-amber-50 text-amber-700 border border-amber-200'
                               : currentTab.level === 'Med-Hard' || currentTab.level === 'Hard'
-                              ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                              : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                              ? 'bg-student-soft text-student-primary border border-student-primary/25'
+                              : 'bg-student-soft text-student-primary border border-student-primary/25'
                           }`}
                         >
                           {currentTab.level}
@@ -13847,11 +13864,11 @@ export function LingoWorkspace({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-semibold text-[#73798b] pr-1 hidden md:inline">
+                        <span className="text-xs font-semibold text-student-muted pr-1 hidden md:inline">
                           {currentIdx >= 0 && currentIdx < 13 ? `Exercise ${currentIdx + 1} of 13` : 'Masterclass'}
                         </span>
 
-                        <div className="flex items-center gap-1 border-l border-[#e7e9ef] pl-2">
+                        <div className="flex items-center gap-1 border-l border-student-border pl-2">
                           <button
                             type="button"
                             disabled={!hasPrev}
@@ -13861,7 +13878,7 @@ export function LingoWorkspace({
                                 setActiveListeningSubTab(ALL_ACTIVE_LISTENING_TABS[currentIdx - 1].id);
                               }
                             }}
-                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="p-1.5 rounded-lg border border-student-border text-student-muted hover:text-student-ink hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             title="Previous Exercise"
                           >
                             <ChevronLeft className="h-4 w-4" />
@@ -13875,7 +13892,7 @@ export function LingoWorkspace({
                                 setActiveListeningSubTab(ALL_ACTIVE_LISTENING_TABS[currentIdx + 1].id);
                               }
                             }}
-                            className="p-1.5 rounded-lg border border-[#e7e9ef] text-[#73798b] hover:text-[#202438] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="p-1.5 rounded-lg border border-student-border text-student-muted hover:text-student-ink hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             title={hasNext ? 'Next Exercise' : 'Next Exercise is locked (submit current exercise to unlock)'}
                           >
                             <ChevronRight className="h-4 w-4" />
@@ -13907,13 +13924,13 @@ export function LingoWorkspace({
                   const currentIdx = ALL_ACTIVE_LISTENING_TABS.findIndex((tab) => tab.id === activeListeningSubTab);
                   if (currentIdx > unlockedListeningExMax) {
                     return (
-                      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-2xl border border-[#e7e9ef] bg-white p-8 text-center space-y-4">
+                      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-2xl border border-student-border bg-white p-8 text-center space-y-4">
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
                           <Lock className="h-8 w-8" />
                         </div>
                         <div className="space-y-1 max-w-md">
-                          <h3 className="text-base font-bold text-[#202438]">This Exercise is Locked</h3>
-                          <p className="text-xs text-[#73798b]">
+                          <h3 className="text-base font-bold text-student-ink">This Exercise is Locked</h3>
+                          <p className="text-xs text-student-muted">
                             Complete and submit previous exercises in sequence to unlock {ALL_ACTIVE_LISTENING_TABS[currentIdx]?.label || 'this exercise'}.
                           </p>
                         </div>
@@ -13923,7 +13940,7 @@ export function LingoWorkspace({
                             stopAudio();
                             setActiveListeningSubTab(ALL_ACTIVE_LISTENING_TABS[unlockedListeningExMax].id);
                           }}
-                          className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                          className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                         >
                           <span>Go to Current Exercise ({ALL_ACTIVE_LISTENING_TABS[unlockedListeningExMax].label})</span>
                           <ArrowRight className="h-4 w-4" />
@@ -13941,26 +13958,26 @@ export function LingoWorkspace({
                   const correctCount = ex1.questions.filter((q) => ex1SelectedAnswers[q.id] === q.correctIndex).length;
 
                   return (
-                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
                       {/* Header + Audio Player Bar */}
-                      <div className="space-y-4 pb-4 border-b border-[#e7e9ef]">
+                      <div className="space-y-4 pb-4 border-b border-student-border">
                         <div className="flex items-center justify-between">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                                 SPEAKER: ROHAN • A2
                               </span>
-                              <span className="text-xs text-[#73798b]">{ex1.subtitle}</span>
+                              <span className="text-xs text-student-muted">{ex1.subtitle}</span>
                             </div>
-                            <h2 className="text-lg font-bold text-[#202438]">{ex1.title}</h2>
-                            <p className="text-xs text-[#73798b]">{ex1.instruction}</p>
+                            <h2 className="text-lg font-bold text-student-ink">{ex1.title}</h2>
+                            <p className="text-xs text-student-muted">{ex1.instruction}</p>
                           </div>
 
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => setShowListeningTranscript(!showListeningTranscript)}
-                              className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors"
+                              className="flex items-center gap-1.5 rounded-lg border border-student-border px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-slate-50 transition-colors"
                             >
                               {showListeningTranscript ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                               <span>{showListeningTranscript ? 'Hide Transcript' : 'Show Transcript'}</span>
@@ -13969,7 +13986,7 @@ export function LingoWorkspace({
                         </div>
 
                         {/* Audio Bar */}
-                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3.5 flex items-center justify-between">
+                        <div className="rounded-xl border border-student-border bg-slate-50 p-3.5 flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <button
                               type="button"
@@ -13977,22 +13994,22 @@ export function LingoWorkspace({
                                 if (isPlayingAudio) stopAudio();
                                 else playAudio(ex1.passage);
                               }}
-                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                              className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
                             >
                               {isPlayingAudio ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                               <span>{isPlayingAudio ? 'Pause Narration' : 'Play Rohan\'s Audio'}</span>
                             </button>
 
-                            <span className="text-xs text-[#73798b]">Listen carefully to Rohan describing his daily routine.</span>
+                            <span className="text-xs text-student-muted">Listen carefully to Rohan describing his daily routine.</span>
                           </div>
 
-                          <div className="flex items-center gap-1 rounded-lg bg-white border border-[#e7e9ef] p-0.5 text-[11px] font-semibold text-[#73798b]">
+                          <div className="flex items-center gap-1 rounded-lg bg-white border border-student-border p-0.5 text-[11px] font-semibold text-student-muted">
                             {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                               <button
                                 key={spd}
                                 type="button"
                                 onClick={() => setAudioSpeed(spd)}
-                                className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
+                                className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-student-primary font-bold text-white shadow-card' : 'hover:text-student-ink'
                                   }`}
                               >
                                 {spd}
@@ -14017,33 +14034,33 @@ export function LingoWorkspace({
                           const isChosen = typeof chosen === 'number';
 
                           return (
-                            <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-3 shadow-2xs">
+                            <div key={q.id} className="rounded-xl border border-student-border bg-white p-4 space-y-3 shadow-card">
                               <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-bold uppercase text-[#5555d9]">Question {q.id}</span>
+                                <span className="text-[11px] font-bold uppercase text-student-primary">Question {q.id}</span>
                                 {ex1Submitted ? (
                                   <span className={`text-[11px] font-bold ${chosen === q.correctIndex ? 'text-emerald-600' : 'text-rose-600'}`}>
                                     {chosen === q.correctIndex ? '✓ Correct' : '✗ Incorrect'}
                                   </span>
                                 ) : isChosen ? (
-                                  <span className="text-[11px] font-semibold text-[#5555d9] bg-[#eeedff] px-2 py-0.5 rounded">
+                                  <span className="text-[11px] font-semibold text-student-primary bg-student-soft px-2 py-0.5 rounded">
                                     Answered
                                   </span>
                                 ) : null}
                               </div>
-                              <h4 className="text-sm font-bold text-[#202438]">{q.question}</h4>
+                              <h4 className="text-sm font-bold text-student-ink">{q.question}</h4>
 
                               <div className="space-y-2">
                                 {q.options.map((opt, oIdx) => {
                                   const isSelected = chosen === oIdx;
                                   const isCorrect = oIdx === q.correctIndex;
-                                  let style = 'border-[#e7e9ef] bg-slate-50/60 hover:border-[#5555d9]/60 text-[#202438]';
+                                  let style = 'border-student-border bg-slate-50/60 hover:border-student-primary/60 text-student-ink';
 
                                   if (ex1Submitted) {
                                     if (isCorrect) style = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
                                     else if (isSelected) style = 'border-rose-500 bg-rose-50 text-rose-950';
-                                    else style = 'border-[#e7e9ef] bg-slate-50 text-slate-400 opacity-60';
+                                    else style = 'border-student-border bg-slate-50 text-slate-400 opacity-60';
                                   } else if (isSelected) {
-                                    style = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs ring-1 ring-[#5555d9]/30';
+                                    style = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card ring-1 ring-student-primary/30';
                                   }
 
                                   return (
@@ -14062,7 +14079,7 @@ export function LingoWorkspace({
                                         </>
                                       ) : (
                                         <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-all ${
-                                          isSelected ? 'border-[#5555d9] bg-[#5555d9]' : 'border-slate-300 bg-white'
+                                          isSelected ? 'border-student-primary bg-student-primary' : 'border-slate-300 bg-white'
                                         }`}>
                                           {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
                                         </div>
@@ -14083,9 +14100,9 @@ export function LingoWorkspace({
                       </div>
 
                       {/* Footer Score Bar */}
-                      <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between">
+                      <div className="rounded-xl border border-student-border bg-slate-50 p-4 flex items-center justify-between">
                         <div className="space-y-0.5">
-                          <span className="text-xs font-bold text-[#202438]">
+                          <span className="text-xs font-bold text-student-ink">
                             Progress: {answeredCount} of {ex1.questions.length} answered
                           </span>
                           {ex1Submitted ? (
@@ -14093,7 +14110,7 @@ export function LingoWorkspace({
                               Score: {correctCount} / {ex1.questions.length} ({Math.round((correctCount / ex1.questions.length) * 100)}%)
                             </p>
                           ) : (
-                            <p className="text-[11px] text-[#73798b]">
+                            <p className="text-[11px] text-student-muted">
                               Select an answer for each question, then click Submit to verify.
                             </p>
                           )}
@@ -14107,7 +14124,7 @@ export function LingoWorkspace({
                               setEx1Submitted(false);
                               stopAudio();
                             }}
-                            className="rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-white transition-colors"
+                            className="rounded-lg border border-student-border px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-white transition-colors"
                           >
                             Reset
                           </button>
@@ -14119,7 +14136,7 @@ export function LingoWorkspace({
                             className={`flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-xs transition-all ${
                               ex1Submitted
                                 ? 'bg-emerald-600 text-white cursor-default'
-                                : 'bg-[#5555d9] text-white hover:bg-[#4343c4] disabled:opacity-40'
+                                : 'bg-student-primary text-white hover:bg-student-primary-hover disabled:opacity-40'
                             }`}
                           >
                             <CheckCheck className="h-3.5 w-3.5" />
@@ -14133,7 +14150,7 @@ export function LingoWorkspace({
                                 stopAudio();
                                 setActiveListeningSubTab('ex2_fill');
                               }}
-                              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all animate-in fade-in"
+                              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all animate-in fade-in"
                               title="Start Next Exercise (Exercise 2: Listen & Fill Blanks)"
                             >
                               <span>Next Exercise</span>
@@ -14155,25 +14172,25 @@ export function LingoWorkspace({
                   }).length;
 
                   return (
-                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
                       {/* Header + Audio Player */}
-                      <div className="space-y-4 pb-4 border-b border-[#e7e9ef]">
+                      <div className="space-y-4 pb-4 border-b border-student-border">
                         <div className="flex items-center justify-between">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                                 NARRATOR: PRIYA • A2 CLOZE
                               </span>
-                              <span className="text-xs text-[#73798b]">{ex2.subtitle}</span>
+                              <span className="text-xs text-student-muted">{ex2.subtitle}</span>
                             </div>
-                            <h2 className="text-lg font-bold text-[#202438]">{ex2.title}</h2>
-                            <p className="text-xs text-[#73798b]">{ex2.instruction}</p>
+                            <h2 className="text-lg font-bold text-student-ink">{ex2.title}</h2>
+                            <p className="text-xs text-student-muted">{ex2.instruction}</p>
                           </div>
 
                           <button
                             type="button"
                             onClick={() => setShowListeningTranscript(!showListeningTranscript)}
-                            className="flex items-center gap-1.5 rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-slate-50 transition-colors"
+                            className="flex items-center gap-1.5 rounded-lg border border-student-border px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-slate-50 transition-colors"
                           >
                             {showListeningTranscript ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                             <span>{showListeningTranscript ? 'Hide Transcript' : 'Show Transcript'}</span>
@@ -14181,7 +14198,7 @@ export function LingoWorkspace({
                         </div>
 
                         {/* Audio Bar */}
-                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3.5 flex items-center justify-between">
+                        <div className="rounded-xl border border-student-border bg-slate-50 p-3.5 flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <button
                               type="button"
@@ -14189,22 +14206,22 @@ export function LingoWorkspace({
                                 if (isPlayingAudio) stopAudio();
                                 else playAudio(ex2.passage);
                               }}
-                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                              className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
                             >
                               {isPlayingAudio ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                               <span>{isPlayingAudio ? 'Pause Narration' : 'Play Priya\'s Audio'}</span>
                             </button>
 
-                            <span className="text-xs text-[#73798b]">Listen to Priya's Sunday story and type the exact missing words.</span>
+                            <span className="text-xs text-student-muted">Listen to Priya's Sunday story and type the exact missing words.</span>
                           </div>
 
-                          <div className="flex items-center gap-1 rounded-lg bg-white border border-[#e7e9ef] p-0.5 text-[11px] font-semibold text-[#73798b]">
+                          <div className="flex items-center gap-1 rounded-lg bg-white border border-student-border p-0.5 text-[11px] font-semibold text-student-muted">
                             {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                               <button
                                 key={spd}
                                 type="button"
                                 onClick={() => setAudioSpeed(spd)}
-                                className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-[#5555d9] font-bold text-white shadow-2xs' : 'hover:text-[#202438]'
+                                className={`rounded px-1.5 py-0.5 transition-all ${audioSpeed === spd ? 'bg-student-primary font-bold text-white shadow-card' : 'hover:text-student-ink'
                                   }`}
                               >
                                 {spd}
@@ -14229,9 +14246,9 @@ export function LingoWorkspace({
                           const isCorrect = q.acceptedAnswers.some((ans) => ans.trim().toLowerCase() === userAns.trim().toLowerCase());
 
                           return (
-                            <div key={q.id} className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2.5 shadow-2xs">
+                            <div key={q.id} className="rounded-xl border border-student-border bg-white p-4 space-y-2.5 shadow-card">
                               <div className="flex items-center justify-between text-xs">
-                                <span className="font-bold text-[#5555d9]">Blank #{idx + 1}</span>
+                                <span className="font-bold text-student-primary">Blank #{idx + 1}</span>
                                 {ex2Checked && (
                                   <span className={`font-bold flex items-center gap-1 ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
                                     {isCorrect ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
@@ -14240,7 +14257,7 @@ export function LingoWorkspace({
                                 )}
                               </div>
 
-                              <div className="text-sm text-[#202438] flex flex-wrap items-center gap-1.5 font-medium leading-relaxed">
+                              <div className="text-sm text-student-ink flex flex-wrap items-center gap-1.5 font-medium leading-relaxed">
                                 <span>{q.promptPrefix}</span>
                                 <input
                                   type="text"
@@ -14254,14 +14271,14 @@ export function LingoWorkspace({
                                       ? isCorrect
                                         ? 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200'
                                         : 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-200'
-                                      : 'border-[#e7e9ef] bg-slate-50 focus:border-[#5555d9] focus:bg-white'
+                                      : 'border-student-border bg-slate-50 focus:border-student-primary focus:bg-white'
                                     }`}
                                 />
                                 <span>{q.promptSuffix}</span>
                               </div>
 
                               {ex2Checked && (
-                                <div className="rounded-lg bg-slate-50 p-2.5 border border-[#e7e9ef] text-xs text-[#73798b] space-y-0.5">
+                                <div className="rounded-lg bg-slate-50 p-2.5 border border-student-border text-xs text-student-muted space-y-0.5">
                                   <p>Expected: <strong className="text-emerald-700">{q.displayAnswer}</strong></p>
                                   <p className="text-[11px] text-slate-500">{q.explanation}</p>
                                 </div>
@@ -14272,11 +14289,11 @@ export function LingoWorkspace({
                       </div>
 
                       {/* Footer Actions */}
-                      <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between max-w-2xl mx-auto">
+                      <div className="rounded-xl border border-student-border bg-slate-50 p-4 flex items-center justify-between max-w-2xl mx-auto">
                         <div>
                           {ex2Checked ? (
                             <div className="space-y-0.5">
-                              <span className="text-xs font-bold text-[#202438]">
+                              <span className="text-xs font-bold text-student-ink">
                                 Completed: {ex2.questions.length} of {ex2.questions.length} blanks
                               </span>
                               <p className="text-[11px] font-bold text-emerald-700">
@@ -14284,7 +14301,7 @@ export function LingoWorkspace({
                               </p>
                             </div>
                           ) : (
-                            <span className="text-xs font-medium text-[#73798b]">
+                            <span className="text-xs font-medium text-student-muted">
                               Filled: {Object.values(ex2InputAnswers).filter((v) => v.trim().length > 0).length} of {ex2.questions.length} blanks
                             </span>
                           )}
@@ -14298,7 +14315,7 @@ export function LingoWorkspace({
                               setEx2Checked(false);
                               stopAudio();
                             }}
-                            className="rounded-lg border border-[#e7e9ef] px-3 py-1.5 text-xs font-semibold text-[#73798b] hover:bg-white transition-colors"
+                            className="rounded-lg border border-student-border px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-white transition-colors"
                           >
                             Clear All
                           </button>
@@ -14310,7 +14327,7 @@ export function LingoWorkspace({
                             className={`flex items-center gap-1.5 rounded-xl px-6 py-2 text-xs font-bold shadow-xs transition-all ${
                               ex2Checked
                                 ? 'bg-emerald-600 text-white cursor-default'
-                                : 'bg-[#5555d9] text-white hover:bg-[#4343c4] disabled:opacity-40'
+                                : 'bg-student-primary text-white hover:bg-student-primary-hover disabled:opacity-40'
                             }`}
                           >
                             <CheckCheck className="h-4 w-4" />
@@ -14324,7 +14341,7 @@ export function LingoWorkspace({
                                 stopAudio();
                                 setActiveListeningSubTab('ex3_retell');
                               }}
-                              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all animate-in fade-in"
+                              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all animate-in fade-in"
                               title="Start Next Exercise (Exercise 3: Remember & Retell)"
                             >
                               <span>Next Exercise</span>
@@ -14350,18 +14367,18 @@ export function LingoWorkspace({
                         : 'text-emerald-700 bg-emerald-50 border-emerald-200';
 
                   return (
-                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
-                      <div className="space-y-4 pb-4 border-b border-[#e7e9ef]">
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
+                      <div className="space-y-4 pb-4 border-b border-student-border">
                         <div className="space-y-1">
-                          <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                          <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                             COMPREHENSIVE RETELLING • SPOKEN & WRITTEN RETENTION
                           </span>
-                          <h2 className="text-lg font-bold text-[#202438]">{ex4.title}</h2>
-                          <p className="text-xs text-[#73798b]">{ex4.instruction}</p>
+                          <h2 className="text-lg font-bold text-student-ink">{ex4.title}</h2>
+                          <p className="text-xs text-student-muted">{ex4.instruction}</p>
                         </div>
 
                         {/* Audio Bar */}
-                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-3.5 flex items-center justify-between">
+                        <div className="rounded-xl border border-student-border bg-slate-50 p-3.5 flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <button
                               type="button"
@@ -14369,12 +14386,12 @@ export function LingoWorkspace({
                                 if (isPlayingAudio) stopAudio();
                                 else playAudio(ex4.passage);
                               }}
-                              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all"
+                              className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all"
                             >
                               {isPlayingAudio ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                               <span>{isPlayingAudio ? 'Stop Recording' : 'Listen to Recording'}</span>
                             </button>
-                            <span className="text-xs text-[#73798b]">Listen to the narrative once or twice without taking notes.</span>
+                            <span className="text-xs text-student-muted">Listen to the narrative once or twice without taking notes.</span>
                           </div>
                         </div>
                       </div>
@@ -14388,12 +14405,12 @@ export function LingoWorkspace({
 
                         <div className="space-y-2">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#73798b] font-medium">Your Retelling</span>
+                            <span className="text-student-muted font-medium">Your Retelling</span>
                             <div className="flex items-center gap-2">
                               <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold border ${wordStatusColor}`}>
                                 {wordCount} / {ex4.recommendedWordsMin}–{ex4.recommendedWordsMax} words
                               </span>
-                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-[#73798b]">
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-student-muted">
                                 {sentenceCount} / {ex4.minSentences}–{ex4.maxSentences} sentences
                               </span>
                             </div>
@@ -14404,18 +14421,18 @@ export function LingoWorkspace({
                             onChange={(e) => setEx3RetellText(e.target.value)}
                             rows={6}
                             placeholder="In your own words, summarize Priya's trip to the market, who she met, and what they decided to do..."
-                            className="w-full rounded-xl border border-[#e7e9ef] bg-[#fbfbfe] p-4 text-sm text-[#202438] focus:border-[#5555d9] focus:outline-hidden leading-relaxed"
+                            className="w-full rounded-xl border border-student-border bg-student-canvas p-4 text-sm text-student-ink focus:border-student-primary focus:outline-hidden leading-relaxed"
                           />
                         </div>
 
                         {/* Interactive Key Points Checklist */}
-                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 space-y-3">
+                        <div className="rounded-xl border border-student-border bg-slate-50 p-4 space-y-3">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-[#202438]">Key Points Checklist (Verify your retelling)</span>
+                            <span className="text-xs font-bold text-student-ink">Key Points Checklist (Verify your retelling)</span>
                             <button
                               type="button"
                               onClick={() => setEx3ShowKeyPoints(!ex3ShowKeyPoints)}
-                              className="text-xs text-[#5555d9] font-semibold hover:underline"
+                              className="text-xs text-student-primary font-semibold hover:underline"
                             >
                               {ex3ShowKeyPoints ? 'Hide Points' : 'Show Points'}
                             </button>
@@ -14428,13 +14445,13 @@ export function LingoWorkspace({
                                 return (
                                   <label
                                     key={pt.id || pIdx}
-                                    className="flex items-start gap-2.5 rounded-lg border border-[#e7e9ef] bg-white p-2.5 text-xs text-[#202438] cursor-pointer hover:bg-slate-50 transition-colors"
+                                    className="flex items-start gap-2.5 rounded-lg border border-student-border bg-white p-2.5 text-xs text-student-ink cursor-pointer hover:bg-slate-50 transition-colors"
                                   >
                                     <input
                                       type="checkbox"
                                       checked={isChecked}
                                       onChange={(e) => setEx3CheckedPoints((prev) => ({ ...prev, [pIdx]: e.target.checked }))}
-                                      className="mt-0.5 h-4 w-4 rounded-sm border-gray-300 text-[#5555d9] focus:ring-[#5555d9]"
+                                      className="mt-0.5 h-4 w-4 rounded-sm border-gray-300 text-student-primary focus:ring-student-primary"
                                     />
                                     <span><strong>{pt.title}:</strong> {pt.description}</span>
                                   </label>
@@ -14445,13 +14462,13 @@ export function LingoWorkspace({
                         </div>
 
                         {/* Sample Retelling Model Reveal */}
-                        <div className="rounded-xl border border-[#e7e9ef] bg-white p-4 space-y-2">
+                        <div className="rounded-xl border border-student-border bg-white p-4 space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-[#202438]">Benchmark Sample Retelling (Model Answer)</span>
+                            <span className="text-xs font-bold text-student-ink">Benchmark Sample Retelling (Model Answer)</span>
                             <button
                               type="button"
                               onClick={() => setEx3ShowSample(!ex3ShowSample)}
-                              className="text-xs text-[#5555d9] font-semibold hover:underline flex items-center gap-1"
+                              className="text-xs text-student-primary font-semibold hover:underline flex items-center gap-1"
                             >
                               {ex3ShowSample ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                               <span>{ex3ShowSample ? 'Hide Model' : 'Reveal Model'}</span>
@@ -14459,15 +14476,15 @@ export function LingoWorkspace({
                           </div>
 
                           {ex3ShowSample && (
-                            <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-[#e7e9ef] leading-relaxed italic">
+                            <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-student-border leading-relaxed italic">
                               "{ex4.sampleRetelling}"
                             </p>
                           )}
                         </div>
 
                         {/* Exercise 3 Bottom Navigation */}
-                        <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 p-4 flex items-center justify-between">
-                          <span className="text-xs text-[#73798b]">Finished retelling? Proceed to Exercise 4.</span>
+                        <div className="rounded-xl border border-student-border bg-slate-50 p-4 flex items-center justify-between">
+                          <span className="text-xs text-student-muted">Finished retelling? Proceed to Exercise 4.</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -14483,7 +14500,7 @@ export function LingoWorkspace({
                               });
                               setActiveListeningSubTab('ex4_fill_family');
                             }}
-                            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                             title="Start Next Exercise (Exercise 4: Listen and Fill in the Blanks)"
                           >
                             <span>Next Exercise</span>
@@ -14553,13 +14570,13 @@ export function LingoWorkspace({
                   const video = ACTIVE_LISTENING_LAB_DATA.video;
 
                   return (
-                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-[#e7e9ef] bg-white p-6 shadow-2xs space-y-6">
-                      <div className="space-y-1 pb-4 border-b border-[#e7e9ef]">
-                        <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                    <div className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-student-border bg-white p-6 shadow-card space-y-6">
+                      <div className="space-y-1 pb-4 border-b border-student-border">
+                        <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                           VIDEO MASTERCLASS
                         </span>
-                        <h2 className="text-lg font-bold text-[#202438]">{video.title}</h2>
-                        <p className="text-xs text-[#73798b]">{video.description}</p>
+                        <h2 className="text-lg font-bold text-student-ink">{video.title}</h2>
+                        <p className="text-xs text-student-muted">{video.description}</p>
                       </div>
 
                       <div className="max-w-2xl mx-auto space-y-6">
@@ -14596,29 +14613,29 @@ export function LingoWorkspace({
 
                         {/* Strategy Takeaway Cards */}
                         <div className="space-y-3">
-                          <h4 className="text-sm font-bold text-[#202438]">Core Active Listening Disciplines</h4>
+                          <h4 className="text-sm font-bold text-student-ink">Core Active Listening Disciplines</h4>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
-                              <span className="text-xs font-bold text-[#5555d9]">1. Focused Attention</span>
-                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                            <div className="rounded-xl border border-student-border p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-student-primary">1. Focused Attention</span>
+                              <p className="text-[11px] text-student-muted leading-relaxed">
                                 Resist external distractions and eliminate subvocalization while the speaker communicates.
                               </p>
                             </div>
-                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
-                              <span className="text-xs font-bold text-[#5555d9]">2. Distinguishing Core vs Filler</span>
-                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                            <div className="rounded-xl border border-student-border p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-student-primary">2. Distinguishing Core vs Filler</span>
+                              <p className="text-[11px] text-student-muted leading-relaxed">
                                 Identify high-value nouns, numbers, and key actions while letting small conversational fillers pass.
                               </p>
                             </div>
-                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
-                              <span className="text-xs font-bold text-[#5555d9]">3. Mental Chunking</span>
-                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                            <div className="rounded-xl border border-student-border p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-student-primary">3. Mental Chunking</span>
+                              <p className="text-[11px] text-student-muted leading-relaxed">
                                 Group incoming stream data into meaningful chronological clauses rather than isolated words.
                               </p>
                             </div>
-                            <div className="rounded-xl border border-[#e7e9ef] p-3.5 bg-slate-50 space-y-1">
-                              <span className="text-xs font-bold text-[#5555d9]">4. Accurate Retelling</span>
-                              <p className="text-[11px] text-[#73798b] leading-relaxed">
+                            <div className="rounded-xl border border-student-border p-3.5 bg-slate-50 space-y-1">
+                              <span className="text-xs font-bold text-student-primary">4. Accurate Retelling</span>
+                              <p className="text-[11px] text-student-muted leading-relaxed">
                                 Restructure core takeaways into your own words with correct CEFR grammar and sequence markers.
                               </p>
                             </div>
@@ -14633,7 +14650,7 @@ export function LingoWorkspace({
           </main>
         ) : (
           /* ── VIEW 2B: STANDARD ENGLISH LESSON WORKSPACE ───────────────────── */
-          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-4 bg-[#f8f9fb]">
+          <main className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col justify-between gap-4 bg-student-canvas">
             {/* Top Subheader */}
             <div className="flex items-center justify-between shrink-0">
               <button
@@ -14642,26 +14659,26 @@ export function LingoWorkspace({
                   stopAudio();
                   setActiveTab('dashboard');
                 }}
-                className="flex items-center gap-2 text-xs font-semibold text-[#73798b] hover:text-[#202438] transition-colors"
+                className="flex items-center gap-2 text-xs font-semibold text-student-muted hover:text-student-ink transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to dashboard
               </button>
-              <span className="text-xs text-[#73798b]">Your progress is saved automatically</span>
+              <span className="text-xs text-student-muted">Your progress is saved automatically</span>
             </div>
 
             {/* Lesson Title Banner */}
-            <div className="flex items-center justify-between rounded-xl border border-[#e7e9ef] bg-white px-5 py-3 shadow-2xs shrink-0">
+            <div className="flex items-center justify-between rounded-xl border border-student-border bg-white px-5 py-3 shadow-card shrink-0">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-bold text-[#5555d9]">
+                  <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-bold text-student-primary">
                     {currentSpace.tag.toUpperCase()}
                   </span>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {activeUnitTitle || currentSpace.pickup.unit}
                   </span>
                 </div>
-                <h1 className="text-lg font-bold tracking-tight text-[#202438]">
+                <h1 className="text-lg font-bold tracking-tight text-student-ink">
                   {activeLessonTitle || currentSpace.pickup.lesson}
                 </h1>
               </div>
@@ -14672,7 +14689,7 @@ export function LingoWorkspace({
                   stopAudio();
                   setActiveTab('dashboard');
                 }}
-                className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-2 rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors"
               >
                 <span>Save & exit</span>
               </button>
@@ -14681,50 +14698,50 @@ export function LingoWorkspace({
             {/* 2-Column Lesson Workspace */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 flex-1 min-h-0">
               {/* Left 2 Cols: The Interactive Exercise */}
-              <div className="lg:col-span-2 rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-2xs flex flex-col justify-between min-h-0">
+              <div className="lg:col-span-2 rounded-2xl border border-student-border bg-white p-5 shadow-card flex flex-col justify-between min-h-0">
                 {/* Progress Header */}
                 <div className="space-y-2 shrink-0">
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <div className="flex items-center gap-2 text-[#5555d9]">
+                    <div className="flex items-center gap-2 text-student-primary">
                       <Headphones className="h-4 w-4" />
                       <span className="tracking-wide">
                         {currentSpace.pickup.category.toUpperCase()}
                       </span>
                     </div>
-                    <span className="text-[#73798b] font-medium text-xs">
+                    <span className="text-student-muted font-medium text-xs">
                       {currentSpace.pickup.questionProgress}
                     </span>
                   </div>
 
                   {/* 10-Segment Progress Bar */}
                   <div className="grid grid-cols-10 gap-1.5">
-                    <div className="h-2 rounded-full bg-[#31835f]" />
-                    <div className="h-2 rounded-full bg-[#31835f]" />
-                    <div className="h-2 rounded-full bg-[#31835f]" />
-                    <div className="h-2 rounded-full bg-[#5555d9]" />
-                    <div className="h-2 rounded-full bg-[#e7e9ef]" />
-                    <div className="h-2 rounded-full bg-[#e7e9ef]" />
-                    <div className="h-2 rounded-full bg-[#e7e9ef]" />
-                    <div className="h-2 rounded-full bg-[#e7e9ef]" />
-                    <div className="h-2 rounded-full bg-[#e7e9ef]" />
-                    <div className="h-2 rounded-full bg-[#e7e9ef]" />
+                    <div className="h-2 rounded-full bg-student-primary" />
+                    <div className="h-2 rounded-full bg-student-primary" />
+                    <div className="h-2 rounded-full bg-student-primary" />
+                    <div className="h-2 rounded-full bg-student-primary" />
+                    <div className="h-2 rounded-full bg-student-border" />
+                    <div className="h-2 rounded-full bg-student-border" />
+                    <div className="h-2 rounded-full bg-student-border" />
+                    <div className="h-2 rounded-full bg-student-border" />
+                    <div className="h-2 rounded-full bg-student-border" />
+                    <div className="h-2 rounded-full bg-student-border" />
                   </div>
                 </div>
 
                 {/* Question Prompt */}
                 <div className="shrink-0 my-1">
-                  <h2 className="text-base font-bold text-[#202438]">{currentQuestion.prompt}</h2>
-                  <p className="text-xs text-[#73798b]">{currentQuestion.subPrompt}</p>
+                  <h2 className="text-base font-bold text-student-ink">{currentQuestion.prompt}</h2>
+                  <p className="text-xs text-student-muted">{currentQuestion.subPrompt}</p>
                 </div>
 
                 {/* Audio Player Card */}
-                <div className="rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-3 space-y-2 shrink-0 my-1">
+                <div className="rounded-xl border border-student-border bg-student-canvas p-3 space-y-2 shrink-0 my-1">
                   <div className="flex items-center gap-4">
                     {/* Play Button */}
                     <button
                       type="button"
                       onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-                      className="flex h-10 w-10 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-2xs hover:bg-[#4444c4] transition-all shrink-0"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-student-primary text-white shadow-card hover:bg-student-primary-hover transition-all shrink-0"
                     >
                       {isPlayingAudio ? (
                         <Pause className="h-4 w-4 fill-white" />
@@ -14735,7 +14752,7 @@ export function LingoWorkspace({
 
                     {/* Waveform Visualization */}
                     <div className="flex-1 space-y-1">
-                      <div className="flex justify-between text-xs font-semibold text-[#73798b]">
+                      <div className="flex justify-between text-xs font-semibold text-student-muted">
                         <span>0:08</span>
                         <span>0:24</span>
                       </div>
@@ -14747,7 +14764,7 @@ export function LingoWorkspace({
                         ].map((height, i) => (
                           <div
                             key={i}
-                            className={`flex-1 rounded-full transition-all ${i < 16 ? 'bg-[#5555d9]' : 'bg-[#e7e9ef]'
+                            className={`flex-1 rounded-full transition-all ${i < 16 ? 'bg-student-primary' : 'bg-student-border'
                               }`}
                             style={{ height: `${height}%` }}
                           />
@@ -14764,14 +14781,14 @@ export function LingoWorkspace({
                             audioSpeed === '1×' ? '0.75×' : audioSpeed === '0.75×' ? '1.25×' : '1×',
                           )
                         }
-                        className="rounded-lg border border-[#e7e9ef] bg-white px-2.5 py-1 text-xs font-bold text-[#202438] hover:bg-slate-100"
+                        className="rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-bold text-student-ink hover:bg-slate-100"
                       >
                         {audioSpeed}
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsMuted(!isMuted)}
-                        className="rounded-lg p-1.5 text-[#73798b] hover:bg-slate-200"
+                        className="rounded-lg p-1.5 text-student-muted hover:bg-slate-200"
                       >
                         {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                       </button>
@@ -14780,10 +14797,10 @@ export function LingoWorkspace({
                 </div>
 
                 {/* Sentence with blank */}
-                <div className="rounded-xl border border-[#e7e9ef] bg-white p-3 text-center shrink-0">
-                  <p className="text-sm font-medium text-[#202438]">
+                <div className="rounded-xl border border-student-border bg-white p-3 text-center shrink-0">
+                  <p className="text-sm font-medium text-student-ink">
                     {currentQuestion.sentenceTemplate}
-                    <span className="inline-block min-w-32 border-b-2 border-dashed border-[#5555d9] px-2 py-0.5 font-bold text-[#5555d9]">
+                    <span className="inline-block min-w-32 border-b-2 border-dashed border-student-primary px-2 py-0.5 font-bold text-student-primary">
                       {selectedAnswer
                         ? currentQuestion.options.find((o) => o.key === selectedAnswer)?.text ??
                         '________'
@@ -14797,14 +14814,14 @@ export function LingoWorkspace({
                 <div className="grid grid-cols-2 gap-2.5 my-1">
                   {currentQuestion.options.map((opt) => {
                     const isSelected = selectedAnswer === opt.key;
-                    let style = 'border-[#e7e9ef] hover:border-slate-300 bg-white';
+                    let style = 'border-student-border hover:border-slate-300 bg-white';
                     if (isSelected) {
                       if (answerChecked) {
                         style = opt.correct
-                          ? 'border-[#31835f] bg-[#eaf5ed]'
+                          ? 'border-student-primary bg-student-soft'
                           : 'border-red-500 bg-red-50';
                       } else {
-                        style = 'border-[#5555d9] bg-[#eeedff]/40 shadow-xs';
+                        style = 'border-student-primary bg-student-soft/40 shadow-xs';
                       }
                     }
 
@@ -14820,17 +14837,17 @@ export function LingoWorkspace({
                       >
                         <span
                           className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${isSelected
-                              ? 'bg-[#5555d9] text-white'
-                              : 'bg-slate-100 text-[#73798b]'
+                              ? 'bg-student-primary text-white'
+                              : 'bg-slate-100 text-student-muted'
                             }`}
                         >
                           {opt.key}
                         </span>
-                        <span className="text-xs font-bold text-[#202438]">{opt.text}</span>
+                        <span className="text-xs font-bold text-student-ink">{opt.text}</span>
                         {answerChecked && isSelected && (
                           <span className="ml-auto">
                             {opt.correct ? (
-                              <CheckCircle2 className="h-4 w-4 text-[#31835f]" />
+                              <CheckCircle2 className="h-4 w-4 text-student-primary" />
                             ) : (
                               <XCircle className="h-4 w-4 text-red-500" />
                             )}
@@ -14842,11 +14859,11 @@ export function LingoWorkspace({
                 </div>
 
                 {/* Bottom Action Footer */}
-                <div className="flex items-center justify-between border-t border-[#e7e9ef] pt-2 shrink-0">
+                <div className="flex items-center justify-between border-t border-student-border pt-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowHint(!showHint)}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-[#73798b] hover:text-[#5555d9]"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-student-muted hover:text-student-primary"
                   >
                     <Lightbulb className="h-4 w-4" />
                     <span>Need a hint?</span>
@@ -14857,7 +14874,7 @@ export function LingoWorkspace({
                       type="button"
                       disabled={!selectedAnswer}
                       onClick={() => setAnswerChecked(true)}
-                      className="rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#4343c4] disabled:opacity-50 transition-all"
+                      className="rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white shadow-card hover:bg-student-primary-hover disabled:opacity-50 transition-all"
                     >
                       {answerChecked ? 'Next question →' : 'Check answer'}
                     </button>
@@ -14876,8 +14893,8 @@ export function LingoWorkspace({
               {/* Right 1 Col: Lesson Companion Panel */}
               <div className="flex flex-col justify-between gap-3 min-h-0">
                 {/* Outline Card */}
-                <div className="rounded-2xl border border-[#e7e9ef] bg-white p-4 space-y-2 shrink-0 shadow-2xs">
-                  <h3 className="text-xs font-bold text-[#202438]">In this lesson</h3>
+                <div className="rounded-2xl border border-student-border bg-white p-4 space-y-2 shrink-0 shadow-card">
+                  <h3 className="text-xs font-bold text-student-ink">In this lesson</h3>
                   <div className="space-y-1">
                     {[
                       { title: '1. Warm-up & vocabulary', done: true },
@@ -14889,16 +14906,16 @@ export function LingoWorkspace({
                       <div
                         key={i}
                         className={`flex items-center gap-2 text-xs rounded-lg px-2.5 py-1 ${step.active
-                            ? 'bg-[#eeedff] text-[#5555d9] font-bold'
+                            ? 'bg-student-soft text-student-primary font-bold'
                             : step.done
-                              ? 'text-[#31835f]'
-                              : 'text-[#73798b]'
+                              ? 'text-student-primary'
+                              : 'text-student-muted'
                           }`}
                       >
                         {step.done ? (
                           <Check className="h-3.5 w-3.5 stroke-[3]" />
                         ) : step.active ? (
-                          <Play className="h-2.5 w-2.5 fill-[#5555d9]" />
+                          <Play className="h-2.5 w-2.5 fill-student-primary" />
                         ) : (
                           <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1 mr-0.5" />
                         )}
@@ -14909,24 +14926,24 @@ export function LingoWorkspace({
                 </div>
 
                 {/* Listening Tip */}
-                <div className="rounded-2xl border border-[#cbe8d7] bg-[#eaf5ed] p-3.5 space-y-1 shrink-0 shadow-2xs">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#31835f]">
+                <div className="rounded-2xl border border-student-border bg-student-soft p-3.5 space-y-1 shrink-0 shadow-card">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-student-primary">
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Listening tip</span>
                   </div>
-                  <p className="text-[11px] text-[#31835f]/90 leading-snug">
+                  <p className="text-[11px] text-student-primary/90 leading-snug">
                     {currentQuestion.listeningTip}
                   </p>
                 </div>
 
                 {/* Student Notebook */}
-                <div className="rounded-2xl border border-[#e7e9ef] bg-white p-4 flex flex-col justify-between flex-1 min-h-0 shadow-2xs">
+                <div className="rounded-2xl border border-student-border bg-white p-4 flex flex-col justify-between flex-1 min-h-0 shadow-card">
                   <div className="flex items-center justify-between shrink-0 pb-1">
-                    <h3 className="text-xs font-bold text-[#202438]">My notebook</h3>
+                    <h3 className="text-xs font-bold text-student-ink">My notebook</h3>
                     <button
                       type="button"
                       onClick={() => setIsAddingNote(true)}
-                      className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline"
+                      className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Add note</span>
@@ -14937,7 +14954,7 @@ export function LingoWorkspace({
                     {notes.map((note, i) => (
                       <div
                         key={i}
-                        className="rounded-lg bg-slate-50 p-2 text-xs text-[#202438] border border-[#e7e9ef]/60"
+                        className="rounded-lg bg-slate-50 p-2 text-xs text-student-ink border border-student-border/60"
                       >
                         {note}
                       </div>
@@ -14948,7 +14965,7 @@ export function LingoWorkspace({
                           value={newNote}
                           onChange={(e) => setNewNote(e.target.value)}
                           placeholder="Type your study note..."
-                          className="w-full rounded-md border border-[#5555d9] p-2 text-xs outline-hidden resize-none"
+                          className="w-full rounded-md border border-student-primary p-2 text-xs outline-hidden resize-none"
                           rows={2}
                           autoFocus
                         />
@@ -14969,7 +14986,7 @@ export function LingoWorkspace({
                                 setIsAddingNote(false);
                               }
                             }}
-                            className="rounded bg-[#5555d9] px-2.5 py-1 text-xs font-bold text-white"
+                            className="rounded bg-student-primary px-2.5 py-1 text-xs font-bold text-white"
                           >
                             Save
                           </button>

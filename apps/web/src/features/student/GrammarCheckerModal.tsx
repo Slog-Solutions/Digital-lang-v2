@@ -59,9 +59,9 @@ export function GrammarCheckerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl rounded-3xl bg-white shadow-2xl border border-[#e2e5ec] overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-4xl rounded-3xl bg-white shadow-2xl border border-student-border overflow-hidden flex flex-col max-h-[90vh]">
         {/* ── MODAL HEADER ── */}
-        <div className="bg-gradient-to-r from-[#202438] via-[#2a2f4d] to-[#5555d9] px-6 py-5 text-white flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-student-ink via-[#2a2f4d] to-student-primary px-6 py-5 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-md">
               <Wand2 className="h-5 w-5 text-amber-300" />
@@ -92,7 +92,7 @@ export function GrammarCheckerModal({
         </div>
 
         {/* ── TOP SCORE & ACCURACY SUMMARY STRIP ── */}
-        <div className="bg-[#f8f9fb] border-b border-[#e7e9ef] p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div className="bg-student-canvas border-b border-student-border p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 shrink-0">
           {/* Main Accuracy Ring & Grade */}
           <div className="flex items-center gap-4">
             <div
@@ -100,7 +100,7 @@ export function GrammarCheckerModal({
                 report.accuracyPercentage >= 85
                   ? 'bg-emerald-600 text-white border-emerald-500'
                   : report.accuracyPercentage >= 70
-                  ? 'bg-[#5555d9] text-white border-[#5555d9]'
+                  ? 'bg-student-primary text-white border-student-primary'
                   : report.accuracyPercentage >= 50
                   ? 'bg-amber-500 text-white border-amber-400'
                   : 'bg-red-500 text-white border-red-400'
@@ -114,14 +114,14 @@ export function GrammarCheckerModal({
 
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm sm:text-base font-black text-[#111322]">
+                <span className="text-sm sm:text-base font-black text-student-ink">
                   Overall Score: {report.overallScore}/100
                 </span>
-                <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-white border border-[#d8dce6] text-[#5555d9]">
+                <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-white border border-student-border text-student-primary">
                   Grade: {report.grade}
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#5555d9] mt-0.5">
+              <p className="text-xs font-semibold text-student-primary mt-0.5">
                 {report.gradeLabel} · {report.stats.wordCount} Words Analyzed
               </p>
             </div>
@@ -160,8 +160,8 @@ export function GrammarCheckerModal({
             </span>
 
             {report.stats.capitalizationErrors > 0 && (
-              <span className="px-3 py-1.5 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-purple-500" />
+              <span className="px-3 py-1.5 rounded-xl border border-student-primary/25 bg-student-soft text-student-primary flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-student-primary" />
                 <span>{report.stats.capitalizationErrors} Capitalization</span>
               </span>
             )}
@@ -173,21 +173,21 @@ export function GrammarCheckerModal({
               </span>
             )}
 
-            <span className="px-3 py-1.5 rounded-xl border border-[#e2e5ec] bg-white text-[#4f556d]">
+            <span className="px-3 py-1.5 rounded-xl border border-student-border bg-white text-student-muted">
               Vocab Richness: {report.stats.vocabularyRichness}%
             </span>
           </div>
         </div>
 
         {/* ── NAVIGATION TABS ── */}
-        <div className="flex items-center gap-2 border-b border-[#e7e9ef] px-6 py-2.5 bg-white shrink-0">
+        <div className="flex items-center gap-2 border-b border-student-border px-6 py-2.5 bg-white shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('issues')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'issues'
-                ? 'bg-[#5555d9] text-white shadow-xs'
-                : 'bg-[#f1f3f7] text-[#4f556d] hover:bg-[#e2e5ec]'
+                ? 'bg-student-primary text-white shadow-xs'
+                : 'bg-student-canvas text-student-muted hover:bg-student-border'
             }`}
           >
             Issues & Corrections ({report.issues.length})
@@ -197,8 +197,8 @@ export function GrammarCheckerModal({
             onClick={() => setActiveTab('corrected')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'corrected'
-                ? 'bg-[#5555d9] text-white shadow-xs'
-                : 'bg-[#f1f3f7] text-[#4f556d] hover:bg-[#e2e5ec]'
+                ? 'bg-student-primary text-white shadow-xs'
+                : 'bg-student-canvas text-student-muted hover:bg-student-border'
             }`}
           >
             Auto-Corrected Text
@@ -208,8 +208,8 @@ export function GrammarCheckerModal({
             onClick={() => setActiveTab('breakdown')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'breakdown'
-                ? 'bg-[#5555d9] text-white shadow-xs'
-                : 'bg-[#f1f3f7] text-[#4f556d] hover:bg-[#e2e5ec]'
+                ? 'bg-student-primary text-white shadow-xs'
+                : 'bg-student-canvas text-student-muted hover:bg-student-border'
             }`}
           >
             Rubric & Diagnostic Feedback
@@ -237,7 +237,7 @@ export function GrammarCheckerModal({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-[#73798b] font-bold">
+                  <div className="flex items-center justify-between text-xs text-student-muted font-bold">
                     <span>
                       Detected {report.issues.length} potential area(s) for improvement:
                     </span>
@@ -245,7 +245,7 @@ export function GrammarCheckerModal({
                       <button
                         type="button"
                         onClick={handleApplyAll}
-                        className="text-[#5555d9] hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-student-primary hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>Apply All Corrections</span>
@@ -257,7 +257,7 @@ export function GrammarCheckerModal({
                     {report.issues.map((issue, idx) => (
                       <div
                         key={issue.id}
-                        className="p-4 rounded-2xl border border-[#e2e5ec] bg-[#fafbfd] hover:border-[#5555d9] transition-all flex flex-col gap-2.5 shadow-2xs"
+                        className="p-4 rounded-2xl border border-student-border bg-student-canvas hover:border-student-primary transition-all flex flex-col gap-2.5 shadow-card"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
@@ -269,12 +269,12 @@ export function GrammarCheckerModal({
                                   ? 'bg-amber-500'
                                   : issue.type === 'punctuation'
                                   ? 'bg-blue-500'
-                                  : 'bg-purple-500'
+                                  : 'bg-student-primary'
                               }`}
                             >
                               {idx + 1}
                             </span>
-                            <span className="text-xs font-black uppercase tracking-wider text-[#111322]">
+                            <span className="text-xs font-black uppercase tracking-wider text-student-ink">
                               {issue.title}
                             </span>
                             <span
@@ -285,14 +285,14 @@ export function GrammarCheckerModal({
                                   ? 'bg-amber-100 text-amber-800'
                                   : issue.type === 'punctuation'
                                   ? 'bg-blue-100 text-blue-800'
-                                  : 'bg-purple-100 text-purple-800'
+                                  : 'bg-student-soft text-student-primary'
                               }`}
                             >
                               {issue.type}
                             </span>
                           </div>
 
-                          <span className="text-[11px] font-semibold text-[#8c93a8]">
+                          <span className="text-[11px] font-semibold text-student-muted">
                             Snippet: {issue.contextSnippet}
                           </span>
                         </div>
@@ -303,7 +303,7 @@ export function GrammarCheckerModal({
                             <span className="text-red-700 font-bold bg-red-50 px-2 py-0.5 rounded-md border border-red-200 line-through">
                               {issue.originalText}
                             </span>
-                            <ArrowRight className="h-3.5 w-3.5 text-[#8c93a8]" />
+                            <ArrowRight className="h-3.5 w-3.5 text-student-muted" />
                             <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                               {issue.suggestedReplacement}
                             </span>
@@ -315,7 +315,7 @@ export function GrammarCheckerModal({
                           <p className="text-[#33374b] font-medium leading-relaxed">
                             {issue.message}
                           </p>
-                          <p className="text-[#5555d9] font-semibold text-[11px]">
+                          <p className="text-student-primary font-semibold text-[11px]">
                             👉 {issue.hindiExplanation}
                           </p>
                         </div>
@@ -334,10 +334,10 @@ export function GrammarCheckerModal({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-sm font-black text-[#111322]">
+                  <h4 className="text-sm font-black text-student-ink">
                     Clean Corrected Draft (स्वच्छ संशोधित प्रति)
                   </h4>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Review the automatically corrected version with all grammar, spelling, and punctuation fixed.
                   </p>
                 </div>
@@ -346,7 +346,7 @@ export function GrammarCheckerModal({
                   <button
                     type="button"
                     onClick={handleCopyCorrected}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[#d8dce6] bg-white text-xs font-bold text-[#44495e] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all cursor-pointer shadow-2xs"
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-student-border bg-white text-xs font-bold text-[#44495e] hover:bg-student-soft hover:text-student-primary transition-all cursor-pointer shadow-card"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copied ? 'Copied!' : 'Copy Corrected Text'}</span>
@@ -356,7 +356,7 @@ export function GrammarCheckerModal({
                     <button
                       type="button"
                       onClick={handleApplyAll}
-                      className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>Apply to My Writing Draft</span>
@@ -365,7 +365,7 @@ export function GrammarCheckerModal({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#d8d6fc] bg-[#fafbff] p-5 text-sm text-[#111322] leading-relaxed whitespace-pre-wrap font-sans">
+              <div className="rounded-2xl border border-student-soft bg-student-canvas p-5 text-sm text-student-ink leading-relaxed whitespace-pre-wrap font-sans">
                 {report.correctedText}
               </div>
             </div>
@@ -377,8 +377,8 @@ export function GrammarCheckerModal({
           {activeTab === 'breakdown' && (
             <div className="space-y-5">
               {/* Score Breakdown Progress Bars */}
-              <div className="rounded-2xl border border-[#e2e5ec] bg-[#fafbfd] p-5 space-y-4">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#73798b]">
+              <div className="rounded-2xl border border-student-border bg-student-canvas p-5 space-y-4">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-student-muted">
                   Detailed Linguistic Rubric Score (100 Marks):
                 </h4>
 
@@ -387,13 +387,13 @@ export function GrammarCheckerModal({
                   <div className="space-y-1.5 bg-white p-3 rounded-xl border border-[#e9edf5]">
                     <div className="flex justify-between">
                       <span className="text-[#3d4255]">Grammar & Agreement</span>
-                      <span className="font-bold text-[#5555d9]">
+                      <span className="font-bold text-student-primary">
                         {report.scoreBreakdown.grammarScore} / 25
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-[#f1f3f7] rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-student-canvas rounded-full overflow-hidden">
                       <div
-                        className="h-2 bg-[#5555d9] rounded-full"
+                        className="h-2 bg-student-primary rounded-full"
                         style={{ width: `${(report.scoreBreakdown.grammarScore / 25) * 100}%` }}
                       />
                     </div>
@@ -407,7 +407,7 @@ export function GrammarCheckerModal({
                         {report.scoreBreakdown.spellingScore} / 25
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-[#f1f3f7] rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-student-canvas rounded-full overflow-hidden">
                       <div
                         className="h-2 bg-amber-500 rounded-full"
                         style={{ width: `${(report.scoreBreakdown.spellingScore / 25) * 100}%` }}
@@ -419,13 +419,13 @@ export function GrammarCheckerModal({
                   <div className="space-y-1.5 bg-white p-3 rounded-xl border border-[#e9edf5]">
                     <div className="flex justify-between">
                       <span className="text-[#3d4255]">Punctuation & Capitalization</span>
-                      <span className="font-bold text-purple-600">
+                      <span className="font-bold text-student-primary">
                         {report.scoreBreakdown.punctuationScore} / 20
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-[#f1f3f7] rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-student-canvas rounded-full overflow-hidden">
                       <div
-                        className="h-2 bg-purple-500 rounded-full"
+                        className="h-2 bg-student-primary rounded-full"
                         style={{ width: `${(report.scoreBreakdown.punctuationScore / 20) * 100}%` }}
                       />
                     </div>
@@ -439,7 +439,7 @@ export function GrammarCheckerModal({
                         {report.scoreBreakdown.vocabularyScore} / 15
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-[#f1f3f7] rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-student-canvas rounded-full overflow-hidden">
                       <div
                         className="h-2 bg-emerald-500 rounded-full"
                         style={{ width: `${(report.scoreBreakdown.vocabularyScore / 15) * 100}%` }}
@@ -451,13 +451,13 @@ export function GrammarCheckerModal({
                   <div className="space-y-1.5 bg-white p-3 rounded-xl border border-[#e9edf5] md:col-span-2">
                     <div className="flex justify-between">
                       <span className="text-[#3d4255]">Fluency & Linking Words</span>
-                      <span className="font-bold text-indigo-600">
+                      <span className="font-bold text-student-primary">
                         {report.scoreBreakdown.fluencyScore} / 15
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-[#f1f3f7] rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-student-canvas rounded-full overflow-hidden">
                       <div
-                        className="h-2 bg-indigo-500 rounded-full"
+                        className="h-2 bg-student-primary rounded-full"
                         style={{ width: `${(report.scoreBreakdown.fluencyScore / 15) * 100}%` }}
                       />
                     </div>
@@ -466,8 +466,8 @@ export function GrammarCheckerModal({
               </div>
 
               {/* Hindi Summary Banner */}
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-xs text-[#202438]">
-                <span className="font-extrabold uppercase text-[#5555d9] text-[10px] block mb-1">
+              <div className="rounded-xl border border-student-primary/25 bg-student-soft/60 p-4 text-xs text-student-ink">
+                <span className="font-extrabold uppercase text-student-primary text-[10px] block mb-1">
                   हिंदी मूल्यांकन सारांश:
                 </span>
                 <p className="font-semibold leading-relaxed">{report.hindiSummary}</p>
@@ -509,12 +509,12 @@ export function GrammarCheckerModal({
               </div>
 
               {/* Recommendations */}
-              <div className="rounded-xl border border-[#e2e5ec] bg-white p-4 space-y-2 text-xs">
-                <h5 className="font-extrabold text-[#111322] uppercase text-[11px] flex items-center gap-1.5">
-                  <TrendingUp className="h-4 w-4 text-[#5555d9]" />
+              <div className="rounded-xl border border-student-border bg-white p-4 space-y-2 text-xs">
+                <h5 className="font-extrabold text-student-ink uppercase text-[11px] flex items-center gap-1.5">
+                  <TrendingUp className="h-4 w-4 text-student-primary" />
                   <span>Teacher's Actionable Tips (शिक्षक के सुझाव):</span>
                 </h5>
-                <ul className="space-y-1 text-[#4f556d] font-medium">
+                <ul className="space-y-1 text-student-muted font-medium">
                   {report.recommendations.map((rec, idx) => (
                     <li key={idx} className="flex items-start gap-1.5">
                       <span>✓</span>
@@ -528,8 +528,8 @@ export function GrammarCheckerModal({
         </div>
 
         {/* ── MODAL FOOTER ── */}
-        <div className="bg-[#f8f9fb] border-t border-[#e7e9ef] px-6 py-4 flex items-center justify-between shrink-0">
-          <div className="text-xs text-[#73798b] font-medium">
+        <div className="bg-student-canvas border-t border-student-border px-6 py-4 flex items-center justify-between shrink-0">
+          <div className="text-xs text-student-muted font-medium">
             Language Lab Automated Grammar Analysis Engine · 100% Offline
           </div>
 
@@ -538,7 +538,7 @@ export function GrammarCheckerModal({
               <button
                 type="button"
                 onClick={handleApplyAll}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Apply Corrections & Close</span>
@@ -548,7 +548,7 @@ export function GrammarCheckerModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-[#d8dce6] bg-white text-xs font-bold text-[#44495e] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-student-border bg-white text-xs font-bold text-[#44495e] hover:bg-student-canvas transition-all cursor-pointer"
             >
               Done
             </button>

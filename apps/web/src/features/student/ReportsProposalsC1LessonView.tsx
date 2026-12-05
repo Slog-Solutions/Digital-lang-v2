@@ -43,18 +43,22 @@ import {
   Bookmark,
   Share2,
 } from 'lucide-react';
-import {
-  REPORTS_PROPOSALS_C1_DATA,
-  ModelReport,
-  ModelProposal,
-  VocabularyItem,
-  WritingTask,
-} from './reportsProposalsC1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/c1_u04_reports_proposals).
+// Original import, kept for reference:
+// import {
+//   REPORTS_PROPOSALS_C1_DATA,
+//   ModelReport,
+//   ModelProposal,
+//   VocabularyItem,
+//   WritingTask,
+// } from './reportsProposalsC1Data';
 import {
   buildWrittenSubmissionDetails,
   recordExerciseAttempt,
 } from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ModelReport, ModelProposal, VocabularyItem, WritingTask, ReportsProposalsC1DataContent } from './content/types/reportsProposalsC1Data';
 
 interface ReportsProposalsC1LessonViewProps {
   onBackToDashboard: () => void;
@@ -63,12 +67,14 @@ interface ReportsProposalsC1LessonViewProps {
   studentName?: string;
 }
 
-export function ReportsProposalsC1LessonView({
+function ReportsProposalsC1LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   studentId,
   studentName,
-}: ReportsProposalsC1LessonViewProps) {
+  content,
+}: ReportsProposalsC1LessonViewProps & { content: ReportsProposalsC1LessonViewBlocks }) {
+  const { REPORTS_PROPOSALS_C1_DATA } = content;
   // ── Master Video State ──
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -339,7 +345,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
 
       // Grammar & Vocabulary (0 - 4 marks)
       let grammarScore = 2.0;
-      const c1VocabWords = ['conducted', 'organised', 'participants', 'objective', 'implementation', 'recommendation', 'findings', 'outcome', 'resources', 'expenditure', 'approval', 'evaluation', 'beneficial', 'efficient', 'feasible', 'sustainable'];
+      const c1VocabWords = content.c1VocabWords /* lesson content from the database; original in content-source/ReportsProposalsC1LessonView.content.ts */;
       let vocabHits = 0;
       c1VocabWords.forEach((word) => {
         if (textLower.includes(word)) vocabHits++;
@@ -480,9 +486,9 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── STICKY TOP HEADER ── */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#e1e4ea] bg-white/95 px-6 py-3.5 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 backdrop-blur-md shadow-card">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -490,22 +496,22 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#525866] transition-colors hover:bg-[#f1f3f7] hover:text-[#202438] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted transition-colors hover:bg-student-canvas hover:text-student-ink cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-[1px] bg-[#e1e4ea]" />
+          <div className="h-4 w-[1px] bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+              <span className="inline-flex items-center rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                 Level C1 · Advanced Writing
               </span>
-              <h1 className="text-sm font-bold text-[#202438] sm:text-base">
+              <h1 className="text-sm font-bold text-student-ink sm:text-base">
                 Reports and Proposal Writing (रिपोर्ट एवं प्रस्ताव लेखन)
               </h1>
             </div>
-            <p className="text-[11px] text-[#73798b]">
+            <p className="text-[11px] text-student-muted">
               Formal executive structures, problem framing, feasibility analysis, model archives & interactive evaluation
             </p>
           </div>
@@ -519,14 +525,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
               <span>Voice Read-Aloud Active</span>
             </div>
           )}
-          <div className="flex items-center gap-1 rounded-lg border border-[#e1e4ea] bg-[#f8f9fb] p-1 text-xs font-medium text-[#525866]">
-            <span className="px-1 text-[11px] text-[#73798b]">Voice Speed:</span>
+          <div className="flex items-center gap-1 rounded-lg border border-student-border bg-student-canvas p-1 text-xs font-medium text-student-muted">
+            <span className="px-1 text-[11px] text-student-muted">Voice Speed:</span>
             {[0.8, 1.0, 1.2].map((rate) => (
               <button
                 key={rate}
                 type="button"
                 onClick={() => setSpeechRate(rate)}
-                className={`rounded px-1.5 py-0.5 text-[11px] font-bold transition-colors ${speechRate === rate ? 'bg-white text-[#202438] shadow-xs' : 'text-[#73798b] hover:text-[#202438]'
+                className={`rounded px-1.5 py-0.5 text-[11px] font-bold transition-colors ${speechRate === rate ? 'bg-white text-student-ink shadow-xs' : 'text-student-muted hover:text-student-ink'
                   }`}
               >
                 {rate}x
@@ -550,18 +556,18 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
       <div className="mx-auto max-w-7xl px-4 py-6 space-y-6 sm:px-6">
         {/* Module Banner Notification */}
         {copiedNotification && (
-          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-[#202438] px-4 py-2.5 text-xs font-medium text-white shadow-xl animate-in fade-in slide-in-from-bottom-3">
+          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-student-ink px-4 py-2.5 text-xs font-medium text-white shadow-xl animate-in fade-in slide-in-from-bottom-3">
             <CheckCircle2 className="h-4 w-4 text-[#12b76a]" />
             <span>{copiedNotification}</span>
           </div>
         )}
 
         {/* ── TOP VIDEO MASTERCLASS CARD ── */}
-        <section className="overflow-hidden rounded-2xl border border-[#e1e4ea] bg-white shadow-sm">
-          <div className="border-b border-[#e1e4ea] bg-gradient-to-r from-[#fafbfc] to-white p-5 sm:p-6">
+        <section className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-sm">
+          <div className="border-b border-student-border bg-gradient-to-r from-student-canvas to-white p-5 sm:p-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3538cd] text-white shadow-md shadow-[#3538cd]/20">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-student-primary text-white shadow-md shadow-student-primary/20">
                   <VideoIcon className="h-5 w-5" />
                 </div>
                 <div>
@@ -569,9 +575,9 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     <span className="rounded-md bg-[#eff8ff] px-2 py-0.5 text-[11px] font-bold text-[#175cd3]">
                       Masterclass Video
                     </span>
-                    <span className="text-[11px] font-medium text-[#73798b]">• {REPORTS_PROPOSALS_C1_DATA.video.durationText}</span>
+                    <span className="text-[11px] font-medium text-student-muted">• {REPORTS_PROPOSALS_C1_DATA.video.durationText}</span>
                   </div>
-                  <h2 className="text-base font-bold text-[#202438] sm:text-lg">
+                  <h2 className="text-base font-bold text-student-ink sm:text-lg">
                     {REPORTS_PROPOSALS_C1_DATA.video.title}
                   </h2>
                 </div>
@@ -581,7 +587,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 <button
                   type="button"
                   onClick={handleTogglePlayVideo}
-                  className="flex items-center gap-2 rounded-xl bg-[#3538cd] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#2d31b0] transition-colors cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-student-primary-hover transition-colors cursor-pointer"
                 >
                   {isVideoPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-white" />}
                   <span>{isVideoPlaying ? 'Pause Video' : 'Play Masterclass'}</span>
@@ -589,7 +595,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
               </div>
             </div>
 
-            <p className="mt-2 text-xs text-[#525866] leading-relaxed">
+            <p className="mt-2 text-xs text-student-muted leading-relaxed">
               {REPORTS_PROPOSALS_C1_DATA.video.description}
             </p>
           </div>
@@ -631,9 +637,9 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 <button
                   type="button"
                   onClick={handleTogglePlayVideo}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-[#3538cd] shadow-2xl transition-transform hover:scale-105 active:scale-95"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-student-primary shadow-2xl transition-transform hover:scale-105 active:scale-95"
                 >
-                  <Play className="h-7 w-7 fill-[#3538cd] translate-x-0.5" />
+                  <Play className="h-7 w-7 fill-student-primary translate-x-0.5" />
                 </button>
                 <p className="mt-3 text-xs font-semibold text-white drop-shadow">
                   Click to start Reports & Proposals Masterclass
@@ -654,7 +660,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 max="100"
                 value={videoProgress || 0}
                 onChange={handleSeekVideo}
-                className="h-1.5 w-full appearance-none rounded-lg bg-white/30 accent-[#3538cd] cursor-pointer"
+                className="h-1.5 w-full appearance-none rounded-lg bg-white/30 accent-student-primary cursor-pointer"
               />
               <div className="mt-2 flex items-center justify-between text-[11px] font-medium">
                 <div className="flex items-center gap-3">
@@ -677,7 +683,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
         </section>
 
         {/* ── MAJOR SECTION NAVIGATION TABS ── */}
-        <nav className="flex flex-wrap items-center gap-2 border-b border-[#e1e4ea] pb-2">
+        <nav className="flex flex-wrap items-center gap-2 border-b border-student-border pb-2">
           {[
             {
               id: 'part1' as const,
@@ -715,14 +721,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   setActiveMainTab(tab.id);
                 }}
                 className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${isActive
-                    ? 'bg-[#3538cd] text-white shadow-sm shadow-[#3538cd]/20'
-                    : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f8f9fb] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-sm shadow-student-primary/20'
+                    : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas hover:text-student-ink'
                   }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-white' : 'text-[#73798b]'}`} />
+                <Icon className={`h-4 w-4 ${isActive ? 'text-white' : 'text-student-muted'}`} />
                 <span>{tab.label}</span>
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isActive ? 'bg-white/20 text-white' : 'bg-[#f1f3f7] text-[#525866]'
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isActive ? 'bg-white/20 text-white' : 'bg-student-canvas text-student-muted'
                     }`}
                 >
                   {tab.badge}
@@ -749,8 +755,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   type="button"
                   onClick={() => setPart1SubTab(sub.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${part1SubTab === sub.id
-                      ? 'bg-[#202438] text-white'
-                      : 'bg-white text-[#73798b] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                      ? 'bg-student-ink text-white'
+                      : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                     }`}
                 >
                   {sub.label}
@@ -762,13 +768,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             {part1SubTab === 'def_purpose' && (
               <div className="space-y-6">
                 {/* 1. What is Report Writing? */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center justify-between border-b border-student-border pb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                         <BookOpen className="h-4 w-4" />
                       </div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         1. What is Report Writing? (रिपोर्ट लेखन क्या है?)
                       </h3>
                     </div>
@@ -777,7 +783,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       onClick={() =>
                         speakText(REPORTS_PROPOSALS_C1_DATA.part1Report.definition.english)
                       }
-                      className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1 text-xs font-semibold text-[#3538cd] hover:bg-[#eef4ff]"
+                      className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1 text-xs font-semibold text-student-primary hover:bg-student-soft"
                     >
                       <Volume1 className="h-3.5 w-3.5" />
                       <span>Listen Definition</span>
@@ -790,7 +796,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#026aa2]">
                         English Definition
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {REPORTS_PROPOSALS_C1_DATA.part1Report.definition.english}
                       </p>
                     </div>
@@ -798,27 +804,27 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#b54708]">
                         Hindi Definition (हिंदी व्याख्या)
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {REPORTS_PROPOSALS_C1_DATA.part1Report.definition.hindi}
                       </p>
                     </div>
                   </div>
 
                   {/* Core 5 Questions Every Report Must Answer */}
-                  <div className="mt-5 rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
-                    <h4 className="text-xs font-bold text-[#202438] uppercase tracking-wider">
+                  <div className="mt-5 rounded-xl border border-student-border bg-student-canvas p-4">
+                    <h4 className="text-xs font-bold text-student-ink uppercase tracking-wider">
                       The 5 Fundamental Reporting Questions (5 मुख्य प्रश्न):
                     </h4>
                     <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
                       {REPORTS_PROPOSALS_C1_DATA.part1Report.definition.coreQuestions.map((cq, i) => (
                         <div
                           key={i}
-                          className="rounded-lg border border-[#e1e4ea] bg-white p-3 text-center shadow-2xs"
+                          className="rounded-lg border border-student-border bg-white p-3 text-center shadow-card"
                         >
-                          <span className="text-[11px] font-bold text-[#3538cd]">
+                          <span className="text-[11px] font-bold text-student-primary">
                             {cq.q}
                           </span>
-                          <p className="text-[11px] text-[#73798b] mt-0.5">{cq.hi}</p>
+                          <p className="text-[11px] text-student-muted mt-0.5">{cq.hi}</p>
                         </div>
                       ))}
                     </div>
@@ -826,24 +832,24 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
 
                   {/* Examples of Reports */}
                   <div className="mt-5">
-                    <h4 className="text-xs font-bold text-[#525866] uppercase tracking-wider">
+                    <h4 className="text-xs font-bold text-student-muted uppercase tracking-wider">
                       Common Professional Report Examples (उदाहरण):
                     </h4>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {REPORTS_PROPOSALS_C1_DATA.part1Report.definition.examples.map((ex) => (
                         <div
                           key={ex.id}
-                          className="flex items-start gap-3 rounded-xl border border-[#e1e4ea] bg-white p-3.5 hover:border-[#3538cd]/40 transition-colors"
+                          className="flex items-start gap-3 rounded-xl border border-student-border bg-white p-3.5 hover:border-student-primary/40 transition-colors"
                         >
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd] text-xs font-bold">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-bold">
                             {ex.id}
                           </div>
                           <div>
-                            <span className="text-xs font-bold text-[#202438]">
+                            <span className="text-xs font-bold text-student-ink">
                               {ex.english}
                             </span>
-                            <p className="text-[11px] text-[#73798b]">{ex.hindi}</p>
-                            <span className="mt-1 inline-block rounded bg-[#f1f3f7] px-1.5 py-0.5 text-[10px] font-medium text-[#525866]">
+                            <p className="text-[11px] text-student-muted">{ex.hindi}</p>
+                            <span className="mt-1 inline-block rounded bg-student-canvas px-1.5 py-0.5 text-[10px] font-medium text-student-muted">
                               {ex.context}
                             </span>
                           </div>
@@ -854,12 +860,12 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* 2. Purpose of Report Writing */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecfdf3] text-[#027a48]">
                       <Target className="h-4 w-4" />
                     </div>
-                    <h3 className="text-base font-bold text-[#202438]">
+                    <h3 className="text-base font-bold text-student-ink">
                       2. Purpose of Report Writing (रिपोर्ट लिखने का उद्देश्य)
                     </h3>
                   </div>
@@ -868,17 +874,17 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     {REPORTS_PROPOSALS_C1_DATA.part1Report.purposes.map((p) => (
                       <div
                         key={p.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all hover:border-[#027a48]/50 hover:bg-white"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all hover:border-[#027a48]/50 hover:bg-white"
                       >
                         <div className="flex items-center gap-2">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#027a48] text-white text-[11px] font-bold">
                             {p.id}
                           </span>
-                          <span className="text-xs font-bold text-[#202438]">
+                          <span className="text-xs font-bold text-student-ink">
                             {p.english}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-[11px] text-[#73798b] pl-8">
+                        <p className="mt-1.5 text-[11px] text-student-muted pl-8">
                           {p.hindi}
                         </p>
                       </div>
@@ -892,17 +898,17 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             {part1SubTab === 'structure_rules' && (
               <div className="space-y-6">
                 {/* 3. Structure of a Report */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center justify-between border-b border-student-border pb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                         <ClipboardList className="h-4 w-4" />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-[#202438]">
+                        <h3 className="text-base font-bold text-student-ink">
                           3. Structure of a Report (रिपोर्ट का प्रारूप)
                         </h3>
-                        <p className="text-xs text-[#73798b]">
+                        <p className="text-xs text-student-muted">
                           A professional report strictly adheres to this standard executive architecture
                         </p>
                       </div>
@@ -910,9 +916,9 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   </div>
 
                   {/* Structural Table */}
-                  <div className="mt-4 overflow-x-auto rounded-xl border border-[#e1e4ea]">
+                  <div className="mt-4 overflow-x-auto rounded-xl border border-student-border">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#f8f9fb] text-[#525866] border-b border-[#e1e4ea]">
+                      <thead className="bg-student-canvas text-student-muted border-b border-student-border">
                         <tr>
                           <th className="px-4 py-3 font-bold">#</th>
                           <th className="px-4 py-3 font-bold">Section</th>
@@ -921,13 +927,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                           <th className="px-4 py-3 font-bold">Model Key Phrases</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#f1f3f7]">
+                      <tbody className="divide-y divide-student-border">
                         {REPORTS_PROPOSALS_C1_DATA.part1Report.structure.map((item) => (
-                          <tr key={item.id} className="hover:bg-[#f8f9fb]/60 transition-colors">
-                            <td className="px-4 py-3 font-bold text-[#3538cd]">{item.id}</td>
-                            <td className="px-4 py-3 font-bold text-[#202438]">{item.section}</td>
-                            <td className="px-4 py-3 text-[#525866]">{item.explanation}</td>
-                            <td className="px-4 py-3 font-medium text-[#73798b]">{item.hindiMeaning}</td>
+                          <tr key={item.id} className="hover:bg-student-canvas/60 transition-colors">
+                            <td className="px-4 py-3 font-bold text-student-primary">{item.id}</td>
+                            <td className="px-4 py-3 font-bold text-student-ink">{item.section}</td>
+                            <td className="px-4 py-3 text-student-muted">{item.explanation}</td>
+                            <td className="px-4 py-3 font-medium text-student-muted">{item.hindiMeaning}</td>
                             <td className="px-4 py-3">
                               <div className="flex flex-wrap gap-1">
                                 {item.keyPhrases.map((phrase, pi) => (
@@ -948,16 +954,16 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* 4. Important Rules of Report Writing */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#fef3f2] text-[#d92d20]">
                       <ShieldCheck className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         4. Important Rules of Report Writing (रिपोर्ट लिखने के महत्वपूर्ण नियम)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Follow these 8 mandatory rules to maintain executive quality
                       </p>
                     </div>
@@ -967,14 +973,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     {REPORTS_PROPOSALS_C1_DATA.part1Report.rules.map((rule) => (
                       <div
                         key={rule.id}
-                        className="flex items-start gap-3 rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5"
+                        className="flex items-start gap-3 rounded-xl border border-student-border bg-student-canvas p-3.5"
                       >
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#202438] text-white text-[11px] font-bold">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-student-ink text-white text-[11px] font-bold">
                           {rule.id}
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-[#202438]">{rule.rule}</p>
-                          <p className="text-[11px] text-[#73798b] mt-0.5">{rule.hindi}</p>
+                          <p className="text-xs font-bold text-student-ink">{rule.rule}</p>
+                          <p className="text-[11px] text-student-muted mt-0.5">{rule.hindi}</p>
                         </div>
                       </div>
                     ))}
@@ -997,8 +1003,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         setSelectedReportId(report.id);
                       }}
                       className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${selectedReportId === report.id
-                          ? 'bg-[#3538cd] text-white shadow-sm'
-                          : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f8f9fb]'
+                          ? 'bg-student-primary text-white shadow-sm'
+                          : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                         }`}
                     >
                       <FileCheck className="h-3.5 w-3.5" />
@@ -1008,18 +1014,18 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* Selected Model Report Card */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex flex-col gap-2 border-b border-[#f1f3f7] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex flex-col gap-2 border-b border-student-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+                        <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                           {currentModelReport.category}
                         </span>
-                        <span className="text-xs text-[#73798b]">
+                        <span className="text-xs text-student-muted">
                           {currentModelReport.hindiTitle}
                         </span>
                       </div>
-                      <h3 className="text-lg font-bold text-[#202438] mt-1">
+                      <h3 className="text-lg font-bold text-student-ink mt-1">
                         {currentModelReport.title}
                       </h3>
                     </div>
@@ -1032,7 +1038,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             `${currentModelReport.title}. Introduction: ${currentModelReport.introduction.english}. Details: ${currentModelReport.details.english}. Conclusion: ${currentModelReport.conclusion.english}.`
                           )
                         }
-                        className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-[#fafbfc] px-3 py-1.5 text-xs font-semibold text-[#3538cd] hover:bg-[#eef4ff]"
+                        className="flex items-center gap-1.5 rounded-lg border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-semibold text-student-primary hover:bg-student-soft"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                         <span>Read Full Report</span>
@@ -1045,7 +1051,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             `Copied ${currentModelReport.title} to clipboard`
                           )
                         }
-                        className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#525866] hover:bg-[#f8f9fb]"
+                        className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas"
                       >
                         <Copy className="h-3.5 w-3.5" />
                         <span>Copy Model</span>
@@ -1056,51 +1062,51 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   {/* Structured Model Sections */}
                   <div className="mt-6 space-y-4">
                     {/* Introduction */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#3538cd]">
+                        <span className="text-xs font-bold uppercase tracking-wider text-student-primary">
                           Introduction (उद्देश्य एवं परिचय)
                         </span>
                         <button
                           type="button"
                           onClick={() => speakText(currentModelReport.introduction.english)}
-                          className="text-[#3538cd] hover:text-[#2d31b0]"
+                          className="text-student-primary hover:text-student-primary-hover"
                         >
                           <Volume1 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {currentModelReport.introduction.english}
                       </p>
-                      <p className="mt-1.5 text-xs text-[#73798b] leading-relaxed border-t border-[#e1e4ea]/50 pt-1.5">
+                      <p className="mt-1.5 text-xs text-student-muted leading-relaxed border-t border-student-border/50 pt-1.5">
                         {currentModelReport.introduction.hindi}
                       </p>
                     </div>
 
                     {/* Details */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#3538cd]">
+                        <span className="text-xs font-bold uppercase tracking-wider text-student-primary">
                           Details (कार्यक्रम का पूरा विवरण)
                         </span>
                         <button
                           type="button"
                           onClick={() => speakText(currentModelReport.details.english)}
-                          className="text-[#3538cd] hover:text-[#2d31b0]"
+                          className="text-student-primary hover:text-student-primary-hover"
                         >
                           <Volume1 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {currentModelReport.details.english}
                       </p>
-                      <p className="mt-1.5 text-xs text-[#73798b] leading-relaxed border-t border-[#e1e4ea]/50 pt-1.5">
+                      <p className="mt-1.5 text-xs text-student-muted leading-relaxed border-t border-student-border/50 pt-1.5">
                         {currentModelReport.details.hindi}
                       </p>
                     </div>
 
                     {/* Conclusion */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-4">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-[#027a48]">
                           Conclusion (अंतिम निष्कर्ष)
@@ -1113,10 +1119,10 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                           <Volume1 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {currentModelReport.conclusion.english}
                       </p>
-                      <p className="mt-1.5 text-xs text-[#73798b] leading-relaxed border-t border-[#e1e4ea]/50 pt-1.5">
+                      <p className="mt-1.5 text-xs text-student-muted leading-relaxed border-t border-student-border/50 pt-1.5">
                         {currentModelReport.conclusion.hindi}
                       </p>
                     </div>
@@ -1127,7 +1133,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         <span className="font-bold text-[#b54708]">
                           {currentModelReport.submittedBy.english}
                         </span>
-                        <span className="text-[#73798b]">
+                        <span className="text-student-muted">
                           {currentModelReport.submittedBy.hindi}
                         </span>
                       </div>
@@ -1156,8 +1162,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   type="button"
                   onClick={() => setPart2SubTab(sub.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${part2SubTab === sub.id
-                      ? 'bg-[#202438] text-white'
-                      : 'bg-white text-[#73798b] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                      ? 'bg-student-ink text-white'
+                      : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                     }`}
                 >
                   {sub.label}
@@ -1169,13 +1175,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             {part2SubTab === 'def_scenario' && (
               <div className="space-y-6">
                 {/* 1. What is Proposal Writing? */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center justify-between border-b border-student-border pb-3">
                     <div className="flex items-center gap-2.5">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#fdf2fa] text-[#c11574]">
                         <Target className="h-4 w-4" />
                       </div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         1. What is Proposal Writing? (प्रस्ताव लेखन क्या है?)
                       </h3>
                     </div>
@@ -1184,7 +1190,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       onClick={() =>
                         speakText(REPORTS_PROPOSALS_C1_DATA.part2Proposal.definition.english)
                       }
-                      className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1 text-xs font-semibold text-[#c11574] hover:bg-[#fdf2fa]"
+                      className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1 text-xs font-semibold text-[#c11574] hover:bg-[#fdf2fa]"
                     >
                       <Volume1 className="h-3.5 w-3.5" />
                       <span>Listen Definition</span>
@@ -1197,7 +1203,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#9e165f]">
                         English Definition
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {REPORTS_PROPOSALS_C1_DATA.part2Proposal.definition.english}
                       </p>
                     </div>
@@ -1205,24 +1211,24 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#b54708]">
                         Hindi Definition (हिंदी व्याख्या)
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {REPORTS_PROPOSALS_C1_DATA.part2Proposal.definition.hindi}
                       </p>
                     </div>
                   </div>
 
                   {/* Simple Example: The English Speaking Workshop Blueprint */}
-                  <div className="mt-5 rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-5">
+                  <div className="mt-5 rounded-xl border border-student-border bg-student-canvas p-5">
                     <div className="flex items-center gap-2">
                       <Sparkles className="h-4 w-4 text-[#c11574]" />
-                      <h4 className="text-xs font-bold text-[#202438] uppercase tracking-wider">
+                      <h4 className="text-xs font-bold text-student-ink uppercase tracking-wider">
                         Practical Case Scenario (आसान उदाहरण): English Speaking Workshop
                       </h4>
                     </div>
-                    <p className="mt-1 text-xs text-[#525866]">
+                    <p className="mt-1 text-xs text-student-muted">
                       {REPORTS_PROPOSALS_C1_DATA.part2Proposal.definition.simpleExample.scenarioEnglish}
                     </p>
-                    <p className="text-[11px] text-[#73798b]">
+                    <p className="text-[11px] text-student-muted">
                       {REPORTS_PROPOSALS_C1_DATA.part2Proposal.definition.simpleExample.scenarioHindi}
                     </p>
 
@@ -1231,16 +1237,16 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         (pillar, i) => (
                           <div
                             key={i}
-                            className="rounded-xl border border-[#e1e4ea] bg-white p-3.5 shadow-2xs hover:border-[#c11574]/40 transition-colors"
+                            className="rounded-xl border border-student-border bg-white p-3.5 shadow-card hover:border-[#c11574]/40 transition-colors"
                           >
                             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#fdf2fa] text-[#c11574] text-[10px] font-bold">
                               {i + 1}
                             </span>
-                            <h5 className="mt-2 text-xs font-bold text-[#202438]">
+                            <h5 className="mt-2 text-xs font-bold text-student-ink">
                               {pillar.point}
                             </h5>
                             <p className="text-[11px] font-medium text-[#c11574]">{pillar.hindi}</p>
-                            <p className="mt-1.5 text-[11px] text-[#525866] leading-tight">
+                            <p className="mt-1.5 text-[11px] text-student-muted leading-tight">
                               {pillar.explanation}
                             </p>
                           </div>
@@ -1251,12 +1257,12 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* 2. Purpose of Proposal Writing */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eff8ff] text-[#175cd3]">
                       <Lightbulb className="h-4 w-4" />
                     </div>
-                    <h3 className="text-base font-bold text-[#202438]">
+                    <h3 className="text-base font-bold text-student-ink">
                       2. Purpose of Proposal Writing (प्रस्ताव लिखने का उद्देश्य)
                     </h3>
                   </div>
@@ -1265,17 +1271,17 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     {REPORTS_PROPOSALS_C1_DATA.part2Proposal.purposes.map((p) => (
                       <div
                         key={p.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all hover:border-[#175cd3]/50 hover:bg-white"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all hover:border-[#175cd3]/50 hover:bg-white"
                       >
                         <div className="flex items-center gap-2">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#175cd3] text-white text-[11px] font-bold">
                             {p.id}
                           </span>
-                          <span className="text-xs font-bold text-[#202438]">
+                          <span className="text-xs font-bold text-student-ink">
                             {p.english}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-[11px] text-[#73798b] pl-8">
+                        <p className="mt-1.5 text-[11px] text-student-muted pl-8">
                           {p.hindi}
                         </p>
                       </div>
@@ -1289,19 +1295,19 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             {part2SubTab === 'types_structure' && (
               <div className="space-y-6">
                 {/* 3. Types of Proposals */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f0f9ff] text-[#0284c7]">
                       <Layers className="h-4 w-4" />
                     </div>
-                    <h3 className="text-base font-bold text-[#202438]">
+                    <h3 className="text-base font-bold text-student-ink">
                       3. Types of Proposals (प्रस्ताव के प्रकार)
                     </h3>
                   </div>
 
-                  <div className="mt-4 overflow-x-auto rounded-xl border border-[#e1e4ea]">
+                  <div className="mt-4 overflow-x-auto rounded-xl border border-student-border">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#f8f9fb] text-[#525866] border-b border-[#e1e4ea]">
+                      <thead className="bg-student-canvas text-student-muted border-b border-student-border">
                         <tr>
                           <th className="px-4 py-3 font-bold">#</th>
                           <th className="px-4 py-3 font-bold">Proposal Type</th>
@@ -1310,13 +1316,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                           <th className="px-4 py-3 font-bold">Real-World Topic</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#f1f3f7]">
+                      <tbody className="divide-y divide-student-border">
                         {REPORTS_PROPOSALS_C1_DATA.part2Proposal.types.map((t) => (
-                          <tr key={t.id} className="hover:bg-[#f8f9fb]/60 transition-colors">
+                          <tr key={t.id} className="hover:bg-student-canvas/60 transition-colors">
                             <td className="px-4 py-3 font-bold text-[#0284c7]">{t.id}</td>
-                            <td className="px-4 py-3 font-bold text-[#202438]">{t.type}</td>
-                            <td className="px-4 py-3 text-[#525866]">{t.explanation}</td>
-                            <td className="px-4 py-3 font-medium text-[#73798b]">{t.hindiMeaning}</td>
+                            <td className="px-4 py-3 font-bold text-student-ink">{t.type}</td>
+                            <td className="px-4 py-3 text-student-muted">{t.explanation}</td>
+                            <td className="px-4 py-3 font-medium text-student-muted">{t.hindiMeaning}</td>
                             <td className="px-4 py-3">
                               <span className="rounded bg-[#f0f9ff] px-2 py-0.5 text-[11px] font-medium text-[#0284c7]">
                                 {t.exampleTopic}
@@ -1330,24 +1336,24 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* 4. Structure of a Proposal (10 Sections) */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#fdf2fa] text-[#c11574]">
                       <ClipboardList className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         4. Structure of a Proposal (प्रस्ताव का प्रारूप - 10 Sections)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Every winning executive proposal follows this chronological 10-step sequence
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-4 overflow-x-auto rounded-xl border border-[#e1e4ea]">
+                  <div className="mt-4 overflow-x-auto rounded-xl border border-student-border">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#f8f9fb] text-[#525866] border-b border-[#e1e4ea]">
+                      <thead className="bg-student-canvas text-student-muted border-b border-student-border">
                         <tr>
                           <th className="px-4 py-3 font-bold">#</th>
                           <th className="px-4 py-3 font-bold">Section</th>
@@ -1356,13 +1362,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                           <th className="px-4 py-3 font-bold">Guidance & Essential Content</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#f1f3f7]">
+                      <tbody className="divide-y divide-student-border">
                         {REPORTS_PROPOSALS_C1_DATA.part2Proposal.structure.map((s) => (
-                          <tr key={s.id} className="hover:bg-[#f8f9fb]/60 transition-colors">
+                          <tr key={s.id} className="hover:bg-student-canvas/60 transition-colors">
                             <td className="px-4 py-3 font-bold text-[#c11574]">{s.id}</td>
-                            <td className="px-4 py-3 font-bold text-[#202438]">{s.section}</td>
-                            <td className="px-4 py-3 text-[#525866]">{s.explanation}</td>
-                            <td className="px-4 py-3 font-medium text-[#73798b]">{s.hindiMeaning}</td>
+                            <td className="px-4 py-3 font-bold text-student-ink">{s.section}</td>
+                            <td className="px-4 py-3 text-student-muted">{s.explanation}</td>
+                            <td className="px-4 py-3 font-medium text-student-muted">{s.hindiMeaning}</td>
                             <td className="px-4 py-3 text-[#026aa2] font-medium">{s.essentialContent}</td>
                           </tr>
                         ))}
@@ -1372,16 +1378,16 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* 5. Important Rules of Proposal Writing */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecfdf3] text-[#027a48]">
                       <CheckCircle2 className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         5. Important Rules of Proposal Writing (प्रस्ताव लिखने के नियम)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Follow these 8 golden rules for convincing executive proposals
                       </p>
                     </div>
@@ -1391,14 +1397,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     {REPORTS_PROPOSALS_C1_DATA.part2Proposal.rules.map((rule) => (
                       <div
                         key={rule.id}
-                        className="flex items-start gap-3 rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5"
+                        className="flex items-start gap-3 rounded-xl border border-student-border bg-student-canvas p-3.5"
                       >
                         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#027a48] text-white text-[11px] font-bold">
                           {rule.id}
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-[#202438]">{rule.rule}</p>
-                          <p className="text-[11px] text-[#73798b] mt-0.5">{rule.hindi}</p>
+                          <p className="text-xs font-bold text-student-ink">{rule.rule}</p>
+                          <p className="text-[11px] text-student-muted mt-0.5">{rule.hindi}</p>
                         </div>
                       </div>
                     ))}
@@ -1422,7 +1428,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       }}
                       className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${selectedProposalId === prop.id
                           ? 'bg-[#c11574] text-white shadow-sm'
-                          : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f8f9fb]'
+                          : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                         }`}
                     >
                       <Target className="h-3.5 w-3.5" />
@@ -1432,22 +1438,22 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* Selected Model Proposal Card */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex flex-col gap-2 border-b border-[#f1f3f7] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex flex-col gap-2 border-b border-student-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="rounded-md bg-[#fdf2fa] px-2 py-0.5 text-[11px] font-bold text-[#c11574]">
                           Model Proposal
                         </span>
-                        <span className="text-xs text-[#73798b]">
+                        <span className="text-xs text-student-muted">
                           {currentModelProposal.hindiTitle}
                         </span>
                       </div>
-                      <h3 className="text-lg font-bold text-[#202438] mt-1">
+                      <h3 className="text-lg font-bold text-student-ink mt-1">
                         {currentModelProposal.title}
                       </h3>
                       {currentModelProposal.submittedTo && (
-                        <p className="text-xs font-semibold text-[#525866] mt-0.5">
+                        <p className="text-xs font-semibold text-student-muted mt-0.5">
                           {currentModelProposal.submittedTo.english}
                         </p>
                       )}
@@ -1461,7 +1467,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             `${currentModelProposal.title}. Introduction: ${currentModelProposal.introduction.english}. Conclusion: ${currentModelProposal.conclusion.english}.`
                           )
                         }
-                        className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-[#fafbfc] px-3 py-1.5 text-xs font-semibold text-[#c11574] hover:bg-[#fdf2fa]"
+                        className="flex items-center gap-1.5 rounded-lg border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-semibold text-[#c11574] hover:bg-[#fdf2fa]"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                         <span>Read Proposal</span>
@@ -1474,7 +1480,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             `Copied ${currentModelProposal.title} to clipboard`
                           )
                         }
-                        className="flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#525866] hover:bg-[#f8f9fb]"
+                        className="flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas"
                       >
                         <Copy className="h-3.5 w-3.5" />
                         <span>Copy Proposal</span>
@@ -1485,14 +1491,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   {/* Proposal Sections */}
                   <div className="mt-6 space-y-4">
                     {/* Introduction */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-4">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#c11574]">
                         Introduction (परिचय)
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {currentModelProposal.introduction.english}
                       </p>
-                      <p className="mt-1.5 text-xs text-[#73798b] leading-relaxed border-t border-[#e1e4ea]/50 pt-1.5">
+                      <p className="mt-1.5 text-xs text-student-muted leading-relaxed border-t border-student-border/50 pt-1.5">
                         {currentModelProposal.introduction.hindi}
                       </p>
                     </div>
@@ -1503,10 +1509,10 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         <span className="text-xs font-bold uppercase tracking-wider text-[#c4320a]">
                           Problem Statement (समस्या का विवरण)
                         </span>
-                        <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                        <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                           {currentModelProposal.problemStatement.english}
                         </p>
-                        <p className="mt-1.5 text-xs text-[#73798b] leading-relaxed border-t border-[#fed4c7]/50 pt-1.5">
+                        <p className="mt-1.5 text-xs text-student-muted leading-relaxed border-t border-[#fed4c7]/50 pt-1.5">
                           {currentModelProposal.problemStatement.hindi}
                         </p>
                       </div>
@@ -1514,7 +1520,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
 
                     {/* Objectives if available */}
                     {currentModelProposal.objectives && (
-                      <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
+                      <div className="rounded-xl border border-student-border bg-student-canvas p-4">
                         <span className="text-xs font-bold uppercase tracking-wider text-[#027a48]">
                           Objectives (उद्देश्य)
                         </span>
@@ -1523,8 +1529,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             <div key={oi} className="flex items-start gap-2">
                               <span className="mt-1 flex h-2 w-2 shrink-0 rounded-full bg-[#027a48]" />
                               <div>
-                                <p className="text-xs font-semibold text-[#202438]">{obj}</p>
-                                <p className="text-[11px] text-[#73798b]">
+                                <p className="text-xs font-semibold text-student-ink">{obj}</p>
+                                <p className="text-[11px] text-student-muted">
                                   {currentModelProposal.objectives?.hindi[oi]}
                                 </p>
                               </div>
@@ -1536,14 +1542,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
 
                     {/* Proposed Activities / Solution */}
                     {currentModelProposal.proposedActivities && (
-                      <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#3538cd]">
+                      <div className="rounded-xl border border-student-border bg-student-canvas p-4">
+                        <span className="text-xs font-bold uppercase tracking-wider text-student-primary">
                           Proposed Activities (प्रस्तावित गतिविधियाँ)
                         </span>
-                        <p className="mt-2 text-xs font-medium text-[#202438]">
+                        <p className="mt-2 text-xs font-medium text-student-ink">
                           {currentModelProposal.proposedActivities.english}
                         </p>
-                        <p className="mt-1.5 text-xs text-[#73798b] border-t border-[#e1e4ea]/50 pt-1.5">
+                        <p className="mt-1.5 text-xs text-student-muted border-t border-student-border/50 pt-1.5">
                           {currentModelProposal.proposedActivities.hindi}
                         </p>
                       </div>
@@ -1554,10 +1560,10 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         <span className="text-xs font-bold uppercase tracking-wider text-[#026aa2]">
                           Proposed Solution (प्रस्तावित समाधान)
                         </span>
-                        <p className="mt-2 text-xs font-medium text-[#202438]">
+                        <p className="mt-2 text-xs font-medium text-student-ink">
                           {currentModelProposal.proposedSolution.english}
                         </p>
-                        <p className="mt-1.5 text-xs text-[#73798b] border-t border-[#b2ddff]/50 pt-1.5">
+                        <p className="mt-1.5 text-xs text-student-muted border-t border-[#b2ddff]/50 pt-1.5">
                           {currentModelProposal.proposedSolution.hindi}
                         </p>
                       </div>
@@ -1565,19 +1571,19 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
 
                     {/* Resources Required */}
                     {currentModelProposal.resourcesRequired && (
-                      <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#525866]">
+                      <div className="rounded-xl border border-student-border bg-student-canvas p-4">
+                        <span className="text-xs font-bold uppercase tracking-wider text-student-muted">
                           Resources Required (आवश्यक संसाधन)
                         </span>
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           {currentModelProposal.resourcesRequired.english.map((res, ri) => (
                             <span
                               key={ri}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e1e4ea] bg-white px-2.5 py-1 text-xs font-medium text-[#202438]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-student-border bg-white px-2.5 py-1 text-xs font-medium text-student-ink"
                             >
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#3538cd]" />
+                              <span className="h-1.5 w-1.5 rounded-full bg-student-primary" />
                               <span>{res}</span>
-                              <span className="text-[10px] text-[#73798b]">
+                              <span className="text-[10px] text-student-muted">
                                 ({currentModelProposal.resourcesRequired?.hindi[ri]})
                               </span>
                             </span>
@@ -1597,8 +1603,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             <div key={bi} className="flex items-center gap-2 rounded-lg bg-white p-2.5 border border-[#d1fadf]">
                               <CheckCircle2 className="h-4 w-4 shrink-0 text-[#12b76a]" />
                               <div>
-                                <p className="text-xs font-semibold text-[#202438]">{ben}</p>
-                                <p className="text-[11px] text-[#73798b]">
+                                <p className="text-xs font-semibold text-student-ink">{ben}</p>
+                                <p className="text-[11px] text-student-muted">
                                   {currentModelProposal.expectedBenefits?.hindi[bi]}
                                 </p>
                               </div>
@@ -1613,24 +1619,24 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         <span className="text-xs font-bold uppercase tracking-wider text-[#027a48]">
                           Expected Outcomes (अपेक्षित परिणाम)
                         </span>
-                        <p className="mt-2 text-xs font-medium text-[#202438]">
+                        <p className="mt-2 text-xs font-medium text-student-ink">
                           {currentModelProposal.expectedOutcomes.english}
                         </p>
-                        <p className="mt-1.5 text-xs text-[#73798b] border-t border-[#d1fadf] pt-1.5">
+                        <p className="mt-1.5 text-xs text-student-muted border-t border-[#d1fadf] pt-1.5">
                           {currentModelProposal.expectedOutcomes.hindi}
                         </p>
                       </div>
                     )}
 
                     {/* Conclusion */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-4">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#c11574]">
                         Conclusion & Request (निष्कर्ष एवं स्वीकृति निवेदन)
                       </span>
-                      <p className="mt-2 text-xs font-medium text-[#202438] leading-relaxed">
+                      <p className="mt-2 text-xs font-medium text-student-ink leading-relaxed">
                         {currentModelProposal.conclusion.english}
                       </p>
-                      <p className="mt-1.5 text-xs text-[#73798b] leading-relaxed border-t border-[#e1e4ea]/50 pt-1.5">
+                      <p className="mt-1.5 text-xs text-student-muted leading-relaxed border-t border-student-border/50 pt-1.5">
                         {currentModelProposal.conclusion.hindi}
                       </p>
                     </div>
@@ -1641,7 +1647,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         <span className="font-bold text-[#b54708]">
                           {currentModelProposal.submittedBy.english}
                         </span>
-                        <span className="text-[#73798b]">
+                        <span className="text-student-muted">
                           {currentModelProposal.submittedBy.hindi}
                         </span>
                       </div>
@@ -1659,13 +1665,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
         {activeMainTab === 'part3_4' && (
           <div className="space-y-6">
             {/* Memory Mnemonic Card */}
-            <div className="rounded-2xl border border-[#c7d7fe] bg-gradient-to-r from-[#eef4ff] to-[#f8f9fb] p-6 shadow-sm">
+            <div className="rounded-2xl border border-[#c7d7fe] bg-gradient-to-r from-student-soft to-student-canvas p-6 shadow-sm">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <span className="rounded-md bg-[#3538cd] px-2 py-0.5 text-[11px] font-bold text-white">
+                  <span className="rounded-md bg-student-primary px-2 py-0.5 text-[11px] font-bold text-white">
                     Golden Executive Rule · त्वरित स्मरण सूत्र
                   </span>
-                  <h3 className="text-base font-bold text-[#202438] mt-1.5 sm:text-lg">
+                  <h3 className="text-base font-bold text-student-ink mt-1.5 sm:text-lg">
                     {REPORTS_PROPOSALS_C1_DATA.part3Differences.title}
                   </h3>
                 </div>
@@ -1674,13 +1680,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <div className="rounded-xl border border-[#b2ddff] bg-white px-4 py-2.5 shadow-xs">
                     <span className="text-[10px] font-bold uppercase text-[#026aa2]">Report Mnemonic</span>
-                    <p className="text-xs font-bold text-[#202438]">
+                    <p className="text-xs font-bold text-student-ink">
                       {REPORTS_PROPOSALS_C1_DATA.part3Differences.mnemonic.reportMnemonic}
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#fbcfe8] bg-white px-4 py-2.5 shadow-xs">
                     <span className="text-[10px] font-bold uppercase text-[#c11574]">Proposal Mnemonic</span>
-                    <p className="text-xs font-bold text-[#202438]">
+                    <p className="text-xs font-bold text-student-ink">
                       {REPORTS_PROPOSALS_C1_DATA.part3Differences.mnemonic.proposalMnemonic}
                     </p>
                   </div>
@@ -1689,14 +1695,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             </div>
 
             {/* Side-by-Side Comparison Matrix */}
-            <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#525866]">
+            <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-student-muted">
                 Comprehensive Distinction Table (तुलनात्मक तालिका):
               </h4>
 
-              <div className="mt-4 overflow-x-auto rounded-xl border border-[#e1e4ea]">
+              <div className="mt-4 overflow-x-auto rounded-xl border border-student-border">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f8f9fb] text-[#525866] border-b border-[#e1e4ea]">
+                  <thead className="bg-student-canvas text-student-muted border-b border-student-border">
                     <tr>
                       <th className="px-4 py-3 font-bold w-1/4">Criterion (मूल आधार)</th>
                       <th className="px-4 py-3 font-bold w-3/8 text-[#026aa2]">
@@ -1707,17 +1713,17 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f1f3f7]">
+                  <tbody className="divide-y divide-student-border">
                     {REPORTS_PROPOSALS_C1_DATA.part3Differences.comparisons.map((c) => (
-                      <tr key={c.id} className="hover:bg-[#f8f9fb]/60 transition-colors">
-                        <td className="px-4 py-3.5 font-bold text-[#202438]">{c.criterion}</td>
+                      <tr key={c.id} className="hover:bg-student-canvas/60 transition-colors">
+                        <td className="px-4 py-3.5 font-bold text-student-ink">{c.criterion}</td>
                         <td className="px-4 py-3.5">
-                          <p className="font-semibold text-[#202438]">{c.reportWriting.english}</p>
-                          <p className="text-[11px] text-[#73798b] mt-0.5">{c.reportWriting.hindi}</p>
+                          <p className="font-semibold text-student-ink">{c.reportWriting.english}</p>
+                          <p className="text-[11px] text-student-muted mt-0.5">{c.reportWriting.hindi}</p>
                         </td>
                         <td className="px-4 py-3.5">
-                          <p className="font-semibold text-[#202438]">{c.proposalWriting.english}</p>
-                          <p className="text-[11px] text-[#73798b] mt-0.5">{c.proposalWriting.hindi}</p>
+                          <p className="font-semibold text-student-ink">{c.proposalWriting.english}</p>
+                          <p className="text-[11px] text-student-muted mt-0.5">{c.proposalWriting.hindi}</p>
                         </td>
                       </tr>
                     ))}
@@ -1727,31 +1733,31 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             </div>
 
             {/* Part 4: 20 Essential Vocabulary Bank */}
-            <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-              <div className="flex flex-col gap-3 border-b border-[#f1f3f7] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+              <div className="flex flex-col gap-3 border-b border-student-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+                    <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                       Part 4 · Lexicon
                     </span>
-                    <span className="text-xs font-semibold text-[#73798b]">
+                    <span className="text-xs font-semibold text-student-muted">
                       20 Core Professional Terms
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-[#202438] mt-1">
+                  <h3 className="text-base font-bold text-student-ink mt-1">
                     Important Vocabulary for Report and Proposal Writing
                   </h3>
                 </div>
 
                 {/* Search Bar */}
                 <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#73798b]" />
+                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-student-muted" />
                   <input
                     type="text"
                     value={vocabSearch}
                     onChange={(e) => setVocabSearch(e.target.value)}
                     placeholder="Search word or meaning..."
-                    className="w-full rounded-xl border border-[#e1e4ea] bg-[#fafbfc] pl-9 pr-3 py-1.5 text-xs text-[#202438] focus:border-[#3538cd] focus:outline-none"
+                    className="w-full rounded-xl border border-student-border bg-student-canvas pl-9 pr-3 py-1.5 text-xs text-student-ink focus:border-student-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -1761,31 +1767,31 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 {filteredVocabulary.map((v) => (
                   <div
                     key={v.id}
-                    className="flex flex-col justify-between rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5 transition-all hover:border-[#3538cd]/40 hover:bg-white shadow-2xs"
+                    className="flex flex-col justify-between rounded-xl border border-student-border bg-student-canvas p-3.5 transition-all hover:border-student-primary/40 hover:bg-white shadow-card"
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase text-[#73798b]">
+                        <span className="text-[10px] font-bold uppercase text-student-muted">
                           {v.partOfSpeech}
                         </span>
                         <button
                           type="button"
                           onClick={() => speakText(`${v.word}. ${v.exampleSentence}`)}
-                          className="text-[#3538cd] hover:text-[#2d31b0]"
+                          className="text-student-primary hover:text-student-primary-hover"
                           title="Pronounce Word & Example"
                         >
                           <Volume1 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <h4 className="text-sm font-bold text-[#202438] mt-1">{v.word}</h4>
-                      <p className="text-xs font-semibold text-[#3538cd]">{v.hindiMeaning}</p>
+                      <h4 className="text-sm font-bold text-student-ink mt-1">{v.word}</h4>
+                      <p className="text-xs font-semibold text-student-primary">{v.hindiMeaning}</p>
                     </div>
 
-                    <div className="mt-3 border-t border-[#e1e4ea] pt-2">
-                      <p className="text-[11px] text-[#525866] italic leading-tight">
+                    <div className="mt-3 border-t border-student-border pt-2">
+                      <p className="text-[11px] text-student-muted italic leading-tight">
                         "{v.exampleSentence}"
                       </p>
-                      <p className="text-[10px] text-[#73798b] mt-1">{v.hindiSentence}</p>
+                      <p className="text-[10px] text-student-muted mt-1">{v.hindiSentence}</p>
                     </div>
                   </div>
                 ))}
@@ -1805,8 +1811,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 type="button"
                 onClick={() => setStudioMode('evaluator')}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${studioMode === 'evaluator'
-                    ? 'bg-[#3538cd] text-white shadow-xs'
-                    : 'bg-white text-[#73798b] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                   }`}
               >
                 <Edit3 className="h-3.5 w-3.5" />
@@ -1816,8 +1822,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 type="button"
                 onClick={() => setStudioMode('prompts')}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${studioMode === 'prompts'
-                    ? 'bg-[#3538cd] text-white shadow-xs'
-                    : 'bg-white text-[#73798b] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                   }`}
               >
                 <BookOpen className="h-3.5 w-3.5" />
@@ -1829,16 +1835,16 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             {studioMode === 'prompts' && (
               <div className="space-y-6">
                 {/* 5 Report Tasks */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                       <FileText className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         A. Report Writing Tasks (रिपोर्ट लेखन अभ्यास - 5 Tasks)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Complete these reports using the standard 9-part blueprint
                       </p>
                     </div>
@@ -1848,40 +1854,40 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     {REPORTS_PROPOSALS_C1_DATA.part5WritingTasks.reportTasks.map((task) => (
                       <div
                         key={task.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all hover:border-[#3538cd]/40"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all hover:border-student-primary/40"
                       >
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <div>
-                            <span className="text-[11px] font-bold text-[#3538cd]">
+                            <span className="text-[11px] font-bold text-student-primary">
                               Task {task.taskNumber} · Report
                             </span>
-                            <h4 className="text-sm font-bold text-[#202438]">{task.title}</h4>
-                            <p className="text-xs text-[#73798b]">{task.hindiTitle}</p>
+                            <h4 className="text-sm font-bold text-student-ink">{task.title}</h4>
+                            <p className="text-xs text-student-muted">{task.hindiTitle}</p>
                           </div>
                           <button
                             type="button"
                             onClick={() => handleLoadTaskIntoStudio(task)}
-                            className="flex items-center gap-1.5 self-start rounded-lg bg-[#3538cd] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#2d31b0] transition-colors cursor-pointer"
+                            className="flex items-center gap-1.5 self-start rounded-lg bg-student-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover transition-colors cursor-pointer"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                             <span>Load into Writing Studio</span>
                           </button>
                         </div>
 
-                        <p className="mt-2 text-xs font-medium text-[#202438]">
+                        <p className="mt-2 text-xs font-medium text-student-ink">
                           {task.promptEnglish}
                         </p>
-                        <p className="text-[11px] text-[#73798b]">{task.promptHindi}</p>
+                        <p className="text-[11px] text-student-muted">{task.promptHindi}</p>
 
-                        <div className="mt-3 rounded-lg border border-[#e1e4ea] bg-white p-3">
-                          <span className="text-[10px] font-bold uppercase text-[#525866]">
+                        <div className="mt-3 rounded-lg border border-student-border bg-white p-3">
+                          <span className="text-[10px] font-bold uppercase text-student-muted">
                             Mandatory Elements to Include (शामिल करें):
                           </span>
                           <div className="mt-1.5 flex flex-wrap gap-2">
                             {task.mandatoryPoints.map((pt, pi) => (
                               <span
                                 key={pi}
-                                className="rounded-md bg-[#f1f3f7] px-2 py-0.5 text-[11px] font-medium text-[#202438]"
+                                className="rounded-md bg-student-canvas px-2 py-0.5 text-[11px] font-medium text-student-ink"
                               >
                                 {pt.english} ({pt.hindi})
                               </span>
@@ -1894,16 +1900,16 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* 5 Proposal Tasks */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#fdf2fa] text-[#c11574]">
                       <Target className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         B. Proposal Writing Tasks (प्रस्ताव लेखन अभ्यास - 5 Tasks)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Complete these proposals using the 10-part structural framework
                       </p>
                     </div>
@@ -1913,15 +1919,15 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     {REPORTS_PROPOSALS_C1_DATA.part5WritingTasks.proposalTasks.map((task) => (
                       <div
                         key={task.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 transition-all hover:border-[#c11574]/40"
+                        className="rounded-xl border border-student-border bg-student-canvas p-4 transition-all hover:border-[#c11574]/40"
                       >
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <div>
                             <span className="text-[11px] font-bold text-[#c11574]">
                               Task {task.taskNumber} · Proposal
                             </span>
-                            <h4 className="text-sm font-bold text-[#202438]">{task.title}</h4>
-                            <p className="text-xs text-[#73798b]">{task.hindiTitle}</p>
+                            <h4 className="text-sm font-bold text-student-ink">{task.title}</h4>
+                            <p className="text-xs text-student-muted">{task.hindiTitle}</p>
                           </div>
                           <button
                             type="button"
@@ -1933,20 +1939,20 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                           </button>
                         </div>
 
-                        <p className="mt-2 text-xs font-medium text-[#202438]">
+                        <p className="mt-2 text-xs font-medium text-student-ink">
                           {task.promptEnglish}
                         </p>
-                        <p className="text-[11px] text-[#73798b]">{task.promptHindi}</p>
+                        <p className="text-[11px] text-student-muted">{task.promptHindi}</p>
 
-                        <div className="mt-3 rounded-lg border border-[#e1e4ea] bg-white p-3">
-                          <span className="text-[10px] font-bold uppercase text-[#525866]">
+                        <div className="mt-3 rounded-lg border border-student-border bg-white p-3">
+                          <span className="text-[10px] font-bold uppercase text-student-muted">
                             Mandatory Elements to Include (शामिल करें):
                           </span>
                           <div className="mt-1.5 flex flex-wrap gap-2">
                             {task.mandatoryPoints.map((pt, pi) => (
                               <span
                                 key={pi}
-                                className="rounded-md bg-[#f1f3f7] px-2 py-0.5 text-[11px] font-medium text-[#202438]"
+                                className="rounded-md bg-student-canvas px-2 py-0.5 text-[11px] font-medium text-student-ink"
                               >
                                 {pt.english} ({pt.hindi})
                               </span>
@@ -1964,17 +1970,17 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
             {studioMode === 'evaluator' && (
               <div className="space-y-6">
                 {/* Assessment Rubric Table Preview */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center justify-between border-b border-student-border pb-3">
                     <div className="flex items-center gap-2.5">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecfdf3] text-[#027a48]">
                         <Award className="h-4 w-4" />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-[#202438]">
+                        <h3 className="text-base font-bold text-student-ink">
                           Part 6: Writing Assessment Scheme (लेखन मूल्यांकन - Total: 20 Marks)
                         </h3>
-                        <p className="text-xs text-[#73798b]">
+                        <p className="text-xs text-student-muted">
                           Every student submission is rigorously evaluated across these 6 criteria
                         </p>
                       </div>
@@ -1988,16 +1994,16 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     {REPORTS_PROPOSALS_C1_DATA.part6AssessmentRubric.criteria.map((crit) => (
                       <div
                         key={crit.id}
-                        className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5"
+                        className="rounded-xl border border-student-border bg-student-canvas p-3.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-[#202438]">{crit.name}</span>
-                          <span className="rounded bg-[#202438] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          <span className="text-xs font-bold text-student-ink">{crit.name}</span>
+                          <span className="rounded bg-student-ink px-1.5 py-0.5 text-[10px] font-bold text-white">
                             {crit.maxMarks} Marks
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#73798b] mt-0.5">{crit.hindiName}</p>
-                        <p className="mt-2 text-[10px] text-[#525866] leading-relaxed">
+                        <p className="text-[11px] text-student-muted mt-0.5">{crit.hindiName}</p>
+                        <p className="mt-2 text-[10px] text-student-muted leading-relaxed">
                           {crit.descriptors.excellent}
                         </p>
                       </div>
@@ -2006,16 +2012,16 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                 </div>
 
                 {/* The Interactive Writing Studio */}
-                <div className="rounded-2xl border border-[#e1e4ea] bg-white p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 border-b border-[#f1f3f7] pb-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef4ff] text-[#3538cd]">
+                <div className="rounded-2xl border border-student-border bg-white p-6 shadow-sm">
+                  <div className="flex items-center gap-2.5 border-b border-student-border pb-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                       <Edit3 className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-[#202438]">
+                      <h3 className="text-base font-bold text-student-ink">
                         Student's Final Writing Practice (विद्यार्थी का अंतिम लेखन अभ्यास)
                       </h3>
-                      <p className="text-xs text-[#73798b]">
+                      <p className="text-xs text-student-muted">
                         Compose, format, and receive instant rubric evaluation with score breakdown
                       </p>
                     </div>
@@ -2024,8 +2030,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   {/* Configuration Controls */}
                   <div className="mt-5 grid gap-4 md:grid-cols-3">
                     {/* 1. Choose Writing Type */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5">
-                      <label className="text-xs font-bold text-[#202438] block mb-2">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-3.5">
+                      <label className="text-xs font-bold text-student-ink block mb-2">
                         1. Choose Writing Type (प्रकार):
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -2033,8 +2039,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                           type="button"
                           onClick={() => setChosenWritingType('report')}
                           className={`rounded-lg py-2 px-3 text-xs font-bold text-center transition-all cursor-pointer ${chosenWritingType === 'report'
-                              ? 'bg-[#3538cd] text-white shadow-xs'
-                              : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                              ? 'bg-student-primary text-white shadow-xs'
+                              : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                             }`}
                         >
                           Report Writing (रिपोर्ट)
@@ -2044,7 +2050,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                           onClick={() => setChosenWritingType('proposal')}
                           className={`rounded-lg py-2 px-3 text-xs font-bold text-center transition-all cursor-pointer ${chosenWritingType === 'proposal'
                               ? 'bg-[#c11574] text-white shadow-xs'
-                              : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                              : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                             }`}
                         >
                           Proposal Writing (प्रस्ताव)
@@ -2053,14 +2059,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     </div>
 
                     {/* 2. Select Topic */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5">
-                      <label className="text-xs font-bold text-[#202438] block mb-2">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-3.5">
+                      <label className="text-xs font-bold text-student-ink block mb-2">
                         2. Select Topic (विषय चुनें):
                       </label>
                       <select
                         value={chosenTopic}
                         onChange={(e) => setChosenTopic(e.target.value)}
-                        className="w-full rounded-lg border border-[#e1e4ea] bg-white px-3 py-2 text-xs font-medium text-[#202438] focus:border-[#3538cd] focus:outline-none"
+                        className="w-full rounded-lg border border-student-border bg-white px-3 py-2 text-xs font-medium text-student-ink focus:border-student-primary focus:outline-none"
                       >
                         <option value="College Sports Day">College Sports Day</option>
                         <option value="Technical Workshop on AI">Technical Workshop on AI</option>
@@ -2076,8 +2082,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                     </div>
 
                     {/* 3. Word Limit */}
-                    <div className="rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-3.5">
-                      <label className="text-xs font-bold text-[#202438] block mb-2">
+                    <div className="rounded-xl border border-student-border bg-student-canvas p-3.5">
+                      <label className="text-xs font-bold text-student-ink block mb-2">
                         3. Word Limit (शब्द सीमा):
                       </label>
                       <div className="grid grid-cols-3 gap-2">
@@ -2087,8 +2093,8 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             type="button"
                             onClick={() => setChosenWordLimit(limit)}
                             className={`rounded-lg py-2 text-xs font-bold text-center transition-all cursor-pointer ${chosenWordLimit === limit
-                                ? 'bg-[#202438] text-white shadow-xs'
-                                : 'bg-white text-[#525866] border border-[#e1e4ea] hover:bg-[#f1f3f7]'
+                                ? 'bg-student-ink text-white shadow-xs'
+                                : 'bg-white text-student-muted border border-student-border hover:bg-student-canvas'
                               }`}
                           >
                             {limit} words
@@ -2099,20 +2105,20 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   </div>
 
                   {/* Formatting Toolbar */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#f1f3f7] pb-2">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-student-border pb-2">
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="text-[11px] font-semibold text-[#73798b]">Quick Inserts:</span>
+                      <span className="text-[11px] font-semibold text-student-muted">Quick Inserts:</span>
                       <button
                         type="button"
                         onClick={() => handleInsertTemplate('TITLE: ')}
-                        className="rounded border border-[#e1e4ea] bg-[#fafbfc] px-2 py-0.5 text-[11px] font-semibold text-[#525866] hover:bg-white"
+                        className="rounded border border-student-border bg-student-canvas px-2 py-0.5 text-[11px] font-semibold text-student-muted hover:bg-white"
                       >
                         + Title
                       </button>
                       <button
                         type="button"
                         onClick={() => handleInsertTemplate('INTRODUCTION:\n')}
-                        className="rounded border border-[#e1e4ea] bg-[#fafbfc] px-2 py-0.5 text-[11px] font-semibold text-[#525866] hover:bg-white"
+                        className="rounded border border-student-border bg-student-canvas px-2 py-0.5 text-[11px] font-semibold text-student-muted hover:bg-white"
                       >
                         + Intro
                       </button>
@@ -2123,14 +2129,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             chosenWritingType === 'report' ? 'DETAILS:\n' : 'PROPOSED SOLUTION & OBJECTIVES:\n'
                           )
                         }
-                        className="rounded border border-[#e1e4ea] bg-[#fafbfc] px-2 py-0.5 text-[11px] font-semibold text-[#525866] hover:bg-white"
+                        className="rounded border border-student-border bg-student-canvas px-2 py-0.5 text-[11px] font-semibold text-student-muted hover:bg-white"
                       >
                         {chosenWritingType === 'report' ? '+ Details' : '+ Objectives'}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleInsertTemplate('CONCLUSION:\n')}
-                        className="rounded border border-[#e1e4ea] bg-[#fafbfc] px-2 py-0.5 text-[11px] font-semibold text-[#525866] hover:bg-white"
+                        className="rounded border border-student-border bg-student-canvas px-2 py-0.5 text-[11px] font-semibold text-student-muted hover:bg-white"
                       >
                         + Conclusion
                       </button>
@@ -2141,7 +2147,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             `SUBMITTED BY: ${studentName || 'Student Name'}, Designation`
                           )
                         }
-                        className="rounded border border-[#e1e4ea] bg-[#fafbfc] px-2 py-0.5 text-[11px] font-semibold text-[#525866] hover:bg-white"
+                        className="rounded border border-student-border bg-student-canvas px-2 py-0.5 text-[11px] font-semibold text-student-muted hover:bg-white"
                       >
                         + Sign-off
                       </button>
@@ -2155,12 +2161,12 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             ? 'text-[#027a48]'
                             : studentWordCount > chosenWordLimit * 1.2
                               ? 'text-[#d92d20]'
-                              : 'text-[#3538cd]'
+                              : 'text-student-primary'
                           }`}
                       >
                         {studentWordCount} words
                       </span>
-                      <span className="text-[#73798b]">/ target: {chosenWordLimit}</span>
+                      <span className="text-student-muted">/ target: {chosenWordLimit}</span>
                     </div>
                   </div>
 
@@ -2172,13 +2178,13 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                       onChange={(e) => setStudentText(e.target.value)}
                       placeholder={`Write your formal ${chosenWritingType === 'report' ? 'report' : 'proposal'
                         } on "${chosenTopic}" here...\n\nStructure guide:\n- Clear Title\n- Introduction & Objective\n- Detailed chronological facts / Proposed methodology\n- Findings & Outcomes\n- Formal Conclusion & Recommendation\n- Submitted By`}
-                      className="w-full rounded-xl border border-[#e1e4ea] bg-[#fafbfc] p-4 text-xs font-mono text-[#202438] leading-relaxed focus:border-[#3538cd] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-student-border bg-student-canvas p-4 text-xs font-mono text-student-ink leading-relaxed focus:border-student-primary focus:bg-white focus:outline-none"
                     />
                   </div>
 
                   {/* Action Buttons */}
                   <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2 text-xs text-[#73798b]">
+                    <div className="flex items-center gap-2 text-xs text-student-muted">
                       <span>Character count: {studentText.length}</span>
                       <span>•</span>
                       <span>Lines: {studentText.split('\n').length}</span>
@@ -2189,7 +2195,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         type="button"
                         onClick={() => setStudentText('')}
                         disabled={!studentText}
-                        className="rounded-xl border border-[#e1e4ea] bg-white px-3 py-2 text-xs font-bold text-[#73798b] hover:bg-[#f8f9fb] disabled:opacity-40"
+                        className="rounded-xl border border-student-border bg-white px-3 py-2 text-xs font-bold text-student-muted hover:bg-student-canvas disabled:opacity-40"
                       >
                         Clear Text
                       </button>
@@ -2197,7 +2203,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                         type="button"
                         onClick={handleEvaluateWriting}
                         disabled={isEvaluating || studentWordCount < 15}
-                        className="flex items-center gap-2 rounded-xl bg-[#3538cd] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#2d31b0] disabled:opacity-50 cursor-pointer"
+                        className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-student-primary-hover disabled:opacity-50 cursor-pointer"
                       >
                         <Award className="h-4 w-4" />
                         <span>
@@ -2210,15 +2216,15 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                   {/* Evaluator Output Display */}
                   {evaluationResult && (
                     <div className="mt-6 rounded-2xl border border-[#c7d7fe] bg-[#f8faff] p-6 shadow-sm animate-in fade-in">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#e1e4ea] pb-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-student-border pb-4">
                         <div>
-                          <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#3538cd]">
+                          <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary">
                             Evaluation Report Card
                           </span>
-                          <h4 className="text-base font-bold text-[#202438] mt-1">
+                          <h4 className="text-base font-bold text-student-ink mt-1">
                             Overall Score: {evaluationResult.totalScore} / 20 Marks
                           </h4>
-                          <p className="text-xs text-[#525866]">
+                          <p className="text-xs text-student-muted">
                             Word Count: {evaluationResult.wordCount} words (Target: {chosenWordLimit})
                           </p>
                         </div>
@@ -2258,45 +2264,45 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
 
                       {/* Score Breakdown across 6 Rubric Criteria */}
                       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                        <div className="rounded-xl border border-[#e1e4ea] bg-white p-3 text-center">
-                          <span className="text-[10px] font-bold text-[#73798b] uppercase">Format</span>
-                          <p className="text-sm font-bold text-[#202438] mt-0.5">
+                        <div className="rounded-xl border border-student-border bg-white p-3 text-center">
+                          <span className="text-[10px] font-bold text-student-muted uppercase">Format</span>
+                          <p className="text-sm font-bold text-student-ink mt-0.5">
                             {evaluationResult.formatScore} / 4
                           </p>
                         </div>
-                        <div className="rounded-xl border border-[#e1e4ea] bg-white p-3 text-center">
-                          <span className="text-[10px] font-bold text-[#73798b] uppercase">Intro</span>
-                          <p className="text-sm font-bold text-[#202438] mt-0.5">
+                        <div className="rounded-xl border border-student-border bg-white p-3 text-center">
+                          <span className="text-[10px] font-bold text-student-muted uppercase">Intro</span>
+                          <p className="text-sm font-bold text-student-ink mt-0.5">
                             {evaluationResult.introScore} / 3
                           </p>
                         </div>
-                        <div className="rounded-xl border border-[#e1e4ea] bg-white p-3 text-center">
-                          <span className="text-[10px] font-bold text-[#73798b] uppercase">Content</span>
-                          <p className="text-sm font-bold text-[#202438] mt-0.5">
+                        <div className="rounded-xl border border-student-border bg-white p-3 text-center">
+                          <span className="text-[10px] font-bold text-student-muted uppercase">Content</span>
+                          <p className="text-sm font-bold text-student-ink mt-0.5">
                             {evaluationResult.contentScore} / 5
                           </p>
                         </div>
-                        <div className="rounded-xl border border-[#e1e4ea] bg-white p-3 text-center">
-                          <span className="text-[10px] font-bold text-[#73798b] uppercase">Grammar & Vocab</span>
-                          <p className="text-sm font-bold text-[#202438] mt-0.5">
+                        <div className="rounded-xl border border-student-border bg-white p-3 text-center">
+                          <span className="text-[10px] font-bold text-student-muted uppercase">Grammar & Vocab</span>
+                          <p className="text-sm font-bold text-student-ink mt-0.5">
                             {evaluationResult.grammarScore} / 4
                           </p>
                         </div>
-                        <div className="rounded-xl border border-[#e1e4ea] bg-white p-3 text-center">
-                          <span className="text-[10px] font-bold text-[#73798b] uppercase">Organisation</span>
-                          <p className="text-sm font-bold text-[#202438] mt-0.5">
+                        <div className="rounded-xl border border-student-border bg-white p-3 text-center">
+                          <span className="text-[10px] font-bold text-student-muted uppercase">Organisation</span>
+                          <p className="text-sm font-bold text-student-ink mt-0.5">
                             {evaluationResult.orgScore} / 2
                           </p>
                         </div>
-                        <div className="rounded-xl border border-[#e1e4ea] bg-white p-3 text-center">
-                          <span className="text-[10px] font-bold text-[#73798b] uppercase">Conclusion</span>
-                          <p className="text-sm font-bold text-[#202438] mt-0.5">
+                        <div className="rounded-xl border border-student-border bg-white p-3 text-center">
+                          <span className="text-[10px] font-bold text-student-muted uppercase">Conclusion</span>
+                          <p className="text-sm font-bold text-student-ink mt-0.5">
                             {evaluationResult.conclusionScore} / 2
                           </p>
                         </div>
                       </div>
 
-                      <p className="mt-4 text-xs font-medium text-[#202438] bg-white p-3 rounded-xl border border-[#e1e4ea]">
+                      <p className="mt-4 text-xs font-medium text-student-ink bg-white p-3 rounded-xl border border-student-border">
                         {evaluationResult.feedbackMessage}
                       </p>
 
@@ -2307,7 +2313,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             <CheckCircle2 className="h-4 w-4" />
                             <span>Key Strengths Observed:</span>
                           </div>
-                          <ul className="mt-2 space-y-1 text-xs text-[#202438]">
+                          <ul className="mt-2 space-y-1 text-xs text-student-ink">
                             {evaluationResult.strengths.map((s, si) => (
                               <li key={si} className="flex items-start gap-1.5">
                                 <span className="mt-1 h-1 w-1 rounded-full bg-[#027a48]" />
@@ -2322,7 +2328,7 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
                             <Lightbulb className="h-4 w-4" />
                             <span>Actionable Improvements:</span>
                           </div>
-                          <ul className="mt-2 space-y-1 text-xs text-[#202438]">
+                          <ul className="mt-2 space-y-1 text-xs text-student-ink">
                             {evaluationResult.improvements.map((imp, ii) => (
                               <li key={ii} className="flex items-start gap-1.5">
                                 <span className="mt-1 h-1 w-1 rounded-full bg-[#c4320a]" />
@@ -2361,3 +2367,14 @@ ${studentName || 'Rahul Sharma'}, Student Committee Coordinator`;
   );
 }
 
+
+type ReportsProposalsC1LessonViewBlocks = ReportsProposalsC1DataContent & { c1VocabWords: string[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ReportsProposalsC1LessonView(props: ReportsProposalsC1LessonViewProps) {
+  return (
+    <LessonContentGate<ReportsProposalsC1LessonViewBlocks> lessonKey="c1_u04_reports_proposals">
+      {(content) => <ReportsProposalsC1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

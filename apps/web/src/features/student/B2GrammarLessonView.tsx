@@ -34,17 +34,21 @@ import {
   ListFilter,
   GraduationCap,
 } from 'lucide-react';
-import {
-  B2_GRAMMAR_DATA,
-  type B2GrammarTopic,
-  type GrammarPracticeQuestion,
-} from './b2GrammarData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b2_u02_grammar).
+// Original import, kept for reference:
+// import {
+//   B2_GRAMMAR_DATA,
+//   type B2GrammarTopic,
+//   type GrammarPracticeQuestion,
+// } from './b2GrammarData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { B2GrammarTopic, GrammarPracticeQuestion, B2GrammarDataContent } from './content/types/b2GrammarData';
 
 interface B2GrammarLessonViewProps {
   onBackToDashboard: () => void;
@@ -55,14 +59,16 @@ interface B2GrammarLessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function B2GrammarLessonView({
+function B2GrammarLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
   initialMode = 'study',
-}: B2GrammarLessonViewProps) {
+  content,
+}: B2GrammarLessonViewProps & { content: B2GrammarLessonViewBlocks }) {
+  const { B2_GRAMMAR_DATA } = content;
   // ── Navigation & Active Topic ──
   const [activeTopicIdx, setActiveTopicIdx] = useState<number>(0);
   const [topicSearchQuery, setTopicSearchQuery] = useState<string>('');
@@ -410,9 +416,9 @@ export function B2GrammarLessonView({
   }, [diagnosticQuestions, diagnosticAnswers]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── STICKY TOP APP BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -420,21 +426,21 @@ export function B2GrammarLessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {B2_GRAMMAR_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {B2_GRAMMAR_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({B2_GRAMMAR_DATA.hindiTitle})
               </span>
             </div>
@@ -444,12 +450,12 @@ export function B2GrammarLessonView({
         {/* Mode Switcher & Audio Controls */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Active Lesson Duration */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] px-3 py-1 text-xs font-bold text-[#202438]">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-3 py-1 text-xs font-bold text-student-ink">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
-          <div className="flex items-center rounded-xl bg-[#f1f3f7] p-1">
+          <div className="flex items-center rounded-xl bg-student-canvas p-1">
             <button
               type="button"
               onClick={() => {
@@ -458,8 +464,8 @@ export function B2GrammarLessonView({
               }}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
                 activeViewMode === 'study'
-                  ? 'bg-white text-[#202438] shadow-xs'
-                  : 'text-[#73798b] hover:text-[#202438]'
+                  ? 'bg-white text-student-ink shadow-xs'
+                  : 'text-student-muted hover:text-student-ink'
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -473,8 +479,8 @@ export function B2GrammarLessonView({
               }}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
                 activeViewMode === 'diagnostic'
-                  ? 'bg-white text-[#5555d9] shadow-xs'
-                  : 'text-[#73798b] hover:text-[#202438]'
+                  ? 'bg-white text-student-primary shadow-xs'
+                  : 'text-student-muted hover:text-student-ink'
               }`}
             >
               <GraduationCap className="h-3.5 w-3.5" />
@@ -482,11 +488,11 @@ export function B2GrammarLessonView({
             </button>
           </div>
 
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
 
           {/* Voice speed selector */}
-          <div className="flex items-center gap-1 bg-[#f1f3f7] rounded-lg p-0.5 text-[11px] font-medium text-[#50576b]">
-            <span className="px-1 text-[10px] text-[#73798b]">Speed:</span>
+          <div className="flex items-center gap-1 bg-student-canvas rounded-lg p-0.5 text-[11px] font-medium text-student-muted">
+            <span className="px-1 text-[10px] text-student-muted">Speed:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -494,8 +500,8 @@ export function B2GrammarLessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded px-1.5 py-0.5 transition-all ${
                   audioSpeed === spd
-                    ? 'bg-white font-bold text-[#5555d9] shadow-2xs'
-                    : 'hover:text-[#202438]'
+                    ? 'bg-white font-bold text-student-primary shadow-card'
+                    : 'hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -521,17 +527,17 @@ export function B2GrammarLessonView({
         {activeViewMode === 'study' ? (
           <>
             {/* TOPIC DROPDOWN SELECTOR (1 BY 1) */}
-            <div className="rounded-2xl border border-[#e2e4ea] bg-white p-4 shadow-xs">
+            <div className="rounded-2xl border border-student-border bg-white p-4 shadow-xs">
               <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5555d9]/10 text-xs font-bold text-[#5555d9]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-primary/10 text-xs font-bold text-student-primary">
                     {activeTopic.number}
                   </span>
                   <div>
-                    <h2 className="text-sm font-bold text-[#202438]">
+                    <h2 className="text-sm font-bold text-student-ink">
                       Topic {activeTopic.number} of {B2_GRAMMAR_DATA.topics.length}: {activeTopic.titleEnglish}
                     </h2>
-                    <p className="text-xs text-[#73798b]">
+                    <p className="text-xs text-student-muted">
                       {activeTopic.titleHindi} · {activeTopic.category} · {completedQuizCount}/{B2_GRAMMAR_DATA.topics.length} quizzes completed
                     </p>
                   </div>
@@ -548,7 +554,7 @@ export function B2GrammarLessonView({
                       stopAudio();
                       setActiveTopicIdx(nextIdx);
                     }}
-                    className="w-full appearance-none rounded-xl border border-[#d3d6e0] bg-[#f8f9fb] pl-3 pr-9 py-2 text-xs font-semibold text-[#202438] focus:border-[#5555d9] focus:bg-white focus:outline-none transition-all cursor-pointer"
+                    className="w-full appearance-none rounded-xl border border-student-border bg-student-canvas pl-3 pr-9 py-2 text-xs font-semibold text-student-ink focus:border-student-primary focus:bg-white focus:outline-none transition-all cursor-pointer"
                   >
                     {B2_GRAMMAR_DATA.topics.map((topic, idx) => {
                       const hasCompleted = Boolean(quizSubmitted[topic.id]);
@@ -561,12 +567,12 @@ export function B2GrammarLessonView({
                       );
                     })}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-[#73798b]" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-student-muted" />
                 </div>
               </div>
 
               {/* Prev / Next Topic Quick Bar */}
-              <div className="flex items-center justify-between border-t border-[#f1f3f7] pt-3 mt-3 text-xs">
+              <div className="flex items-center justify-between border-t border-student-border pt-3 mt-3 text-xs">
                 <button
                   type="button"
                   disabled={activeTopicIdx <= 0}
@@ -574,12 +580,12 @@ export function B2GrammarLessonView({
                     stopAudio();
                     if (activeTopicIdx > 0) setActiveTopicIdx(activeTopicIdx - 1);
                   }}
-                  className="flex items-center gap-1 font-semibold text-[#50576b] hover:text-[#5555d9] disabled:opacity-40 disabled:hover:text-[#50576b] transition-colors"
+                  className="flex items-center gap-1 font-semibold text-student-muted hover:text-student-primary disabled:opacity-40 disabled:hover:text-student-muted transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Previous Topic</span>
                 </button>
-                <span className="text-[11px] text-[#73798b]">
+                <span className="text-[11px] text-student-muted">
                   Topic {activeTopic.number} of {B2_GRAMMAR_DATA.topics.length}
                 </span>
                 <button
@@ -597,7 +603,7 @@ export function B2GrammarLessonView({
                       setActiveTopicIdx(activeTopicIdx + 1);
                     }
                   }}
-                  className="flex items-center gap-1 font-semibold text-[#50576b] hover:text-[#5555d9] disabled:opacity-40 disabled:hover:text-[#50576b] transition-colors"
+                  className="flex items-center gap-1 font-semibold text-student-muted hover:text-student-primary disabled:opacity-40 disabled:hover:text-student-muted transition-colors"
                 >
                   <span>Next Topic</span>
                   <ChevronRight className="h-4 w-4" />
@@ -606,21 +612,21 @@ export function B2GrammarLessonView({
             </div>
 
             {/* ── TOPIC HERO & EXPLANATION ── */}
-            <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#f1f3f7] pb-4">
+            <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-student-border pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                    <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                       TOPIC {activeTopic.number}
                     </span>
                     <span className="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                       {activeTopic.category}
                     </span>
                   </div>
-                  <h2 className="text-2xl font-extrabold text-[#202438] mt-2">
+                  <h2 className="text-2xl font-extrabold text-student-ink mt-2">
                     {activeTopic.titleEnglish}
                   </h2>
-                  <p className="text-sm font-semibold text-[#5555d9]">
+                  <p className="text-sm font-semibold text-student-primary">
                     {activeTopic.titleHindi}
                   </p>
                 </div>
@@ -628,7 +634,7 @@ export function B2GrammarLessonView({
                 <button
                   type="button"
                   onClick={() => speakText(`${activeTopic.titleEnglish}. ${activeTopic.explanationEnglish}`)}
-                  className="shrink-0 flex items-center gap-2 rounded-xl bg-[#5555d9]/10 border border-[#5555d9]/20 px-3.5 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9]/20 transition-all cursor-pointer self-start sm:self-center"
+                  className="shrink-0 flex items-center gap-2 rounded-xl bg-student-primary/10 border border-student-primary/20 px-3.5 py-2 text-xs font-bold text-student-primary hover:bg-student-primary/20 transition-all cursor-pointer self-start sm:self-center"
                 >
                   <Volume2 className="h-4 w-4" />
                   <span>Listen to Explanation</span>
@@ -637,12 +643,12 @@ export function B2GrammarLessonView({
 
               {/* Dual Language Explanation Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#50576b] mb-2 uppercase tracking-wider">
-                    <BookOpen className="h-3.5 w-3.5 text-[#5555d9]" />
+                <div className="rounded-xl border border-student-border bg-student-canvas p-4">
+                  <div className="flex items-center gap-2 text-xs font-bold text-student-muted mb-2 uppercase tracking-wider">
+                    <BookOpen className="h-3.5 w-3.5 text-student-primary" />
                     <span>English Explanation</span>
                   </div>
-                  <p className="text-sm text-[#202438] leading-relaxed">
+                  <p className="text-sm text-student-ink leading-relaxed">
                     {activeTopic.explanationEnglish}
                   </p>
                 </div>
@@ -652,7 +658,7 @@ export function B2GrammarLessonView({
                     <Sparkles className="h-3.5 w-3.5 text-amber-600" />
                     <span>हिंदी व्याख्या</span>
                   </div>
-                  <p className="text-sm text-[#202438] leading-relaxed">
+                  <p className="text-sm text-student-ink leading-relaxed">
                     {activeTopic.explanationHindi}
                   </p>
                 </div>
@@ -662,13 +668,13 @@ export function B2GrammarLessonView({
               {activeTopic.tables && activeTopic.tables.length > 0 && (
                 <div className="space-y-4 pt-2">
                   {activeTopic.tables.map((table, tIdx) => (
-                    <div key={tIdx} className="rounded-xl border border-[#e2e4ea] overflow-hidden bg-white">
-                      <div className="bg-[#f1f3f7] px-4 py-2.5 flex items-center justify-between border-b border-[#e2e4ea]">
-                        <h4 className="text-xs font-bold text-[#202438]">
+                    <div key={tIdx} className="rounded-xl border border-student-border overflow-hidden bg-white">
+                      <div className="bg-student-canvas px-4 py-2.5 flex items-center justify-between border-b border-student-border">
+                        <h4 className="text-xs font-bold text-student-ink">
                           {table.titleEnglish}
                         </h4>
                         {table.titleHindi && (
-                          <span className="text-xs font-medium text-[#73798b]">
+                          <span className="text-xs font-medium text-student-muted">
                             {table.titleHindi}
                           </span>
                         )}
@@ -676,7 +682,7 @@ export function B2GrammarLessonView({
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                           <thead>
-                            <tr className="bg-[#f8f9fb] text-[#50576b] border-b border-[#e2e4ea]">
+                            <tr className="bg-student-canvas text-student-muted border-b border-student-border">
                               {table.columns.map((col, cIdx) => (
                                 <th key={cIdx} className="px-4 py-2.5 font-bold">
                                   {col}
@@ -684,11 +690,11 @@ export function B2GrammarLessonView({
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#f1f3f7]">
+                          <tbody className="divide-y divide-student-border">
                             {table.rows.map((row, rIdx) => (
-                              <tr key={rIdx} className="hover:bg-[#fafbfe] transition-colors">
+                              <tr key={rIdx} className="hover:bg-student-canvas transition-colors">
                                 {row.map((cell, cIdx) => (
-                                  <td key={cIdx} className={`px-4 py-2.5 ${cIdx === 0 ? 'font-semibold text-[#5555d9]' : 'text-[#202438]'}`}>
+                                  <td key={cIdx} className={`px-4 py-2.5 ${cIdx === 0 ? 'font-semibold text-student-primary' : 'text-student-ink'}`}>
                                     {cell}
                                   </td>
                                 ))}
@@ -698,7 +704,7 @@ export function B2GrammarLessonView({
                         </table>
                       </div>
                       {table.footerNote && (
-                        <div className="bg-[#f8f9fb] px-4 py-2 text-[11px] text-[#73798b] border-t border-[#e2e4ea]">
+                        <div className="bg-student-canvas px-4 py-2 text-[11px] text-student-muted border-t border-student-border">
                           💡 {table.footerNote}
                         </div>
                       )}
@@ -710,12 +716,12 @@ export function B2GrammarLessonView({
               {/* ── EXAMPLES WITH NATIVE SPEECH AUDIO ── */}
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-[#202438] flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-student-ink flex items-center gap-2">
                     <Lightbulb className="h-4 w-4 text-[#aa6c25]" />
                     <span>Examples (उदाहरण)</span>
                   </h3>
-                  <span className="text-xs text-[#73798b]">
-                    Click <Volume2 className="inline h-3.5 w-3.5 text-[#5555d9]" /> to listen
+                  <span className="text-xs text-student-muted">
+                    Click <Volume2 className="inline h-3.5 w-3.5 text-student-primary" /> to listen
                   </span>
                 </div>
 
@@ -727,15 +733,15 @@ export function B2GrammarLessonView({
                         key={eg.id}
                         className={`flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-all ${
                           isSpeakingThis
-                            ? 'border-[#5555d9] bg-[#eeedff]/30 shadow-xs'
-                            : 'border-[#e2e4ea] bg-white hover:border-[#ccd0dc]'
+                            ? 'border-student-primary bg-student-soft/30 shadow-xs'
+                            : 'border-student-border bg-white hover:border-[#ccd0dc]'
                         }`}
                       >
                         <div className="space-y-1">
-                          <p className="text-sm font-semibold text-[#202438]">
+                          <p className="text-sm font-semibold text-student-ink">
                             {eg.english}
                           </p>
-                          <p className="text-xs text-[#73798b]">
+                          <p className="text-xs text-student-muted">
                             {eg.hindi}
                           </p>
                         </div>
@@ -744,8 +750,8 @@ export function B2GrammarLessonView({
                           onClick={() => speakText(eg.english)}
                           className={`shrink-0 flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
                             isSpeakingThis
-                              ? 'bg-[#5555d9] text-white'
-                              : 'bg-[#f1f3f7] text-[#50576b] hover:bg-[#5555d9] hover:text-white'
+                              ? 'bg-student-primary text-white'
+                              : 'bg-student-canvas text-student-muted hover:bg-student-primary hover:text-white'
                           }`}
                           title="Listen in native English"
                         >
@@ -759,8 +765,8 @@ export function B2GrammarLessonView({
 
               {/* ── RULES & COMMON PITFALLS ── */}
               <div className="space-y-3 pt-2">
-                <h3 className="text-sm font-bold text-[#202438] flex items-center gap-2">
-                  <Bookmark className="h-4 w-4 text-[#5555d9]" />
+                <h3 className="text-sm font-bold text-student-ink flex items-center gap-2">
+                  <Bookmark className="h-4 w-4 text-student-primary" />
                   <span>Grammar Rules & Usage (नियम)</span>
                 </h3>
 
@@ -768,17 +774,17 @@ export function B2GrammarLessonView({
                   {activeTopic.rules.map((rule) => (
                     <div
                       key={rule.ruleNumber}
-                      className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 space-y-2"
+                      className="rounded-xl border border-student-border bg-student-canvas p-4 space-y-2"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9] text-[10px] font-bold text-white">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary text-[10px] font-bold text-white">
                           {rule.ruleNumber}
                         </span>
-                        <h4 className="text-xs font-bold text-[#202438]">
+                        <h4 className="text-xs font-bold text-student-ink">
                           {rule.titleEnglish}
                         </h4>
                       </div>
-                      <p className="text-xs font-medium text-[#73798b]">
+                      <p className="text-xs font-medium text-student-muted">
                         {rule.titleHindi}
                       </p>
 
@@ -801,7 +807,7 @@ export function B2GrammarLessonView({
                       )}
 
                       {rule.note && (
-                        <p className="text-[11px] text-[#73798b] italic pt-1">
+                        <p className="text-[11px] text-student-muted italic pt-1">
                           Note: {rule.note}
                         </p>
                       )}
@@ -812,24 +818,24 @@ export function B2GrammarLessonView({
 
               {/* ── IMPORTANT DIFFERENCE CALLOUT IF PRESENT ── */}
               {activeTopic.importantDifference && (
-                <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-purple-900 uppercase tracking-wider">
-                    <Sparkles className="h-4 w-4 text-purple-600" />
+                <div className="rounded-xl border border-student-primary/25 bg-student-soft/40 p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-student-primary uppercase tracking-wider">
+                    <Sparkles className="h-4 w-4 text-student-primary" />
                     <span>{activeTopic.importantDifference.title}</span>
                   </div>
-                  <p className="text-sm font-semibold text-[#202438]">
+                  <p className="text-sm font-semibold text-student-ink">
                     {activeTopic.importantDifference.english}
                   </p>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     {activeTopic.importantDifference.hindi}
                   </p>
                   {activeTopic.importantDifference.exampleEnglish && (
-                    <div className="mt-2 bg-white/80 rounded-lg p-2.5 border border-purple-100 text-xs text-[#202438] space-y-0.5">
-                      <p className="font-medium text-purple-800">
+                    <div className="mt-2 bg-white/80 rounded-lg p-2.5 border border-student-primary/25 text-xs text-student-ink space-y-0.5">
+                      <p className="font-medium text-student-primary">
                         {activeTopic.importantDifference.exampleEnglish}
                       </p>
                       {activeTopic.importantDifference.exampleHindi && (
-                        <p className="text-[#73798b]">
+                        <p className="text-student-muted">
                           {activeTopic.importantDifference.exampleHindi}
                         </p>
                       )}
@@ -840,18 +846,18 @@ export function B2GrammarLessonView({
             </div>
 
             {/* ── PRACTICE QUIZ SECTION (10 QUESTIONS) ── */}
-            <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+            <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#5555d9] text-xs font-bold text-white">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-student-primary text-xs font-bold text-white">
                       ✓
                     </span>
-                    <h3 className="text-lg font-bold text-[#202438]">
+                    <h3 className="text-lg font-bold text-student-ink">
                       Topic {activeTopic.number} Practice Questions (10 अभ्यास प्रश्न)
                     </h3>
                   </div>
-                  <p className="text-xs text-[#73798b] mt-0.5">
+                  <p className="text-xs text-student-muted mt-0.5">
                     Select the best option for each question to test your mastery.
                   </p>
                 </div>
@@ -863,10 +869,10 @@ export function B2GrammarLessonView({
                       className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${
                         activeTopicRemaining <= 60
                           ? 'border-red-200 bg-red-50 text-red-700 animate-pulse'
-                          : 'border-[#e2e4ea] bg-[#f8f9fb] text-[#202438]'
+                          : 'border-student-border bg-student-canvas text-student-ink'
                       }`}
                     >
-                      <Timer className="h-3.5 w-3.5 text-[#5555d9]" />
+                      <Timer className="h-3.5 w-3.5 text-student-primary" />
                       <span>{formatDurationCompact(activeTopicRemaining)}</span>
                       {!isActiveTimerRunning && (
                         <button
@@ -874,7 +880,7 @@ export function B2GrammarLessonView({
                           onClick={() =>
                             setTopicTimerRunning((prev) => ({ ...prev, [activeTopic.id]: true }))
                           }
-                          className="ml-1 inline-flex items-center gap-1 rounded-lg bg-[#5555d9] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#4343c4] transition-all cursor-pointer"
+                          className="ml-1 inline-flex items-center gap-1 rounded-lg bg-student-primary px-2 py-0.5 text-[11px] font-bold text-white hover:bg-student-primary-hover transition-all cursor-pointer"
                         >
                           <Play className="h-2.5 w-2.5" />
                           <span>Start Timer</span>
@@ -899,7 +905,7 @@ export function B2GrammarLessonView({
                             stopAudio();
                             setActiveTopicIdx(activeTopicIdx + 1);
                           }}
-                          className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
                         >
                           <span>Move to Next Topic</span>
                           <ChevronRight className="h-3.5 w-3.5" />
@@ -933,16 +939,16 @@ export function B2GrammarLessonView({
                             ? 'border-emerald-200 bg-emerald-50/20'
                             : 'border-red-200 bg-red-50/20'
                           : isAnswered
-                          ? 'border-[#5555d9]/40 bg-[#eeedff]/10'
-                          : 'border-[#e2e4ea] bg-white'
+                          ? 'border-student-primary/40 bg-student-soft/10'
+                          : 'border-student-border bg-white'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3 mb-3">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f1f3f7] text-xs font-bold text-[#50576b]">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-student-canvas text-xs font-bold text-student-muted">
                             {idx + 1}
                           </span>
-                          <span className="text-sm font-semibold text-[#202438]">
+                          <span className="text-sm font-semibold text-student-ink">
                             {q.question}
                           </span>
                         </div>
@@ -969,7 +975,7 @@ export function B2GrammarLessonView({
                             const isThisSelected = userAnswer === opt;
                             const isThisCorrect = opt === q.correctAnswer;
 
-                            let btnStyle = 'border-[#d3d6e0] bg-white text-[#202438] hover:bg-[#f8f9fb]';
+                            let btnStyle = 'border-student-border bg-white text-student-ink hover:bg-student-canvas';
 
                             if (isActiveTopicSubmitted) {
                               if (isThisCorrect) {
@@ -977,10 +983,10 @@ export function B2GrammarLessonView({
                               } else if (isThisSelected && !isThisCorrect) {
                                 btnStyle = 'border-red-400 bg-red-500 text-white font-bold';
                               } else {
-                                btnStyle = 'border-[#e2e4ea] bg-white text-[#73798b] opacity-60';
+                                btnStyle = 'border-student-border bg-white text-student-muted opacity-60';
                               }
                             } else if (isThisSelected) {
-                              btnStyle = 'border-[#5555d9] bg-[#5555d9] text-white font-bold shadow-xs';
+                              btnStyle = 'border-student-primary bg-student-primary text-white font-bold shadow-xs';
                             }
 
                             return (
@@ -1000,11 +1006,11 @@ export function B2GrammarLessonView({
 
                       {/* Explanation Feedback Card after Submit */}
                       {isActiveTopicSubmitted && (
-                        <div className="mt-3 rounded-lg bg-white border border-[#e2e4ea] p-3 text-xs space-y-1">
-                          <p className="font-semibold text-[#5555d9]">
+                        <div className="mt-3 rounded-lg bg-white border border-student-border p-3 text-xs space-y-1">
+                          <p className="font-semibold text-student-primary">
                             Correct Answer: <span className="font-bold underline">{q.correctAnswer}</span>
                           </p>
-                          <p className="text-[#50576b]">
+                          <p className="text-student-muted">
                             {q.explanation}
                           </p>
                         </div>
@@ -1015,8 +1021,8 @@ export function B2GrammarLessonView({
               </div>
 
               {/* Bottom Submit Bar */}
-              <div className="flex items-center justify-between border-t border-[#f1f3f7] pt-4">
-                <span className="text-xs text-[#73798b]">
+              <div className="flex items-center justify-between border-t border-student-border pt-4">
+                <span className="text-xs text-student-muted">
                   {Object.keys(activeTopicAnswers).length} of {activeTopic.practiceQuestions.length} answered
                 </span>
                 {!isActiveTopicSubmitted && (
@@ -1024,7 +1030,7 @@ export function B2GrammarLessonView({
                     type="button"
                     onClick={() => handleSubmitTopicQuiz(activeTopic)}
                     disabled={!isActiveTimerRunning || Object.keys(activeTopicAnswers).length === 0}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <CheckCheck className="h-4 w-4" />
                     <span>Submit Topic {activeTopic.number} Quiz</span>
@@ -1035,21 +1041,21 @@ export function B2GrammarLessonView({
           </>
         ) : (
           /* ── VIEW MODE 2: 19-QUESTION COMPREHENSIVE DIAGNOSTIC ── */
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#f1f3f7] pb-4">
+          <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-student-border pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#5555d9] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                  <span className="rounded-md bg-student-primary px-2.5 py-0.5 text-[11px] font-bold text-white">
                     COMPREHENSIVE B2 EXAM
                   </span>
                   <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
                     19 Topics · 19 Questions
                   </span>
                 </div>
-                <h2 className="text-xl font-bold text-[#202438] mt-2">
+                <h2 className="text-xl font-bold text-student-ink mt-2">
                   19-Topic Grammar Diagnostic Assessment (समग्र व्याकरण मूल्यांकन)
                 </h2>
-                <p className="text-xs text-[#73798b] mt-0.5">
+                <p className="text-xs text-student-muted mt-0.5">
                   One challenge question from every grammar topic to verify your CEFR B2 Upper-Intermediate syntax mastery.
                 </p>
               </div>
@@ -1066,7 +1072,7 @@ export function B2GrammarLessonView({
                   <button
                     type="button"
                     onClick={handleResetDiagnostic}
-                    className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-3 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Retake</span>
@@ -1077,7 +1083,7 @@ export function B2GrammarLessonView({
                   type="button"
                   onClick={handleSubmitDiagnostic}
                   disabled={Object.keys(diagnosticAnswers).length === 0}
-                  className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 transition-all cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-40 transition-all cursor-pointer"
                 >
                   <CheckCheck className="h-4 w-4" />
                   <span>
@@ -1103,21 +1109,21 @@ export function B2GrammarLessonView({
                           ? 'border-emerald-200 bg-emerald-50/20'
                           : 'border-red-200 bg-red-50/20'
                         : isAnswered
-                        ? 'border-[#5555d9]/40 bg-[#eeedff]/10'
-                        : 'border-[#e2e4ea] bg-white'
+                        ? 'border-student-primary/40 bg-student-soft/10'
+                        : 'border-student-border bg-white'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9] text-[10px] font-bold text-white">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary text-[10px] font-bold text-white">
                             {idx + 1}
                           </span>
-                          <span className="text-[11px] font-bold text-[#5555d9] uppercase tracking-wider">
+                          <span className="text-[11px] font-bold text-student-primary uppercase tracking-wider">
                             Topic {q.topicNumber}: {q.topicTitle}
                           </span>
                         </div>
-                        <p className="text-sm font-semibold text-[#202438] pl-7">
+                        <p className="text-sm font-semibold text-student-ink pl-7">
                           {q.question}
                         </p>
                       </div>
@@ -1144,7 +1150,7 @@ export function B2GrammarLessonView({
                           const isThisSelected = userAnswer === opt;
                           const isThisCorrect = opt === q.correctAnswer;
 
-                          let btnStyle = 'border-[#d3d6e0] bg-white text-[#202438] hover:bg-[#f8f9fb]';
+                          let btnStyle = 'border-student-border bg-white text-student-ink hover:bg-student-canvas';
 
                           if (diagnosticSubmitted) {
                             if (isThisCorrect) {
@@ -1152,10 +1158,10 @@ export function B2GrammarLessonView({
                             } else if (isThisSelected && !isThisCorrect) {
                               btnStyle = 'border-red-400 bg-red-500 text-white font-bold';
                             } else {
-                              btnStyle = 'border-[#e2e4ea] bg-white text-[#73798b] opacity-60';
+                              btnStyle = 'border-student-border bg-white text-student-muted opacity-60';
                             }
                           } else if (isThisSelected) {
-                            btnStyle = 'border-[#5555d9] bg-[#5555d9] text-white font-bold shadow-xs';
+                            btnStyle = 'border-student-primary bg-student-primary text-white font-bold shadow-xs';
                           }
 
                           return (
@@ -1174,11 +1180,11 @@ export function B2GrammarLessonView({
                     )}
 
                     {diagnosticSubmitted && (
-                      <div className="mt-3 ml-7 rounded-lg bg-white border border-[#e2e4ea] p-3 text-xs space-y-1">
-                        <p className="font-semibold text-[#5555d9]">
+                      <div className="mt-3 ml-7 rounded-lg bg-white border border-student-border p-3 text-xs space-y-1">
+                        <p className="font-semibold text-student-primary">
                           Correct Answer: <span className="font-bold underline">{q.correctAnswer}</span>
                         </p>
-                        <p className="text-[#50576b]">{q.explanation}</p>
+                        <p className="text-student-muted">{q.explanation}</p>
                       </div>
                     )}
                   </div>
@@ -1186,15 +1192,15 @@ export function B2GrammarLessonView({
               })}
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#f1f3f7] pt-4">
-              <span className="text-xs text-[#73798b]">
+            <div className="flex items-center justify-between border-t border-student-border pt-4">
+              <span className="text-xs text-student-muted">
                 {Object.keys(diagnosticAnswers).length} of {diagnosticQuestions.length} answered
               </span>
               {diagnosticSubmitted ? (
                 <button
                   type="button"
                   onClick={handleResetDiagnostic}
-                  className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-5 py-2 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-5 py-2 text-xs font-semibold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake Diagnostic Exam</span>
@@ -1204,7 +1210,7 @@ export function B2GrammarLessonView({
                   type="button"
                   onClick={handleSubmitDiagnostic}
                   disabled={Object.keys(diagnosticAnswers).length === 0}
-                  className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 transition-all cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-40 transition-all cursor-pointer"
                 >
                   <CheckCheck className="h-4 w-4" />
                   <span>Submit Diagnostic Exam</span>
@@ -1217,11 +1223,11 @@ export function B2GrammarLessonView({
         {activeTopicIdx === B2_GRAMMAR_DATA.topics.length - 1 &&
           isActiveTopicSubmitted &&
           allQuizzesSubmitted && (
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-[#e2e4ea] pt-5 pb-4">
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-student-border pt-5 pb-4">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-4 py-2 text-xs font-bold text-[#202438] shadow-2xs hover:border-[#5555d9] hover:text-[#5555d9] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink shadow-card hover:border-student-primary hover:text-student-primary transition-all cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               <span>Save & Quit</span>
@@ -1229,7 +1235,7 @@ export function B2GrammarLessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
             >
               <span>Next Lesson</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -1241,3 +1247,14 @@ export function B2GrammarLessonView({
   );
 }
 
+
+type B2GrammarLessonViewBlocks = B2GrammarDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function B2GrammarLessonView(props: B2GrammarLessonViewProps) {
+  return (
+    <LessonContentGate<B2GrammarLessonViewBlocks> lessonKey="b2_u02_grammar">
+      {(content) => <B2GrammarLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

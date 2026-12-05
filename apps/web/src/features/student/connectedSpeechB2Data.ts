@@ -190,7 +190,7 @@ export const CONNECTED_SPEECH_B2_DATA = {
       definitionEnglish: 'Ending sound of one word connects smoothly with the beginning sound of the next word.',
       definitionHindi: 'एक शब्द की अंतिम ध्वनि अगले शब्द की शुरुआती ध्वनि से आसानी से जुड़ जाती है।',
       summary: 'Consonant-to-vowel, vowel-to-vowel, and same consonant transitions.',
-      badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      badgeColor: 'bg-student-soft text-student-primary border-student-primary/25',
     },
     {
       id: 2,
@@ -230,7 +230,7 @@ export const CONNECTED_SPEECH_B2_DATA = {
       definitionEnglish: 'Shortened combinations of two words joined with an apostrophe in speech and informal writing.',
       definitionHindi: 'दो शब्दों के छोटे रूप, जिनका उपयोग बातचीत और अनौपचारिक लेखन में किया जाता है।',
       summary: 'Everyday merged forms (e.g., "I am" → "I\'m", "Do not" → "Don\'t").',
-      badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
+      badgeColor: 'bg-teal-50 text-teal-800 border-teal-200',
     },
   ] as ConnectedSpeechTypeItem[],
 

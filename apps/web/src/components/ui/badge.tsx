@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 const badgeVariants = cva('inline-flex items-center rounded-pill border px-2 py-0.5 text-xs font-medium transition-colors', {
   variants: {
     variant: {
-      default: 'border-transparent bg-brand text-brand-ink',
-      secondary: 'border-transparent bg-cream text-brand',
+      default: 'border-transparent bg-brand text-primary-foreground',
+      secondary: 'border-transparent bg-brand-soft text-brand',
       destructive: 'border-transparent bg-destructive text-destructive-foreground',
       outline: 'border-border text-foreground',
       // Status variants route through the status-* tokens rather than the

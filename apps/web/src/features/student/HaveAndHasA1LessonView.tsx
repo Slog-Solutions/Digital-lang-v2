@@ -17,22 +17,26 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import {
-  FILL_IN_THE_BLANKS,
-  HAS_EXAMPLES,
-  HAS_SUBJECTS,
-  HAVE_EXAMPLES,
-  HAVE_HAS_MCQS,
-  HAVE_HAS_VIDEO,
-  HAVE_SUBJECTS,
-  INTERROGATIVE_EXAMPLES,
-  INTERROGATIVE_STRUCTURES,
-  INTRO_EXAMPLES,
-  NEGATIVE_EXAMPLES,
-  NEGATIVE_STRUCTURES,
-  SHORT_ANSWERS,
-  type BilingualExample,
-} from './haveAndHasA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { BilingualExample, HaveAndHasA1DataContent } from './content/types/haveAndHasA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u07_have_has).
+// Original import, kept for reference:
+// import {
+//   FILL_IN_THE_BLANKS,
+//   HAS_EXAMPLES,
+//   HAS_SUBJECTS,
+//   HAVE_EXAMPLES,
+//   HAVE_HAS_MCQS,
+//   HAVE_HAS_VIDEO,
+//   HAVE_SUBJECTS,
+//   INTERROGATIVE_EXAMPLES,
+//   INTERROGATIVE_STRUCTURES,
+//   INTRO_EXAMPLES,
+//   NEGATIVE_EXAMPLES,
+//   NEGATIVE_STRUCTURES,
+//   SHORT_ANSWERS,
+//   type BilingualExample,
+// } from './haveAndHasA1Data';
 
 export interface HaveAndHasCompletionPayload {
   score: number;
@@ -62,16 +66,16 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+    <section id={id} data-assessment-section={id === 'assessment-section' ? 'true' : undefined} className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
       <div className="flex items-start gap-3 border-b border-slate-100 pb-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-black text-[#5555d9]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-student-soft text-xs font-black text-student-primary">
           {icon ?? number}
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-extrabold text-[#202438] sm:text-lg">
+          <h2 className="text-base font-extrabold text-student-ink sm:text-lg">
             {number}. {title}
           </h2>
-          {subtitle && <p className="text-xs text-[#73798b] mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-student-muted mt-0.5">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -103,10 +107,10 @@ function ExampleList({
             className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
           >
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[#202438]">
+              <p className="text-sm font-bold text-student-ink">
                 {numbered ? `${idx + 1}. ` : ''}
                 {ex.en}{' '}
-                <span className="font-medium text-[#5a6072]">– {ex.hi}</span>
+                <span className="font-medium text-student-muted">– {ex.hi}</span>
               </p>
             </div>
             <button
@@ -114,8 +118,8 @@ function ExampleList({
               onClick={() => onSpeak(ex.en, key)}
               className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#5555d9] text-white'
-                  : 'border border-slate-200 bg-white text-[#5555d9] hover:bg-[#eeedff]'
+                  ? 'bg-student-primary text-white'
+                  : 'border border-slate-200 bg-white text-student-primary hover:bg-student-soft'
               }`}
               title="Listen pronunciation"
             >
@@ -129,11 +133,13 @@ function ExampleList({
   );
 }
 
-export function HaveAndHasA1LessonView({
+function HaveAndHasA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   initialMode = 'study',
-}: HaveAndHasA1LessonViewProps) {
+  content,
+}: HaveAndHasA1LessonViewProps & { content: HaveAndHasA1LessonViewBlocks }) {
+  const { FILL_IN_THE_BLANKS, HAS_EXAMPLES, HAS_SUBJECTS, HAVE_EXAMPLES, HAVE_HAS_MCQS, HAVE_HAS_VIDEO, HAVE_SUBJECTS, INTERROGATIVE_EXAMPLES, INTERROGATIVE_STRUCTURES, INTRO_EXAMPLES, NEGATIVE_EXAMPLES, NEGATIVE_STRUCTURES, SHORT_ANSWERS } = content;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoPlaybackRate, setVideoPlaybackRate] = useState<number>(1);
   const [playingAudioKey, setPlayingAudioKey] = useState<string | null>(null);
@@ -255,7 +261,7 @@ export function HaveAndHasA1LessonView({
   return (
     <main className="flex-1 overflow-y-auto bg-[#f8fafc] pb-24">
       {/* ── STICKY TOP BAR ── */}
-      <header className="sticky top-0 z-20 border-b border-[#e7e9ef] bg-white/95 px-4 py-3 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-20 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-3 backdrop-blur-md shadow-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -264,25 +270,25 @@ export function HaveAndHasA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Dashboard</span>
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                   A1 Foundation · Daily Life And Basic Grammar
                 </span>
               </div>
-              <h1 className="text-base font-black tracking-tight text-[#202438] sm:text-lg">
+              <h1 className="text-base font-black tracking-tight text-student-ink sm:text-lg">
                 Have and Has Masterclass
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1 rounded-xl border border-[#e7e9ef] bg-slate-50 p-1 text-[11px] font-semibold text-[#5a6072] sm:flex">
+            <div className="hidden items-center gap-1 rounded-xl border border-student-border bg-slate-50 p-1 text-[11px] font-semibold text-student-muted sm:flex">
               <span className="px-1 text-[10px] text-muted-foreground uppercase">Audio Speed:</span>
               {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
                 <button
@@ -290,14 +296,14 @@ export function HaveAndHasA1LessonView({
                   type="button"
                   onClick={() => setAudioSpeed(speed)}
                   className={`rounded-lg px-2 py-0.5 transition-all cursor-pointer ${
-                    audioSpeed === speed ? 'bg-white font-bold text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                    audioSpeed === speed ? 'bg-white font-bold text-student-primary shadow-card' : 'hover:text-student-ink'
                   }`}
                 >
                   {speed}
                 </button>
               ))}
             </div>
-            <span className="rounded-full bg-[#eeedff] px-3 py-1 text-xs font-bold text-[#5555d9] tabular-nums">
+            <span className="rounded-full bg-student-soft px-3 py-1 text-xs font-bold text-student-primary tabular-nums">
               {totalAnswered}/{totalQuestions} attempted
             </span>
           </div>
@@ -306,26 +312,26 @@ export function HaveAndHasA1LessonView({
 
       <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
         {/* ── VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs">
           <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <VideoIcon className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-base font-extrabold text-[#202438]">{HAVE_HAS_VIDEO.title}</h2>
-                <p className="text-xs text-[#73798b]">{HAVE_HAS_VIDEO.description}</p>
+                <h2 className="text-base font-extrabold text-student-ink">{HAVE_HAS_VIDEO.title}</h2>
+                <p className="text-xs text-student-muted">{HAVE_HAS_VIDEO.description}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 self-start sm:self-auto">
-              <span className="text-[11px] font-semibold text-[#73798b]">Video Speed:</span>
+              <span className="text-[11px] font-semibold text-student-muted">Video Speed:</span>
               {[0.75, 1, 1.25, 1.5].map((speed) => (
                 <button
                   key={speed}
                   type="button"
                   onClick={() => handleVideoSpeedChange(speed)}
                   className={`rounded-md px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
-                    videoPlaybackRate === speed ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-[#5a6072] hover:bg-slate-200'
+                    videoPlaybackRate === speed ? 'bg-student-primary text-white' : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                   }`}
                 >
                   {speed}×
@@ -339,15 +345,15 @@ export function HaveAndHasA1LessonView({
               {HAVE_HAS_VIDEO.videoUrl ? <source src={HAVE_HAS_VIDEO.videoUrl} type="video/mp4" /> : null}
             </video>
             {!HAVE_HAS_VIDEO.videoUrl && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950 via-slate-900 to-indigo-950 p-6 text-center">
-                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5555d9]/30 text-white shadow-lg backdrop-blur-md border border-white/20">
-                  <VideoIcon className="h-8 w-8 text-[#a5a4ff]" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950 via-slate-900 to-student-primary p-6 text-center">
+                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-student-primary/30 text-white shadow-lg backdrop-blur-md border border-white/20">
+                  <VideoIcon className="h-8 w-8 text-student-soft" />
                 </div>
-                <span className="rounded-full bg-[#5555d9] px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
+                <span className="rounded-full bg-student-primary px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
                   Have and Has Masterclass Video Place
                 </span>
                 <p className="mt-2.5 text-base sm:text-lg font-extrabold text-white">{HAVE_HAS_VIDEO.title}</p>
-                <p className="mt-1 text-xs text-indigo-200">{HAVE_HAS_VIDEO.hindiTitle}</p>
+                <p className="mt-1 text-xs text-student-soft">{HAVE_HAS_VIDEO.hindiTitle}</p>
                 <p className="mt-2 text-[11px] text-slate-300 max-w-md">
                   Video lesson placeholder ready — study Sections 1 to 7 below, then complete all 20 questions to submit and mark the lesson Done.
                 </p>
@@ -358,20 +364,20 @@ export function HaveAndHasA1LessonView({
 
         {/* ── 1. WHAT ARE HAVE AND HAS? ── */}
         <SectionCard number="1" title="What are Have and Has?" icon={<BookOpen className="h-4 w-4" />}>
-          <p className="text-sm leading-relaxed text-[#202438]">
+          <p className="text-sm leading-relaxed text-student-ink">
             <strong>Have</strong> and <strong>Has</strong> are helping verbs. We use them to talk about{' '}
             <strong>possession (किसी के पास कुछ होना)</strong>.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/60 px-4 py-3 text-sm font-bold text-student-ink">
               Have = पास है / रखते हैं
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm font-bold text-[#202438]">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm font-bold text-student-ink">
               Has = पास है / रखता है / रखती है
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <ExampleList
               examples={INTRO_EXAMPLES}
               keyPrefix="intro"
@@ -384,10 +390,10 @@ export function HaveAndHasA1LessonView({
 
         {/* ── 2. WHEN DO WE USE HAVE? ── */}
         <SectionCard number="2" title="When do we use HAVE?">
-          <p className="text-sm font-medium text-[#202438]">We use HAVE with:</p>
+          <p className="text-sm font-medium text-student-ink">We use HAVE with:</p>
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Subject</th>
                   <th className="px-4 py-2.5">Hindi</th>
@@ -396,15 +402,15 @@ export function HaveAndHasA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {HAVE_SUBJECTS.map((row) => (
                   <tr key={row.subject} className="bg-white">
-                    <td className="px-4 py-2.5 font-bold text-[#5555d9]">{row.subject}</td>
-                    <td className="px-4 py-2.5 text-[#202438]">{row.hindi}</td>
+                    <td className="px-4 py-2.5 font-bold text-student-primary">{row.subject}</td>
+                    <td className="px-4 py-2.5 text-student-ink">{row.hindi}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <ExampleList
               examples={HAVE_EXAMPLES}
               keyPrefix="have"
@@ -416,10 +422,10 @@ export function HaveAndHasA1LessonView({
 
         {/* ── 3. WHEN DO WE USE HAS? ── */}
         <SectionCard number="3" title="When do we use HAS?">
-          <p className="text-sm font-medium text-[#202438]">We use HAS with:</p>
+          <p className="text-sm font-medium text-student-ink">We use HAS with:</p>
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Subject</th>
                   <th className="px-4 py-2.5">Hindi</th>
@@ -428,15 +434,15 @@ export function HaveAndHasA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {HAS_SUBJECTS.map((row) => (
                   <tr key={row.subject} className="bg-white">
-                    <td className="px-4 py-2.5 font-bold text-[#0c7a59]">{row.subject}</td>
-                    <td className="px-4 py-2.5 text-[#202438]">{row.hindi}</td>
+                    <td className="px-4 py-2.5 font-bold text-student-primary">{row.subject}</td>
+                    <td className="px-4 py-2.5 text-student-ink">{row.hindi}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <ExampleList
               examples={HAS_EXAMPLES}
               keyPrefix="has"
@@ -448,21 +454,21 @@ export function HaveAndHasA1LessonView({
 
         {/* ── 4. HAVE VS HAS ── */}
         <SectionCard number="4" title="Have vs Has" icon={<Sparkles className="h-4 w-4" />}>
-          <p className="text-sm font-medium text-[#202438]">Remember this simple rule:</p>
+          <p className="text-sm font-medium text-student-ink">Remember this simple rule:</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 space-y-2">
-              <span className="inline-block rounded-md bg-[#5555d9] px-2.5 py-0.5 text-xs font-black text-white">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/60 p-4 space-y-2">
+              <span className="inline-block rounded-md bg-student-primary px-2.5 py-0.5 text-xs font-black text-white">
                 HAVE
               </span>
-              <p className="text-base font-extrabold text-[#202438]">I, We, You, They</p>
-              <p className="text-sm font-medium text-[#3b4154]">I have a pen. – मेरे पास पेन है।</p>
+              <p className="text-base font-extrabold text-student-ink">I, We, You, They</p>
+              <p className="text-sm font-medium text-student-ink">I have a pen. – मेरे पास पेन है।</p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2">
-              <span className="inline-block rounded-md bg-[#0c7a59] px-2.5 py-0.5 text-xs font-black text-white">
+              <span className="inline-block rounded-md bg-student-primary px-2.5 py-0.5 text-xs font-black text-white">
                 HAS
               </span>
-              <p className="text-base font-extrabold text-[#202438]">He, She, It, One Name</p>
-              <p className="text-sm font-medium text-[#3b4154]">He has a pen. – उसके पास पेन है।</p>
+              <p className="text-base font-extrabold text-student-ink">He, She, It, One Name</p>
+              <p className="text-sm font-medium text-student-ink">He has a pen. – उसके पास पेन है।</p>
             </div>
           </div>
         </SectionCard>
@@ -473,13 +479,13 @@ export function HaveAndHasA1LessonView({
           title="Negative Sentences (नकारात्मक वाक्य)"
           icon={<MinusCircle className="h-4 w-4" />}
         >
-          <p className="text-sm text-[#202438]">
+          <p className="text-sm text-student-ink">
             To make negative sentences, use <strong>do not (don&apos;t)</strong> or{' '}
             <strong>does not (doesn&apos;t)</strong>.
           </p>
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Subject</th>
                   <th className="px-4 py-2.5">Structure</th>
@@ -488,15 +494,15 @@ export function HaveAndHasA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {NEGATIVE_STRUCTURES.map((row) => (
                   <tr key={row.subject} className="bg-white">
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.subject}</td>
-                    <td className="px-4 py-2.5 font-bold text-[#5555d9]">{row.structure}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.subject}</td>
+                    <td className="px-4 py-2.5 font-bold text-student-primary">{row.structure}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <ExampleList
               examples={NEGATIVE_EXAMPLES}
               keyPrefix="neg"
@@ -520,12 +526,12 @@ export function HaveAndHasA1LessonView({
           title="Interrogative Sentences (प्रश्नवाचक वाक्य)"
           icon={<HelpCircle className="h-4 w-4" />}
         >
-          <p className="text-sm text-[#202438]">
+          <p className="text-sm text-student-ink">
             To make questions, use <strong>Do</strong> or <strong>Does</strong> at the beginning.
           </p>
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Subject</th>
                   <th className="px-4 py-2.5">Structure</th>
@@ -534,15 +540,15 @@ export function HaveAndHasA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {INTERROGATIVE_STRUCTURES.map((row) => (
                   <tr key={row.subject} className="bg-white">
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.subject}</td>
-                    <td className="px-4 py-2.5 font-bold text-[#5555d9]">{row.structure}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.subject}</td>
+                    <td className="px-4 py-2.5 font-bold text-student-primary">{row.structure}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#73798b]">Examples</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-student-muted">Examples</h3>
             <ExampleList
               examples={INTERROGATIVE_EXAMPLES}
               keyPrefix="int"
@@ -556,7 +562,7 @@ export function HaveAndHasA1LessonView({
         <SectionCard number="7" title="Short Answers (छोटे उत्तर)">
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-[#5a6072]">
+              <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-student-muted">
                 <tr>
                   <th className="px-4 py-2.5">Question</th>
                   <th className="px-4 py-2.5">Answer</th>
@@ -565,8 +571,8 @@ export function HaveAndHasA1LessonView({
               <tbody className="divide-y divide-slate-100">
                 {SHORT_ANSWERS.map((row) => (
                   <tr key={row.question} className="bg-white">
-                    <td className="px-4 py-2.5 font-semibold text-[#202438]">{row.question}</td>
-                    <td className="px-4 py-2.5 font-bold text-[#0c7a59]">{row.answer}</td>
+                    <td className="px-4 py-2.5 font-semibold text-student-ink">{row.question}</td>
+                    <td className="px-4 py-2.5 font-bold text-student-primary">{row.answer}</td>
                   </tr>
                 ))}
               </tbody>
@@ -598,10 +604,10 @@ export function HaveAndHasA1LessonView({
                         : 'border-slate-200 bg-slate-50/50'
                   }`}
                 >
-                  <p className="text-sm font-semibold text-[#202438]">
-                    <span className="mr-1.5 text-xs text-[#73798b]">{item.id}.</span>
+                  <p className="text-sm font-semibold text-student-ink">
+                    <span className="mr-1.5 text-xs text-student-muted">{item.id}.</span>
                     {item.before}{' '}
-                    <span className="inline-block min-w-14 border-b-2 border-[#5555d9] px-1 text-center font-extrabold text-[#5555d9]">
+                    <span className="inline-block min-w-14 border-b-2 border-student-primary px-1 text-center font-extrabold text-student-primary">
                       {selected ?? '_____'}
                     </span>{' '}
                     {item.after}
@@ -618,8 +624,8 @@ export function HaveAndHasA1LessonView({
                           onClick={() => setFillAnswers((prev) => ({ ...prev, [item.id]: choice }))}
                           className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer disabled:cursor-default ${
                             active
-                              ? 'bg-[#5555d9] text-white shadow-xs'
-                              : 'border border-slate-200 bg-white text-[#202438] hover:border-[#5555d9]/50'
+                              ? 'bg-student-primary text-white shadow-xs'
+                              : 'border border-slate-200 bg-white text-student-ink hover:border-student-primary/50'
                           }`}
                         >
                           {choice}
@@ -672,7 +678,7 @@ export function HaveAndHasA1LessonView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#202438]">
+                    <p className="text-sm font-bold text-student-ink">
                       {q.id}. {q.question}
                     </p>
                     {submitted && (
@@ -702,13 +708,13 @@ export function HaveAndHasA1LessonView({
                               : showWrong
                                 ? 'border-rose-500 bg-rose-100 text-rose-900'
                                 : active
-                                  ? 'border-[#5555d9] bg-[#eeedff] text-[#202438] ring-1 ring-[#5555d9]'
-                                  : 'border-slate-200 bg-white text-[#3b4154] hover:border-slate-300'
+                                  ? 'border-student-primary bg-student-soft text-student-ink ring-1 ring-student-primary'
+                                  : 'border-slate-200 bg-white text-student-ink hover:border-slate-300'
                           }`}
                         >
                           <span
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${
-                              active ? 'bg-[#5555d9] text-white' : 'bg-slate-100 text-slate-600'
+                              active ? 'bg-student-primary text-white' : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             {active ? <Check className="h-3 w-3" /> : opt.id}
@@ -728,14 +734,14 @@ export function HaveAndHasA1LessonView({
 
         {/* ── SUBMIT BAR (BEFORE SUBMISSION) ── */}
         {!submitted && (
-          <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-extrabold text-[#202438]">
+              <p className="text-sm font-extrabold text-student-ink">
                 {allAttempted
                   ? 'All 20 questions attempted! Click Submit to view your score and Answer Key.'
                   : `Attempt all questions before submitting (${totalAnswered} of ${totalQuestions} answered)`}
               </p>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Fill in the Blanks: {fillAnsweredCount}/{FILL_IN_THE_BLANKS.length} · MCQs: {mcqAnsweredCount}/
                 {HAVE_HAS_MCQS.length}
               </p>
@@ -744,7 +750,7 @@ export function HaveAndHasA1LessonView({
               type="button"
               disabled={!allAttempted}
               onClick={handleSubmitAll}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#4343c4] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-student-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Submit ({totalAnswered}/{totalQuestions})</span>
@@ -755,7 +761,7 @@ export function HaveAndHasA1LessonView({
         {/* ── SUBMITTED RESULTS + 10. ANSWER KEY + SAVE & EXIT ── */}
         {submitted && (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white">
@@ -804,20 +810,20 @@ export function HaveAndHasA1LessonView({
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#202438]">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-student-ink">
                     Fill in the blanks:
                   </h4>
-                  <ol className="grid grid-cols-2 gap-1.5 text-xs font-semibold text-[#202438]">
+                  <ol className="grid grid-cols-2 gap-1.5 text-xs font-semibold text-student-ink">
                     {FILL_IN_THE_BLANKS.map((item) => (
                       <li key={item.id}>
-                        {item.id}. <span className="text-[#0c7a59] font-bold">{item.answer}</span>
+                        {item.id}. <span className="text-student-primary font-bold">{item.answer}</span>
                       </li>
                     ))}
                   </ol>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#202438]">MCQs:</h4>
-                  <p className="text-xs font-bold leading-relaxed text-[#202438]">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-student-ink">MCQs:</h4>
+                  <p className="text-xs font-bold leading-relaxed text-student-ink">
                     {HAVE_HAS_MCQS.map((q) => `${q.id}-${q.correctOption}`).join(', ')}.
                   </p>
                 </div>
@@ -830,3 +836,14 @@ export function HaveAndHasA1LessonView({
   );
 }
 
+
+type HaveAndHasA1LessonViewBlocks = HaveAndHasA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function HaveAndHasA1LessonView(props: HaveAndHasA1LessonViewProps) {
+  return (
+    <LessonContentGate<HaveAndHasA1LessonViewBlocks> lessonKey="a1_u07_have_has">
+      {(content) => <HaveAndHasA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

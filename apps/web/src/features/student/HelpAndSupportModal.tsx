@@ -416,9 +416,9 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-150">
       <div className="relative w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-[#fafafa] px-6 py-4 shrink-0">
+        <div className="flex items-center justify-between border-b border-slate-200 bg-student-canvas px-6 py-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5555d9] text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-primary text-white">
               <QuestionIcon className="h-5 w-5" />
             </div>
             <div>
@@ -435,13 +435,13 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
 
           <div className="flex items-center gap-3">
             {/* Language Toggle Switch (English / हिन्दी) */}
-            <div className="flex items-center rounded-full border border-slate-300 bg-slate-100 p-0.5 text-xs font-semibold shadow-2xs">
+            <div className="flex items-center rounded-full border border-slate-300 bg-slate-100 p-0.5 text-xs font-semibold shadow-card">
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
                 className={`rounded-full px-3 py-1 transition-all ${
                   language === 'en'
-                    ? 'bg-white text-[#5555d9] shadow-xs font-bold'
+                    ? 'bg-white text-student-primary shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
                 aria-label="Switch to English"
@@ -453,7 +453,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                 onClick={() => setLanguage('hi')}
                 className={`rounded-full px-3 py-1 transition-all flex items-center gap-1 ${
                   language === 'hi'
-                    ? 'bg-[#5555d9] text-white shadow-xs font-bold'
+                    ? 'bg-student-primary text-white shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
                 aria-label="हिन्दी संस्करण चुनें"
@@ -481,7 +481,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
             onClick={() => setActiveTab('syllabus')}
             className={`border-b-2 py-3 px-3 text-xs font-semibold transition-colors flex items-center gap-1.5 ${
               activeTab === 'syllabus'
-                ? 'border-[#5555d9] text-[#5555d9]'
+                ? 'border-student-primary text-student-primary'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -495,7 +495,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
             onClick={() => setActiveTab('rules')}
             className={`border-b-2 py-3 px-3 text-xs font-semibold transition-colors flex items-center gap-1.5 ${
               activeTab === 'rules'
-                ? 'border-[#5555d9] text-[#5555d9]'
+                ? 'border-student-primary text-student-primary'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -511,7 +511,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
             onClick={() => setActiveTab('faq')}
             className={`border-b-2 py-3 px-3 text-xs font-semibold transition-colors flex items-center gap-1.5 ${
               activeTab === 'faq'
-                ? 'border-[#5555d9] text-[#5555d9]'
+                ? 'border-student-primary text-student-primary'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -545,7 +545,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                   <article key={item.id} className="pt-4 first:pt-0 space-y-2">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#5555d9]">
+                        <span className="font-mono text-xs font-bold text-student-primary">
                           {item.number}
                         </span>
                         <h4 className="text-sm font-bold text-slate-900">
@@ -612,7 +612,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                 {/* 2. Notifications & Teacher Assignments in Hindi */}
                 <section className="space-y-2 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Bell className="h-4 w-4 text-[#5555d9]" />
+                    <Bell className="h-4 w-4 text-student-primary" />
                     <h4>2. शिक्षक असाइनमेंट सूचनाएं (Real-Time Teacher Assignment Alerts)</h4>
                   </div>
                   <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-600 pl-1 leading-relaxed">
@@ -661,7 +661,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                 {/* 5. Offline Speech & Masterclasses in Hindi */}
                 <section className="space-y-2 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Volume2 className="h-4 w-4 text-purple-600" />
+                    <Volume2 className="h-4 w-4 text-student-primary" />
                     <h4>5. 100% ऑफ़लाइन आवाज़ और वीडियो मास्टरक्लास</h4>
                   </div>
                   <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-600 pl-1 leading-relaxed">
@@ -677,7 +677,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                 {/* 6. Built-in Offline Dictionary in Hindi */}
                 <section className="space-y-2 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Search className="h-4 w-4 text-indigo-600" />
+                    <Search className="h-4 w-4 text-student-primary" />
                     <h4>6. त्वरित ऑफ़लाइन शब्दकोश (Ctrl+K)</h4>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
@@ -732,7 +732,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                 {/* 2. Notifications & Teacher Assignments */}
                 <section className="space-y-2 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Bell className="h-4 w-4 text-[#5555d9]" />
+                    <Bell className="h-4 w-4 text-student-primary" />
                     <h4>2. Real-Time Teacher Assignment Alerts (सूचनाएं और असाइनमेंट)</h4>
                   </div>
                   <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-600 pl-1 leading-relaxed">
@@ -781,7 +781,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                 {/* 5. Offline Speech & Masterclasses */}
                 <section className="space-y-2 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Volume2 className="h-4 w-4 text-purple-600" />
+                    <Volume2 className="h-4 w-4 text-student-primary" />
                     <h4>5. 100% Offline Speech Synthesis &amp; Masterclasses</h4>
                   </div>
                   <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-600 pl-1 leading-relaxed">
@@ -797,7 +797,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
                 {/* 6. Built-in Offline Dictionary */}
                 <section className="space-y-2 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                    <Search className="h-4 w-4 text-indigo-600" />
+                    <Search className="h-4 w-4 text-student-primary" />
                     <h4>6. Instant Offline Dictionary (Ctrl+K)</h4>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
@@ -960,8 +960,8 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 bg-[#fafafa] px-6 py-3 shrink-0">
-          <span className="text-xs text-slate-500 font-medium">
+        <div className="flex items-center justify-between border-t border-student-border bg-student-canvas px-6 py-3 shrink-0">
+          <span className="text-xs text-student-muted font-medium">
             {language === 'hi'
               ? 'डिजिटल लैंग्वेज लैब · ऑफ़लाइन शिक्षण पोर्टल'
               : 'Digital Language Lab · Offline Learning Portal'}
@@ -969,7 +969,7 @@ export function HelpAndSupportModal({ isOpen, onClose }: HelpAndSupportModalProp
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+            className="rounded-control bg-student-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-student-primary-hover transition-colors cursor-pointer"
           >
             {language === 'hi' ? 'समझ गया, बंद करें' : 'Got it, close'}
           </button>

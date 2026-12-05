@@ -29,17 +29,21 @@ import {
 } from 'lucide-react';
 import languageLabImg from '../../assets/language-lab.jpg';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
-import {
-  VERB_FORMS_CURRICULUM_DATA,
-  type VerbTableRow,
-  type VerbQuizQuestion,
-} from './verbFormsData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a2_verb_and_its_forms).
+// Original import, kept for reference:
+// import {
+//   VERB_FORMS_CURRICULUM_DATA,
+//   type VerbTableRow,
+//   type VerbQuizQuestion,
+// } from './verbFormsData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { VerbTableRow, VerbQuizQuestion, VerbFormsDataContent } from './content/types/verbFormsData';
 
 interface VerbFormsLessonViewProps {
   onBackToDashboard: () => void;
@@ -49,13 +53,15 @@ interface VerbFormsLessonViewProps {
   studentName?: string;
 }
 
-export function VerbFormsLessonView({
+function VerbFormsLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: VerbFormsLessonViewProps) {
+  content,
+}: VerbFormsLessonViewProps & { content: VerbFormsLessonViewBlocks }) {
+  const { VERB_FORMS_CURRICULUM_DATA } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'all' | 'part1' | 'part2' | 'part3' | 'part4' | 'part5' | 'part6'>('all');
 
@@ -335,7 +341,7 @@ export function VerbFormsLessonView({
   }
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6 h-full bg-[#f8f9fb]">
+    <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-6 h-full bg-student-canvas">
       {/* ── TOP HEADER / NAVIGATION BAR ── */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2">
@@ -345,16 +351,16 @@ export function VerbFormsLessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors shadow-card cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4 text-[#5555d9]" />
+            <ArrowLeft className="h-4 w-4 text-student-primary" />
             <span>Back to dashboard</span>
           </button>
 
           <button
             type="button"
             onClick={handleSaveAndQuit}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
             title="Save progress and return to dashboard"
           >
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -364,14 +370,14 @@ export function VerbFormsLessonView({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Active lesson duration badge */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           {/* Audio speed pill */}
-          <div className="flex items-center gap-1 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-semibold text-[#73798b] shadow-2xs">
-            <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-semibold text-student-muted shadow-card">
+            <Volume2 className="h-3.5 w-3.5 text-student-primary" />
             <span className="text-[11px]">Speech:</span>
             <button
               type="button"
@@ -380,7 +386,7 @@ export function VerbFormsLessonView({
                 const next = speeds[(speeds.indexOf(audioSpeed) + 1) % speeds.length];
                 setAudioSpeed(next);
               }}
-              className="text-[11px] font-bold text-[#5555d9] hover:underline cursor-pointer"
+              className="text-[11px] font-bold text-student-primary hover:underline cursor-pointer"
               title="Click to toggle speech rate"
             >
               {audioSpeed}
@@ -408,17 +414,17 @@ export function VerbFormsLessonView({
       </div>
 
       {/* ── 0. MASTERCLASS VIDEO SECTION (TOP) ── */}
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+      <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
               <VideoIcon className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-[#202438]">
+              <h2 className="text-base font-extrabold text-student-ink">
                 Verb and Its Forms Masterclass (क्रिया और उसके रूप - मास्टरक्लास)
               </h2>
-              <p className="text-xs text-[#73798b]">
+              <p className="text-xs text-student-muted">
                 Master base form (V1), past simple (V2), past participle (V3), present participle (V4), 3rd person singular (V5), and irregular verbs.
               </p>
             </div>
@@ -426,7 +432,7 @@ export function VerbFormsLessonView({
 
           {/* Playback Speed Toggles */}
           <div className="flex items-center gap-1.5 self-start sm:self-auto">
-            <span className="text-[11px] font-semibold text-[#73798b]">Speed:</span>
+            <span className="text-[11px] font-semibold text-student-muted">Speed:</span>
             {[0.75, 1, 1.25, 1.5].map((speed) => (
               <button
                 key={speed}
@@ -434,7 +440,7 @@ export function VerbFormsLessonView({
                 onClick={() => handleVideoSpeedChange(speed)}
                 className={`rounded-lg px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
                   activeSpeed === speed
-                    ? 'bg-[#5555d9] text-white shadow-2xs'
+                    ? 'bg-student-primary text-white shadow-card'
                     : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -460,11 +466,11 @@ export function VerbFormsLessonView({
 
           {/* Video Overlay Backdrop */}
           {!isVideoPlaying && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950/90 via-slate-900/80 to-indigo-950/90 p-6 text-center pointer-events-none">
-              <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5555d9]/40 text-white shadow-lg backdrop-blur-md border border-white/20">
-                <Layers className="h-8 w-8 text-[#a5a4ff]" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950/90 via-slate-900/80 to-student-primary/90 p-6 text-center pointer-events-none">
+              <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-student-primary/40 text-white shadow-lg backdrop-blur-md border border-white/20">
+                <Layers className="h-8 w-8 text-student-soft" />
               </div>
-              <span className="rounded-full bg-[#5555d9] px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
+              <span className="rounded-full bg-student-primary px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
                 Level A2 Elementary · Grammar
               </span>
               <h3 className="mt-3 text-xl font-black text-white sm:text-2xl">
@@ -509,18 +515,18 @@ export function VerbFormsLessonView({
       </section>
 
       {/* ── LESSON BANNER & JUMP TABS ── */}
-      <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#eeedff] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#5555d9]">
+              <span className="rounded-md bg-student-soft px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-student-primary">
                 {VERB_FORMS_CURRICULUM_DATA.header.badge}
               </span>
               <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">
                 CEFR A2
               </span>
             </div>
-            <h1 className="text-2xl font-black text-[#202438]">
+            <h1 className="text-2xl font-black text-student-ink">
               {VERB_FORMS_CURRICULUM_DATA.header.displayName}
             </h1>
           </div>
@@ -529,7 +535,7 @@ export function VerbFormsLessonView({
             <button
               type="button"
               onClick={() => setActiveTab('part6')}
-              className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+              className="flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
             >
               <BookCheck className="h-4 w-4" />
               <span>Start 25-Q Practice Test</span>
@@ -538,8 +544,8 @@ export function VerbFormsLessonView({
         </div>
 
         {/* Section Jump Tabs */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#f0f1f5]">
-          <span className="text-[11px] font-bold text-[#73798b] mr-1">Parts:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-student-border">
+          <span className="text-[11px] font-bold text-student-muted mr-1">Parts:</span>
           {[
             { id: 'all', label: 'All Parts' },
             { id: 'part1', label: '1. What is a Verb?' },
@@ -555,8 +561,8 @@ export function VerbFormsLessonView({
               onClick={() => setActiveTab(tab.id as any)}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                 activeTab === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-slate-100 text-[#73798b] hover:bg-slate-200 hover:text-[#202438]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-slate-100 text-student-muted hover:bg-slate-200 hover:text-student-ink'
               }`}
             >
               {tab.label}
@@ -567,12 +573,12 @@ export function VerbFormsLessonView({
 
       {/* ── PART 1: WHAT IS A VERB? (Verb क्या होता है?) ── */}
       {(activeTab === 'all' || activeTab === 'part1') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
               1
             </span>
-            <h2 className="text-lg font-black text-[#202438]">
+            <h2 className="text-lg font-black text-student-ink">
               {VERB_FORMS_CURRICULUM_DATA.part1.title} ({VERB_FORMS_CURRICULUM_DATA.part1.hindiTitle})
             </h2>
           </div>
@@ -581,14 +587,14 @@ export function VerbFormsLessonView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* English Definition */}
             <div className="rounded-xl bg-[#f8f9ff] border border-[#e2e5fb] p-4 space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#5555d9] flex items-center gap-1.5">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary flex items-center gap-1.5">
                 <BookOpen className="h-3.5 w-3.5" />
                 1. Definition in English
               </span>
-              <ul className="text-xs text-[#202438] space-y-1.5 leading-relaxed">
+              <ul className="text-xs text-student-ink space-y-1.5 leading-relaxed">
                 {VERB_FORMS_CURRICULUM_DATA.part1.definitionEnglish.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#5555d9] mt-1.5 shrink-0" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-student-primary mt-1.5 shrink-0" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -601,7 +607,7 @@ export function VerbFormsLessonView({
                 <GraduationCap className="h-3.5 w-3.5" />
                 हिंदी में समझें
               </span>
-              <ul className="text-xs text-[#202438] space-y-1.5 leading-relaxed font-sans">
+              <ul className="text-xs text-student-ink space-y-1.5 leading-relaxed font-sans">
                 {VERB_FORMS_CURRICULUM_DATA.part1.definitionHindi.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-600 mt-1.5 shrink-0" />
@@ -614,30 +620,30 @@ export function VerbFormsLessonView({
 
           {/* Examples Table */}
           <div className="space-y-3">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#73798b]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-student-muted">
               Examples (उदाहरण)
             </h3>
-            <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+            <div className="overflow-x-auto rounded-xl border border-student-border">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-[#e7e9ef] text-[#73798b] font-bold">
+                  <tr className="bg-slate-50 border-b border-student-border text-student-muted font-bold">
                     <th className="py-2.5 px-4">English Sentence</th>
                     <th className="py-2.5 px-4">Hindi Meaning</th>
                     <th className="py-2.5 px-4">Verb</th>
                     <th className="py-2.5 px-4 text-right">Listen</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f0f1f5]">
+                <tbody className="divide-y divide-student-border">
                   {VERB_FORMS_CURRICULUM_DATA.part1.examples.map((ex, idx) => (
                     <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-4 font-semibold text-[#202438]">
+                      <td className="py-2.5 px-4 font-semibold text-student-ink">
                         {ex.english}
                       </td>
                       <td className="py-2.5 px-4 text-[#404456]">
                         {ex.hindi}
                       </td>
                       <td className="py-2.5 px-4">
-                        <span className="inline-block rounded-md bg-[#eeedff] px-2 py-0.5 font-bold text-[#5555d9]">
+                        <span className="inline-block rounded-md bg-student-soft px-2 py-0.5 font-bold text-student-primary">
                           {ex.verb}
                         </span>
                       </td>
@@ -647,8 +653,8 @@ export function VerbFormsLessonView({
                           onClick={() => playAudio(ex.english, `p1_ex_${idx}`)}
                           className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-all ${
                             activeAudioId === `p1_ex_${idx}`
-                              ? 'bg-[#5555d9] text-white border-[#5555d9] animate-pulse'
-                              : 'border-slate-200 bg-white text-[#73798b] hover:text-[#5555d9]'
+                              ? 'bg-student-primary text-white border-student-primary animate-pulse'
+                              : 'border-slate-200 bg-white text-student-muted hover:text-student-primary'
                           }`}
                           title={`Listen: ${ex.english}`}
                         >
@@ -672,20 +678,20 @@ export function VerbFormsLessonView({
               {VERB_FORMS_CURRICULUM_DATA.part1.teacherPrompts.map((prompt, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg bg-white p-2.5 border border-emerald-200/60 shadow-2xs space-y-1"
+                  className="rounded-lg bg-white p-2.5 border border-emerald-200/60 shadow-card space-y-1"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-[#202438]">{prompt.english}</p>
+                    <p className="text-xs font-bold text-student-ink">{prompt.english}</p>
                     <button
                       type="button"
                       onClick={() => playAudio(prompt.english, `prompt_${idx}`)}
-                      className="text-[#5555d9] hover:text-[#4343c4]"
+                      className="text-student-primary hover:text-student-primary-hover"
                       title="Listen prompt"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#73798b] font-medium">{prompt.hindi}</p>
+                  <p className="text-[11px] text-student-muted font-medium">{prompt.hindi}</p>
                 </div>
               ))}
             </div>
@@ -695,58 +701,58 @@ export function VerbFormsLessonView({
 
       {/* ── PART 2: WHAT ARE VERB FORMS? (V1–V5) ── */}
       {(activeTab === 'all' || activeTab === 'part2') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-6">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-6">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
                 2
               </span>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 {VERB_FORMS_CURRICULUM_DATA.part2.title} ({VERB_FORMS_CURRICULUM_DATA.part2.hindiTitle})
               </h2>
             </div>
-            <p className="text-xs text-[#73798b]">
+            <p className="text-xs text-student-muted">
               {VERB_FORMS_CURRICULUM_DATA.part2.introEnglish} · {VERB_FORMS_CURRICULUM_DATA.part2.introHindi}
             </p>
           </div>
 
           {/* Sample Verb Shift Pill */}
-          <div className="rounded-xl bg-[#fafbff] border border-[#dcdcfa] p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-bold text-[#202438]">
+          <div className="rounded-xl bg-student-canvas border border-[#dcdcfa] p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-bold text-student-ink">
               For example (उदाहरण के लिए):
             </span>
             <div className="flex flex-wrap items-center gap-3">
               {VERB_FORMS_CURRICULUM_DATA.part2.introSample.map((s, idx) => (
-                <div key={idx} className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 border border-[#e7e9ef] shadow-2xs">
-                  <span className="text-xs font-bold text-[#5555d9]">{s.verb}</span>
-                  <span className="text-xs text-[#73798b]">–</span>
-                  <span className="text-xs text-[#202438]">{s.hindi}</span>
+                <div key={idx} className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 border border-student-border shadow-card">
+                  <span className="text-xs font-bold text-student-primary">{s.verb}</span>
+                  <span className="text-xs text-student-muted">–</span>
+                  <span className="text-xs text-student-ink">{s.hindi}</span>
                 </div>
               ))}
             </div>
-            <span className="text-[11px] text-[#73798b] italic">
+            <span className="text-[11px] text-student-muted italic">
               These are different forms of the same verb.
             </span>
           </div>
 
           {/* 5 Commonly Taught Verb Forms Overview Table */}
           <div className="space-y-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#73798b]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-student-muted">
               There are five commonly taught verb forms:
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
               {VERB_FORMS_CURRICULUM_DATA.part2.formsSummary.map((item) => (
                 <div
                   key={item.form}
-                  className="rounded-xl border border-[#e7e9ef] bg-white p-3 space-y-1 shadow-2xs hover:border-[#5555d9]/60 transition-colors"
+                  className="rounded-xl border border-student-border bg-white p-3 space-y-1 shadow-card hover:border-student-primary/60 transition-colors"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-xs font-black text-[#5555d9]">
+                    <span className="rounded-md bg-student-soft px-2 py-0.5 text-xs font-black text-student-primary">
                       {item.form}
                     </span>
-                    <span className="text-xs font-bold text-[#202438]">{item.name}</span>
+                    <span className="text-xs font-bold text-student-ink">{item.name}</span>
                   </div>
-                  <p className="text-[11px] text-[#73798b] leading-tight pt-1">
+                  <p className="text-[11px] text-student-muted leading-tight pt-1">
                     {item.explanation}
                   </p>
                 </div>
@@ -756,7 +762,7 @@ export function VerbFormsLessonView({
 
           {/* Deep-Dive into Each Form (1 to 5) */}
           <div className="space-y-4 pt-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#73798b]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-student-muted">
               Detailed Explanation of Each Verb Form
             </h3>
 
@@ -764,40 +770,40 @@ export function VerbFormsLessonView({
               {VERB_FORMS_CURRICULUM_DATA.part2.detailedForms.map((df) => (
                 <div
                   key={df.form}
-                  className="rounded-2xl border border-[#e7e9ef] bg-white p-4 flex flex-col justify-between space-y-3 shadow-2xs hover:border-[#5555d9]/60 transition-all"
+                  className="rounded-2xl border border-student-border bg-white p-4 flex flex-col justify-between space-y-3 shadow-card hover:border-student-primary/60 transition-all"
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between border-b border-[#f0f1f5] pb-2">
+                    <div className="flex items-center justify-between border-b border-student-border pb-2">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-lg bg-[#5555d9] px-2.5 py-1 text-xs font-black text-white shadow-2xs">
+                        <span className="rounded-lg bg-student-primary px-2.5 py-1 text-xs font-black text-white shadow-card">
                           {df.form}
                         </span>
-                        <h4 className="text-xs font-black text-[#202438]">
+                        <h4 className="text-xs font-black text-student-ink">
                           {df.name}
                         </h4>
                       </div>
-                      <span className="text-[11px] text-[#73798b] font-medium">
+                      <span className="text-[11px] text-student-muted font-medium">
                         {df.hindiName}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#202438] leading-relaxed">
+                    <p className="text-xs text-student-ink leading-relaxed">
                       {df.englishExplanation}
                     </p>
-                    <p className="text-[11px] text-[#73798b] leading-relaxed">
+                    <p className="text-[11px] text-student-muted leading-relaxed">
                       {df.hindiExplanation}
                     </p>
 
                     {/* Verbs Pills */}
                     <div className="pt-1">
-                      <span className="text-[10px] font-bold text-[#73798b] uppercase tracking-wider block mb-1">
+                      <span className="text-[10px] font-bold text-student-muted uppercase tracking-wider block mb-1">
                         Examples:
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {df.examples.map((ex, exIdx) => (
                           <span
                             key={exIdx}
-                            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-[#202438] border border-slate-200"
+                            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-student-ink border border-slate-200"
                           >
                             {ex.v1 ? `${ex.v1} → ${ex.formText}` : `${ex.formText}${ex.hindi ? ` (${ex.hindi})` : ''}`}
                           </span>
@@ -809,19 +815,19 @@ export function VerbFormsLessonView({
                   {/* Sample Sentence Box */}
                   <div className="rounded-xl bg-[#f8f9ff] border border-[#e0e2fb] p-2.5 flex items-center justify-between gap-2">
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-bold text-[#5555d9] uppercase tracking-wider block">
+                      <span className="text-[10px] font-bold text-student-primary uppercase tracking-wider block">
                         Sentence:
                       </span>
-                      <p className="text-xs font-bold text-[#202438]">{df.sentence.english}</p>
-                      <p className="text-[11px] text-[#73798b]">{df.sentence.hindi}</p>
+                      <p className="text-xs font-bold text-student-ink">{df.sentence.english}</p>
+                      <p className="text-[11px] text-student-muted">{df.sentence.hindi}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => playAudio(df.sentence.english, `df_${df.form}`)}
                       className={`h-7 w-7 flex items-center justify-center rounded-lg border transition-all shrink-0 ${
                         activeAudioId === `df_${df.form}`
-                          ? 'bg-[#5555d9] text-white border-[#5555d9] animate-pulse'
-                          : 'border-slate-200 bg-white text-[#73798b] hover:text-[#5555d9]'
+                          ? 'bg-student-primary text-white border-student-primary animate-pulse'
+                          : 'border-slate-200 bg-white text-student-muted hover:text-student-primary'
                       }`}
                       title="Listen sentence"
                     >
@@ -837,18 +843,18 @@ export function VerbFormsLessonView({
 
       {/* ── PART 3: COMPLETE VERB FORMS TABLE & TYPES ── */}
       {(activeTab === 'all' || activeTab === 'part3') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
                   3
                 </span>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {VERB_FORMS_CURRICULUM_DATA.part3.title}
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {VERB_FORMS_CURRICULUM_DATA.part3.intro}
               </p>
             </div>
@@ -862,18 +868,18 @@ export function VerbFormsLessonView({
                   value={tableSearch}
                   onChange={(e) => setTableSearch(e.target.value)}
                   placeholder="Search verb or Hindi..."
-                  className="rounded-xl border border-[#e7e9ef] pl-8 pr-3 py-1.5 text-xs text-[#202438] placeholder-slate-400 focus:outline-hidden focus:border-[#5555d9] w-48 shadow-2xs"
+                  className="rounded-xl border border-student-border pl-8 pr-3 py-1.5 text-xs text-student-ink placeholder-slate-400 focus:outline-hidden focus:border-student-primary w-48 shadow-card"
                 />
               </div>
 
-              <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-slate-50 p-0.5 text-xs font-bold shadow-2xs">
+              <div className="flex items-center rounded-xl border border-student-border bg-slate-50 p-0.5 text-xs font-bold shadow-card">
                 {(['all', 'regular', 'irregular'] as const).map((f) => (
                   <button
                     key={f}
                     type="button"
                     onClick={() => setTableFilter(f)}
                     className={`rounded-lg px-2.5 py-1 capitalize transition-all ${
-                      tableFilter === f ? 'bg-white text-[#5555d9] shadow-2xs' : 'text-[#73798b] hover:text-[#202438]'
+                      tableFilter === f ? 'bg-white text-student-primary shadow-card' : 'text-student-muted hover:text-student-ink'
                     }`}
                   >
                     {f}
@@ -884,10 +890,10 @@ export function VerbFormsLessonView({
           </div>
 
           {/* 20-Verb Table */}
-          <div className="overflow-x-auto rounded-xl border border-[#e7e9ef]">
+          <div className="overflow-x-auto rounded-xl border border-student-border">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#fafbff] border-b border-[#e7e9ef] text-[#73798b] font-bold">
+                <tr className="bg-student-canvas border-b border-student-border text-student-muted font-bold">
                   <th className="py-2.5 px-4 text-center w-12">#</th>
                   <th className="py-2.5 px-4">V1 (Base)</th>
                   <th className="py-2.5 px-4">V2 (Past)</th>
@@ -899,25 +905,25 @@ export function VerbFormsLessonView({
                   <th className="py-2.5 px-4 text-right">Listen</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f0f1f5]">
+              <tbody className="divide-y divide-student-border">
                 {filteredVerbs.map((row, idx) => (
                   <tr key={row.v1} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-2 px-4 text-center text-[#73798b] font-mono font-medium">
+                    <td className="py-2 px-4 text-center text-student-muted font-mono font-medium">
                       {idx + 1}
                     </td>
-                    <td className="py-2 px-4 font-bold text-[#5555d9]">
+                    <td className="py-2 px-4 font-bold text-student-primary">
                       {row.v1}
                     </td>
-                    <td className="py-2 px-4 font-semibold text-[#202438]">
+                    <td className="py-2 px-4 font-semibold text-student-ink">
                       {row.v2}
                     </td>
-                    <td className="py-2 px-4 font-semibold text-[#202438]">
+                    <td className="py-2 px-4 font-semibold text-student-ink">
                       {row.v3}
                     </td>
-                    <td className="py-2 px-4 font-semibold text-[#202438]">
+                    <td className="py-2 px-4 font-semibold text-student-ink">
                       {row.v4}
                     </td>
-                    <td className="py-2 px-4 font-semibold text-[#202438]">
+                    <td className="py-2 px-4 font-semibold text-student-ink">
                       {row.v5}
                     </td>
                     <td className="py-2 px-4 text-[#404456] font-medium">
@@ -945,8 +951,8 @@ export function VerbFormsLessonView({
                         }
                         className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-all ${
                           activeAudioId === `table_${row.v1}`
-                            ? 'bg-[#5555d9] text-white border-[#5555d9] animate-pulse'
-                            : 'border-slate-200 bg-white text-[#73798b] hover:text-[#5555d9]'
+                            ? 'bg-student-primary text-white border-student-primary animate-pulse'
+                            : 'border-slate-200 bg-white text-student-muted hover:text-student-primary'
                         }`}
                         title={`Listen all 5 forms for ${row.v1}`}
                       >
@@ -961,7 +967,7 @@ export function VerbFormsLessonView({
 
           {/* Regular vs Irregular Verbs Explanation */}
           <div className="space-y-3 pt-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#73798b]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-student-muted">
               Important: Two types of verbs (क्रियाओं के दो प्रकार)
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -970,7 +976,7 @@ export function VerbFormsLessonView({
                 <span className="text-xs font-extrabold text-emerald-950 block">
                   {VERB_FORMS_CURRICULUM_DATA.part3.verbTypes.regular.title}
                 </span>
-                <p className="text-xs text-[#202438]">
+                <p className="text-xs text-student-ink">
                   {VERB_FORMS_CURRICULUM_DATA.part3.verbTypes.regular.description}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -987,7 +993,7 @@ export function VerbFormsLessonView({
                 <span className="text-xs font-extrabold text-amber-950 block">
                   {VERB_FORMS_CURRICULUM_DATA.part3.verbTypes.irregular.title}
                 </span>
-                <p className="text-xs text-[#202438]">
+                <p className="text-xs text-student-ink">
                   {VERB_FORMS_CURRICULUM_DATA.part3.verbTypes.irregular.description}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -1001,8 +1007,8 @@ export function VerbFormsLessonView({
             </div>
 
             {/* Note box */}
-            <div className="rounded-xl bg-[#fafbff] border border-[#dcdcfa] p-3 text-xs text-[#202438] flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 text-[#5555d9] shrink-0 mt-0.5" />
+            <div className="rounded-xl bg-student-canvas border border-[#dcdcfa] p-3 text-xs text-student-ink flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 text-student-primary shrink-0 mt-0.5" />
               <p>{VERB_FORMS_CURRICULUM_DATA.part3.verbTypes.note}</p>
             </div>
           </div>
@@ -1011,12 +1017,12 @@ export function VerbFormsLessonView({
 
       {/* ── PART 4: HOW TO USE VERB FORMS IN SENTENCES ── */}
       {(activeTab === 'all' || activeTab === 'part4') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
               4
             </span>
-            <h2 className="text-lg font-black text-[#202438]">
+            <h2 className="text-lg font-black text-student-ink">
               {VERB_FORMS_CURRICULUM_DATA.part4.title}
             </h2>
           </div>
@@ -1025,16 +1031,16 @@ export function VerbFormsLessonView({
             {VERB_FORMS_CURRICULUM_DATA.part4.demonstrations.map((demo, dIdx) => (
               <div
                 key={dIdx}
-                className="rounded-2xl border border-[#e7e9ef] bg-[#fafbff] p-4 sm:p-5 space-y-3"
+                className="rounded-2xl border border-student-border bg-student-canvas p-4 sm:p-5 space-y-3"
               >
-                <div className="flex items-center justify-between border-b border-[#e7e9ef] pb-2.5">
+                <div className="flex items-center justify-between border-b border-student-border pb-2.5">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[#5555d9]" />
-                    <h3 className="text-sm font-black text-[#202438]">
+                    <BookOpen className="h-4 w-4 text-student-primary" />
+                    <h3 className="text-sm font-black text-student-ink">
                       Verb Example: {demo.verbName}
                     </h3>
                   </div>
-                  <span className="text-xs font-semibold text-[#73798b]">
+                  <span className="text-xs font-semibold text-student-muted">
                     5 Conjugations
                   </span>
                 </div>
@@ -1043,17 +1049,17 @@ export function VerbFormsLessonView({
                   {demo.items.map((item) => (
                     <div
                       key={item.form}
-                      className="rounded-xl bg-white p-3 border border-[#e7e9ef] flex items-center justify-between gap-3 shadow-2xs hover:border-[#5555d9]/40 transition-colors"
+                      className="rounded-xl bg-white p-3 border border-student-border flex items-center justify-between gap-3 shadow-card hover:border-student-primary/40 transition-colors"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-xs font-extrabold text-[#5555d9] shrink-0 mt-0.5">
+                        <span className="rounded-md bg-student-soft px-2 py-0.5 text-xs font-extrabold text-student-primary shrink-0 mt-0.5">
                           {item.form}
                         </span>
                         <div>
-                          <p className="text-xs font-bold text-[#202438]">
+                          <p className="text-xs font-bold text-student-ink">
                             {item.english}
                           </p>
-                          <p className="text-[11px] text-[#73798b]">
+                          <p className="text-[11px] text-student-muted">
                             {item.hindi}
                           </p>
                         </div>
@@ -1064,8 +1070,8 @@ export function VerbFormsLessonView({
                         onClick={() => playAudio(item.english, `p4_${demo.verbName}_${item.form}`)}
                         className={`h-7 w-7 flex items-center justify-center rounded-lg border transition-all shrink-0 ${
                           activeAudioId === `p4_${demo.verbName}_${item.form}`
-                            ? 'bg-[#5555d9] text-white border-[#5555d9] animate-pulse'
-                            : 'border-slate-200 bg-white text-[#73798b] hover:text-[#5555d9]'
+                            ? 'bg-student-primary text-white border-student-primary animate-pulse'
+                            : 'border-slate-200 bg-white text-student-muted hover:text-student-primary'
                         }`}
                         title="Pronounce sentence"
                       >
@@ -1082,12 +1088,12 @@ export function VerbFormsLessonView({
 
       {/* ── PART 5: IMPORTANT RULES TO REMEMBER ── */}
       {(activeTab === 'all' || activeTab === 'part5') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
               5
             </span>
-            <h2 className="text-lg font-black text-[#202438]">
+            <h2 className="text-lg font-black text-student-ink">
               {VERB_FORMS_CURRICULUM_DATA.part5.title}
             </h2>
           </div>
@@ -1096,38 +1102,38 @@ export function VerbFormsLessonView({
             {VERB_FORMS_CURRICULUM_DATA.part5.rules.map((rule) => (
               <div
                 key={rule.ruleNumber}
-                className="rounded-2xl border border-[#e7e9ef] bg-[#fcfdff] p-4 flex flex-col justify-between space-y-3 shadow-2xs hover:shadow-xs transition-shadow"
+                className="rounded-2xl border border-student-border bg-[#fcfdff] p-4 flex flex-col justify-between space-y-3 shadow-card hover:shadow-xs transition-shadow"
               >
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5555d9] text-white text-[11px] font-bold">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-student-primary text-white text-[11px] font-bold">
                       {rule.ruleNumber}
                     </span>
-                    <h3 className="text-xs font-extrabold text-[#202438]">
+                    <h3 className="text-xs font-extrabold text-student-ink">
                       {rule.title}
                     </h3>
                   </div>
 
-                  <p className="text-xs text-[#5555d9] font-semibold bg-[#eeedff]/60 p-2 rounded-lg border border-[#e4e6fb]">
+                  <p className="text-xs text-student-primary font-semibold bg-student-soft/60 p-2 rounded-lg border border-[#e4e6fb]">
                     {rule.description}
                   </p>
                 </div>
 
                 <div className="space-y-1.5 pt-1">
-                  <span className="text-[10px] font-bold text-[#73798b] uppercase tracking-wider block">
+                  <span className="text-[10px] font-bold text-student-muted uppercase tracking-wider block">
                     Examples:
                   </span>
                   <div className="space-y-1">
                     {rule.examples.map((ex, exIdx) => (
                       <div
                         key={exIdx}
-                        className="flex items-center justify-between text-xs font-medium text-[#202438] bg-white px-2.5 py-1 rounded-md border border-[#f0f1f5]"
+                        className="flex items-center justify-between text-xs font-medium text-student-ink bg-white px-2.5 py-1 rounded-md border border-student-border"
                       >
                         <span>• {ex}</span>
                         <button
                           type="button"
                           onClick={() => playAudio(ex, `rule_${rule.ruleNumber}_${exIdx}`)}
-                          className="text-[#73798b] hover:text-[#5555d9] ml-2"
+                          className="text-student-muted hover:text-student-primary ml-2"
                         >
                           <Volume2 className="h-3 w-3" />
                         </button>
@@ -1143,46 +1149,46 @@ export function VerbFormsLessonView({
 
       {/* ── PART 6: PRACTICE TEST – VERBS AND THEIR FORMS (25 MCQs) ── */}
       {(activeTab === 'all' || activeTab === 'part6') && (
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-xs space-y-6">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-xs space-y-6">
           {/* Header Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f5] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eeedff] text-xs font-bold text-[#5555d9]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-soft text-xs font-bold text-student-primary">
                   6
                 </span>
-                <h2 className="text-lg font-black text-[#202438]">
+                <h2 className="text-lg font-black text-student-ink">
                   {VERB_FORMS_CURRICULUM_DATA.part6.title}
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {VERB_FORMS_CURRICULUM_DATA.part6.subtitle}
               </p>
             </div>
 
             {/* Test Stats Badges */}
             <div className="flex items-center gap-3">
-              <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-center shadow-2xs">
-                <span className="text-sm font-extrabold text-[#202438] block">25</span>
-                <span className="text-[10px] text-[#73798b] font-medium uppercase">Questions</span>
+              <div className="rounded-xl border border-student-border bg-slate-50 px-3.5 py-1.5 text-center shadow-card">
+                <span className="text-sm font-extrabold text-student-ink block">25</span>
+                <span className="text-[10px] text-student-muted font-medium uppercase">Questions</span>
               </div>
-              <div className="rounded-xl border border-[#e7e9ef] bg-slate-50 px-3.5 py-1.5 text-center shadow-2xs">
-                <span className="text-sm font-extrabold text-[#202438] block">25</span>
-                <span className="text-[10px] text-[#73798b] font-medium uppercase">Total Marks</span>
+              <div className="rounded-xl border border-student-border bg-slate-50 px-3.5 py-1.5 text-center shadow-card">
+                <span className="text-sm font-extrabold text-student-ink block">25</span>
+                <span className="text-[10px] text-student-muted font-medium uppercase">Total Marks</span>
               </div>
               <div
-                className={`rounded-xl border px-3.5 py-1.5 text-center shadow-2xs flex items-center gap-1.5 ${
+                className={`rounded-xl border px-3.5 py-1.5 text-center shadow-card flex items-center gap-1.5 ${
                   timerSeconds <= 60 && isTimerRunning
                     ? 'border-rose-300 bg-rose-50 animate-pulse text-rose-700'
-                    : 'border-[#e7e9ef] bg-slate-50'
+                    : 'border-student-border bg-slate-50'
                 }`}
               >
-                <Clock3 className={`h-4 w-4 ${timerSeconds <= 60 && isTimerRunning ? 'text-rose-600' : 'text-[#5555d9]'}`} />
+                <Clock3 className={`h-4 w-4 ${timerSeconds <= 60 && isTimerRunning ? 'text-rose-600' : 'text-student-primary'}`} />
                 <div>
-                  <span className="text-xs font-mono font-bold text-[#202438] block">
+                  <span className="text-xs font-mono font-bold text-student-ink block">
                     {formatTimer(timerSeconds)}
                   </span>
-                  <span className="text-[9px] text-[#73798b] uppercase">
+                  <span className="text-[9px] text-student-muted uppercase">
                     {isTestSubmitted ? 'Completed' : isTimerRunning ? 'Remaining' : timerStarted ? 'Paused' : 'Timer Limit'}
                   </span>
                 </div>
@@ -1191,10 +1197,10 @@ export function VerbFormsLessonView({
           </div>
 
           {/* Test Status Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#fafbff] p-3 rounded-xl border border-[#e7e9ef]">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-student-canvas p-3 rounded-xl border border-student-border">
             <div className="flex items-center gap-2 text-xs">
-              <span className="font-semibold text-[#73798b]">Answered:</span>
-              <span className="font-bold text-[#5555d9]">
+              <span className="font-semibold text-student-muted">Answered:</span>
+              <span className="font-bold text-student-primary">
                 {answeredCount} / {questions.length} answered
               </span>
               {unansweredCount > 0 && !isTestSubmitted && (
@@ -1220,7 +1226,7 @@ export function VerbFormsLessonView({
                   <button
                     type="button"
                     onClick={() => setIsTimerRunning((r) => !r)}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                     title={isTimerRunning ? 'Pause timer' : 'Resume timer'}
                   >
                     {isTimerRunning ? (
@@ -1235,7 +1241,7 @@ export function VerbFormsLessonView({
                       </>
                     )}
                   </button>
-                  <span className="flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-2xs">
+                  <span className="flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-card">
                     <span className={`h-2 w-2 rounded-full ${isTimerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                     <span>{isTimerRunning ? `Timer Running (${formatTimer(timerSeconds)})` : `Paused (${formatTimer(timerSeconds)})`}</span>
                   </span>
@@ -1245,7 +1251,7 @@ export function VerbFormsLessonView({
               <button
                 type="button"
                 onClick={handleRetakeTest}
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Retake Test</span>
@@ -1257,7 +1263,7 @@ export function VerbFormsLessonView({
           {isTestSubmitted && (
             <div className="rounded-2xl border border-emerald-300 bg-emerald-50/80 p-5 space-y-4">
               {wasAutoSubmitted && (
-                <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 shadow-2xs">
+                <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 shadow-card">
                   <Clock3 className="h-4 w-4 text-amber-600 shrink-0" />
                   <span>Time Ended! The test was automatically submitted with your answered questions.</span>
                 </div>
@@ -1278,13 +1284,13 @@ export function VerbFormsLessonView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-2xs">
+                  <span className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-card">
                     {testEvaluation.grade}
                   </span>
                   <button
                     type="button"
                     onClick={handleSaveAndQuit}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                     title="Save progress and return to dashboard"
                   >
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -1293,7 +1299,7 @@ export function VerbFormsLessonView({
                   <button
                     type="button"
                     onClick={handleNextLesson}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                     title="Mark lesson done and proceed to next lesson"
                   >
                     <span>Next Lesson</span>
@@ -1303,11 +1309,11 @@ export function VerbFormsLessonView({
               </div>
 
               {testEvaluation.errors.length > 0 && (
-                <div className="rounded-xl bg-white p-3.5 border border-emerald-200 text-xs text-[#202438] space-y-1">
+                <div className="rounded-xl bg-white p-3.5 border border-emerald-200 text-xs text-student-ink space-y-1">
                   <span className="font-bold text-amber-800 block">
                     Review {testEvaluation.errors.length} Incorrect/Unanswered Questions:
                   </span>
-                  <p className="text-[11px] text-[#73798b]">
+                  <p className="text-[11px] text-student-muted">
                     Scroll below to see the correct answer and grammatical explanation for every question.
                   </p>
                 </div>
@@ -1331,18 +1337,18 @@ export function VerbFormsLessonView({
                         ? 'border-emerald-300 bg-emerald-50/20'
                         : 'border-rose-300 bg-rose-50/20'
                       : selected
-                      ? 'border-[#5555d9]/60 bg-[#fafbff]'
-                      : 'border-[#e7e9ef] bg-white'
+                      ? 'border-student-primary/60 bg-student-canvas'
+                      : 'border-student-border bg-white'
                   }`}
                 >
                   <div className="space-y-3">
                     {/* Question Header */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-mono font-bold text-[#202438] shrink-0 mt-0.5">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-mono font-bold text-student-ink shrink-0 mt-0.5">
                           {q.id}
                         </span>
-                        <h4 className="text-sm font-bold text-[#202438] leading-snug">
+                        <h4 className="text-sm font-bold text-student-ink leading-snug">
                           {q.question}
                         </h4>
                       </div>
@@ -1364,7 +1370,7 @@ export function VerbFormsLessonView({
                         <button
                           type="button"
                           onClick={() => playAudio(q.question, `q_${q.id}`)}
-                          className="h-7 w-7 flex items-center justify-center rounded-lg border border-slate-200 text-[#73798b] hover:text-[#5555d9]"
+                          className="h-7 w-7 flex items-center justify-center rounded-lg border border-slate-200 text-student-muted hover:text-student-primary"
                           title="Listen question"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -1379,7 +1385,7 @@ export function VerbFormsLessonView({
                         const isChosen = selected === key;
                         const isTheCorrectOption = isTestSubmitted && q.correctAnswer === key;
 
-                        let btnStyle = 'border-[#e7e9ef] bg-white text-[#202438] hover:border-[#5555d9]/60 hover:bg-slate-50';
+                        let btnStyle = 'border-student-border bg-white text-student-ink hover:border-student-primary/60 hover:bg-slate-50';
                         if (isTestSubmitted) {
                           if (isTheCorrectOption) {
                             btnStyle = 'border-emerald-500 bg-emerald-100 text-emerald-950 font-bold';
@@ -1389,7 +1395,7 @@ export function VerbFormsLessonView({
                             btnStyle = 'border-slate-200 bg-slate-50 text-slate-400 opacity-60';
                           }
                         } else if (isChosen) {
-                          btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs';
+                          btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card';
                         }
 
                         return (
@@ -1403,7 +1409,7 @@ export function VerbFormsLessonView({
                             <span
                               className={`flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-bold shrink-0 ${
                                 isChosen || isTheCorrectOption
-                                  ? 'bg-[#5555d9] text-white'
+                                  ? 'bg-student-primary text-white'
                                   : 'bg-slate-200 text-slate-700'
                               }`}
                             >
@@ -1417,8 +1423,8 @@ export function VerbFormsLessonView({
 
                     {/* Explanation when submitted */}
                     {isTestSubmitted && q.explanation && (
-                      <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 text-xs text-[#202438] space-y-0.5">
-                        <span className="font-bold text-[#5555d9] block">
+                      <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 text-xs text-student-ink space-y-0.5">
+                        <span className="font-bold text-student-primary block">
                           Explanation:
                         </span>
                         <p className="text-[11px] text-[#404456] leading-relaxed">
@@ -1433,8 +1439,8 @@ export function VerbFormsLessonView({
           </div>
 
           {/* Bottom Submit / Retake Button */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#f0f1f5]">
-            <span className="text-xs text-[#73798b]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-student-border">
+            <span className="text-xs text-student-muted">
               {answeredCount} of 25 answered {isTestSubmitted && `· Score: ${testEvaluation.score}/25 (${testEvaluation.percentage}%)`}
             </span>
 
@@ -1458,7 +1464,7 @@ export function VerbFormsLessonView({
                 <button
                   type="button"
                   onClick={handleRetakeTest}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card transition-all cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Retake test</span>
@@ -1467,7 +1473,7 @@ export function VerbFormsLessonView({
                 <button
                   type="button"
                   onClick={handleSaveAndQuit}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                   title="Save progress and return to dashboard"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1477,7 +1483,7 @@ export function VerbFormsLessonView({
                 <button
                   type="button"
                   onClick={handleNextLesson}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                   title="Mark lesson done and proceed to next lesson"
                 >
                   <span>Next Lesson</span>
@@ -1494,16 +1500,16 @@ export function VerbFormsLessonView({
       {/* ── SUBMIT CONFIRMATION MODAL ── */}
       {showSubmitConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e7e9ef] space-y-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-student-border space-y-4">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700 shrink-0">
                 <AlertCircle className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#202438]">
+                <h3 className="text-base font-bold text-student-ink">
                   Ready to submit your test?
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   You have answered <strong>{answeredCount}</strong> of 25 questions ({unansweredCount} remaining).
                 </p>
               </div>
@@ -1519,7 +1525,7 @@ export function VerbFormsLessonView({
               <button
                 type="button"
                 onClick={() => setShowSubmitConfirmModal(false)}
-                className="rounded-xl border border-[#e7e9ef] px-4 py-2 text-xs font-bold text-[#73798b] hover:bg-slate-50 transition-colors"
+                className="rounded-xl border border-student-border px-4 py-2 text-xs font-bold text-student-muted hover:bg-slate-50 transition-colors"
               >
                 Continue test
               </button>
@@ -1538,3 +1544,14 @@ export function VerbFormsLessonView({
   );
 }
 
+
+type VerbFormsLessonViewBlocks = VerbFormsDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function VerbFormsLessonView(props: VerbFormsLessonViewProps) {
+  return (
+    <LessonContentGate<VerbFormsLessonViewBlocks> lessonKey="a2_verb_and_its_forms">
+      {(content) => <VerbFormsLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

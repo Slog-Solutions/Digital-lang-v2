@@ -50,14 +50,18 @@ import {
   Users,
   HeartHandshake,
 } from 'lucide-react';
-import {
-  AUTHENTIC_LISTENING_B2_DATA,
-  type MasterclassVideo,
-  type AuthenticScenarioExample,
-} from './authenticListeningB2Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b2_u03_authentic_listening).
+// Original import, kept for reference:
+// import {
+//   AUTHENTIC_LISTENING_B2_DATA,
+//   type MasterclassVideo,
+//   type AuthenticScenarioExample,
+// } from './authenticListeningB2Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import { recordExerciseAttempt } from './resultTracker';
 import { LessonSaveExitFooter } from './LessonSaveExitFooter';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { MasterclassVideo, AuthenticScenarioExample, AuthenticListeningB2DataContent } from './content/types/authenticListeningB2Data';
 
 interface AuthenticListeningB2LessonViewProps {
   onBackToDashboard: () => void;
@@ -66,12 +70,14 @@ interface AuthenticListeningB2LessonViewProps {
   studentName?: string;
 }
 
-export function AuthenticListeningB2LessonView({
+function AuthenticListeningB2LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   studentId,
   studentName,
-}: AuthenticListeningB2LessonViewProps) {
+  content,
+}: AuthenticListeningB2LessonViewProps & { content: AuthenticListeningB2LessonViewBlocks }) {
+  const { AUTHENTIC_LISTENING_B2_DATA } = content;
   // ── Video State (2 Masterclass Slots) ──
   const [selectedVideoSlot, setSelectedVideoSlot] = useState<1 | 2>(1);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -314,9 +320,9 @@ export function AuthenticListeningB2LessonView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── STICKY TOP APP BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -324,21 +330,21 @@ export function AuthenticListeningB2LessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {AUTHENTIC_LISTENING_B2_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {AUTHENTIC_LISTENING_B2_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({AUTHENTIC_LISTENING_B2_DATA.hindiTitle})
               </span>
             </div>
@@ -348,8 +354,8 @@ export function AuthenticListeningB2LessonView({
         {/* Right side controls */}
         <div className="flex items-center gap-3">
           {/* Speech speed selector */}
-          <div className="flex items-center gap-1 bg-[#f1f3f7] rounded-lg p-0.5 text-[11px] font-medium text-[#50576b]">
-            <span className="px-1 text-[10px] text-[#73798b]">Audio Speed:</span>
+          <div className="flex items-center gap-1 bg-student-canvas rounded-lg p-0.5 text-[11px] font-medium text-student-muted">
+            <span className="px-1 text-[10px] text-student-muted">Audio Speed:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -357,8 +363,8 @@ export function AuthenticListeningB2LessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded px-1.5 py-0.5 transition-all ${
                   audioSpeed === spd
-                    ? 'bg-white font-bold text-[#5555d9] shadow-2xs'
-                    : 'hover:text-[#202438]'
+                    ? 'bg-white font-bold text-student-primary shadow-card'
+                    : 'hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -381,35 +387,35 @@ export function AuthenticListeningB2LessonView({
 
       <div className="mx-auto max-w-6xl px-6 py-6 space-y-8">
         {/* ── SECTION 0: TWO VIDEO MASTERCLASS SLOTS ── */}
-        <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-xs">
+        <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-xs">
           {/* Video Slots Tab Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#e2e4ea] bg-[#fafbfd] px-5 py-3 gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-student-border bg-student-canvas px-5 py-3 gap-3">
             <div className="flex items-center gap-2">
-              <div className="rounded-lg bg-[#5555d9]/10 p-2 text-[#5555d9]">
+              <div className="rounded-lg bg-student-primary/10 p-2 text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   Authentic Listening Masterclasses (2 Video Labs)
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Select Masterclass 1 or Masterclass 2 to watch in-depth spoken English analysis.
                 </p>
               </div>
             </div>
 
             {/* Video Slot Selector Buttons */}
-            <div className="flex items-center gap-2 bg-[#f1f3f7] p-1 rounded-xl">
+            <div className="flex items-center gap-2 bg-student-canvas p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setSelectedVideoSlot(1)}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                   selectedVideoSlot === 1
-                    ? 'bg-white text-[#5555d9] shadow-xs font-bold'
-                    : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-white text-student-primary shadow-xs font-bold'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#5555d9] text-[9px] font-bold text-white">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-student-primary text-[9px] font-bold text-white">
                   1
                 </span>
                 <span>Masterclass 1: Natural Speed & Accents</span>
@@ -419,11 +425,11 @@ export function AuthenticListeningB2LessonView({
                 onClick={() => setSelectedVideoSlot(2)}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                   selectedVideoSlot === 2
-                    ? 'bg-white text-[#5555d9] shadow-xs font-bold'
-                    : 'text-[#73798b] hover:text-[#202438]'
+                    ? 'bg-white text-student-primary shadow-xs font-bold'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#5555d9] text-[9px] font-bold text-white">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-student-primary text-[9px] font-bold text-white">
                   2
                 </span>
                 <span>Masterclass 2: Announcements & News</span>
@@ -449,7 +455,7 @@ export function AuthenticListeningB2LessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-xl hover:scale-110 hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-student-primary text-white shadow-xl hover:scale-110 hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Play className="h-7 w-7 ml-1" />
                 </button>
@@ -467,7 +473,7 @@ export function AuthenticListeningB2LessonView({
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="text-white hover:text-indigo-300 transition-colors cursor-pointer"
+                className="text-white hover:text-student-soft transition-colors cursor-pointer"
               >
                 {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
@@ -485,7 +491,7 @@ export function AuthenticListeningB2LessonView({
                 max="100"
                 value={videoProgress}
                 onChange={handleVideoSeek}
-                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
               />
 
               <button
@@ -498,8 +504,8 @@ export function AuthenticListeningB2LessonView({
             </div>
           </div>
 
-          <div className="p-4 bg-[#fafbfd] border-t border-[#e2e4ea] flex items-center justify-between text-xs text-[#73798b]">
-            <span className="font-semibold text-[#202438]">
+          <div className="p-4 bg-student-canvas border-t border-student-border flex items-center justify-between text-xs text-student-muted">
+            <span className="font-semibold text-student-ink">
               {activeVideo.hindiTitle}
             </span>
             <span>Duration: {activeVideo.durationText}</span>
@@ -507,18 +513,18 @@ export function AuthenticListeningB2LessonView({
         </div>
 
         {/* ── SECTION 1: EXPLANATION (व्याख्या) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-border pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+                <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                   SECTION 1
                 </span>
-                <h2 className="text-xl font-bold text-[#202438]">
+                <h2 className="text-xl font-bold text-student-ink">
                   What is Authentic Listening? (व्याख्या)
                 </h2>
               </div>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 Understand the difference between scripted textbook dialogues and natural spoken English.
               </p>
             </div>
@@ -530,7 +536,7 @@ export function AuthenticListeningB2LessonView({
                   `${AUTHENTIC_LISTENING_B2_DATA.explanation.definitionEnglish} ${AUTHENTIC_LISTENING_B2_DATA.explanation.keyDifferentiatorEnglish}`
                 )
               }
-              className="shrink-0 flex items-center gap-2 rounded-xl bg-[#5555d9]/10 border border-[#5555d9]/20 px-3.5 py-2 text-xs font-bold text-[#5555d9] hover:bg-[#5555d9]/20 transition-all cursor-pointer self-start sm:self-center"
+              className="shrink-0 flex items-center gap-2 rounded-xl bg-student-primary/10 border border-student-primary/20 px-3.5 py-2 text-xs font-bold text-student-primary hover:bg-student-primary/20 transition-all cursor-pointer self-start sm:self-center"
             >
               <Volume2 className="h-4 w-4" />
               <span>Listen to Definition</span>
@@ -539,16 +545,16 @@ export function AuthenticListeningB2LessonView({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* English Definition */}
-            <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#50576b] uppercase tracking-wider">
-                <BookOpen className="h-4 w-4 text-[#5555d9]" />
+            <div className="rounded-xl border border-student-border bg-student-canvas p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-student-muted uppercase tracking-wider">
+                <BookOpen className="h-4 w-4 text-student-primary" />
                 <span>English Definition</span>
               </div>
-              <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="text-sm font-semibold text-student-ink leading-relaxed">
                 {AUTHENTIC_LISTENING_B2_DATA.explanation.definitionEnglish}
               </p>
-              <div className="rounded-lg bg-white border border-[#e2e4ea] p-3 text-xs text-[#50576b]">
-                💡 <span className="font-semibold text-[#202438]">Key Characteristic:</span>{' '}
+              <div className="rounded-lg bg-white border border-student-border p-3 text-xs text-student-muted">
+                💡 <span className="font-semibold text-student-ink">Key Characteristic:</span>{' '}
                 {AUTHENTIC_LISTENING_B2_DATA.explanation.keyDifferentiatorEnglish}
               </div>
             </div>
@@ -559,10 +565,10 @@ export function AuthenticListeningB2LessonView({
                 <Sparkles className="h-4 w-4 text-amber-600" />
                 <span>हिंदी व्याख्या</span>
               </div>
-              <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+              <p className="text-sm font-semibold text-student-ink leading-relaxed">
                 {AUTHENTIC_LISTENING_B2_DATA.explanation.definitionHindi}
               </p>
-              <div className="rounded-lg bg-white/90 border border-amber-200 p-3 text-xs text-[#50576b]">
+              <div className="rounded-lg bg-white/90 border border-amber-200 p-3 text-xs text-student-muted">
                 💡 <span className="font-semibold text-amber-900">मुख्य अंतर:</span>{' '}
                 {AUTHENTIC_LISTENING_B2_DATA.explanation.keyDifferentiatorHindi}
               </div>
@@ -571,17 +577,17 @@ export function AuthenticListeningB2LessonView({
         </div>
 
         {/* ── SECTION 2: 6 EXAMPLES OF AUTHENTIC LISTENING (SCENARIO LAB) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-6">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-6">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 2
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Examples of Authentic Listening (6 Real-World Scenarios)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Click on each scenario to listen to authentic dialogues with native ambient acoustics and answer comprehension questions.
             </p>
           </div>
@@ -602,10 +608,10 @@ export function AuthenticListeningB2LessonView({
                   }}
                   className={`flex flex-col items-center justify-center text-center p-3 rounded-xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-[#5555d9] bg-[#5555d9] text-white shadow-xs'
+                      ? 'border-student-primary bg-student-primary text-white shadow-xs'
                       : hasCompleted
-                      ? 'border-emerald-300 bg-emerald-50 text-[#31835f]'
-                      : 'border-[#e2e4ea] bg-[#f8f9fb] text-[#50576b] hover:bg-[#eeedff]/40 hover:text-[#202438]'
+                      ? 'border-emerald-300 bg-emerald-50 text-student-primary'
+                      : 'border-student-border bg-student-canvas text-student-muted hover:bg-student-soft/40 hover:text-student-ink'
                   }`}
                 >
                   <div className={`mb-1.5 p-1.5 rounded-lg ${isSelected ? 'bg-white/20' : 'bg-white'}`}>
@@ -614,7 +620,7 @@ export function AuthenticListeningB2LessonView({
                   <span className="text-xs font-bold leading-tight line-clamp-1">
                     {sc.titleEnglish.split('. ')[1]}
                   </span>
-                  <span className={`text-[10px] mt-0.5 ${isSelected ? 'text-white/80' : 'text-[#73798b]'}`}>
+                  <span className={`text-[10px] mt-0.5 ${isSelected ? 'text-white/80' : 'text-student-muted'}`}>
                     {sc.titleHindi}
                   </span>
                   {hasCompleted && (
@@ -628,23 +634,23 @@ export function AuthenticListeningB2LessonView({
           </div>
 
           {/* Active Scenario Card */}
-          <div className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2e4ea] pb-4">
+          <div className="rounded-xl border border-student-border bg-student-canvas p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-student-border pb-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-[#5555d9] px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="rounded-md bg-student-primary px-2 py-0.5 text-[10px] font-bold text-white">
                     SCENARIO 0{activeScenario.id}
                   </span>
-                  <span className="rounded-md bg-white border border-[#e2e4ea] px-2 py-0.5 text-[10px] font-semibold text-[#5555d9]">
+                  <span className="rounded-md bg-white border border-student-border px-2 py-0.5 text-[10px] font-semibold text-student-primary">
                     {activeScenario.category}
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-[#202438]">
+                <h3 className="text-lg font-bold text-student-ink">
                   {activeScenario.titleEnglish} ({activeScenario.titleHindi})
                 </h3>
-                <p className="text-xs text-[#73798b]">
-                  📍 <span className="font-semibold text-[#202438]">Setting:</span> {activeScenario.setting} ·{' '}
-                  <span className="font-semibold text-[#202438]">Acoustics:</span> {activeScenario.ambientType}
+                <p className="text-xs text-student-muted">
+                  📍 <span className="font-semibold text-student-ink">Setting:</span> {activeScenario.setting} ·{' '}
+                  <span className="font-semibold text-student-ink">Acoustics:</span> {activeScenario.ambientType}
                 </p>
               </div>
 
@@ -652,7 +658,7 @@ export function AuthenticListeningB2LessonView({
               <button
                 type="button"
                 onClick={() => speakText(activeScenario.audioTranscript)}
-                className="shrink-0 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer self-start sm:self-center"
+                className="shrink-0 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer self-start sm:self-center"
               >
                 <Volume2 className="h-4 w-4" />
                 <span>
@@ -665,15 +671,15 @@ export function AuthenticListeningB2LessonView({
 
             {/* Audio Transcript & Translation */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl bg-white border border-[#e2e4ea] p-4 space-y-2">
+              <div className="rounded-xl bg-white border border-student-border p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#50576b] uppercase tracking-wider flex items-center gap-1.5">
-                    <Headphones className="h-3.5 w-3.5 text-[#5555d9]" />
+                  <span className="text-xs font-bold text-student-muted uppercase tracking-wider flex items-center gap-1.5">
+                    <Headphones className="h-3.5 w-3.5 text-student-primary" />
                     <span>Spoken Audio Transcript</span>
                   </span>
-                  <span className="text-[10px] text-[#73798b]">Speakers: {activeScenario.speakers.join(', ')}</span>
+                  <span className="text-[10px] text-student-muted">Speakers: {activeScenario.speakers.join(', ')}</span>
                 </div>
-                <p className="text-sm text-[#202438] leading-relaxed font-medium bg-[#fafbfd] p-3 rounded-lg border border-[#f1f3f7]">
+                <p className="text-sm text-student-ink leading-relaxed font-medium bg-student-canvas p-3 rounded-lg border border-student-border">
                   "{activeScenario.audioTranscript}"
                 </p>
               </div>
@@ -685,35 +691,35 @@ export function AuthenticListeningB2LessonView({
                     <span>हिंदी अनुवाद (Hindi Meaning)</span>
                   </span>
                 </div>
-                <p className="text-sm text-[#202438] leading-relaxed bg-amber-50/30 p-3 rounded-lg border border-amber-100">
+                <p className="text-sm text-student-ink leading-relaxed bg-amber-50/30 p-3 rounded-lg border border-amber-100">
                   "{activeScenario.transcriptHindi}"
                 </p>
               </div>
             </div>
 
             {/* Authentic Listening Pro Tip */}
-            <div className="rounded-xl bg-linear-to-r from-indigo-50/80 to-purple-50/80 border border-indigo-100 p-4 flex items-start gap-3">
-              <div className="rounded-lg bg-[#5555d9] p-2 text-white shrink-0 mt-0.5">
+            <div className="rounded-xl bg-linear-to-r from-student-soft/80 to-student-soft/80 border border-student-primary/25 p-4 flex items-start gap-3">
+              <div className="rounded-lg bg-student-primary p-2 text-white shrink-0 mt-0.5">
                 <Lightbulb className="h-4 w-4" />
               </div>
               <div className="space-y-0.5 text-xs">
-                <h4 className="font-bold text-[#202438]">
+                <h4 className="font-bold text-student-ink">
                   Authentic Listening Pro Tip (सुनने का विशेष सुझाव)
                 </h4>
-                <p className="text-[#50576b]">
+                <p className="text-student-muted">
                   {activeScenario.listeningTipEnglish}
                 </p>
-                <p className="text-[#73798b]">
+                <p className="text-student-muted">
                   {activeScenario.listeningTipHindi}
                 </p>
               </div>
             </div>
 
             {/* Comprehension Check (2 Questions per scenario) */}
-            <div className="rounded-xl bg-white border border-[#e2e4ea] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#f1f3f7] pb-3">
-                <h4 className="text-sm font-bold text-[#202438] flex items-center gap-2">
-                  <CheckCheck className="h-4 w-4 text-[#5555d9]" />
+            <div className="rounded-xl bg-white border border-student-border p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-student-border pb-3">
+                <h4 className="text-sm font-bold text-student-ink flex items-center gap-2">
+                  <CheckCheck className="h-4 w-4 text-student-primary" />
                   <span>Comprehension Check: Scenario 0{activeScenario.id}</span>
                 </h4>
                 {isCurrentScenarioSubmitted ? (
@@ -724,13 +730,13 @@ export function AuthenticListeningB2LessonView({
                     <button
                       type="button"
                       onClick={() => handleResetScenarioQuiz(activeScenario.id)}
-                      className="text-xs font-semibold text-[#50576b] hover:text-[#202438] underline cursor-pointer"
+                      className="text-xs font-semibold text-student-muted hover:text-student-ink underline cursor-pointer"
                     >
                       Try Again
                     </button>
                   </div>
                 ) : (
-                  <span className="text-xs text-[#73798b]">
+                  <span className="text-xs text-student-muted">
                     Answer both questions based on the dialogue
                   </span>
                 )}
@@ -743,7 +749,7 @@ export function AuthenticListeningB2LessonView({
 
                   return (
                     <div key={q.id} className="space-y-2">
-                      <p className="text-xs font-bold text-[#202438]">
+                      <p className="text-xs font-bold text-student-ink">
                         Q{qIdx + 1}: {q.question}
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -751,7 +757,7 @@ export function AuthenticListeningB2LessonView({
                           const isThisSelected = userAnswer === opt;
                           const isThisCorrect = opt === q.correctAnswer;
 
-                          let btnStyle = 'border-[#d3d6e0] bg-white text-[#202438] hover:bg-[#f8f9fb]';
+                          let btnStyle = 'border-student-border bg-white text-student-ink hover:bg-student-canvas';
 
                           if (isCurrentScenarioSubmitted) {
                             if (isThisCorrect) {
@@ -759,10 +765,10 @@ export function AuthenticListeningB2LessonView({
                             } else if (isThisSelected && !isThisCorrect) {
                               btnStyle = 'border-red-400 bg-red-500 text-white font-bold';
                             } else {
-                              btnStyle = 'border-[#e2e4ea] bg-white text-[#73798b] opacity-60';
+                              btnStyle = 'border-student-border bg-white text-student-muted opacity-60';
                             }
                           } else if (isThisSelected) {
-                            btnStyle = 'border-[#5555d9] bg-[#5555d9] text-white font-bold shadow-xs';
+                            btnStyle = 'border-student-primary bg-student-primary text-white font-bold shadow-xs';
                           }
 
                           return (
@@ -780,8 +786,8 @@ export function AuthenticListeningB2LessonView({
                       </div>
 
                       {isCurrentScenarioSubmitted && (
-                        <div className="text-[11px] text-[#50576b] bg-[#f8f9fb] p-2 rounded-lg border border-[#e2e4ea]">
-                          💡 <span className="font-semibold text-[#5555d9]">Explanation:</span> {q.explanation}
+                        <div className="text-[11px] text-student-muted bg-student-canvas p-2 rounded-lg border border-student-border">
+                          💡 <span className="font-semibold text-student-primary">Explanation:</span> {q.explanation}
                         </div>
                       )}
                     </div>
@@ -795,7 +801,7 @@ export function AuthenticListeningB2LessonView({
                     type="button"
                     onClick={() => handleSubmitScenarioQuiz(activeScenario)}
                     disabled={Object.keys(activeScenarioAnswers).length < activeScenario.questions.length}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] disabled:opacity-40 transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover disabled:opacity-40 transition-all cursor-pointer"
                   >
                     <CheckCheck className="h-4 w-4" />
                     <span>Submit Scenario 0{activeScenario.id} Answers</span>
@@ -807,17 +813,17 @@ export function AuthenticListeningB2LessonView({
         </div>
 
         {/* ── SECTION 3: IMPORTANT FEATURES OF AUTHENTIC LISTENING (मुख्य विशेषताएँ) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 3
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Important Features of Authentic Listening (मुख्य विशेषताएँ)
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               Natural spoken English contains unique acoustic and phonological properties absent in scripted textbook audio.
             </p>
           </div>
@@ -826,30 +832,30 @@ export function AuthenticListeningB2LessonView({
             {AUTHENTIC_LISTENING_B2_DATA.features.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-4 flex flex-col justify-between space-y-3"
+                className="rounded-xl border border-student-border bg-student-canvas p-4 flex flex-col justify-between space-y-3"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5555d9]/10 text-xs font-bold text-[#5555d9]">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-student-primary/10 text-xs font-bold text-student-primary">
                       {item.id}
                     </span>
-                    <span className="rounded-md bg-white border border-[#e2e4ea] px-2 py-0.5 text-[10px] font-bold text-[#50576b]">
+                    <span className="rounded-md bg-white border border-student-border px-2 py-0.5 text-[10px] font-bold text-student-muted">
                       Core Feature
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#202438]">
+                  <h3 className="text-sm font-bold text-student-ink">
                     {item.feature}
                   </h3>
-                  <p className="text-xs text-[#5555d9] font-medium mt-0.5">
+                  <p className="text-xs text-student-primary font-medium mt-0.5">
                     {item.hindiExplanation}
                   </p>
-                  <p className="text-xs text-[#50576b] mt-2 leading-relaxed">
+                  <p className="text-xs text-student-muted mt-2 leading-relaxed">
                     {item.englishExplanation}
                   </p>
                 </div>
 
-                <div className="rounded-lg bg-white p-2.5 border border-[#e2e4ea] text-[11px] text-[#73798b]">
-                  🗣️ <span className="font-semibold text-[#202438]">Real-life example:</span> {item.exampleSpoken}
+                <div className="rounded-lg bg-white p-2.5 border border-student-border text-[11px] text-student-muted">
+                  🗣️ <span className="font-semibold text-student-ink">Real-life example:</span> {item.exampleSpoken}
                 </div>
               </div>
             ))}
@@ -857,17 +863,17 @@ export function AuthenticListeningB2LessonView({
         </div>
 
         {/* ── SECTION 4: TYPES OF AUTHENTIC LISTENING ACTIVITIES (LANGUAGE LAB) ── */}
-        <div className="rounded-2xl border border-[#e2e4ea] bg-white p-6 shadow-xs space-y-5">
-          <div className="border-b border-[#f1f3f7] pb-4">
+        <div className="rounded-2xl border border-student-border bg-white p-6 shadow-xs space-y-5">
+          <div className="border-b border-student-border pb-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-student-primary">
                 SECTION 4
               </span>
-              <h2 className="text-xl font-bold text-[#202438]">
+              <h2 className="text-xl font-bold text-student-ink">
                 Types of Authentic Listening Activities in an English Language Lab
               </h2>
             </div>
-            <p className="text-xs text-[#73798b] mt-0.5">
+            <p className="text-xs text-student-muted mt-0.5">
               These 10 authentic listening tasks build professional, academic, and conversational auditory comprehension.
             </p>
           </div>
@@ -875,7 +881,7 @@ export function AuthenticListeningB2LessonView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#f1f3f7] text-[#50576b] border-b border-[#e2e4ea]">
+                <tr className="bg-student-canvas text-student-muted border-b border-student-border">
                   <th className="px-4 py-3 font-bold">#</th>
                   <th className="px-4 py-3 font-bold">Activity (गतिविधि)</th>
                   <th className="px-4 py-3 font-bold">Student Task (English)</th>
@@ -883,22 +889,22 @@ export function AuthenticListeningB2LessonView({
                   <th className="px-4 py-3 font-bold">Lab Implementation Example</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f3f7]">
+              <tbody className="divide-y divide-student-border">
                 {AUTHENTIC_LISTENING_B2_DATA.labActivities.map((act) => (
-                  <tr key={act.id} className="hover:bg-[#fafbfe] transition-colors">
-                    <td className="px-4 py-3 font-bold text-[#5555d9]">
+                  <tr key={act.id} className="hover:bg-student-canvas transition-colors">
+                    <td className="px-4 py-3 font-bold text-student-primary">
                       {act.id}
                     </td>
-                    <td className="px-4 py-3 font-bold text-[#202438] whitespace-nowrap">
+                    <td className="px-4 py-3 font-bold text-student-ink whitespace-nowrap">
                       {act.activity}
                     </td>
-                    <td className="px-4 py-3 text-[#202438]">
+                    <td className="px-4 py-3 text-student-ink">
                       {act.studentTask}
                     </td>
-                    <td className="px-4 py-3 text-[#5555d9] font-medium">
+                    <td className="px-4 py-3 text-student-primary font-medium">
                       {act.hindiTask}
                     </td>
-                    <td className="px-4 py-3 text-[#73798b] italic">
+                    <td className="px-4 py-3 text-student-muted italic">
                       {act.exampleExercise}
                     </td>
                   </tr>
@@ -929,3 +935,14 @@ export function AuthenticListeningB2LessonView({
   );
 }
 
+
+type AuthenticListeningB2LessonViewBlocks = AuthenticListeningB2DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function AuthenticListeningB2LessonView(props: AuthenticListeningB2LessonViewProps) {
+  return (
+    <LessonContentGate<AuthenticListeningB2LessonViewBlocks> lessonKey="b2_u03_authentic_listening">
+      {(content) => <AuthenticListeningB2LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

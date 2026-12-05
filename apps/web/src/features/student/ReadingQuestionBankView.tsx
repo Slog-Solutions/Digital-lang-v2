@@ -17,12 +17,16 @@ import {
   AlertCircle,
   ArrowRight,
 } from 'lucide-react';
-import {
-  READING_QUESTION_BANK_PASSAGES,
-  ALL_READING_QUESTIONS,
-  TOTAL_READING_QUESTIONS,
-  type ReadingPassage,
-} from './readingQuestionBankData';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { ReadingPassage, ReadingQuestionBankDataContent } from './content/types/readingQuestionBankData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/10_rd_bank).
+// Original import, kept for reference:
+// import {
+//   READING_QUESTION_BANK_PASSAGES,
+//   ALL_READING_QUESTIONS,
+//   TOTAL_READING_QUESTIONS,
+//   type ReadingPassage,
+// } from './readingQuestionBankData';
 
 interface ReadingQuestionBankViewProps {
   onBackToDashboard: () => void;
@@ -33,14 +37,16 @@ interface ReadingQuestionBankViewProps {
   studentName?: string;
 }
 
-export function ReadingQuestionBankView({
+function ReadingQuestionBankViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onSaveAndNext,
   onLessonCompleted,
   studentId,
   studentName,
-}: ReadingQuestionBankViewProps) {
+  content,
+}: ReadingQuestionBankViewProps & { content: ReadingQuestionBankViewBlocks }) {
+  const { READING_QUESTION_BANK_PASSAGES, ALL_READING_QUESTIONS, TOTAL_READING_QUESTIONS } = content;
   // Active selected passage (0 to 8, representing Task 1 to Task 9)
   const [selectedPassageIdx, setSelectedPassageIdx] = useState<number>(0);
   const activePassage: ReadingPassage =
@@ -237,9 +243,9 @@ export function ReadingQuestionBankView({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f8f9fb] text-[#202438] overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-student-canvas text-student-ink overflow-hidden">
       {/* ── TOP HEADER (Clean Header: NO Save & Next / Exit here, only at 9th task end) ── */}
-      <header className="bg-white border-b border-[#e7e9ef] px-6 py-3 flex items-center justify-between shrink-0 shadow-2xs z-10">
+      <header className="dark-nav-bar bg-student-sidebar text-student-sidebar-ink border-b border-student-sidebar-border px-6 py-3 flex items-center justify-between shrink-0 shadow-card z-10">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -247,7 +253,7 @@ export function ReadingQuestionBankView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] px-3.5 py-2 text-xs font-bold text-[#4c5166] hover:bg-[#eeedff] hover:text-[#5555d9] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-student-canvas px-3.5 py-2 text-xs font-bold text-[#4c5166] hover:bg-student-soft hover:text-student-primary transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Return to Grammar Hub</span>
@@ -255,13 +261,13 @@ export function ReadingQuestionBankView({
 
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eeedff] text-[#5555d9]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
                 <BookOpen className="h-4 w-4" />
               </div>
-              <h1 className="text-base font-extrabold text-[#111322] tracking-tight">
+              <h1 className="text-base font-extrabold text-student-ink tracking-tight">
                 Reading Question Bank
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#5555d9] border border-indigo-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-student-soft px-2.5 py-0.5 text-[11px] font-bold text-student-primary border border-student-primary/25">
                 Task {activePassage.passageNumber} of 9 · {activePassage.questionRange}
               </span>
             </div>
@@ -271,7 +277,7 @@ export function ReadingQuestionBankView({
         {/* Header Right Controls */}
         <div className="flex items-center gap-3">
           {/* Progress badge */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#f1f3f7] border border-[#e2e5ec] text-xs font-bold text-[#4b5166]">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-student-canvas border border-student-border text-xs font-bold text-[#4b5166]">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
             <span>
               {totalAnsweredCount}/{TOTAL_READING_QUESTIONS} Answered
@@ -280,15 +286,15 @@ export function ReadingQuestionBankView({
 
           {/* Completed tasks badge or final score */}
           {isAllSubmitted ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 shadow-2xs">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 shadow-card">
               <Award className="h-4 w-4 text-emerald-600" />
               <span>
                 Final Score: {scoreEvaluation.score} / {TOTAL_READING_QUESTIONS} Marks ({scoreEvaluation.percentage}%)
               </span>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-[#5555d9]">
-              <Award className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-student-soft border border-student-primary/25 text-xs font-bold text-student-primary">
+              <Award className="h-3.5 w-3.5 text-student-primary" />
               <span>
                 {Object.keys(submittedTasks).filter((k) => submittedTasks[Number(k)]).length}/9 Tasks Submitted
               </span>
@@ -301,8 +307,8 @@ export function ReadingQuestionBankView({
             onClick={() => setShowOverview(!showOverview)}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
               showOverview
-                ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs'
-                : 'bg-white text-[#4b5166] border-[#e2e5ec] hover:border-[#5555d9]'
+                ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                : 'bg-white text-[#4b5166] border-student-border hover:border-student-primary'
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -312,7 +318,7 @@ export function ReadingQuestionBankView({
       </header>
 
       {/* ── PASSAGE TABS BAR (Sequential unlocking; all unlocked when 9th task submitted) ── */}
-      <div className="bg-white border-b border-[#e7e9ef] px-6 py-2 flex items-center justify-between shrink-0 overflow-x-auto gap-2">
+      <div className="bg-white border-b border-student-border px-6 py-2 flex items-center justify-between shrink-0 overflow-x-auto gap-2">
         <div className="flex items-center gap-1.5">
           {READING_QUESTION_BANK_PASSAGES.map((p, idx) => {
             const isCurrent = idx === selectedPassageIdx;
@@ -335,10 +341,10 @@ export function ReadingQuestionBankView({
                   !isUnlocked
                     ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
                     : isCurrent
-                    ? 'bg-[#5555d9] text-white shadow-2xs'
+                    ? 'bg-student-primary text-white shadow-card'
                     : isSubmittedTask
                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                    : 'bg-[#f8f9fb] text-[#636a80] border border-[#e7e9ef] hover:bg-white hover:text-[#202438]'
+                    : 'bg-student-canvas text-student-muted border border-student-border hover:bg-white hover:text-student-ink'
                 }`}
               >
                 {!isUnlocked && <Lock className="h-3 w-3" />}
@@ -350,7 +356,7 @@ export function ReadingQuestionBankView({
                       ? 'bg-white/20 text-white'
                       : isSubmittedTask
                       ? 'bg-emerald-200 text-emerald-900 font-black'
-                      : 'bg-[#e7e9ef] text-[#636a80]'
+                      : 'bg-student-border text-student-muted'
                   }`}
                 >
                   {isSubmittedTask ? 'Done' : `${answeredInP}/${p.questions.length}`}
@@ -366,12 +372,12 @@ export function ReadingQuestionBankView({
             type="button"
             disabled={selectedPassageIdx === 0}
             onClick={() => handleSelectPassage(selectedPassageIdx - 1)}
-            className="p-1.5 rounded-lg border border-[#e7e9ef] bg-white text-[#636a80] hover:text-[#202438] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+            className="p-1.5 rounded-lg border border-student-border bg-white text-student-muted hover:text-student-ink disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             title="Previous Task"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-xs font-bold text-[#73798b] px-2">
+          <span className="text-xs font-bold text-student-muted px-2">
             Task {selectedPassageIdx + 1} / {READING_QUESTION_BANK_PASSAGES.length}
           </span>
           <button
@@ -381,7 +387,7 @@ export function ReadingQuestionBankView({
               (!isAllSubmitted && selectedPassageIdx >= maxUnlockedIdx)
             }
             onClick={() => handleSelectPassage(selectedPassageIdx + 1)}
-            className="p-1.5 rounded-lg border border-[#e7e9ef] bg-white text-[#636a80] hover:text-[#202438] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+            className="p-1.5 rounded-lg border border-student-border bg-white text-student-muted hover:text-student-ink disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             title="Next Task"
           >
             <ChevronRight className="h-4 w-4" />
@@ -392,24 +398,24 @@ export function ReadingQuestionBankView({
       {/* ── MAIN CONTENT (SPLIT PASSAGE + QUESTIONS) ── */}
       <div className="flex-1 overflow-hidden p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Passage Reading Pane */}
-        <div className="lg:col-span-6 flex flex-col h-full bg-white rounded-2xl border border-[#e7e9ef] shadow-xs overflow-hidden">
+        <div className="lg:col-span-6 flex flex-col h-full bg-white rounded-2xl border border-student-border shadow-xs overflow-hidden">
           {/* Passage Header */}
-          <div className="p-5 border-b border-[#f1f3f7] flex items-center justify-between shrink-0 bg-[#fafbfc]">
+          <div className="p-5 border-b border-student-border flex items-center justify-between shrink-0 bg-student-canvas">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5555d9]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-student-primary">
                   Task {activePassage.passageNumber} of 9
                 </span>
-                <span className="text-[11px] text-[#8c93a8]">·</span>
-                <span className="text-[11px] font-semibold text-[#8c93a8]">
+                <span className="text-[11px] text-student-muted">·</span>
+                <span className="text-[11px] font-semibold text-student-muted">
                   {activePassage.questionRange}
                 </span>
-                <span className="text-[11px] text-[#8c93a8]">·</span>
-                <span className="text-[11px] font-semibold text-[#8c93a8]">
+                <span className="text-[11px] text-student-muted">·</span>
+                <span className="text-[11px] font-semibold text-student-muted">
                   {activePassage.wordCount} words
                 </span>
               </div>
-              <h2 className="text-base font-extrabold text-[#111322] mt-1">
+              <h2 className="text-base font-extrabold text-student-ink mt-1">
                 {activePassage.title}
               </h2>
             </div>
@@ -420,8 +426,8 @@ export function ReadingQuestionBankView({
               onClick={togglePlayAudio}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                 isPlayingAudio
-                  ? 'bg-[#5555d9] text-white border-[#5555d9] shadow-xs animate-pulse'
-                  : 'bg-white text-[#5555d9] border-[#d8d6fc] hover:bg-[#eeedff]'
+                  ? 'bg-student-primary text-white border-student-primary shadow-xs animate-pulse'
+                  : 'bg-white text-student-primary border-student-soft hover:bg-student-soft'
               }`}
               title={isPlayingAudio ? 'Stop reading' : 'Read passage aloud'}
             >
@@ -440,12 +446,12 @@ export function ReadingQuestionBankView({
           </div>
 
           {/* Passage Footer Info */}
-          <div className="p-3 border-t border-[#f1f3f7] bg-[#fafbfc] px-6 flex items-center justify-between text-xs text-[#73798b]">
+          <div className="p-3 border-t border-student-border bg-student-canvas px-6 flex items-center justify-between text-xs text-student-muted">
             <span className="flex items-center gap-1.5 font-medium">
-              <FileText className="h-3.5 w-3.5 text-[#5555d9]" />
+              <FileText className="h-3.5 w-3.5 text-student-primary" />
               Standardized comprehension &amp; vocabulary in context
             </span>
-            <span className="font-semibold text-[#5555d9]">
+            <span className="font-semibold text-student-primary">
               {isAllSubmitted
                 ? `Task Score: ${currentPassageScore} / ${activePassage.questions.length} Marks`
                 : `${currentPassageAnsweredCount} of ${activePassage.questions.length} answered`}
@@ -454,14 +460,14 @@ export function ReadingQuestionBankView({
         </div>
 
         {/* Right Column: Questions List Pane */}
-        <div className="lg:col-span-6 flex flex-col h-full bg-white rounded-2xl border border-[#e7e9ef] shadow-xs overflow-hidden">
+        <div className="lg:col-span-6 flex flex-col h-full bg-white rounded-2xl border border-student-border shadow-xs overflow-hidden">
           {/* Questions Header */}
-          <div className="p-5 border-b border-[#f1f3f7] flex items-center justify-between shrink-0 bg-[#fafbfc]">
+          <div className="p-5 border-b border-student-border flex items-center justify-between shrink-0 bg-student-canvas">
             <div>
-              <h3 className="text-sm font-bold text-[#111322]">
+              <h3 className="text-sm font-bold text-student-ink">
                 Task {activePassage.passageNumber} Questions ({activePassage.questionRange})
               </h3>
-              <p className="text-xs text-[#73798b] mt-0.5">
+              <p className="text-xs text-student-muted mt-0.5">
                 {isAllSubmitted
                   ? 'Reviewing evaluated answers and explanations (1 mark per question).'
                   : 'Answer all questions below based on the passage text, then click Submit Task.'}
@@ -494,13 +500,13 @@ export function ReadingQuestionBankView({
                       ? isCorrect
                         ? 'border-emerald-200 bg-emerald-50/20'
                         : 'border-red-200 bg-red-50/20'
-                      : 'border-[#e7e9ef] bg-[#fafbfc]'
+                      : 'border-student-border bg-student-canvas'
                   }`}
                 >
                   {/* Question header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5555d9] text-white text-xs font-black mt-0.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-student-primary text-white text-xs font-black mt-0.5">
                         {q.number}
                       </span>
                       <p className="text-sm font-bold text-[#1f2333] leading-snug">
@@ -540,7 +546,7 @@ export function ReadingQuestionBankView({
                       const isOptionCorrect = optKey === q.correctAnswer;
 
                       let btnStyle =
-                        'border-[#e2e5ec] bg-white text-[#2a2e3d] hover:border-[#5555d9] hover:bg-[#fafbff]';
+                        'border-student-border bg-white text-[#2a2e3d] hover:border-student-primary hover:bg-student-canvas';
 
                       if (isAllSubmitted) {
                         // After last task submitted: highlight correct and incorrect choices
@@ -549,10 +555,10 @@ export function ReadingQuestionBankView({
                         } else if (isSelected && !isOptionCorrect) {
                           btnStyle = 'border-red-500 bg-red-50 text-red-950 ring-1 ring-red-500/30';
                         } else {
-                          btnStyle = 'border-[#e2e5ec] bg-white text-[#636a80] opacity-80';
+                          btnStyle = 'border-student-border bg-white text-student-muted opacity-80';
                         }
                       } else if (isSelected) {
-                        btnStyle = 'border-[#5555d9] bg-[#eeedff] text-[#5555d9] font-bold shadow-2xs';
+                        btnStyle = 'border-student-primary bg-student-soft text-student-primary font-bold shadow-card';
                       }
 
                       return (
@@ -572,7 +578,7 @@ export function ReadingQuestionBankView({
                                 : isAllSubmitted && isSelected && !isOptionCorrect
                                 ? 'border-red-500 bg-red-500 text-white'
                                 : isSelected
-                                ? 'border-[#5555d9] bg-[#5555d9] text-white'
+                                ? 'border-student-primary bg-student-primary text-white'
                                 : 'border-[#b9bdcf] text-[#4b5166]'
                             }`}
                           >
@@ -586,7 +592,7 @@ export function ReadingQuestionBankView({
 
                   {/* ── SHOW ALL ANSWERS & EXPLANATIONS (Rendered after 9th task is submitted) ── */}
                   {isAllSubmitted && (
-                    <div className="mt-1 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-950 flex flex-col gap-1.5 shadow-2xs">
+                    <div className="mt-1 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-950 flex flex-col gap-1.5 shadow-card">
                       <div className="flex items-center gap-1.5 font-black text-emerald-800">
                         <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                         <span>The correct answer is {q.correctAnswer}!</span>
@@ -610,12 +616,12 @@ export function ReadingQuestionBankView({
             <div className="pt-2 pb-6">
               {!isCurrentTaskSubmitted ? (
                 /* Unsubmitted Task Banner & Submit Button */
-                <div className="p-5 rounded-2xl border border-indigo-100 bg-indigo-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="p-5 rounded-2xl border border-student-primary/25 bg-student-soft/50 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div>
-                    <h4 className="text-sm font-extrabold text-[#111322]">
+                    <h4 className="text-sm font-extrabold text-student-ink">
                       Completed Task {activePassage.passageNumber}?
                     </h4>
-                    <p className="text-xs text-[#73798b] mt-0.5">
+                    <p className="text-xs text-student-muted mt-0.5">
                       {currentPassageAnsweredCount} of {activePassage.questions.length} questions answered
                       {currentPassageAnsweredCount < activePassage.questions.length && (
                         <span className="text-amber-700 font-semibold ml-1">
@@ -628,7 +634,7 @@ export function ReadingQuestionBankView({
                   <button
                     type="button"
                     onClick={handleSubmitCurrentTask}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Check className="h-4 w-4" />
                     <span>
@@ -662,7 +668,7 @@ export function ReadingQuestionBankView({
                       <button
                         type="button"
                         onClick={() => handleSelectPassage(selectedPassageIdx + 1)}
-                        className="px-4 py-2 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                        className="px-4 py-2 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                       >
                         <span>Proceed to Task {selectedPassageIdx + 2}</span>
                         <ChevronRight className="h-4 w-4" />
@@ -677,17 +683,17 @@ export function ReadingQuestionBankView({
                       <div className="p-5 rounded-2xl bg-white border border-emerald-300 text-center flex flex-col items-center gap-2 shadow-xs">
                         <div className="flex items-center gap-2">
                           <Award className="h-6 w-6 text-emerald-600" />
-                          <span className="text-xs font-black uppercase tracking-wider text-[#5555d9]">
+                          <span className="text-xs font-black uppercase tracking-wider text-student-primary">
                             Reading Question Bank Evaluation
                           </span>
                         </div>
-                        <h3 className="text-2xl font-black text-[#111322]">
+                        <h3 className="text-2xl font-black text-student-ink">
                           Score: {scoreEvaluation.score} / {TOTAL_READING_QUESTIONS} Marks ({scoreEvaluation.percentage}%)
                         </h3>
                         <p className="text-xs font-bold text-emerald-700">
                           Grade: {scoreEvaluation.grade} · 1 Mark Per Question · All 45 Questions Evaluated
                         </p>
-                        <p className="text-[11px] text-[#73798b] max-w-md">
+                        <p className="text-[11px] text-student-muted max-w-md">
                           All answers and detailed explanations are now unlocked. You can browse Tasks 1 through 9 to review every question.
                         </p>
                       </div>
@@ -697,7 +703,7 @@ export function ReadingQuestionBankView({
                         <button
                           type="button"
                           onClick={handleRetakeTest}
-                          className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#e2e5ec] bg-white text-xs font-bold text-[#4b5166] hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                          className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-student-border bg-white text-xs font-bold text-[#4b5166] hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           <span>Retake Bank</span>
@@ -730,18 +736,18 @@ export function ReadingQuestionBankView({
           </div>
 
           {/* Questions Footer Navigation */}
-          <div className="p-4 border-t border-[#f1f3f7] bg-[#fafbfc] px-6 flex items-center justify-between shrink-0">
+          <div className="p-4 border-t border-student-border bg-student-canvas px-6 flex items-center justify-between shrink-0">
             <button
               type="button"
               disabled={selectedPassageIdx === 0}
               onClick={() => handleSelectPassage(selectedPassageIdx - 1)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#e2e5ec] bg-white text-xs font-bold text-[#4b5166] hover:bg-[#eeedff] hover:text-[#5555d9] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-student-border bg-white text-xs font-bold text-[#4b5166] hover:bg-student-soft hover:text-student-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>Previous Task</span>
             </button>
 
-            <span className="text-xs font-bold text-[#73798b]">
+            <span className="text-xs font-bold text-student-muted">
               Task {activePassage.passageNumber} of {READING_QUESTION_BANK_PASSAGES.length}
             </span>
 
@@ -752,7 +758,7 @@ export function ReadingQuestionBankView({
                 (!isAllSubmitted && selectedPassageIdx >= maxUnlockedIdx)
               }
               onClick={() => handleSelectPassage(selectedPassageIdx + 1)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5555d9] text-white text-xs font-bold hover:bg-[#4343c4] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>Next Task</span>
               <ChevronRight className="h-4 w-4" />
@@ -764,13 +770,13 @@ export function ReadingQuestionBankView({
       {/* ── ALL PASSAGES OVERVIEW MODAL ── */}
       {showOverview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl border border-[#e7e9ef] p-6 shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col gap-5 overflow-hidden">
-            <div className="flex items-center justify-between pb-3 border-b border-[#f1f3f7]">
+          <div className="bg-white rounded-3xl border border-student-border p-6 shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col gap-5 overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-student-border">
               <div>
-                <h3 className="text-lg font-black text-[#111322]">
+                <h3 className="text-lg font-black text-student-ink">
                   Reading Question Bank — All 9 Tasks
                 </h3>
-                <p className="text-xs text-[#73798b] mt-0.5">
+                <p className="text-xs text-student-muted mt-0.5">
                   {isAllSubmitted
                     ? 'All tasks submitted! Select any task to inspect questions and verified answers.'
                     : 'Tasks unlock sequentially: submit Task 1 to unlock Task 2, and so on.'}
@@ -779,7 +785,7 @@ export function ReadingQuestionBankView({
               <button
                 type="button"
                 onClick={() => setShowOverview(false)}
-                className="rounded-xl border border-[#e7e9ef] px-3 py-1.5 text-xs font-bold text-[#73798b] hover:bg-slate-50 cursor-pointer"
+                className="rounded-xl border border-student-border px-3 py-1.5 text-xs font-bold text-student-muted hover:bg-slate-50 cursor-pointer"
               >
                 Close ✕
               </button>
@@ -802,32 +808,32 @@ export function ReadingQuestionBankView({
                       !isUnlocked
                         ? 'border-slate-200 bg-slate-50/60 opacity-60 cursor-not-allowed'
                         : isCurrent
-                        ? 'border-[#5555d9] bg-[#f5f5ff] ring-2 ring-[#5555d9]/20'
+                        ? 'border-student-primary bg-[#f5f5ff] ring-2 ring-student-primary/20'
                         : isSubmittedTask
                         ? 'border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50'
-                        : 'border-[#e7e9ef] bg-white hover:border-[#5555d9] hover:bg-[#fafbff]'
+                        : 'border-student-border bg-white hover:border-student-primary hover:bg-student-canvas'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[#5555d9] uppercase tracking-wider flex items-center gap-1">
+                        <span className="text-[11px] font-bold text-student-primary uppercase tracking-wider flex items-center gap-1">
                           {!isUnlocked && <Lock className="h-3 w-3" />}
                           Task {p.passageNumber}
                         </span>
-                        <span className="text-[11px] font-semibold text-[#8c93a8]">
+                        <span className="text-[11px] font-semibold text-student-muted">
                           {p.questionRange}
                         </span>
                       </div>
-                      <h4 className="text-sm font-extrabold text-[#111322] mt-1 line-clamp-2">
+                      <h4 className="text-sm font-extrabold text-student-ink mt-1 line-clamp-2">
                         {p.title}
                       </h4>
-                      <p className="text-xs text-[#73798b] mt-1 line-clamp-2">
+                      <p className="text-xs text-student-muted mt-1 line-clamp-2">
                         {p.text}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-[#f1f3f7] text-xs font-bold">
-                      <span className="text-[#8c93a8]">{p.wordCount} words</span>
+                    <div className="flex items-center justify-between pt-2 border-t border-student-border text-xs font-bold">
+                      <span className="text-student-muted">{p.wordCount} words</span>
                       <span
                         className={`px-2 py-0.5 rounded-lg text-[11px] ${
                           !isUnlocked
@@ -835,8 +841,8 @@ export function ReadingQuestionBankView({
                             : isSubmittedTask
                             ? 'bg-emerald-100 text-emerald-800'
                             : answeredInP > 0
-                            ? 'bg-indigo-100 text-[#5555d9]'
-                            : 'bg-slate-100 text-[#73798b]'
+                            ? 'bg-student-soft text-student-primary'
+                            : 'bg-slate-100 text-student-muted'
                         }`}
                       >
                         {!isUnlocked
@@ -854,5 +860,16 @@ export function ReadingQuestionBankView({
         </div>
       )}
     </div>
+  );
+}
+
+type ReadingQuestionBankViewBlocks = ReadingQuestionBankDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function ReadingQuestionBankView(props: ReadingQuestionBankViewProps) {
+  return (
+    <LessonContentGate<ReadingQuestionBankViewBlocks> lessonKey="10_rd_bank">
+      {(content) => <ReadingQuestionBankViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

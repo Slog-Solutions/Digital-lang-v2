@@ -29,6 +29,11 @@ interface StudentSessionState {
  * accidental refresh) but is cleared when the Electron window/tab
  * actually closes, so the next student at the seat starts signed out.
  */
+/** Older builds of StudentSignInScreen stored this placeholder whenever the
+ * server refused a sign-in, so the student looked signed in while every
+ * request failed. It is never a real credential. */
+const FAKE_OFFLINE_TOKEN = 'offline-token';
+
 export const useStudentSession = create<StudentSessionState>()(
   persist(
     (set) => ({
@@ -40,6 +45,15 @@ export const useStudentSession = create<StudentSessionState>()(
     {
       name: 'lab-student-session',
       storage: createJSONStorage(() => sessionStorage),
+      // sessionStorage outlives a renderer reload, so a fake session saved by an
+      // older build must not be resumed on an installed station: drop it and
+      // let the seat start signed out. (`npm run dev` still allows it — see
+      // StudentSignInScreen.signInWithoutServerForDev.)
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<StudentSessionState> | undefined;
+        if (!import.meta.env.DEV && saved?.token === FAKE_OFFLINE_TOKEN) return current;
+        return { ...current, ...saved };
+      },
     },
   ),
 );

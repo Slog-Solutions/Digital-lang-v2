@@ -18,16 +18,20 @@ import {
   MinusCircle,
   CheckCircle,
 } from 'lucide-react';
-import {
-  AM_IS_ARE_VIDEO,
-  HELPING_VERB_RULES,
-  EASY_RULES,
-  EXAMPLE_GROUPS,
-  NEGATIVE_SENTENCES,
-  QUESTION_SENTENCES,
-  AM_IS_ARE_QUIZ_QUESTIONS,
-  type AmIsAreQuizQuestion,
-} from './amIsAreA1Data';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { AmIsAreQuizQuestion, AmIsAreA1DataContent } from './content/types/amIsAreA1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/a1_u04_am_is_are).
+// Original import, kept for reference:
+// import {
+//   AM_IS_ARE_VIDEO,
+//   HELPING_VERB_RULES,
+//   EASY_RULES,
+//   EXAMPLE_GROUPS,
+//   NEGATIVE_SENTENCES,
+//   QUESTION_SENTENCES,
+//   AM_IS_ARE_QUIZ_QUESTIONS,
+//   type AmIsAreQuizQuestion,
+// } from './amIsAreA1Data';
 
 interface AmIsAreA1LessonViewProps {
   onBackToDashboard: () => void;
@@ -37,13 +41,15 @@ interface AmIsAreA1LessonViewProps {
   initialMode?: 'study' | 'assessment';
 }
 
-export function AmIsAreA1LessonView({
+function AmIsAreA1LessonViewContent({
   onBackToDashboard,
   onLessonCompleted,
   studentId,
   studentName,
   initialMode = 'study',
-}: AmIsAreA1LessonViewProps) {
+  content,
+}: AmIsAreA1LessonViewProps & { content: AmIsAreA1LessonViewBlocks }) {
+  const { AM_IS_ARE_VIDEO, HELPING_VERB_RULES, EASY_RULES, EXAMPLE_GROUPS, NEGATIVE_SENTENCES, QUESTION_SENTENCES, AM_IS_ARE_QUIZ_QUESTIONS } = content;
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'all' | 'video' | 'rules' | 'negative_questions' | 'quiz'>(
     initialMode === 'assessment' ? 'quiz' : 'all'
@@ -166,7 +172,7 @@ export function AmIsAreA1LessonView({
   return (
     <main className="flex-1 overflow-y-auto bg-[#f8fafc] pb-24">
       {/* ── STICKY TOP HEADER BAR ── */}
-      <header className="sticky top-0 z-20 border-b border-[#e7e9ef] bg-white/95 px-4 py-3 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-20 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-3 backdrop-blur-md shadow-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -175,19 +181,19 @@ export function AmIsAreA1LessonView({
                 stopAudio();
                 onBackToDashboard();
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-50 transition-all shadow-card cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Dashboard</span>
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#eeedff] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                   A1 Foundation · Unit 4
                 </span>
-                <span className="text-xs text-[#73798b]">Building First Sentences</span>
+                <span className="text-xs text-student-muted">Building First Sentences</span>
               </div>
-              <h1 className="text-base font-black tracking-tight text-[#202438] sm:text-lg">
+              <h1 className="text-base font-black tracking-tight text-student-ink sm:text-lg">
                 Is, Am, Are (हूँ, है, हैं) Masterclass
               </h1>
             </div>
@@ -195,7 +201,7 @@ export function AmIsAreA1LessonView({
 
           <div className="flex items-center gap-2">
             {/* Audio Speed Selector */}
-            <div className="hidden items-center gap-1 rounded-xl border border-[#e7e9ef] bg-slate-50 p-1 text-[11px] font-semibold text-[#5a6072] sm:flex">
+            <div className="hidden items-center gap-1 rounded-xl border border-student-border bg-slate-50 p-1 text-[11px] font-semibold text-student-muted sm:flex">
               <span className="px-1 text-[10px] text-muted-foreground uppercase">Audio Speed:</span>
               {(['0.75×', '1×', '1.25×'] as const).map((speed) => (
                 <button
@@ -204,8 +210,8 @@ export function AmIsAreA1LessonView({
                   onClick={() => setAudioSpeed(speed)}
                   className={`rounded-lg px-2 py-0.5 transition-all ${
                     audioSpeed === speed
-                      ? 'bg-white font-bold text-[#5555d9] shadow-2xs'
-                      : 'hover:text-[#202438]'
+                      ? 'bg-white font-bold text-student-primary shadow-card'
+                      : 'hover:text-student-ink'
                   }`}
                 >
                   {speed}
@@ -242,8 +248,8 @@ export function AmIsAreA1LessonView({
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`rounded-lg px-3 py-1.5 font-bold transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-xs'
-                  : 'text-[#5a6072] hover:bg-slate-100 hover:text-[#202438]'
+                  ? 'bg-student-primary text-white shadow-xs'
+                  : 'text-student-muted hover:bg-slate-100 hover:text-student-ink'
               }`}
             >
               {tab.label}
@@ -258,17 +264,17 @@ export function AmIsAreA1LessonView({
             SECTION 1: VIDEO MASTERCLASS PLACE
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-sm">
+          <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-sm">
             <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <VideoIcon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#202438]">
+                  <h3 className="text-base font-extrabold text-student-ink">
                     Is, Am, Are Masterclass (सहायक क्रियाएँ वीडियो क्लास)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Watch the instructor explain the core rules of Is, Am, and Are with practical sentences.
                   </p>
                 </div>
@@ -276,7 +282,7 @@ export function AmIsAreA1LessonView({
 
               {/* Playback speed selector */}
               <div className="flex items-center gap-1.5 self-start sm:self-auto">
-                <span className="text-[11px] font-semibold text-[#73798b]">Video Speed:</span>
+                <span className="text-[11px] font-semibold text-student-muted">Video Speed:</span>
                 {[0.75, 1, 1.25, 1.5].map((speed) => (
                   <button
                     key={speed}
@@ -284,8 +290,8 @@ export function AmIsAreA1LessonView({
                     onClick={() => handleVideoSpeedChange(speed)}
                     className={`rounded-md px-2 py-0.5 text-xs font-bold transition-all ${
                       videoPlaybackRate === speed
-                        ? 'bg-[#5555d9] text-white'
-                        : 'bg-slate-100 text-[#5a6072] hover:bg-slate-200'
+                        ? 'bg-student-primary text-white'
+                        : 'bg-slate-100 text-student-muted hover:bg-slate-200'
                     }`}
                   >
                     {speed}×
@@ -311,11 +317,11 @@ export function AmIsAreA1LessonView({
               </video>
 
               {/* Masterclass visual overlay placeholder when video has no stream */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950 via-slate-900 to-indigo-950 p-6 text-center">
-                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5555d9]/30 text-white shadow-lg backdrop-blur-md border border-white/20">
-                  <VideoIcon className="h-8 w-8 text-[#a5a4ff]" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950 via-slate-900 to-student-primary p-6 text-center">
+                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-student-primary/30 text-white shadow-lg backdrop-blur-md border border-white/20">
+                  <VideoIcon className="h-8 w-8 text-student-soft" />
                 </div>
-                <span className="rounded-full bg-[#5555d9] px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
+                <span className="rounded-full bg-student-primary px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
                   English Masterclass · Helping Verbs
                 </span>
                 <h4 className="mt-3 text-xl font-black text-white sm:text-2xl">
@@ -355,7 +361,7 @@ export function AmIsAreA1LessonView({
               />
             </div>
 
-            <p className="mt-3 text-xs text-[#73798b] italic">
+            <p className="mt-3 text-xs text-student-muted italic">
               💡 Tip: Click any speaker icon below to listen to the accurate spoken English pronunciation!
             </p>
           </section>
@@ -367,16 +373,16 @@ export function AmIsAreA1LessonView({
         {(activeTab === 'all' || activeTab === 'rules') && (
           <section className="space-y-6">
             {/* Overview / Introduction Card */}
-            <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-sm">
+            <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-sm">
               <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <Sparkles className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#202438]">
+                  <h3 className="text-base font-extrabold text-student-ink">
                     Is, Am, Are (हूँ, है, हैं) – Helping Verbs की पहचान
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Is, Am और Are को Helping Verbs (सहायक क्रियाएँ) कहते हैं। इनका प्रयोग किसी व्यक्ति या वस्तु के बारे में बताने के लिए किया जाता है।
                   </p>
                 </div>
@@ -385,7 +391,7 @@ export function AmIsAreA1LessonView({
               {/* Table of Use */}
               <div className="overflow-x-auto rounded-xl border border-slate-200 mb-5">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 font-bold text-[#202438] uppercase tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-100 font-bold text-student-ink uppercase tracking-wider border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-3">Subject (कर्ता)</th>
                       <th className="px-4 py-3">Helping Verb</th>
@@ -397,14 +403,14 @@ export function AmIsAreA1LessonView({
                   <tbody className="divide-y divide-slate-100">
                     {HELPING_VERB_RULES.map((row) => (
                       <tr key={row.subject} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-4 py-3 font-extrabold text-[#5555d9] text-sm">
+                        <td className="px-4 py-3 font-extrabold text-student-primary text-sm">
                           {row.subject}
                         </td>
                         <td className="px-4 py-3">
                           <span
                             className={`rounded-md px-2.5 py-1 font-bold text-xs ${
                               row.helpingVerb === 'Am'
-                                ? 'bg-purple-100 text-purple-800'
+                                ? 'bg-student-soft text-student-primary'
                                 : row.helpingVerb === 'Is'
                                 ? 'bg-blue-100 text-blue-800'
                                 : 'bg-emerald-100 text-emerald-800'
@@ -414,7 +420,7 @@ export function AmIsAreA1LessonView({
                           </span>
                         </td>
                         <td className="px-4 py-3 font-medium text-slate-700">{row.hindiMeaning}</td>
-                        <td className="px-4 py-3 font-semibold text-[#202438]">
+                        <td className="px-4 py-3 font-semibold text-student-ink">
                           <span>{row.exampleEn}</span>
                           <span className="block text-[11px] text-slate-500 font-normal">
                             {row.exampleHi}
@@ -424,7 +430,7 @@ export function AmIsAreA1LessonView({
                           <button
                             type="button"
                             onClick={() => speakText(row.exampleEn, `rule_${row.subject}`)}
-                            className="rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-[#eeedff] hover:text-[#5555d9] cursor-pointer"
+                            className="rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-student-soft hover:text-student-primary cursor-pointer"
                             title="Listen"
                           >
                             <Volume2 className="h-3.5 w-3.5" />
@@ -437,19 +443,19 @@ export function AmIsAreA1LessonView({
               </div>
 
               {/* Easy Rule Card */}
-              <div className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/60 p-4 sm:p-5">
-                <div className="flex items-center gap-2 mb-2 text-indigo-950 font-extrabold text-sm">
-                  <Info className="h-4 w-4 text-indigo-700" />
+              <div className="rounded-2xl border-2 border-student-primary/25 bg-student-soft/60 p-4 sm:p-5">
+                <div className="flex items-center gap-2 mb-2 text-student-primary font-extrabold text-sm">
+                  <Info className="h-4 w-4 text-student-primary" />
                   <span>Easy Rule (आसान नियम):</span>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-3">
                   {EASY_RULES.map((er, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border border-indigo-100 bg-white p-3 shadow-2xs"
+                      className="rounded-xl border border-student-primary/25 bg-white p-3 shadow-card"
                     >
-                      <p className="font-extrabold text-[#202438] text-xs">{er.ruleHi}</p>
-                      <p className="text-[11px] text-indigo-700 mt-0.5">{er.ruleEn}</p>
+                      <p className="font-extrabold text-student-ink text-xs">{er.ruleHi}</p>
+                      <p className="text-[11px] text-student-primary mt-0.5">{er.ruleEn}</p>
                     </div>
                   ))}
                 </div>
@@ -457,16 +463,16 @@ export function AmIsAreA1LessonView({
             </div>
 
             {/* Examples Group by Verb (Am, Is, Are) */}
-            <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#202438]">
+                  <h3 className="text-base font-extrabold text-student-ink">
                     2. Examples (उदाहरण) – Am, Is, Are
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Click any speaker icon to listen to the accurate pronunciation.
                   </p>
                 </div>
@@ -476,13 +482,13 @@ export function AmIsAreA1LessonView({
                 {EXAMPLE_GROUPS.map((group) => (
                   <div
                     key={group.verb}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs hover:shadow-md transition-all"
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-card hover:shadow-md transition-all"
                   >
                     <div>
                       {/* Top Verb Pill */}
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
                         <div className="flex items-center gap-2">
-                          <span className={`rounded-xl bg-gradient-to-r ${group.color} px-3 py-1 text-sm font-black text-white shadow-2xs`}>
+                          <span className={`rounded-xl bg-gradient-to-r ${group.color} px-3 py-1 text-sm font-black text-white shadow-card`}>
                             {group.verb}
                           </span>
                           <span className="text-xs font-bold text-slate-700">
@@ -502,13 +508,13 @@ export function AmIsAreA1LessonView({
                             className="rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 flex items-center justify-between gap-2 text-xs"
                           >
                             <div>
-                              <span className="font-bold text-[#202438] block">{sent.en}</span>
+                              <span className="font-bold text-student-ink block">{sent.en}</span>
                               <span className="text-[11px] text-slate-500">{sent.hi}</span>
                             </div>
                             <button
                               type="button"
                               onClick={() => speakText(sent.en, `ex_${group.verb}_${sIdx}`)}
-                              className="text-slate-400 hover:text-[#5555d9] p-1 cursor-pointer shrink-0"
+                              className="text-slate-400 hover:text-student-primary p-1 cursor-pointer shrink-0"
                               title="Listen"
                             >
                               <Volume2 className="h-3.5 w-3.5" />
@@ -530,16 +536,16 @@ export function AmIsAreA1LessonView({
         {(activeTab === 'all' || activeTab === 'negative_questions') && (
           <section className="space-y-6">
             {/* Negative Sentences */}
-            <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-sm">
+            <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-sm">
               <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
                   <MinusCircle className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#202438]">
+                  <h3 className="text-base font-extrabold text-student-ink">
                     3. Negative Sentences (नकारात्मक वाक्य)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Negative sentences बनाने के लिए <strong>Is, Am, Are</strong> के बाद <strong>Not</strong> लगाते हैं।
                   </p>
                 </div>
@@ -547,7 +553,7 @@ export function AmIsAreA1LessonView({
 
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 font-bold text-[#202438] uppercase tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-100 font-bold text-student-ink uppercase tracking-wider border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-3 text-emerald-800">Positive Sentence</th>
                       <th className="px-4 py-3 text-rose-800">Negative Sentence (+ Not)</th>
@@ -569,7 +575,7 @@ export function AmIsAreA1LessonView({
                           <button
                             type="button"
                             onClick={() => speakText(row.negative, `neg_${idx}`)}
-                            className="rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-[#eeedff] hover:text-[#5555d9] cursor-pointer"
+                            className="rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-student-soft hover:text-student-primary cursor-pointer"
                             title="Listen"
                           >
                             <Volume2 className="h-3.5 w-3.5" />
@@ -583,16 +589,16 @@ export function AmIsAreA1LessonView({
             </div>
 
             {/* Question Sentences */}
-            <div className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-sm">
+            <div className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-sm">
               <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                   <HelpCircle className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#202438]">
+                  <h3 className="text-base font-extrabold text-student-ink">
                     4. Question Sentences (प्रश्नवाचक वाक्य)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     प्रश्न बनाने के लिए <strong>Is, Am, Are</strong> को वाक्य की शुरुआत में लगाते हैं।
                   </p>
                 </div>
@@ -602,7 +608,7 @@ export function AmIsAreA1LessonView({
                 {QUESTION_SENTENCES.map((qItem, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 flex items-center justify-between gap-3 text-xs shadow-2xs hover:bg-amber-50 transition-all"
+                    className="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 flex items-center justify-between gap-3 text-xs shadow-card hover:bg-amber-50 transition-all"
                   >
                     <div>
                       <span className="font-extrabold text-amber-950 text-sm block">
@@ -629,7 +635,7 @@ export function AmIsAreA1LessonView({
             SECTION 4: PAGINATED QUIZ (20 MCQS)
         ══════════════════════════════════════════════════════════════ */}
         {(activeTab === 'all' || activeTab === 'quiz') && (
-          <section className="rounded-2xl border-2 border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-sm space-y-6">
+          <section className="rounded-2xl border-2 border-student-border bg-white p-5 sm:p-6 shadow-sm space-y-6">
             {/* Quiz Top Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">
@@ -637,10 +643,10 @@ export function AmIsAreA1LessonView({
                   <ListChecks className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#202438]">
+                  <h3 className="text-base font-extrabold text-student-ink">
                     Practice Exercise – 20 MCQs (Paginated Quiz)
                   </h3>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     Instructions: Choose the correct answer. (सही उत्तर चुनें।)
                   </p>
                 </div>
@@ -649,12 +655,12 @@ export function AmIsAreA1LessonView({
               {/* Progress status */}
               <div className="flex items-center gap-3">
                 <div className="text-right">
-                  <span className="text-xs font-bold text-[#202438]">
+                  <span className="text-xs font-bold text-student-ink">
                     {answeredCount} / {totalQuestions} answered
                   </span>
                   <div className="mt-1 h-2 w-32 overflow-hidden rounded-full bg-slate-100 border border-slate-200">
                     <div
-                      className="h-full bg-gradient-to-r from-[#5555d9] to-emerald-500 transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-student-primary to-emerald-500 transition-all duration-300"
                       style={{ width: `${(answeredCount / totalQuestions) * 100}%` }}
                     />
                   </div>
@@ -665,7 +671,7 @@ export function AmIsAreA1LessonView({
                     type="button"
                     onClick={handleSubmitQuiz}
                     disabled={answeredCount === 0}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-sm cursor-pointer disabled:opacity-40"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-sm cursor-pointer disabled:opacity-40"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     <span>Submit Quiz</span>
@@ -674,7 +680,7 @@ export function AmIsAreA1LessonView({
                   <button
                     type="button"
                     onClick={handleRetakeQuiz}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-[#202438] hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-student-ink hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Retake Quiz</span>
@@ -707,9 +713,9 @@ export function AmIsAreA1LessonView({
                       }}
                       className={`h-8 w-8 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center ${
                         isCurrent
-                          ? 'ring-2 ring-[#5555d9] bg-[#5555d9] text-white shadow-xs'
+                          ? 'ring-2 ring-student-primary bg-student-primary text-white shadow-xs'
                           : isAnswered
-                          ? 'bg-emerald-600 text-white shadow-2xs'
+                          ? 'bg-emerald-600 text-white shadow-card'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                       title={`Question ${q.id}: ${isAnswered ? 'Answered' : 'Unanswered'}`}
@@ -723,11 +729,11 @@ export function AmIsAreA1LessonView({
 
             {/* ── ACTIVE QUESTION CARD ── */}
             {activeQuestion && (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 sm:p-6 shadow-2xs">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 sm:p-6 shadow-card">
                 {/* Question Header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3 mb-4">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-lg bg-white border border-slate-200 px-3 py-1 text-xs font-black text-[#5555d9] shadow-2xs">
+                    <span className="rounded-lg bg-white border border-slate-200 px-3 py-1 text-xs font-black text-student-primary shadow-card">
                       Q{activeQuestion.id} of {totalQuestions}
                     </span>
                     <span className="rounded-lg bg-blue-100 text-blue-800 border border-blue-200 px-2.5 py-1 text-[11px] font-extrabold">
@@ -746,16 +752,16 @@ export function AmIsAreA1LessonView({
                         `q_${activeQuestion.id}`
                       )
                     }
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-all shadow-2xs cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-student-ink hover:bg-slate-100 transition-all shadow-card cursor-pointer"
                   >
-                    <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+                    <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                     <span>Listen Question</span>
                   </button>
                 </div>
 
                 {/* Question Text */}
                 <div className="mb-5 space-y-1">
-                  <h4 className="text-base sm:text-lg font-extrabold text-[#202438] leading-snug">
+                  <h4 className="text-base sm:text-lg font-extrabold text-student-ink leading-snug">
                     {activeQuestion.questionEn}
                   </h4>
                   <p className="text-sm text-slate-600 font-medium">{activeQuestion.questionHi}</p>
@@ -773,15 +779,15 @@ export function AmIsAreA1LessonView({
                         onClick={() => handleSelectOption(activeQuestion.id, opt.id)}
                         className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
                           isSelected
-                            ? 'border-[#5555d9] bg-[#eeedff]/80 text-[#202438] shadow-xs ring-1 ring-[#5555d9]'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/80 text-[#3b4154]'
+                            ? 'border-student-primary bg-student-soft/80 text-student-ink shadow-xs ring-1 ring-student-primary'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/80 text-student-ink'
                         }`}
                       >
                         {/* Selector check/circle badge */}
                         <div
                           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black transition-all ${
                             isSelected
-                              ? 'bg-[#5555d9] text-white'
+                              ? 'bg-student-primary text-white'
                               : 'bg-slate-100 text-slate-600 border border-slate-200'
                           }`}
                         >
@@ -805,7 +811,7 @@ export function AmIsAreA1LessonView({
                       stopAudio();
                       setCurrentQuestionIdx((prev) => Math.max(0, prev - 1));
                     }}
-                    className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#202438] hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-40"
+                    className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-student-ink hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     <span>Previous Question</span>
@@ -824,7 +830,7 @@ export function AmIsAreA1LessonView({
                           Math.min(totalQuestions - 1, prev + 1)
                         );
                       }}
-                      className="flex items-center gap-1 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-1 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                     >
                       <span>Next Question</span>
                       <ChevronRight className="h-4 w-4" />
@@ -849,7 +855,7 @@ export function AmIsAreA1LessonView({
             {quizSubmitted && (
               <div className="space-y-6 pt-4 border-t border-slate-100">
                 {/* Result Hero Banner */}
-                <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-6 text-white shadow-md">
+                <div className="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-student-primary p-6 text-white shadow-md">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-xs text-white">
@@ -898,7 +904,7 @@ export function AmIsAreA1LessonView({
                 {/* Comprehensive Answer Review List */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h4 className="text-sm font-extrabold text-[#202438]">
+                    <h4 className="text-sm font-extrabold text-student-ink">
                       Comprehensive Answer Key &amp; Explanations (उत्तरमाला एवं व्याख्या)
                     </h4>
                     <span className="text-xs font-bold text-slate-500">
@@ -923,7 +929,7 @@ export function AmIsAreA1LessonView({
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2 mb-1.5">
-                            <span className="font-bold text-[#202438]">
+                            <span className="font-bold text-student-ink">
                               Q{q.id}. {q.questionEn}
                             </span>
                             <span
@@ -974,5 +980,16 @@ export function AmIsAreA1LessonView({
         )}
       </div>
     </main>
+  );
+}
+
+type AmIsAreA1LessonViewBlocks = AmIsAreA1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function AmIsAreA1LessonView(props: AmIsAreA1LessonViewProps) {
+  return (
+    <LessonContentGate<AmIsAreA1LessonViewBlocks> lessonKey="a1_u04_am_is_are">
+      {(content) => <AmIsAreA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

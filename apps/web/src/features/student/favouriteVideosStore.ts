@@ -1,8 +1,12 @@
-import {
-  DATABASE_SYLLABUS_SPACES,
-  type SyllabusNodeItem,
-  type SyllabusSpace,
-} from './syllabus-data';
+import { DATABASE_SYLLABUS_SPACES } from './content/english-lab-content';
+import type { SyllabusNodeItem, SyllabusSpace } from './content/types/syllabus-data';
+// Content now comes from the database (loaded by content/LearningContentGate).
+// Original import, kept for reference:
+// import {
+//   DATABASE_SYLLABUS_SPACES,
+//   type SyllabusNodeItem,
+//   type SyllabusSpace,
+// } from './syllabus-data';
 
 export interface FavouriteVideoItem {
   id: string; // unique video id or url

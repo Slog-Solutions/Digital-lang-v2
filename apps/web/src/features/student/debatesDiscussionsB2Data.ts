@@ -404,7 +404,7 @@ export const DEBATES_DISCUSSIONS_B2_DATA = {
         speaker: 'Adjudicator / Moderator (Conclusion)',
         role: 'Conclusion',
         roleHindi: 'निष्कर्ष',
-        badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+        badgeColor: 'bg-student-soft text-student-primary border-student-primary/30',
         speechEnglish:
           "Both sides have presented valid arguments. Online education offers flexibility, while classroom education provides direct interaction and practical experience. The best learning method may depend on students' needs and the subject being taught.",
         speechHindi:

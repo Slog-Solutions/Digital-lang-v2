@@ -59,7 +59,7 @@ export const ARTICLE_CATEGORIES: ArticleCategory[] = [
   {
     article: 'A',
     hindiMeaning: 'एक',
-    badgeColor: 'from-blue-600 to-indigo-600',
+    badgeColor: 'from-student-primary to-brand-muted',
     explanationHi:
       'A का प्रयोग किसी एक व्यक्ति, वस्तु या जानवर के लिए करते हैं, जब उसके नाम की शुरुआत consonant sound (व्यंजन ध्वनि) से होती है।',
     words: [
@@ -82,7 +82,7 @@ export const ARTICLE_CATEGORIES: ArticleCategory[] = [
   {
     article: 'An',
     hindiMeaning: 'एक',
-    badgeColor: 'from-purple-600 to-pink-600',
+    badgeColor: 'from-teal-700 to-student-primary',
     explanationHi:
       'An का प्रयोग किसी एक व्यक्ति, वस्तु या जानवर के लिए करते हैं, जब उसके नाम की शुरुआत vowel sound (स्वर ध्वनि: A, E, I, O, U) से होती है।',
     words: [

@@ -27,17 +27,21 @@ import {
   Mic,
   Compass,
 } from 'lucide-react';
-import {
-  STRESS_RHYTHM_B1_DATA,
-  type WordStressItem,
-  type StressExerciseQuestion,
-} from './stressRhythmB1Data';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b1_u07_stress_rhythm).
+// Original import, kept for reference:
+// import {
+//   STRESS_RHYTHM_B1_DATA,
+//   type WordStressItem,
+//   type StressExerciseQuestion,
+// } from './stressRhythmB1Data';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   recordExerciseAttempt,
   getActiveLessonDurationSeconds,
   formatDurationCompact,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { WordStressItem, StressExerciseQuestion, StressRhythmB1DataContent } from './content/types/stressRhythmB1Data';
 
 interface StressRhythmLessonViewProps {
   onBackToDashboard: () => void;
@@ -47,13 +51,15 @@ interface StressRhythmLessonViewProps {
   studentName?: string;
 }
 
-export function StressRhythmLessonView({
+function StressRhythmLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: StressRhythmLessonViewProps) {
+  content,
+}: StressRhythmLessonViewProps & { content: StressRhythmLessonViewBlocks }) {
+  const { STRESS_RHYTHM_B1_DATA } = content;
   // Active lesson duration tracking
   const lessonOpenedAtRef = useRef<number>(Date.now());
   const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
@@ -289,9 +295,9 @@ export function StressRhythmLessonView({
   );
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] bg-white/95 px-6 py-3.5 shadow-xs backdrop-blur-md">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-6 py-3.5 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -299,21 +305,21 @@ export function StressRhythmLessonView({
               stopAudio();
               onBackToDashboard();
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#d3d6e0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#50576b] hover:bg-[#f1f3f7] hover:text-[#202438] transition-all cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-3.5 py-1.5 text-xs font-semibold text-student-muted hover:bg-student-canvas hover:text-student-ink transition-all cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dashboard</span>
           </button>
-          <div className="h-4 w-px bg-[#e2e4ea]" />
+          <div className="h-4 w-px bg-student-border" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#5555d9]/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#5555d9] uppercase">
+              <span className="rounded-md bg-student-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-student-primary uppercase">
                 {STRESS_RHYTHM_B1_DATA.level}
               </span>
-              <h1 className="text-sm font-bold text-[#202438]">
+              <h1 className="text-sm font-bold text-student-ink">
                 {STRESS_RHYTHM_B1_DATA.title}
               </h1>
-              <span className="text-xs text-[#73798b]">
+              <span className="text-xs text-student-muted">
                 ({STRESS_RHYTHM_B1_DATA.hindiTitle})
               </span>
             </div>
@@ -323,15 +329,15 @@ export function StressRhythmLessonView({
         {/* Right side controls */}
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Active Lesson Duration */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#e2e4ea] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-            <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+            <Clock3 className="h-3.5 w-3.5 text-student-primary" />
             <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
           </div>
 
           {/* Audio speed toggle */}
-          <div className="flex items-center gap-1 rounded-xl border border-[#e2e4ea] bg-[#f8f9fb] p-1 text-xs">
-            <Volume2 className="h-3.5 w-3.5 text-[#73798b] ml-1" />
-            <span className="text-[11px] font-medium text-[#73798b] mr-1">Speed:</span>
+          <div className="flex items-center gap-1 rounded-xl border border-student-border bg-student-canvas p-1 text-xs">
+            <Volume2 className="h-3.5 w-3.5 text-student-muted ml-1" />
+            <span className="text-[11px] font-medium text-student-muted mr-1">Speed:</span>
             {([0.75, 1, 1.25] as const).map((spd) => (
               <button
                 key={spd}
@@ -339,8 +345,8 @@ export function StressRhythmLessonView({
                 onClick={() => setAudioSpeed(spd)}
                 className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
                   audioSpeed === spd
-                    ? 'bg-[#5555d9] text-white shadow-xs'
-                    : 'text-[#50576b] hover:text-[#202438]'
+                    ? 'bg-student-primary text-white shadow-xs'
+                    : 'text-student-muted hover:text-student-ink'
                 }`}
               >
                 {spd}×
@@ -361,7 +367,7 @@ export function StressRhythmLessonView({
 
           <a
             href="#quiz-section"
-            className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#4343c4] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
           >
             <Activity className="h-3.5 w-3.5" />
             <span>Practice Quiz (5 Qs)</span>
@@ -374,20 +380,20 @@ export function StressRhythmLessonView({
         <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#1b223c] via-[#242b52] to-[#393566] p-6 text-white shadow-xl">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-indigo-200">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-student-soft">
                 <Music className="h-3.5 w-3.5 text-amber-300" />
                 <span>B1 Intermediate • Natural Spoken English Cadence</span>
               </div>
               <h2 className="text-2xl font-black tracking-tight text-white md:text-3xl">
                 {STRESS_RHYTHM_B1_DATA.title}{' '}
-                <span className="text-lg font-bold text-indigo-200">
+                <span className="text-lg font-bold text-student-soft">
                   ({STRESS_RHYTHM_B1_DATA.hindiTitle})
                 </span>
               </h2>
-              <p className="text-sm font-medium text-indigo-100/90 leading-relaxed">
+              <p className="text-sm font-medium text-student-soft/90 leading-relaxed">
                 {STRESS_RHYTHM_B1_DATA.subtitle}
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-indigo-200/80">
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-student-soft/80">
                 <span className="flex items-center gap-1.5">
                   <Activity className="h-4 w-4 text-emerald-400" />
                   Word & Syllable Stress
@@ -405,14 +411,14 @@ export function StressRhythmLessonView({
 
             {/* Quick jump anchor card */}
             <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-md border border-white/10 text-center shrink-0">
-              <div className="text-xs uppercase font-bold text-indigo-200 tracking-wider">
+              <div className="text-xs uppercase font-bold text-student-soft tracking-wider">
                 Practical Exercises
               </div>
               <div className="text-3xl font-black text-amber-300 mt-1">5 Questions</div>
-              <div className="text-[11px] text-indigo-100/80 mt-0.5">Identify Stressed Word</div>
+              <div className="text-[11px] text-student-soft/80 mt-0.5">Identify Stressed Word</div>
               <a
                 href="#quiz-section"
-                className="mt-3 block rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-[#202438] hover:bg-indigo-50 transition-all cursor-pointer"
+                className="mt-3 block rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-student-ink hover:bg-student-soft transition-all cursor-pointer"
               >
                 Start Quiz
               </a>
@@ -421,22 +427,22 @@ export function StressRhythmLessonView({
         </div>
 
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
-        <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#e2e4ea] px-5 py-3.5 bg-[#fafbfd]">
+        <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-student-border px-5 py-3.5 bg-student-canvas">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-[#5555d9]/10 p-2 text-[#5555d9]">
+              <div className="rounded-lg bg-student-primary/10 p-2 text-student-primary">
                 <VideoIcon className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#202438]">
+                <h3 className="text-sm font-bold text-student-ink">
                   {STRESS_RHYTHM_B1_DATA.video.title}
                 </h3>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   {STRESS_RHYTHM_B1_DATA.video.description}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-[#5555d9] border border-indigo-100">
+            <span className="rounded-full bg-student-soft px-2.5 py-1 text-[11px] font-bold text-student-primary border border-student-primary/25">
               Masterclass Video
             </span>
           </div>
@@ -455,7 +461,7 @@ export function StressRhythmLessonView({
                 <button
                   type="button"
                   onClick={toggleVideoPlay}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-[#5555d9] text-white shadow-xl hover:scale-110 hover:bg-[#4343c4] transition-all cursor-pointer"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-student-primary text-white shadow-xl hover:scale-110 hover:bg-student-primary-hover transition-all cursor-pointer"
                 >
                   <Play className="h-7 w-7 ml-1" />
                 </button>
@@ -470,7 +476,7 @@ export function StressRhythmLessonView({
               <button
                 type="button"
                 onClick={toggleVideoPlay}
-                className="text-white hover:text-indigo-300 transition-colors cursor-pointer"
+                className="text-white hover:text-student-soft transition-colors cursor-pointer"
               >
                 {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
               </button>
@@ -488,7 +494,7 @@ export function StressRhythmLessonView({
                 max="100"
                 value={videoProgress}
                 onChange={handleVideoSeek}
-                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-[#5555d9]"
+                className="flex-1 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-student-primary"
               />
 
               <button
@@ -505,17 +511,17 @@ export function StressRhythmLessonView({
         {/* ── SECTION 1: WHAT IS STRESS? ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <Activity className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               1. What is Stress? / स्ट्रेस क्या है?
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* English Explanation */}
-            <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm space-y-2">
-              <div className="flex items-center justify-between pb-2 border-b border-indigo-50">
-                <span className="text-xs font-bold uppercase text-[#5555d9] tracking-wider">
+            <div className="rounded-2xl border border-student-primary/25 bg-white p-5 shadow-sm space-y-2">
+              <div className="flex items-center justify-between pb-2 border-b border-student-primary/25">
+                <span className="text-xs font-bold uppercase text-student-primary tracking-wider">
                   English Explanation
                 </span>
                 <button
@@ -525,16 +531,16 @@ export function StressRhythmLessonView({
                       'Stress means giving extra emphasis to a particular word or part of a word while speaking. When we speak English, we do not pronounce every word with equal force. Some words are spoken more strongly, clearly, or loudly than others.'
                     )
                   }
-                  className="text-[#5555d9] hover:underline text-xs flex items-center gap-1 cursor-pointer"
+                  className="text-student-primary hover:underline text-xs flex items-center gap-1 cursor-pointer"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   Listen
                 </button>
               </div>
-              <p className="text-xs text-[#202438] leading-relaxed font-medium">
+              <p className="text-xs text-student-ink leading-relaxed font-medium">
                 Stress means giving extra emphasis to a particular word or part of a word while speaking.
               </p>
-              <p className="text-xs text-[#50576b] leading-relaxed">
+              <p className="text-xs text-student-muted leading-relaxed">
                 When we speak English, we do not pronounce every word with equal force. Some words are spoken more strongly, clearly, or loudly than others.
               </p>
             </div>
@@ -550,24 +556,24 @@ export function StressRhythmLessonView({
               <p className="text-xs text-[#4a3b1a] leading-relaxed font-medium">
                 Stress का अर्थ है बोलते समय किसी विशेष शब्द या शब्द के किसी हिस्से पर अधिक जोर देना।
               </p>
-              <p className="text-xs text-[#50576b] leading-relaxed">
+              <p className="text-xs text-student-muted leading-relaxed">
                 जब हम अंग्रेज़ी बोलते हैं, तो हर शब्द पर समान जोर नहीं देते। कुछ शब्दों को दूसरे शब्दों की तुलना में अधिक स्पष्टता और जोर से बोलते हैं।
               </p>
             </div>
           </div>
 
           {/* Example 1: Word Stress Table */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs space-y-3">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#202438]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-student-ink">
                   Example 1: Word Stress / शब्दों में स्ट्रेस
                 </h4>
-                <p className="text-[11px] text-[#73798b]">
+                <p className="text-[11px] text-student-muted">
                   Look at these examples. The capital letters show where to give more stress.
                 </p>
               </div>
-              <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#5555d9]">
+              <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-bold text-student-primary">
                 8 Core Words
               </span>
             </div>
@@ -576,25 +582,25 @@ export function StressRhythmLessonView({
               {STRESS_RHYTHM_B1_DATA.wordStressExamples.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-[#e2e4ea] bg-[#fafbfd] p-3 hover:border-[#5555d9]/50 transition-all flex flex-col justify-between"
+                  className="rounded-xl border border-student-border bg-student-canvas p-3 hover:border-student-primary/50 transition-all flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-black text-[#202438]">
+                    <span className="text-sm font-black text-student-ink">
                       {item.word}
                     </span>
                     <button
                       type="button"
                       onClick={() => speakText(item.word)}
-                      className="text-[#73798b] hover:text-[#5555d9] p-0.5 cursor-pointer"
+                      className="text-student-muted hover:text-student-primary p-0.5 cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                   <div className="mt-2 text-xs">
-                    <span className="text-[11px] text-[#5555d9] font-bold block">
+                    <span className="text-[11px] text-student-primary font-bold block">
                       Pattern: {item.stressPattern}
                     </span>
-                    <span className="text-[#73798b] block mt-0.5">
+                    <span className="text-student-muted block mt-0.5">
                       {item.hindiMeaning}
                     </span>
                   </div>
@@ -603,45 +609,45 @@ export function StressRhythmLessonView({
             </div>
 
             {/* Important Rule */}
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5">
-              <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block mb-1">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/60 p-3.5">
+              <span className="text-xs font-black uppercase text-student-primary tracking-wider block mb-1">
                 Important Rule / महत्वपूर्ण नियम:
               </span>
-              <p className="text-xs text-[#202438] leading-relaxed">
+              <p className="text-xs text-student-ink leading-relaxed">
                 In many English words, one part is more prominent than the others. Students should learn the natural pronunciation of each word by listening and repeating.
               </p>
-              <p className="text-[11px] text-[#50576b] mt-1">
+              <p className="text-[11px] text-student-muted mt-1">
                 अंग्रेज़ी के कई शब्दों में एक हिस्सा बाकी हिस्सों की तुलना में अधिक प्रमुख होता है। विद्यार्थियों को सुनकर और दोहराकर प्रत्येक शब्द का सही उच्चारण सीखना चाहिए।
               </p>
             </div>
           </div>
 
           {/* Practice 1: Identify the Stressed Part Table */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#202438]">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-student-ink">
               Practice 1: Identify the stressed part / स्ट्रेस वाले हिस्से की पहचान करें
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               {STRESS_RHYTHM_B1_DATA.practice1WordList.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-[#e2e4ea] bg-white p-3 hover:border-[#5555d9] transition-all"
+                  className="rounded-xl border border-student-border bg-white p-3 hover:border-student-primary transition-all"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-[#202438]">{item.word}</span>
+                    <span className="text-xs font-black text-student-ink">{item.word}</span>
                     <button
                       type="button"
                       onClick={() => speakText(item.word)}
-                      className="text-[#73798b] hover:text-[#5555d9] cursor-pointer"
+                      className="text-student-muted hover:text-student-primary cursor-pointer"
                     >
                       <Volume2 className="h-3 w-3" />
                     </button>
                   </div>
                   <div className="mt-1.5 text-[11px]">
-                    <span className="rounded bg-indigo-100 text-indigo-900 font-bold px-1.5 py-0.2">
+                    <span className="rounded bg-student-soft text-student-primary font-bold px-1.5 py-0.2">
                       Stressed: {item.stressedPart}
                     </span>
-                    <span className="text-[#73798b] block mt-1">{item.hindiMeaning}</span>
+                    <span className="text-student-muted block mt-1">{item.hindiMeaning}</span>
                   </div>
                 </div>
               ))}
@@ -652,23 +658,23 @@ export function StressRhythmLessonView({
         {/* ── SECTION 2: TYPES OF STRESS ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <Layers className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               2. Types of Stress / स्ट्रेस के प्रकार
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* A. Word Stress */}
-            <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs space-y-3 flex flex-col justify-between">
+            <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3 flex flex-col justify-between">
               <div>
-                <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block">
+                <span className="text-xs font-black uppercase text-student-primary tracking-wider block">
                   A. Word Stress / शब्दों में स्ट्रेस
                 </span>
-                <p className="text-xs text-[#202438] font-medium leading-relaxed mt-1">
+                <p className="text-xs text-student-ink font-medium leading-relaxed mt-1">
                   Word stress means giving more emphasis to one part of a word than the other parts.
                 </p>
-                <p className="text-[11px] text-[#50576b] mt-0.5">
+                <p className="text-[11px] text-student-muted mt-0.5">
                   Word Stress का अर्थ है किसी शब्द के एक हिस्से पर बाकी हिस्सों की तुलना में अधिक जोर देना।
                 </p>
 
@@ -684,11 +690,11 @@ export function StressRhythmLessonView({
                       key={idx}
                       type="button"
                       onClick={() => speakText(w.en)}
-                      className="rounded-xl border border-[#e2e4ea] bg-[#fafbfd] px-3 py-1.5 text-xs font-bold text-[#202438] hover:border-[#5555d9] hover:bg-white transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="rounded-xl border border-student-border bg-student-canvas px-3 py-1.5 text-xs font-bold text-student-ink hover:border-student-primary hover:bg-white transition-all flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Volume1 className="h-3 w-3 text-[#5555d9]" />
+                      <Volume1 className="h-3 w-3 text-student-primary" />
                       <span>{w.en}</span>
-                      <span className="text-[10px] text-[#73798b]">({w.hi})</span>
+                      <span className="text-[10px] text-student-muted">({w.hi})</span>
                     </button>
                   ))}
                 </div>
@@ -696,15 +702,15 @@ export function StressRhythmLessonView({
             </div>
 
             {/* B. Sentence Stress */}
-            <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs space-y-3 flex flex-col justify-between">
+            <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3 flex flex-col justify-between">
               <div>
-                <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block">
+                <span className="text-xs font-black uppercase text-student-primary tracking-wider block">
                   B. Sentence Stress / वाक्य में स्ट्रेस
                 </span>
-                <p className="text-xs text-[#202438] font-medium leading-relaxed mt-1">
+                <p className="text-xs text-student-ink font-medium leading-relaxed mt-1">
                   Sentence stress means giving more emphasis to important words in a sentence that carry the main meaning.
                 </p>
-                <p className="text-[11px] text-[#50576b] mt-0.5">
+                <p className="text-[11px] text-student-muted mt-0.5">
                   Sentence Stress का अर्थ है वाक्य के महत्वपूर्ण शब्दों पर अधिक जोर देना जो मुख्य अर्थ बताते हैं।
                 </p>
 
@@ -712,16 +718,16 @@ export function StressRhythmLessonView({
                   {STRESS_RHYTHM_B1_DATA.sentenceStressExamples.map((ex) => (
                     <div
                       key={ex.id}
-                      className="rounded-xl border border-indigo-100 bg-[#fbfbff] p-2.5 flex items-center justify-between"
+                      className="rounded-xl border border-student-primary/25 bg-student-canvas p-2.5 flex items-center justify-between"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[#202438]">"{ex.sentenceEnglish}"</p>
-                        <p className="text-[11px] text-[#73798b]">{ex.sentenceHindi}</p>
+                        <p className="text-xs font-bold text-student-ink">"{ex.sentenceEnglish}"</p>
+                        <p className="text-[11px] text-student-muted">{ex.sentenceHindi}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakText(ex.sentenceEnglish)}
-                        className="text-[#5555d9] hover:bg-white p-1 rounded-lg transition-colors cursor-pointer"
+                        className="text-student-primary hover:bg-white p-1 rounded-lg transition-colors cursor-pointer"
                       >
                         <Volume2 className="h-4 w-4" />
                       </button>
@@ -736,8 +742,8 @@ export function StressRhythmLessonView({
         {/* ── SECTION 3: CONTENT WORDS & FUNCTION WORDS ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <Compass className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               3. Content Words and Function Words / मुख्य शब्द और सहायक शब्द
             </h3>
           </div>
@@ -753,7 +759,7 @@ export function StressRhythmLessonView({
                   Receive MORE Stress
                 </span>
               </div>
-              <p className="text-xs text-[#50576b]">
+              <p className="text-xs text-student-muted">
                 These words carry the core message of the sentence.
               </p>
 
@@ -764,10 +770,10 @@ export function StressRhythmLessonView({
                     className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-2.5 flex items-center justify-between text-xs"
                   >
                     <div>
-                      <span className="font-bold text-[#202438]">{cw.typeEnglish}</span>
-                      <p className="text-[11px] text-[#73798b]">{cw.hindiMeaning}</p>
+                      <span className="font-bold text-student-ink">{cw.typeEnglish}</span>
+                      <p className="text-[11px] text-student-muted">{cw.hindiMeaning}</p>
                     </div>
-                    <span className="font-mono font-bold text-emerald-800 bg-white px-2 py-1 rounded-lg border border-emerald-200 shadow-2xs">
+                    <span className="font-mono font-bold text-emerald-800 bg-white px-2 py-1 rounded-lg border border-emerald-200 shadow-card">
                       {cw.examples}
                     </span>
                   </div>
@@ -778,14 +784,14 @@ export function StressRhythmLessonView({
             {/* Function Words Table */}
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                <span className="text-xs font-black uppercase text-[#50576b] tracking-wider">
+                <span className="text-xs font-black uppercase text-student-muted tracking-wider">
                   B. Function Words / सहायक शब्द
                 </span>
-                <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-[#50576b]">
+                <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-student-muted">
                   Receive LESS Stress
                 </span>
               </div>
-              <p className="text-xs text-[#50576b]">
+              <p className="text-xs text-student-muted">
                 These words connect the sentence grammatically and are spoken lightly.
               </p>
 
@@ -793,13 +799,13 @@ export function StressRhythmLessonView({
                 {STRESS_RHYTHM_B1_DATA.functionWords.map((fw, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-[#e2e4ea] bg-[#fafbfd] p-2.5 flex items-center justify-between text-xs"
+                    className="rounded-xl border border-student-border bg-student-canvas p-2.5 flex items-center justify-between text-xs"
                   >
                     <div>
-                      <span className="font-bold text-[#202438]">{fw.typeEnglish}</span>
-                      <p className="text-[11px] text-[#73798b]">{fw.hindiMeaning}</p>
+                      <span className="font-bold text-student-ink">{fw.typeEnglish}</span>
+                      <p className="text-[11px] text-student-muted">{fw.hindiMeaning}</p>
                     </div>
-                    <span className="font-mono font-bold text-[#50576b] bg-white px-2 py-1 rounded-lg border border-[#e2e4ea]">
+                    <span className="font-mono font-bold text-student-muted bg-white px-2 py-1 rounded-lg border border-student-border">
                       {fw.examples}
                     </span>
                   </div>
@@ -809,20 +815,20 @@ export function StressRhythmLessonView({
           </div>
 
           {/* Breakdown Example: The BOY is PLAYING in the PARK */}
-          <div className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f1f5] pb-2">
+          <div className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-student-border pb-2">
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#202438]">
+                <h4 className="text-xs font-black uppercase tracking-wider text-student-ink">
                   Sentence Analysis: "{STRESS_RHYTHM_B1_DATA.sentenceAnalysis.sentenceEnglish}"
                 </h4>
-                <p className="text-[11px] text-[#73798b]">
+                <p className="text-[11px] text-student-muted">
                   {STRESS_RHYTHM_B1_DATA.sentenceAnalysis.sentenceHindi}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => speakText(STRESS_RHYTHM_B1_DATA.sentenceAnalysis.sentenceEnglish)}
-                className="flex items-center gap-1 text-xs font-bold text-[#5555d9] hover:underline cursor-pointer"
+                className="flex items-center gap-1 text-xs font-bold text-student-primary hover:underline cursor-pointer"
               >
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Hear Sentence</span>
@@ -836,16 +842,16 @@ export function StressRhythmLessonView({
                   className={`rounded-xl border p-2.5 text-center ${
                     token.stress === 'More'
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-950 font-black ring-1 ring-emerald-300'
-                      : 'border-[#e2e4ea] bg-[#fafbfd] text-[#73798b]'
+                      : 'border-student-border bg-student-canvas text-student-muted'
                   }`}
                 >
                   <span className="text-sm font-black block">{token.word}</span>
                   <span className={`text-[10px] font-bold block mt-1 uppercase ${
-                    token.stress === 'More' ? 'text-emerald-700' : 'text-[#73798b]'
+                    token.stress === 'More' ? 'text-emerald-700' : 'text-student-muted'
                   }`}>
                     {token.stress} Stress
                   </span>
-                  <span className="text-[10px] text-[#50576b] block mt-0.5">
+                  <span className="text-[10px] text-student-muted block mt-0.5">
                     {token.hindiRole}
                   </span>
                 </div>
@@ -857,21 +863,21 @@ export function StressRhythmLessonView({
         {/* ── SECTION 4: WHAT IS RHYTHM? ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Music className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <Music className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               4. What is Rhythm? / रिदम क्या है?
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm space-y-2">
-              <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block">
+            <div className="rounded-2xl border border-student-primary/25 bg-white p-5 shadow-sm space-y-2">
+              <span className="text-xs font-black uppercase text-student-primary tracking-wider block">
                 English Explanation
               </span>
-              <p className="text-xs text-[#202438] leading-relaxed font-medium">
+              <p className="text-xs text-student-ink leading-relaxed font-medium">
                 Rhythm means the regular flow or pattern of strong and weak sounds while speaking.
               </p>
-              <p className="text-xs text-[#50576b] leading-relaxed">
+              <p className="text-xs text-student-muted leading-relaxed">
                 English speech has a natural rhythm. Important words receive more emphasis, while less important words are spoken more lightly.
               </p>
             </div>
@@ -883,7 +889,7 @@ export function StressRhythmLessonView({
               <p className="text-xs text-[#4a3b1a] leading-relaxed font-medium">
                 Rhythm का अर्थ है बोलते समय तेज और हल्के शब्दों का एक नियमित प्रवाह या लय।
               </p>
-              <p className="text-xs text-[#50576b] leading-relaxed">
+              <p className="text-xs text-student-muted leading-relaxed">
                 अंग्रेज़ी बोलने का एक प्राकृतिक तरीका होता है। महत्वपूर्ण शब्दों पर अधिक जोर दिया जाता है और कम महत्वपूर्ण शब्दों को हल्के तरीके से बोला जाता है।
               </p>
             </div>
@@ -894,10 +900,10 @@ export function StressRhythmLessonView({
             {STRESS_RHYTHM_B1_DATA.rhythmExamples.map((ex) => (
               <div
                 key={ex.id}
-                className="rounded-2xl border border-[#e2e4ea] bg-white p-5 shadow-xs space-y-3 flex flex-col justify-between"
+                className="rounded-2xl border border-student-border bg-white p-5 shadow-xs space-y-3 flex flex-col justify-between"
               >
                 <div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-[#5555d9]">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-student-primary">
                     {ex.title}
                   </h4>
 
@@ -907,7 +913,7 @@ export function StressRhythmLessonView({
                       Without Natural Rhythm (रोबोटिक)
                     </span>
                     <p className="text-xs font-mono font-bold text-red-950">{ex.withoutRhythm}</p>
-                    <p className="text-[11px] text-[#50576b]">{ex.withoutRhythmHindi}</p>
+                    <p className="text-[11px] text-student-muted">{ex.withoutRhythmHindi}</p>
                   </div>
 
                   {/* With Rhythm */}
@@ -925,11 +931,11 @@ export function StressRhythmLessonView({
                       </button>
                     </div>
                     <p className="text-xs font-bold text-emerald-950">{ex.withRhythm}</p>
-                    <p className="text-[11px] text-[#50576b]">{ex.withRhythmHindi}</p>
+                    <p className="text-[11px] text-student-muted">{ex.withRhythmHindi}</p>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#f0f1f5] text-[10px] text-[#50576b] space-y-0.5">
+                <div className="pt-2 border-t border-student-border text-[10px] text-student-muted space-y-0.5">
                   <p>• {ex.notes.strong}</p>
                   <p>• {ex.notes.weak}</p>
                 </div>
@@ -941,27 +947,27 @@ export function StressRhythmLessonView({
         {/* ── SECTION 5: DIFFERENCE BETWEEN STRESS AND RHYTHM ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <Sparkles className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               5. Difference Between Stress and Rhythm / स्ट्रेस और रिदम में अंतर
             </h3>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[#e2e4ea] bg-white shadow-xs">
+          <div className="overflow-hidden rounded-2xl border border-student-border bg-white shadow-xs">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#fafbfd] border-b border-[#e2e4ea] font-bold text-[#202438]">
+                <tr className="bg-student-canvas border-b border-student-border font-bold text-student-ink">
                   <th className="py-3 px-5 w-1/2">Stress / स्ट्रेस</th>
                   <th className="py-3 px-5 w-1/2">Rhythm / रिदम</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f0f1f5]">
+              <tbody className="divide-y divide-student-border">
                 {STRESS_RHYTHM_B1_DATA.stressVsRhythm.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-[#f8f9fb] transition-colors">
-                    <td className="py-3 px-5 text-[#202438] font-medium leading-relaxed">
+                  <tr key={idx} className="hover:bg-student-canvas transition-colors">
+                    <td className="py-3 px-5 text-student-ink font-medium leading-relaxed">
                       {row.stressAspect}
                     </td>
-                    <td className="py-3 px-5 text-[#5555d9] font-medium leading-relaxed">
+                    <td className="py-3 px-5 text-student-primary font-medium leading-relaxed">
                       {row.rhythmAspect}
                     </td>
                   </tr>
@@ -970,15 +976,15 @@ export function StressRhythmLessonView({
             </table>
           </div>
 
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="rounded-2xl border border-student-primary/25 bg-student-soft/70 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <span className="text-xs font-black uppercase text-[#5555d9] tracking-wider block">
+              <span className="text-xs font-black uppercase text-student-primary tracking-wider block">
                 Easy Way to Remember / आसानी से याद रखें:
               </span>
-              <p className="text-xs text-[#202438] font-bold mt-0.5">
+              <p className="text-xs text-student-ink font-bold mt-0.5">
                 • Stress = Where to give emphasis. (कहाँ जोर देना है।)
               </p>
-              <p className="text-xs text-[#202438] font-bold">
+              <p className="text-xs text-student-ink font-bold">
                 • Rhythm = How speech flows. (बोलने में लय कैसे बनी रहती है।)
               </p>
             </div>
@@ -988,8 +994,8 @@ export function StressRhythmLessonView({
         {/* ── SECTION 6: 6 RULES FOR NATURAL ENGLISH RHYTHM ── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-[#5555d9]" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+            <CheckCircle2 className="h-4 w-4 text-student-primary" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
               6. Rules for Natural English Rhythm / प्राकृतिक अंग्रेज़ी रिदम के नियम
             </h3>
           </div>
@@ -998,35 +1004,35 @@ export function StressRhythmLessonView({
             {STRESS_RHYTHM_B1_DATA.rhythmRules.map((rule) => (
               <div
                 key={rule.id}
-                className="rounded-2xl border border-[#e2e4ea] bg-white p-4 shadow-xs hover:border-[#5555d9] transition-all flex flex-col justify-between"
+                className="rounded-2xl border border-student-border bg-white p-4 shadow-xs hover:border-student-primary transition-all flex flex-col justify-between"
               >
                 <div className="space-y-1.5">
-                  <span className="text-xs font-black text-[#5555d9] block">
+                  <span className="text-xs font-black text-student-primary block">
                     {rule.titleEnglish}
                   </span>
-                  <span className="text-[11px] text-[#73798b] block">{rule.titleHindi}</span>
-                  <p className="text-xs text-[#202438] font-medium leading-relaxed pt-1">
+                  <span className="text-[11px] text-student-muted block">{rule.titleHindi}</span>
+                  <p className="text-xs text-student-ink font-medium leading-relaxed pt-1">
                     {rule.explanationEnglish}
                   </p>
-                  <p className="text-[11px] text-[#50576b] leading-relaxed">
+                  <p className="text-[11px] text-student-muted leading-relaxed">
                     {rule.explanationHindi}
                   </p>
                 </div>
 
                 {rule.exampleEnglish && (
-                  <div className="mt-3 rounded-xl bg-[#fafbfd] border border-[#f0f1f5] p-2 flex items-center justify-between">
+                  <div className="mt-3 rounded-xl bg-student-canvas border border-student-border p-2 flex items-center justify-between">
                     <div>
-                      <span className="text-xs font-bold text-[#202438] block">
+                      <span className="text-xs font-bold text-student-ink block">
                         "{rule.exampleEnglish}"
                       </span>
-                      <span className="text-[10px] text-[#73798b] block">
+                      <span className="text-[10px] text-student-muted block">
                         "{rule.exampleHindi}"
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => speakText(rule.exampleEnglish!)}
-                      className="text-[#73798b] hover:text-[#5555d9] p-1 cursor-pointer"
+                      className="text-student-muted hover:text-student-primary p-1 cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
@@ -1041,12 +1047,12 @@ export function StressRhythmLessonView({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-[#5555d9]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#5555d9]">
+              <Zap className="h-4 w-4 text-student-primary" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-student-primary">
                 7. Sentence Stress Practice / वाक्य स्ट्रेस अभ्यास
               </h3>
             </div>
-            <span className="text-xs text-[#73798b] font-medium">
+            <span className="text-xs text-student-muted font-medium">
               10 Practice Sentences (Capital words receive stress)
             </span>
           </div>
@@ -1055,22 +1061,22 @@ export function StressRhythmLessonView({
             {STRESS_RHYTHM_B1_DATA.sentencePracticeList.map((item) => (
               <div
                 key={item.id}
-                className="rounded-2xl border border-[#e2e4ea] bg-white p-4 shadow-xs hover:border-[#5555d9] transition-all flex items-center justify-between"
+                className="rounded-2xl border border-student-border bg-white p-4 shadow-xs hover:border-student-primary transition-all flex items-center justify-between"
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9]/10 text-[10px] font-black text-[#5555d9]">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary/10 text-[10px] font-black text-student-primary">
                       {item.id}
                     </span>
-                    <p className="text-xs font-bold text-[#202438]">{item.sentenceEnglish}</p>
+                    <p className="text-xs font-bold text-student-ink">{item.sentenceEnglish}</p>
                   </div>
-                  <p className="text-[11px] text-[#73798b] ml-7">{item.sentenceHindi}</p>
+                  <p className="text-[11px] text-student-muted ml-7">{item.sentenceHindi}</p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => speakText(item.sentenceEnglish)}
-                  className="rounded-xl border border-[#e2e4ea] p-2 text-[#73798b] hover:text-[#5555d9] hover:bg-[#fafbfd] transition-colors cursor-pointer"
+                  className="rounded-xl border border-student-border p-2 text-student-muted hover:text-student-primary hover:bg-student-canvas transition-colors cursor-pointer"
                   title="Listen"
                 >
                   <Volume2 className="h-4 w-4" />
@@ -1082,16 +1088,16 @@ export function StressRhythmLessonView({
 
         {/* ── SECTION 8: PRACTICAL EXERCISES (QUIZ) ── */}
         <div id="quiz-section" className="space-y-6 scroll-mt-20">
-          <div className="rounded-3xl border border-[#5555d9]/30 bg-white p-6 shadow-sm space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ea] pb-4">
+          <div className="rounded-3xl border border-student-primary/30 bg-white p-6 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <HelpCircle className="h-4 w-4 text-[#5555d9]" />
-                  <h3 className="text-base font-bold text-[#202438]">
+                  <HelpCircle className="h-4 w-4 text-student-primary" />
+                  <h3 className="text-base font-bold text-student-ink">
                     8. Practical Exercises / व्यावहारिक अभ्यास: Identify the Stressed Word
                   </h3>
                 </div>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Choose the word that should receive more emphasis in each sentence.
                 </p>
               </div>
@@ -1121,24 +1127,24 @@ export function StressRhythmLessonView({
                         ? isCorrect
                           ? 'border-emerald-200 bg-emerald-50/40'
                           : 'border-red-200 bg-red-50/40'
-                        : 'border-[#e2e4ea] bg-[#fafbfd]'
+                        : 'border-student-border bg-student-canvas'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-3">
                       <div className="flex items-start gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5555d9] text-[10px] font-black text-white shrink-0 mt-0.5">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-student-primary text-[10px] font-black text-white shrink-0 mt-0.5">
                           {q.questionNumber}
                         </span>
                         <div>
-                          <p className="text-xs font-bold text-[#202438]">{q.sentenceEnglish}</p>
-                          <p className="text-[11px] text-[#73798b]">{q.sentenceHindi}</p>
+                          <p className="text-xs font-bold text-student-ink">{q.sentenceEnglish}</p>
+                          <p className="text-[11px] text-student-muted">{q.sentenceHindi}</p>
                         </div>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => speakText(q.sentenceEnglish)}
-                        className="text-[#73798b] hover:text-[#5555d9] p-1 cursor-pointer"
+                        className="text-student-muted hover:text-student-primary p-1 cursor-pointer"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
@@ -1150,17 +1156,17 @@ export function StressRhythmLessonView({
                         const isThisSelected = selected === opt;
                         const isThisCorrect = q.correctAnswer === opt;
 
-                        let style = 'border-[#e2e4ea] bg-white text-[#50576b] hover:border-[#5555d9]';
+                        let style = 'border-student-border bg-white text-student-muted hover:border-student-primary';
                         if (hasSubmittedQuiz) {
                           if (isThisCorrect) {
                             style = 'border-emerald-500 bg-emerald-100 text-emerald-900 font-bold ring-2 ring-emerald-400';
                           } else if (isThisSelected && !isThisCorrect) {
                             style = 'border-red-400 bg-red-100 text-red-900 line-through';
                           } else {
-                            style = 'border-[#e2e4ea] bg-white/70 text-[#73798b] opacity-60';
+                            style = 'border-student-border bg-white/70 text-student-muted opacity-60';
                           }
                         } else if (isThisSelected) {
-                          style = 'border-[#5555d9] bg-[#5555d9]/10 text-[#5555d9] font-bold ring-2 ring-[#5555d9]';
+                          style = 'border-student-primary bg-student-primary/10 text-student-primary font-bold ring-2 ring-student-primary';
                         }
 
                         return (
@@ -1200,7 +1206,7 @@ export function StressRhythmLessonView({
                         <p className="leading-relaxed">
                           <span className="font-semibold">Explanation:</span> {q.explanationEnglish}
                         </p>
-                        <p className="text-[11px] text-[#50576b] mt-0.5">
+                        <p className="text-[11px] text-student-muted mt-0.5">
                           {q.explanationHindi}
                         </p>
                       </div>
@@ -1211,13 +1217,13 @@ export function StressRhythmLessonView({
             </div>
 
             {/* Quiz Action Buttons */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#e2e4ea]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-student-border">
               <div>
                 {hasSubmittedQuiz && (
                   <button
                     type="button"
                     onClick={handleResetQuiz}
-                    className="flex items-center gap-1.5 rounded-xl border border-[#d3d6e0] bg-white px-4 py-2 text-xs font-bold text-[#50576b] hover:bg-[#f1f3f7] transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-muted hover:bg-student-canvas transition-all cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retake Quiz</span>
@@ -1231,7 +1237,7 @@ export function StressRhythmLessonView({
                     type="button"
                     disabled={!allQuestionsAnswered}
                     onClick={handleSubmitQuiz}
-                    className="flex items-center gap-2 rounded-xl bg-[#5555d9] px-6 py-2.5 text-xs font-black text-white shadow-md hover:bg-[#4343c4] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-6 py-2.5 text-xs font-black text-white shadow-md hover:bg-student-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
                     <span>
@@ -1245,7 +1251,7 @@ export function StressRhythmLessonView({
                     <button
                       type="button"
                       onClick={handleSaveAndQuit}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                       title="Save progress and return to dashboard"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1254,7 +1260,7 @@ export function StressRhythmLessonView({
                     <button
                       type="button"
                       onClick={handleNextLesson}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                       title="Mark lesson done and proceed to next lesson"
                     >
                       <span>Next Lesson</span>
@@ -1269,11 +1275,11 @@ export function StressRhythmLessonView({
 
         {/* ── END OF PAGE ACTIONS (Shown after quiz is submitted) ── */}
         {hasSubmittedQuiz && (
-          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e2e4ea]">
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-student-border">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1283,7 +1289,7 @@ export function StressRhythmLessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Mark lesson done and proceed to next lesson"
             >
               <span>Next Lesson</span>
@@ -1296,3 +1302,14 @@ export function StressRhythmLessonView({
   );
 }
 
+
+type StressRhythmLessonViewBlocks = StressRhythmB1DataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function StressRhythmLessonView(props: StressRhythmLessonViewProps) {
+  return (
+    <LessonContentGate<StressRhythmLessonViewBlocks> lessonKey="b1_u07_stress_rhythm">
+      {(content) => <StressRhythmLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

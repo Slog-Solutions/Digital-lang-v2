@@ -12,94 +12,99 @@
  */
 @theme {
   /* ---- Brand ------------------------------------------------------ */
-  --color-brand: #064E3B;
-  /* logo green — chrome, primary CTAs */
-  --color-brand-hover: #053D2E;
+  --color-brand: #053D2E;
+  /* primary CTA green — primary CTAs, brand highlights */
+  --color-brand-hover: #032A20;
   /* hover/pressed on green fills */
   --color-brand-muted: #0A6B51;
-  /* icons + secondary marks on green */
-  --color-brand-ink: #F8E7C9;
-  /* cream — text/icons ON green */
+  /* secondary marks on green */
+  --color-brand-ink: #FFFFFF;
+  /* crisp white text/icons ON primary green fills */
   --color-brand-ink-muted: #AFC6B8;
   /* de-emphasised text on green */
-  --color-brand-soft: #E7EFEA;
-  /* green-tinted chip bg on light */
+  --color-brand-soft: #E8F0EC;
+  /* soft green surface for selected pills and quiet highlights */
 
   --color-cream: #F8E7C9;
-  /* logo cream — highlight chips */
+  /* legacy logo accent plate where cream contrast is needed */
   --color-cream-deep: #F1DCB8;
   /* hover on cream fills */
 
+  /* ---- Student Shell ---------------------------------------------- */
+  /* Charcoal sidebar + clean warm-neutral canvas shared across portal views */
+  --color-student-primary: #053D2E;
+  --color-student-primary-hover: #032A20;
+  --color-student-primary-ink: #FFFFFF;
+  --color-student-sidebar: #141316;
+  --color-student-sidebar-hover: #212025;
+  --color-student-sidebar-active: #1B2C26;
+  --color-student-sidebar-ink: #F5F5F3;
+  --color-student-sidebar-muted: #A1A4A8;
+  --color-student-sidebar-border: rgba(255, 255, 255, 0.09);
+  --color-student-canvas: #F7F7F5;
+  --color-student-card: #FFFFFF;
+  --color-student-ink: #202124;
+  --color-student-muted: #727477;
+  --color-student-soft: #E8F0EC;
+  --color-student-border: #E7E9E7;
+
   /* ---- Semantic --------------------------------------------------- */
-  /* Never pure black or pure white — both are softened toward the brand. */
-  --color-background: #FDF6E9;
-  /* cream canvas */
-  --color-foreground: #0B2E22;
-  /* green-black ink */
-  --color-card: #FFFDF8;
-  --color-card-foreground: #0B2E22;
-  --color-popover: #FFFDF8;
-  --color-popover-foreground: #0B2E22;
-  --color-primary: #064E3B;
-  --color-primary-foreground: #F8E7C9;
-  --color-secondary: #F8E7C9;
-  --color-secondary-foreground: #064E3B;
-  --color-muted: #F2EADA;
-  --color-muted-foreground: #5C6B63;
+  /* Unified across all pages using the Home Page reference palette. */
+  --color-background: #F7F7F5;
+  /* main page canvas */
+  --color-foreground: #202124;
+  /* main charcoal-black ink */
+  --color-card: #FFFFFF;
+  --color-card-foreground: #202124;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #202124;
+  --color-primary: #053D2E;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #E8F0EC;
+  --color-secondary-foreground: #053D2E;
+  --color-muted: #EFEFEB;
+  --color-muted-foreground: #727477;
   --color-destructive: #B3402E;
-  --color-destructive-foreground: #FDF6E9;
-  --color-border: rgba(11, 46, 34, 0.10);
-  --color-input: rgba(11, 46, 34, 0.16);
-  --color-ring: #064E3B;
+  --color-destructive-foreground: #FFFFFF;
+  --color-border: #E7E9E7;
+  --color-input: #D6DAD7;
+  --color-ring: #053D2E;
 
   /*
-   * `accent` is a HOVER/FOCUS SURFACE, not a shout. Every one of its ~19
-   * uses in this codebase is `hover:bg-accent` / `focus:bg-accent`
-   * (ui/button.tsx, ui/select.tsx, StudentDrawer, DictionaryPanel, ...).
-   * accent-foreground was referenced in 4 places but never defined, which
-   * left those elements rendering unstyled text on the old acid lime.
+   * `accent` is a quiet soft-green hover/focus surface matching the Home Page.
    */
-  --color-accent: #F1E3CB;
-  --color-accent-foreground: #064E3B;
+  --color-accent: #E8F0EC;
+  --color-accent-foreground: #053D2E;
 
   /* ---- Status ----------------------------------------------------- */
-  /* `online` is deliberately brighter/more saturated than --color-brand
-   * so a status dot still reads when placed on the green chrome. */
   --color-status-online: #15803D;
   --color-status-offline: #B3402E;
   --color-status-pending: #C98A2B;
   --color-status-info: #1F6F8B;
 
   /* ---- Chart series ----------------------------------------------- */
-  /* Categorical, assigned in this fixed order — never cycled. Validated
-   * (dataviz validate_palette, light, surface #FFFDF8): lightness band,
-   * chroma floor, CVD ΔE ≥ 9, normal-vision ΔE ≥ 23, ≥ 3:1 contrast.
-   * Status colours stay reserved for station/session state. */
   --color-chart-1: #0F8062;
   --color-chart-2: #C0501F;
   --color-chart-3: #3566C9;
-  --color-chart-grid: rgba(11, 46, 34, 0.08);
+  --color-chart-grid: rgba(32, 33, 36, 0.08);
 
-  /* ---- Aliases (pre-existing names, kept so components/bento/* and
-   * ui/card.tsx re-skin without being edited) ------------------------ */
-  --color-canvas: #FDF6E9;
-  --color-surface-light: #FFFDF8;
-  --color-surface-light-ink: #0B2E22;
-  --color-surface-light-ink-muted: #5C6B63;
-  --color-surface-dark: #064E3B;
-  /* green is now the "dark" surface */
-  --color-surface-dark-ink: #F8E7C9;
-  --color-surface-dark-ink-muted: #AFC6B8;
-  --color-hairline: rgba(11, 46, 34, 0.10);
-  --color-hairline-on-dark: rgba(248, 231, 201, 0.16);
+  /* ---- Aliases ---------------------------------------------------- */
+  --color-canvas: #F7F7F5;
+  --color-surface-light: #FFFFFF;
+  --color-surface-light-ink: #202124;
+  --color-surface-light-ink-muted: #727477;
+  --color-surface-dark: #141316;
+  --color-surface-dark-ink: #F5F5F3;
+  --color-surface-dark-ink-muted: #A1A4A8;
+  --color-hairline: #E7E9E7;
+  --color-hairline-on-dark: rgba(255, 255, 255, 0.09);
 
-  /* ---- Radii ------------------------------------------------------ */
+  /* ---- Radii & Shadows -------------------------------------------- */
   --radius-card: 14px;
-  /* flat console cards; see DESIGN_SYSTEM.md §5 */
   --radius-control: 12px;
-  --radius-field: 6px;
-  /* text fields, selects, textareas — rectangular */
+  --radius-field: 8px;
   --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
 
   /* ---- Spacing ---------------------------------------------------- */
   /* In @theme (not :root) so these generate named spacing utilities. */
@@ -270,7 +275,7 @@ aside .overflow-y-auto::-webkit-scrollbar,
 
 .overflow-x-auto {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.45) #f1f3f8;
+  scrollbar-color: rgba(148, 163, 184, 0.45) #F7F7F5;
 }
 
 .overflow-x-auto::-webkit-scrollbar {
@@ -278,7 +283,7 @@ aside .overflow-y-auto::-webkit-scrollbar,
 }
 
 .overflow-x-auto::-webkit-scrollbar-track {
-  background: #f1f3f8;
+  background: #F7F7F5;
   border-radius: 9999px;
 }
 
@@ -413,7 +418,182 @@ input:-webkit-autofill:focus {
   .animate-voice-orbit-cw-fast,
   .animate-voice-sculpture,
   .animate-voice-float,
-  .animate-voice-bar {
+  .animate-voice-bar,
+  .sheet-content[data-state='open'] {
     animation: none;
   }
+}
+
+/* Scoped student-shell theme overrides so shared UI primitives (Card, Badge,
+ * Tabs, Input) inherit the student palette without altering TeacherLayout. */
+.student-shell {
+  --color-background: var(--color-student-canvas);
+  --color-foreground: var(--color-student-ink);
+  --color-card: var(--color-student-card);
+  --color-card-foreground: var(--color-student-ink);
+  --color-popover: var(--color-student-card);
+  --color-popover-foreground: var(--color-student-ink);
+  --color-muted: #EFEFEB;
+  --color-muted-foreground: var(--color-student-muted);
+  --color-border: var(--color-student-border);
+  --color-hairline: var(--color-student-border);
+  --color-input: #D6DAD7;
+  --color-accent: var(--color-student-soft);
+  --color-accent-foreground: var(--color-student-primary);
+  --color-secondary: var(--color-student-soft);
+  --color-secondary-foreground: var(--color-student-primary);
+}
+
+
+/* --------------------------------------------------------------------------
+ * Charcoal #141316 Top Navigation & Sticky Lesson Header Bars
+ * -------------------------------------------------------------------------- */
+.dark-nav-bar {
+  background-color: var(--color-student-sidebar);
+  border-color: var(--color-student-sidebar-border);
+  color: var(--color-student-sidebar-ink);
+}
+
+.dark-nav-bar h1,
+.dark-nav-bar h2,
+.dark-nav-bar h3,
+.dark-nav-bar .text-student-ink,
+.dark-nav-bar .text-gray-800 {
+  color: var(--color-student-sidebar-ink);
+}
+
+.dark-nav-bar .text-student-muted,
+.dark-nav-bar .text-muted-foreground,
+.dark-nav-bar .text-gray-500,
+.dark-nav-bar .text-gray-600,
+.dark-nav-bar .text-gray-700,
+.dark-nav-bar [class*='text-[#4c5166]'],
+.dark-nav-bar [class*='text-[#4b5166]'],
+.dark-nav-bar [class*='text-[#62687f]'],
+.dark-nav-bar [class*='text-[#3d4255]'] {
+  color: var(--color-student-sidebar-muted);
+}
+
+.dark-nav-bar .text-student-primary {
+  color: #8fe0be;
+}
+
+.dark-nav-bar .text-blue-600 {
+  color: #60a5fa;
+}
+
+.dark-nav-bar .text-emerald-600 {
+  color: #6ee7b7;
+}
+
+.dark-nav-bar .bg-student-soft {
+  background-color: var(--color-student-soft);
+  border-color: rgba(5, 61, 46, 0.2);
+  color: var(--color-student-primary);
+}
+
+.dark-nav-bar .bg-student-soft .text-student-primary {
+  color: var(--color-student-primary);
+}
+
+.dark-nav-bar .bg-student-primary\/10 {
+  background-color: rgba(232, 240, 236, 0.14);
+  border: 1px solid rgba(232, 240, 236, 0.22);
+  color: #a7dfc5;
+}
+
+.dark-nav-bar .bg-white,
+.dark-nav-bar .bg-white\/95,
+.dark-nav-bar .bg-white\/90,
+.dark-nav-bar .bg-student-canvas,
+.dark-nav-bar .bg-gray-50,
+.dark-nav-bar .bg-gray-100,
+.dark-nav-bar .bg-slate-50,
+.dark-nav-bar .bg-slate-100,
+.dark-nav-bar .bg-card\/95 {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--color-student-sidebar-ink);
+}
+
+.dark-nav-bar .bg-white .text-student-muted,
+.dark-nav-bar .bg-student-canvas .text-student-muted,
+.dark-nav-bar .bg-white [class*='text-[#4c5166]'],
+.dark-nav-bar .bg-white [class*='text-[#4b5166]'],
+.dark-nav-bar .bg-white [class*='text-[#3d4255]'],
+.dark-nav-bar .bg-student-canvas [class*='text-[#4c5166]'],
+.dark-nav-bar .bg-student-canvas [class*='text-[#4b5166]'],
+.dark-nav-bar .bg-gray-50.text-gray-800 {
+  color: var(--color-student-sidebar-ink);
+}
+
+.dark-nav-bar div.bg-white.text-student-primary {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #a7dfc5;
+}
+
+.dark-nav-bar button.bg-white.text-student-primary {
+  background-color: var(--color-student-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.dark-nav-bar button.bg-white.text-student-primary:hover {
+  background-color: var(--color-student-primary-hover);
+  color: #ffffff;
+}
+
+.dark-nav-bar .bg-student-primary {
+  background-color: var(--color-student-primary);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.dark-nav-bar .bg-student-primary:hover {
+  background-color: var(--color-student-primary-hover);
+}
+
+.dark-nav-bar .border-student-border,
+.dark-nav-bar .border-slate-100,
+.dark-nav-bar .border-gray-200,
+.dark-nav-bar .border-gray-200\/80,
+.dark-nav-bar .border-gray-300,
+.dark-nav-bar .border-hairline {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark-nav-bar .bg-student-border,
+.dark-nav-bar .bg-gray-300 {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.dark-nav-bar .bg-blue-100 {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.dark-nav-bar .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+.dark-nav-bar .bg-red-50:hover {
+  background-color: rgba(239, 68, 68, 0.26);
+}
+
+.dark-nav-bar .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+.dark-nav-bar :where(button:not(.bg-student-primary):not(.bg-emerald-600):not(.bg-red-50):not([class*='bg-gradient'])):hover,
+.dark-nav-bar .hover\:text-student-primary:hover,
+.dark-nav-bar .hover\:text-student-ink:hover,
+.dark-nav-bar .hover\:text-blue-700:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
 }

@@ -45,6 +45,7 @@ import {
 } from 'lucide-react';
 import { VideoFavouriteButton } from './VideoFavouriteButton';
 import languageLabImg from '../../assets/language-lab.jpg';
+import { LessonContentGate } from './content/LessonContentGate';
 
 export interface PersonalDetailsCompletionPayload {
   score: number;
@@ -72,30 +73,8 @@ interface PersonalDetailItem {
   exampleHi: string;
 }
 
-const PERSONAL_DETAILS_ITEMS: PersonalDetailItem[] = [
-  { id: 1, fieldEn: 'Name', fieldHi: 'नाम', category: 'Identity', exampleEn: 'Rahul', exampleHi: 'राहुल' },
-  { id: 2, fieldEn: 'Full Name', fieldHi: 'पूरा नाम', category: 'Identity', exampleEn: 'Rahul Kumar Sharma', exampleHi: 'राहुल कुमार शर्मा' },
-  { id: 3, fieldEn: 'Age', fieldHi: 'उम्र', category: 'Identity', exampleEn: '22 years', exampleHi: '22 वर्ष' },
-  { id: 4, fieldEn: 'Date of Birth', fieldHi: 'जन्म तिथि', category: 'Identity', exampleEn: '15th August 2004', exampleHi: '15 अगस्त 2004' },
-  { id: 5, fieldEn: 'Place of Birth', fieldHi: 'जन्म स्थान', category: 'Identity', exampleEn: 'Dehradun', exampleHi: 'देहरादून' },
-  { id: 6, fieldEn: 'Gender', fieldHi: 'लिंग', category: 'Identity', exampleEn: 'Male / Female', exampleHi: 'पुरुष / महिला' },
-  { id: 7, fieldEn: "Father's Name", fieldHi: 'पिता का नाम', category: 'Personal & Family', exampleEn: 'Mr. Suresh Sharma', exampleHi: 'श्री सुरेश शर्मा' },
-  { id: 8, fieldEn: "Mother's Name", fieldHi: 'माता का नाम', category: 'Personal & Family', exampleEn: 'Mrs. Sunita Sharma', exampleHi: 'श्रीमती सुनीता शर्मा' },
-  { id: 9, fieldEn: 'Address', fieldHi: 'पता', category: 'Contact & Address', exampleEn: '124, Rajpur Road', exampleHi: '124, राजपुर रोड' },
-  { id: 10, fieldEn: 'City', fieldHi: 'शहर', category: 'Contact & Address', exampleEn: 'Dehradun', exampleHi: 'देहरादून' },
-  { id: 11, fieldEn: 'State', fieldHi: 'राज्य', category: 'Contact & Address', exampleEn: 'Uttarakhand', exampleHi: 'उत्तराखंड' },
-  { id: 12, fieldEn: 'Country', fieldHi: 'देश', category: 'Contact & Address', exampleEn: 'India', exampleHi: 'भारत' },
-  { id: 13, fieldEn: 'Nationality', fieldHi: 'राष्ट्रीयता', category: 'Identity', exampleEn: 'Indian', exampleHi: 'भारतीय' },
-  { id: 14, fieldEn: 'Mobile Number', fieldHi: 'मोबाइल नंबर', category: 'Contact & Address', exampleEn: '+91 98765 43210', exampleHi: '+91 98765 43210' },
-  { id: 15, fieldEn: 'Email Address', fieldHi: 'ईमेल पता', category: 'Contact & Address', exampleEn: 'rahul.sharma@example.com', exampleHi: 'rahul.sharma@example.com' },
-  { id: 16, fieldEn: 'Marital Status', fieldHi: 'वैवाहिक स्थिति', category: 'Personal & Family', exampleEn: 'Unmarried / Single', exampleHi: 'अविवाहित' },
-  { id: 17, fieldEn: 'Qualification', fieldHi: 'शैक्षणिक योग्यता', category: 'Education & Career', exampleEn: 'Graduate (B.Sc / B.A / B.Com)', exampleHi: 'स्नातक' },
-  { id: 18, fieldEn: 'Occupation', fieldHi: 'व्यवसाय', category: 'Education & Career', exampleEn: 'Student / Service Member', exampleHi: 'विद्यार्थी / सेवारत' },
-  { id: 19, fieldEn: 'Hobbies', fieldHi: 'शौक', category: 'Education & Career', exampleEn: 'Reading books, playing football', exampleHi: 'किताबें पढ़ना, फुटबॉल खेलना' },
-  { id: 20, fieldEn: 'Languages Known', fieldHi: 'ज्ञात भाषाएँ', category: 'Education & Career', exampleEn: 'Hindi, English, Garhwali', exampleHi: 'हिंदी, अंग्रेजी, गढ़वाली' },
-  { id: 21, fieldEn: 'Religion', fieldHi: 'धर्म', category: 'Personal & Family', exampleEn: 'Hinduism / All faiths', exampleHi: 'हिंदू / सर्वधर्म' },
-  { id: 22, fieldEn: 'Blood Group', fieldHi: 'रक्त समूह', category: 'Personal & Family', exampleEn: 'O positive (O+)', exampleHi: 'ओ पॉजिटिव (O+)' },
-];
+// PERSONAL_DETAILS_ITEMS: lesson content, now loaded from the database (block "PERSONAL_DETAILS_ITEMS").
+// The original constant is kept on this computer in content-source/PersonalDetailsA1LessonView.content.ts (not in git).
 
 // ── 2. INTRODUCING YOURSELF SENTENCES (13 SENTENCES) ──
 interface SelfIntroSentence {
@@ -105,21 +84,8 @@ interface SelfIntroSentence {
   category: 'Name & Age' | 'Origin & Place' | 'Role & Career' | 'Hobbies & Traits';
 }
 
-const INTRO_SENTENCES: SelfIntroSentence[] = [
-  { id: 1, en: 'My name is Rahul.', hi: 'मेरा नाम राहुल है।', category: 'Name & Age' },
-  { id: 2, en: 'I am 22 years old.', hi: 'मेरी उम्र 22 वर्ष है।', category: 'Name & Age' },
-  { id: 3, en: 'I live in Dehradun.', hi: 'मैं देहरादून में रहता हूँ।', category: 'Origin & Place' },
-  { id: 4, en: 'I am from Uttarakhand.', hi: 'मैं उत्तराखंड से हूँ।', category: 'Origin & Place' },
-  { id: 5, en: 'I am an Indian.', hi: 'मैं भारतीय हूँ।', category: 'Origin & Place' },
-  { id: 6, en: 'I am a student.', hi: 'मैं एक विद्यार्थी हूँ।', category: 'Role & Career' },
-  { id: 7, en: 'I have completed my graduation.', hi: 'मैंने अपनी स्नातक की पढ़ाई पूरी कर ली है।', category: 'Role & Career' },
-  { id: 8, en: 'I am currently working.', hi: 'मैं वर्तमान में काम कर रहा हूँ।', category: 'Role & Career' },
-  { id: 9, en: 'My hobby is reading books.', hi: 'मेरा शौक किताबें पढ़ना है।', category: 'Hobbies & Traits' },
-  { id: 10, en: 'I enjoy listening to music.', hi: 'मुझे संगीत सुनना पसंद है।', category: 'Hobbies & Traits' },
-  { id: 11, en: 'I can speak Hindi and English.', hi: 'मैं हिंदी और अंग्रेजी बोल सकता हूँ।', category: 'Hobbies & Traits' },
-  { id: 12, en: 'I am a friendly person.', hi: 'मैं एक मिलनसार व्यक्ति हूँ।', category: 'Hobbies & Traits' },
-  { id: 13, en: 'I like learning new things.', hi: 'मुझे नई चीजें सीखना पसंद है।', category: 'Hobbies & Traits' },
-];
+// INTRO_SENTENCES: lesson content, now loaded from the database (block "INTRO_SENTENCES").
+// The original constant is kept on this computer in content-source/PersonalDetailsA1LessonView.content.ts (not in git).
 
 // ── 3. PRACTICE EXERCISE (10 QUESTIONS) ──
 interface PracticeQuestion {
@@ -131,88 +97,8 @@ interface PracticeQuestion {
   sampleHi: string;
 }
 
-const PRACTICE_QUESTIONS: PracticeQuestion[] = [
-  {
-    id: 1,
-    questionEn: 'What is your name?',
-    questionHi: 'आपका नाम क्या है?',
-    hintEn: 'Begin with: My name is... or I am...',
-    sampleEn: 'My name is Rahul Sharma.',
-    sampleHi: 'मेरा नाम राहुल शर्मा है।',
-  },
-  {
-    id: 2,
-    questionEn: 'How old are you?',
-    questionHi: 'आपकी उम्र कितनी है?',
-    hintEn: 'Begin with: I am [number] years old.',
-    sampleEn: 'I am 22 years old.',
-    sampleHi: 'मेरी उम्र 22 वर्ष है।',
-  },
-  {
-    id: 3,
-    questionEn: 'Where do you live?',
-    questionHi: 'आप कहाँ रहते हैं?',
-    hintEn: 'Begin with: I live in [city/place].',
-    sampleEn: 'I live in Dehradun.',
-    sampleHi: 'मैं देहरादून में रहता हूँ।',
-  },
-  {
-    id: 4,
-    questionEn: 'Where are you from?',
-    questionHi: 'आप कहाँ से हैं?',
-    hintEn: 'Begin with: I am from [state/hometown].',
-    sampleEn: 'I am from Uttarakhand.',
-    sampleHi: 'मैं उत्तराखंड से हूँ।',
-  },
-  {
-    id: 5,
-    questionEn: 'What is your qualification?',
-    questionHi: 'आपकी शैक्षणिक योग्यता क्या है?',
-    hintEn: 'Begin with: I have completed... or I am a...',
-    sampleEn: 'I have completed my graduation in Computer Science.',
-    sampleHi: 'मैंने कंप्यूटर साइंस में अपनी स्नातक की पढ़ाई पूरी कर ली है।',
-  },
-  {
-    id: 6,
-    questionEn: 'What do you do?',
-    questionHi: 'आप क्या करते हैं?',
-    hintEn: 'Begin with: I am a student / I work as...',
-    sampleEn: 'I am currently a student preparing for competitive exams.',
-    sampleHi: 'मैं वर्तमान में एक विद्यार्थी हूँ और प्रतियोगी परीक्षाओं की तैयारी कर रहा हूँ।',
-  },
-  {
-    id: 7,
-    questionEn: 'What are your hobbies?',
-    questionHi: 'आपके शौक क्या हैं?',
-    hintEn: 'Begin with: My hobbies are... or I enjoy...',
-    sampleEn: 'My hobbies are reading books and playing football.',
-    sampleHi: 'मेरे शौक किताबें पढ़ना और फुटबॉल खेलना हैं।',
-  },
-  {
-    id: 8,
-    questionEn: 'What is your favourite food?',
-    questionHi: 'आपका पसंदीदा भोजन क्या है?',
-    hintEn: 'Begin with: My favourite food is...',
-    sampleEn: 'My favourite food is dal chawal and fresh green salads.',
-    sampleHi: 'मेरा पसंदीदा भोजन दाल चावल और ताजा हरी सलाद है।',
-  },
-  {
-    id: 9,
-    questionEn: 'Which languages do you speak?',
-    questionHi: 'आप कौन-कौन सी भाषाएँ बोलते हैं?',
-    hintEn: 'Begin with: I can speak... or I speak...',
-    sampleEn: 'I can speak Hindi, English, and Garhwali fluently.',
-    sampleHi: 'मैं हिंदी, अंग्रेजी और गढ़वाली धाराप्रवाह बोल सकता हूँ।',
-  },
-  {
-    id: 10,
-    questionEn: 'What is your future goal?',
-    questionHi: 'आपका भविष्य का लक्ष्य क्या है?',
-    hintEn: 'Begin with: My future goal is to become...',
-    sampleEn: 'My future goal is to become a disciplined and successful officer.',
-    sampleHi: 'मेरा भविष्य का लक्ष्य एक अनुशासित और सफल अधिकारी बनना है।',
-  },
-];
+// PRACTICE_QUESTIONS: lesson content, now loaded from the database (block "PRACTICE_QUESTIONS").
+// The original constant is kept on this computer in content-source/PersonalDetailsA1LessonView.content.ts (not in git).
 
 // ── 4. SPEAKING ACTIVITY CHECKLIST (8 POINTS) ──
 interface SpeakingPoint {
@@ -222,18 +108,10 @@ interface SpeakingPoint {
   tip: string;
 }
 
-const SPEAKING_POINTS: SpeakingPoint[] = [
-  { id: 1, pointEn: 'Name', pointHi: 'नाम', tip: 'State your full name clearly with proper pronunciation.' },
-  { id: 2, pointEn: 'Age', pointHi: 'उम्र', tip: 'Say: I am [X] years old without hesitation.' },
-  { id: 3, pointEn: 'City', pointHi: 'शहर', tip: 'Mention your hometown and where you currently live.' },
-  { id: 4, pointEn: 'Education', pointHi: 'शिक्षा', tip: 'Share your school or college graduation details.' },
-  { id: 5, pointEn: 'Family', pointHi: 'परिवार', tip: 'Briefly mention your parents or family background.' },
-  { id: 6, pointEn: 'Hobbies', pointHi: 'शौक', tip: 'Express what you enjoy doing in your leisure time.' },
-  { id: 7, pointEn: 'Strengths', pointHi: 'खूबियाँ', tip: 'Share positive traits: hardworking, punctual, quick learner.' },
-  { id: 8, pointEn: 'Future Goals', pointHi: 'भविष्य के लक्ष्य', tip: 'State your aim or career aspiration confidently.' },
-];
+// SPEAKING_POINTS: lesson content, now loaded from the database (block "SPEAKING_POINTS").
+// The original constant is kept on this computer in content-source/PersonalDetailsA1LessonView.content.ts (not in git).
 
-export function PersonalDetailsA1LessonView({
+function PersonalDetailsA1LessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
@@ -241,7 +119,9 @@ export function PersonalDetailsA1LessonView({
   studentId,
   studentName = 'Student',
   initialMode = 'study',
-}: PersonalDetailsA1LessonViewProps) {
+  content,
+}: PersonalDetailsA1LessonViewProps & { content: PersonalDetailsA1LessonViewBlocks }) {
+  const { PERSONAL_DETAILS_ITEMS, INTRO_SENTENCES, PRACTICE_QUESTIONS, SPEAKING_POINTS } = content;
   // ── Study Timer State ──
   const [studyElapsedSeconds, setStudyElapsedSeconds] = useState<number>(0);
 
@@ -469,7 +349,7 @@ export function PersonalDetailsA1LessonView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f7f8fc] pb-16 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-16 text-student-ink">
       <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* ── TOP HEADER / BREADCRUMBS ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
@@ -477,7 +357,7 @@ export function PersonalDetailsA1LessonView({
             <button
               type="button"
               onClick={onBackToDashboard}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Return to Space Dashboard"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -487,36 +367,36 @@ export function PersonalDetailsA1LessonView({
                 <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-blue-700">
                   Module 1 · Level A1 Foundation
                 </span>
-                <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700 flex items-center gap-1">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[11px] font-bold text-student-primary flex items-center gap-1">
                   <PenTool className="h-3 w-3" /> Basic Writing · Unit 10
                 </span>
               </div>
-              <h1 className="mt-1 text-xl sm:text-2xl font-black text-[#202438]">
+              <h1 className="mt-1 text-xl sm:text-2xl font-black text-student-ink">
                 Personal Details (व्यक्तिगत जानकारी)
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-2xs text-xs font-semibold text-slate-600">
-              <Clock className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-card text-xs font-semibold text-slate-600">
+              <Clock className="h-3.5 w-3.5 text-student-primary" />
               <span>Study Time: {formattedStudyTime}</span>
             </div>
           </div>
         </div>
 
         {/* ── MASTERCLASS VIDEO SECTION (TOP) ── */}
-        <section className="rounded-2xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+        <section className="rounded-2xl border border-student-border bg-white p-5 sm:p-6 shadow-card space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eeedff] text-[#5555d9]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                 <VideoIcon className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-base font-extrabold text-[#202438]">
+                <h2 className="text-base font-extrabold text-student-ink">
                   Personal Details &amp; Self-Introduction Masterclass (व्यक्तिगत जानकारी मास्टरक्लास)
                 </h2>
-                <p className="text-xs text-[#73798b]">
+                <p className="text-xs text-student-muted">
                   Learn how to accurately write your personal particulars, bio-data fields, and speak natural self-introductions.
                 </p>
               </div>
@@ -524,7 +404,7 @@ export function PersonalDetailsA1LessonView({
 
             {/* Playback Speed Toggles */}
             <div className="flex items-center gap-1.5 self-start sm:self-auto">
-              <span className="text-[11px] font-semibold text-[#73798b]">Speed:</span>
+              <span className="text-[11px] font-semibold text-student-muted">Speed:</span>
               {[0.75, 1, 1.25, 1.5].map((speed) => (
                 <button
                   key={speed}
@@ -532,7 +412,7 @@ export function PersonalDetailsA1LessonView({
                   onClick={() => handleVideoSpeedChange(speed)}
                   className={`rounded-lg px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
                     activeSpeed === speed
-                      ? 'bg-[#5555d9] text-white shadow-2xs'
+                      ? 'bg-student-primary text-white shadow-card'
                       : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -558,11 +438,11 @@ export function PersonalDetailsA1LessonView({
 
             {/* Video Overlay Backdrop */}
             {!isVideoPlaying && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950/90 via-slate-900/80 to-indigo-950/90 p-6 text-center pointer-events-none">
-                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5555d9]/40 text-white shadow-lg backdrop-blur-md border border-white/20">
-                  <User className="h-8 w-8 text-[#a5a4ff]" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-tr from-slate-950/90 via-slate-900/80 to-student-primary/90 p-6 text-center pointer-events-none">
+                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-student-primary/40 text-white shadow-lg backdrop-blur-md border border-white/20">
+                  <User className="h-8 w-8 text-student-soft" />
                 </div>
-                <span className="rounded-full bg-[#5555d9] px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
+                <span className="rounded-full bg-student-primary px-3 py-1 text-[11px] font-bold tracking-wide uppercase text-white shadow-xs">
                   Level A1 Foundation · Basic Writing
                 </span>
                 <h3 className="mt-3 text-xl font-black text-white sm:text-2xl">
@@ -604,13 +484,13 @@ export function PersonalDetailsA1LessonView({
         </section>
 
         {/* ── OVERVIEW & CORE CONCEPT CARD ── */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-card space-y-4">
           <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
             <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-100 text-blue-700 font-black text-xs">
               ★
             </span>
             <div>
-              <h2 className="text-lg font-black text-[#202438]">
+              <h2 className="text-lg font-black text-student-ink">
                 What are Personal Details? (व्यक्तिगत जानकारी क्या है?)
               </h2>
               <p className="text-xs text-slate-500">
@@ -629,8 +509,8 @@ export function PersonalDetailsA1LessonView({
               </p>
             </div>
 
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-2">
-              <span className="text-[11px] font-bold text-indigo-800 uppercase tracking-wider flex items-center gap-1.5">
+            <div className="rounded-xl border border-student-primary/25 bg-student-soft/50 p-4 space-y-2">
+              <span className="text-[11px] font-bold text-student-primary uppercase tracking-wider flex items-center gap-1.5">
                 <BookOpen className="h-3.5 w-3.5" /> हिंदी अर्थ एवं व्याख्या:
               </span>
               <p className="text-sm font-semibold text-slate-800 leading-relaxed">
@@ -647,7 +527,7 @@ export function PersonalDetailsA1LessonView({
               { icon: MessageSquare, title: 'Communicating', hi: 'दूसरों से संवाद' },
             ].map((sc, i) => (
               <div key={i} className="flex items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#5555d9] shadow-2xs border border-slate-200/60">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-student-primary shadow-card border border-slate-200/60">
                   <sc.icon className="h-4 w-4" />
                 </div>
                 <div>
@@ -660,14 +540,14 @@ export function PersonalDetailsA1LessonView({
         </section>
 
         {/* ── 1. IMPORTANT PERSONAL DETAILS (22 ITEMS) ── */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-card space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-purple-100 text-purple-700 font-black text-xs">
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-student-soft text-student-primary font-black text-xs">
                 1
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-[#202438]">
+                <h3 className="text-base sm:text-lg font-black text-student-ink">
                   1. Important Personal Details (महत्वपूर्ण व्यक्तिगत जानकारी)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -686,7 +566,7 @@ export function PersonalDetailsA1LessonView({
                     onClick={() => setDetailFilter(cat)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                       detailFilter === cat
-                        ? 'bg-[#5555d9] text-white shadow-2xs'
+                        ? 'bg-student-primary text-white shadow-card'
                         : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -708,8 +588,8 @@ export function PersonalDetailsA1LessonView({
                   key={item.id}
                   className={`rounded-xl border p-3.5 transition-all space-y-2 bg-white ${
                     isSpeaking
-                      ? 'border-[#5555d9] bg-indigo-50/40 ring-2 ring-[#5555d9]/30'
-                      : 'border-slate-200 hover:border-slate-300 hover:shadow-2xs'
+                      ? 'border-student-primary bg-student-soft/40 ring-2 ring-student-primary/30'
+                      : 'border-slate-200 hover:border-slate-300 hover:shadow-card'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-1">
@@ -720,7 +600,7 @@ export function PersonalDetailsA1LessonView({
                       <button
                         type="button"
                         onClick={() => speakText(`${item.fieldEn}. ${item.exampleEn}`, 'en-US', `detail-${item.id}`)}
-                        className="rounded p-1 text-slate-500 hover:text-[#5555d9] hover:bg-slate-100 transition-all cursor-pointer"
+                        className="rounded p-1 text-slate-500 hover:text-student-primary hover:bg-slate-100 transition-all cursor-pointer"
                         title={`Listen pronunciation for ${item.fieldEn}`}
                       >
                         <Volume2 className="h-3.5 w-3.5" />
@@ -739,7 +619,7 @@ export function PersonalDetailsA1LessonView({
                   <div>
                     <h4 className="text-sm font-black text-slate-900 flex items-center justify-between">
                       <span>{item.fieldEn}</span>
-                      <span className="text-xs font-bold text-indigo-700 font-sans">{item.fieldHi}</span>
+                      <span className="text-xs font-bold text-student-primary font-sans">{item.fieldHi}</span>
                     </h4>
                   </div>
 
@@ -757,14 +637,14 @@ export function PersonalDetailsA1LessonView({
         </section>
 
         {/* ── 2. INTRODUCING YOURSELF (13 SENTENCES) ── */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-card space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 font-black text-xs">
                 2
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-[#202438]">
+                <h3 className="text-base sm:text-lg font-black text-student-ink">
                   2. Introducing Yourself – Sentences (अपना परिचय देना)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -782,7 +662,7 @@ export function PersonalDetailsA1LessonView({
                   onClick={() => setSentenceFilter(cat)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                     sentenceFilter === cat
-                      ? 'bg-emerald-600 text-white shadow-2xs'
+                      ? 'bg-emerald-600 text-white shadow-card'
                       : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -803,7 +683,7 @@ export function PersonalDetailsA1LessonView({
                   className={`rounded-xl border p-4 transition-all flex items-start justify-between gap-3 bg-white ${
                     isSpeaking
                       ? 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-300'
-                      : 'border-slate-200 hover:border-slate-300 hover:shadow-2xs'
+                      : 'border-slate-200 hover:border-slate-300 hover:shadow-card'
                   }`}
                 >
                   <div className="space-y-1.5 flex-1">
@@ -855,14 +735,14 @@ export function PersonalDetailsA1LessonView({
         </section>
 
         {/* ── 3. SAMPLE PERSONAL INTRODUCTION (MODEL PARAGRAPH + CUSTOM BUILDER) ── */}
-        <section className="rounded-2xl border-2 border-indigo-200 bg-white p-5 sm:p-6 shadow-2xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-100 pb-3">
+        <section className="rounded-2xl border-2 border-student-primary/25 bg-white p-5 sm:p-6 shadow-card space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-student-primary/25 pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#5555d9] text-white font-black text-xs">
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-student-primary text-white font-black text-xs">
                 3
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-[#202438]">
+                <h3 className="text-base sm:text-lg font-black text-student-ink">
                   3. Sample Personal Introduction (व्यक्तिगत परिचय का उदाहरण)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -884,10 +764,10 @@ export function PersonalDetailsA1LessonView({
                     speakText(sampleText, 'en-US', 'sample-intro');
                   }
                 }}
-                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs ${
+                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-card ${
                   isParagraphReciting
                     ? 'bg-rose-500 text-white animate-pulse'
-                    : 'bg-[#5555d9] text-white hover:bg-[#4343c4]'
+                    : 'bg-student-primary text-white hover:bg-student-primary-hover'
                 }`}
                 title="Listen to full introduction recitation"
               >
@@ -911,7 +791,7 @@ export function PersonalDetailsA1LessonView({
                     'Hello! My name is Rahul. I am 22 years old. I am from Uttarakhand, and I live in Dehradun. I am a student. I enjoy listening to music, playing games, and learning new things. My goal is to become a successful professional. I am friendly, hardworking, and always ready to learn.\n\nनमस्ते! मेरा नाम राहुल है। मेरी उम्र 22 वर्ष है। मैं उत्तराखंड से हूँ और देहरादून में रहता हूँ। मैं एक विद्यार्थी हूँ। मुझे संगीत सुनना, खेल खेलना और नई चीजें सीखना पसंद है। मेरा लक्ष्य एक सफल पेशेवर बनना है। मैं मिलनसार और मेहनती व्यक्ति हूँ तथा हमेशा नई चीजें सीखने के लिए तैयार रहता हूँ।';
                   copyToClipboard(sampleText, 'sample-intro-copy');
                 }}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                 title="Copy model paragraph"
               >
                 {copiedItemKey === 'sample-intro-copy' ? (
@@ -926,8 +806,8 @@ export function PersonalDetailsA1LessonView({
 
           {/* Model Introduction Display (English + Hindi Side-by-Side) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 sm:p-5 space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 uppercase tracking-wider">
+            <div className="rounded-xl border border-student-primary/80 bg-student-soft/40 p-4 sm:p-5 space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-student-primary uppercase tracking-wider">
                 <FileText className="h-3.5 w-3.5" /> In English (अंग्रेजी में):
               </span>
               <p className="text-sm sm:text-[15px] font-medium text-slate-800 leading-relaxed">
@@ -935,8 +815,8 @@ export function PersonalDetailsA1LessonView({
               </p>
             </div>
 
-            <div className="rounded-xl border border-purple-200/80 bg-purple-50/40 p-4 sm:p-5 space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-700 uppercase tracking-wider">
+            <div className="rounded-xl border border-student-primary/80 bg-student-soft/40 p-4 sm:p-5 space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-student-primary uppercase tracking-wider">
                 <BookOpen className="h-3.5 w-3.5" /> हिंदी में (Hindi Meaning):
               </span>
               <p className="text-sm sm:text-[15px] font-medium text-slate-800 leading-relaxed font-sans">
@@ -948,7 +828,7 @@ export function PersonalDetailsA1LessonView({
           {/* ── INTERACTIVE "BUILD MY OWN INTRODUCTION" GENERATOR ── */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
             <div className="flex items-center gap-2 text-slate-800 font-extrabold text-sm border-b border-slate-200/70 pb-2">
-              <Sparkles className="h-4 w-4 text-[#5555d9]" />
+              <Sparkles className="h-4 w-4 text-student-primary" />
               <span>Interactive Generator: Create Your Personalized Introduction</span>
             </div>
 
@@ -960,7 +840,7 @@ export function PersonalDetailsA1LessonView({
                   value={builderName}
                   onChange={(e) => setBuilderName(e.target.value)}
                   placeholder="e.g. Rahul"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                 />
               </div>
 
@@ -971,7 +851,7 @@ export function PersonalDetailsA1LessonView({
                   value={builderAge}
                   onChange={(e) => setBuilderAge(e.target.value)}
                   placeholder="e.g. 22"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                 />
               </div>
 
@@ -982,7 +862,7 @@ export function PersonalDetailsA1LessonView({
                   value={builderCity}
                   onChange={(e) => setBuilderCity(e.target.value)}
                   placeholder="e.g. Dehradun"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                 />
               </div>
 
@@ -993,7 +873,7 @@ export function PersonalDetailsA1LessonView({
                   value={builderState}
                   onChange={(e) => setBuilderState(e.target.value)}
                   placeholder="e.g. Uttarakhand"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                 />
               </div>
 
@@ -1004,7 +884,7 @@ export function PersonalDetailsA1LessonView({
                   value={builderRole}
                   onChange={(e) => setBuilderRole(e.target.value)}
                   placeholder="e.g. student"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                 />
               </div>
 
@@ -1015,7 +895,7 @@ export function PersonalDetailsA1LessonView({
                   value={builderHobbies}
                   onChange={(e) => setBuilderHobbies(e.target.value)}
                   placeholder="e.g. reading books, playing football"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                 />
               </div>
 
@@ -1026,22 +906,22 @@ export function PersonalDetailsA1LessonView({
                   value={builderGoal}
                   onChange={(e) => setBuilderGoal(e.target.value)}
                   placeholder="e.g. become an army officer"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Generated Output Preview Box */}
-            <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-2 shadow-2xs">
+            <div className="rounded-xl border border-student-primary/25 bg-white p-4 space-y-2 shadow-card">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span className="text-xs font-bold text-indigo-700 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-student-primary flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5" /> Your Custom Self-Introduction:
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => speakText(generatedCustomIntro.en, 'en-US', 'custom-intro')}
-                    className="flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-[#5555d9] hover:bg-indigo-100 transition-all cursor-pointer"
+                    className="flex items-center gap-1 rounded-md bg-student-soft px-2 py-0.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all cursor-pointer"
                   >
                     <Volume2 className="h-3 w-3" />
                     <span>Listen</span>
@@ -1068,14 +948,14 @@ export function PersonalDetailsA1LessonView({
         </section>
 
         {/* ── 4. PRACTICE EXERCISE (10 QUESTIONS) ── */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-card space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-100 text-amber-800 font-black text-xs">
                 4
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-[#202438]">
+                <h3 className="text-base sm:text-lg font-black text-student-ink">
                   4. Practice Exercise – 10 Questions (अभ्यास)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1101,7 +981,7 @@ export function PersonalDetailsA1LessonView({
                 <div
                   key={q.id}
                   className={`rounded-xl border p-4 transition-all space-y-3 bg-white ${
-                    isFilled ? 'border-indigo-200 bg-indigo-50/20' : 'border-slate-200 hover:border-slate-300'
+                    isFilled ? 'border-student-primary/25 bg-student-soft/20' : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
@@ -1123,7 +1003,7 @@ export function PersonalDetailsA1LessonView({
                       <button
                         type="button"
                         onClick={() => speakText(q.questionEn, 'en-US', `q-${q.id}`)}
-                        className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-slate-500 hover:text-[#5555d9] hover:bg-slate-100 transition-all cursor-pointer"
+                        className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-slate-500 hover:text-student-primary hover:bg-slate-100 transition-all cursor-pointer"
                         title="Listen to question"
                       >
                         <Volume2 className="h-3 w-3" />
@@ -1148,7 +1028,7 @@ export function PersonalDetailsA1LessonView({
                       value={currentVal}
                       onChange={(e) => handleAnswerChange(q.id, e.target.value)}
                       placeholder={q.hintEn}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-800 shadow-2xs focus:border-[#5555d9] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-800 shadow-card focus:border-student-primary focus:outline-none"
                     />
                   </div>
 
@@ -1209,7 +1089,7 @@ export function PersonalDetailsA1LessonView({
                 <button
                   type="button"
                   onClick={handleSaveAndQuit}
-                  className="flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                   title="Save progress and return to dashboard"
                 >
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -1219,7 +1099,7 @@ export function PersonalDetailsA1LessonView({
                 <button
                   type="button"
                   onClick={handleNextLesson}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                   title="Mark lesson done and proceed to next lesson"
                 >
                   <span>Next Lesson</span>
@@ -1231,14 +1111,14 @@ export function PersonalDetailsA1LessonView({
         </section>
 
         {/* ── 5. SPEAKING ACTIVITY (2-MINUTE DRILL) ── */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-card space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-rose-100 text-rose-700 font-black text-xs">
                 5
               </span>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-[#202438]">
+                <h3 className="text-base sm:text-lg font-black text-student-ink">
                   5. Speaking Activity: Introduce Yourself (बोलने का अभ्यास)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1303,7 +1183,7 @@ export function PersonalDetailsA1LessonView({
                     onClick={() => togglePointCheck(pt.id)}
                     className={`rounded-xl border p-3.5 transition-all cursor-pointer space-y-1.5 select-none ${
                       isChecked
-                        ? 'border-emerald-500 bg-emerald-50/60 shadow-2xs ring-1 ring-emerald-300'
+                        ? 'border-emerald-500 bg-emerald-50/60 shadow-card ring-1 ring-emerald-300'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -1323,7 +1203,7 @@ export function PersonalDetailsA1LessonView({
                       </div>
                     </div>
 
-                    <div className="text-[11px] font-bold text-indigo-700 font-sans">
+                    <div className="text-[11px] font-bold text-student-primary font-sans">
                       {pt.pointHi}
                     </div>
 
@@ -1339,11 +1219,11 @@ export function PersonalDetailsA1LessonView({
 
         {/* ── AT LAST (PAGE END): 2 SMALL BUTTONS (SAVE & QUIT + NEXT LESSON) ONCE SUBMITTED ── */}
         {isExerciseSubmitted && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white p-4 shadow-card">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
               <div>
-                <p className="text-xs font-bold text-[#202438]">
+                <p className="text-xs font-bold text-student-ink">
                   Practice Exercise Submitted ({exerciseScore}/10) · Topic Studied: Personal Details
                 </p>
                 <p className="text-[11px] text-slate-500">
@@ -1356,7 +1236,7 @@ export function PersonalDetailsA1LessonView({
               <button
                 type="button"
                 onClick={handleSaveAndQuit}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
                 title="Save progress and return to dashboard"
               >
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -1366,7 +1246,7 @@ export function PersonalDetailsA1LessonView({
               <button
                 type="button"
                 onClick={handleNextLesson}
-                className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
                 title="Mark lesson done and proceed to next lesson"
               >
                 <span>Next Lesson</span>
@@ -1377,5 +1257,16 @@ export function PersonalDetailsA1LessonView({
         )}
       </div>
     </div>
+  );
+}
+
+type PersonalDetailsA1LessonViewBlocks = { PERSONAL_DETAILS_ITEMS: PersonalDetailItem[] } & { INTRO_SENTENCES: SelfIntroSentence[] } & { PRACTICE_QUESTIONS: PracticeQuestion[] } & { SPEAKING_POINTS: SpeakingPoint[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function PersonalDetailsA1LessonView(props: PersonalDetailsA1LessonViewProps) {
+  return (
+    <LessonContentGate<PersonalDetailsA1LessonViewBlocks> lessonKey="a1_u10_personal_details">
+      {(content) => <PersonalDetailsA1LessonViewContent {...props} content={content} />}
+    </LessonContentGate>
   );
 }

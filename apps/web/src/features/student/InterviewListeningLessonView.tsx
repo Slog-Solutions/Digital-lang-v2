@@ -36,12 +36,14 @@ import {
   User,
   Star,
 } from 'lucide-react';
-import {
-  INTERVIEW_LISTENING_DATA,
-  type CommonInterviewQuestion,
-  type InterviewConversationTurn,
-  type MockInterviewPrompt,
-} from './interviewListeningData';
+// Lesson content now comes from the database (GET /api/learning/courses/english-lab/lessons/b1_u04_interviews_listening).
+// Original import, kept for reference:
+// import {
+//   INTERVIEW_LISTENING_DATA,
+//   type CommonInterviewQuestion,
+//   type InterviewConversationTurn,
+//   type MockInterviewPrompt,
+// } from './interviewListeningData';
 import { studentTelemetry } from '../../lib/student-telemetry';
 import {
   buildWrittenSubmissionDetails,
@@ -51,6 +53,8 @@ import {
   formatDurationCompact,
   type VoiceAnswerRecord,
 } from './resultTracker';
+import { LessonContentGate } from './content/LessonContentGate';
+import type { CommonInterviewQuestion, InterviewConversationTurn, MockInterviewPrompt, InterviewListeningDataContent } from './content/types/interviewListeningData';
 
 interface InterviewListeningLessonViewProps {
   onBackToDashboard: () => void;
@@ -60,13 +64,15 @@ interface InterviewListeningLessonViewProps {
   studentName?: string;
 }
 
-export function InterviewListeningLessonView({
+function InterviewListeningLessonViewContent({
   onBackToDashboard,
   onSaveAndExit,
   onNextLesson,
   studentId,
   studentName,
-}: InterviewListeningLessonViewProps) {
+  content,
+}: InterviewListeningLessonViewProps & { content: InterviewListeningLessonViewBlocks }) {
+  const { INTERVIEW_LISTENING_DATA } = content;
   // Active lesson duration tracking
   const lessonOpenedAtRef = useRef<number>(Date.now());
   const [liveLessonSeconds, setLiveLessonSeconds] = useState<number>(() => {
@@ -220,7 +226,7 @@ export function InterviewListeningLessonView({
   // Play entire job interview conversation sequentially
   function playEntireInterview() {
     stopTTSAudio();
-    let currentIdx = 0;
+    const currentIdx = 0;
     const turns = INTERVIEW_LISTENING_DATA.section5ConversationExample;
 
     function playTurn(idx: number) {
@@ -576,9 +582,9 @@ export function InterviewListeningLessonView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fb] pb-24 text-[#202438]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-student-canvas pb-24 text-student-ink">
       {/* ── TOP STICKY BAR ── */}
-      <header className="sticky top-0 z-30 border-b border-[#e7e9ef] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -587,39 +593,39 @@ export function InterviewListeningLessonView({
                 stopTTSAudio();
                 onBackToDashboard();
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7] transition-all shadow-2xs"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-student-border bg-white text-student-muted hover:bg-student-canvas transition-all shadow-card"
               title="Back to dashboard"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#5555d9]">
+                <span className="rounded-md bg-student-soft px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-student-primary">
                   B1 · Intermediate · Unit 04
                 </span>
-                <span className="text-xs text-[#73798b]">Professional Career & Interview Lab</span>
+                <span className="text-xs text-student-muted">Professional Career & Interview Lab</span>
               </div>
-              <h1 className="text-base sm:text-lg font-black text-[#202438]">
-                Interview Skills & Listening <span className="font-normal text-xs text-[#73798b]">(इंटरव्यू कौशल)</span>
+              <h1 className="text-base sm:text-lg font-black text-student-ink">
+                Interview Skills & Listening <span className="font-normal text-xs text-student-muted">(इंटरव्यू कौशल)</span>
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#e7e9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#5555d9] shadow-2xs">
-              <Clock3 className="h-3.5 w-3.5 text-[#5555d9]" />
+            <div className="flex items-center gap-1.5 rounded-xl border border-student-border bg-white px-3 py-1.5 text-xs font-bold text-student-primary shadow-card">
+              <Clock3 className="h-3.5 w-3.5 text-student-primary" />
               <span>Lesson Time: {formatDurationCompact(liveLessonSeconds)}</span>
             </div>
 
             {/* Audio Speed Selector */}
-            <div className="flex items-center rounded-xl border border-[#e7e9ef] bg-[#f8f9fb] p-0.5 text-xs font-bold text-[#454954]">
+            <div className="flex items-center rounded-xl border border-student-border bg-student-canvas p-0.5 text-xs font-bold text-student-muted">
               {(['0.75×', '1×', '1.25×'] as const).map((spd) => (
                 <button
                   key={spd}
                   type="button"
                   onClick={() => setAudioSpeed(spd)}
                   className={`rounded-lg px-2 py-1 transition-all ${
-                    audioSpeed === spd ? 'bg-white text-[#5555d9] shadow-2xs' : 'hover:text-[#202438]'
+                    audioSpeed === spd ? 'bg-white text-student-primary shadow-card' : 'hover:text-student-ink'
                   }`}
                 >
                   {spd}
@@ -647,7 +653,7 @@ export function InterviewListeningLessonView({
                 const testEl = document.getElementById('section-mock-interview');
                 if (testEl) testEl.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-[#4343c4] hover:to-indigo-700 transition-all"
+              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-student-primary-hover hover:to-student-primary transition-all"
             >
               <UserCheck className="h-3.5 w-3.5" />
               <span>Interview with Instructor</span>
@@ -673,8 +679,8 @@ export function InterviewListeningLessonView({
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`whitespace-nowrap rounded-xl px-3 py-1.5 transition-all ${
                 activeTab === tab.id
-                  ? 'bg-[#5555d9] text-white shadow-2xs'
-                  : 'bg-white text-[#73798b] hover:bg-[#f1f3f7] hover:text-[#202438] border border-[#e7e9ef]'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'bg-white text-student-muted hover:bg-student-canvas hover:text-student-ink border border-student-border'
               }`}
             >
               {tab.label}
@@ -687,17 +693,17 @@ export function InterviewListeningLessonView({
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-8">
         {/* ── SECTION 0: VIDEO MASTERCLASS PLACEHOLDER ── */}
         {(activeTab === 'all' || activeTab === 'video') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-[#5555d9]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-student-soft text-student-primary">
                   <VideoIcon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {INTERVIEW_LISTENING_DATA.video.title}
                   </h2>
-                  <p className="text-xs text-[#73798b]">
+                  <p className="text-xs text-student-muted">
                     {INTERVIEW_LISTENING_DATA.video.description}
                   </p>
                 </div>
@@ -723,9 +729,9 @@ export function InterviewListeningLessonView({
                   Your browser does not support HTML5 video.
                 </video>
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 via-student-primary to-slate-900 text-white">
                   <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center mb-4 border border-white/20">
-                    <VideoIcon className="h-8 w-8 text-[#5555d9]" />
+                    <VideoIcon className="h-8 w-8 text-student-primary" />
                   </div>
                   <h3 className="text-xl font-black">Interview Skills Video Masterclass</h3>
                   <p className="mt-2 max-w-md text-xs text-slate-300">
@@ -740,7 +746,7 @@ export function InterviewListeningLessonView({
                       setVideoHasError(false);
                       if (videoRef.current) videoRef.current.load();
                     }}
-                    className="mt-4 flex items-center gap-2 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs"
+                    className="mt-4 flex items-center gap-2 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retry Loading Video</span>
@@ -753,17 +759,17 @@ export function InterviewListeningLessonView({
 
         {/* ── SECTION 1: WHAT IS AN INTERVIEW? ── */}
         {(activeTab === 'all' || activeTab === 'concepts') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   1
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {INTERVIEW_LISTENING_DATA.section1Definition.headingEnglish}
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {INTERVIEW_LISTENING_DATA.section1Definition.headingHindi}
                   </span>
                 </div>
@@ -777,24 +783,24 @@ export function InterviewListeningLessonView({
                     INTERVIEW_LISTENING_DATA.section1Definition.english
                   )
                 }
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs ${
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-card ${
                   activeAudioKey === 'def_interview' && isPlayingAudio
-                    ? 'border-indigo-400 bg-indigo-50 text-[#5555d9]'
-                    : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                    ? 'border-student-primary bg-student-soft text-student-primary'
+                    : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                 }`}
               >
-                <Volume2 className="h-3.5 w-3.5 text-[#5555d9]" />
+                <Volume2 className="h-3.5 w-3.5 text-student-primary" />
                 <span>{activeAudioKey === 'def_interview' && isPlayingAudio ? 'Speaking...' : 'Listen Audio'}</span>
               </button>
             </div>
 
             {/* Definition Box */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-1">
+              <div className="rounded-2xl border border-student-primary/25 bg-student-soft/40 p-4">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-1">
                   English Explanation
                 </span>
-                <p className="text-sm font-semibold text-[#202438] leading-relaxed">
+                <p className="text-sm font-semibold text-student-ink leading-relaxed">
                   {INTERVIEW_LISTENING_DATA.section1Definition.english}
                 </p>
               </div>
@@ -816,7 +822,7 @@ export function InterviewListeningLessonView({
               </span>
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="font-bold text-[#5555d9] w-24">Interviewer:</span>
+                  <span className="font-bold text-student-primary w-24">Interviewer:</span>
                   <span className="font-semibold text-slate-900">
                     {INTERVIEW_LISTENING_DATA.section1Definition.example.interviewerEnglish}
                   </span>
@@ -840,16 +846,16 @@ export function InterviewListeningLessonView({
 
         {/* ── SECTION 2: TYPES OF INTERVIEWS ── */}
         {(activeTab === 'all' || activeTab === 'types') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex items-center gap-2.5 border-b border-[#f0f1f6] pb-3 mb-4">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex items-center gap-2.5 border-b border-student-border pb-3 mb-4">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                 2
               </span>
               <div>
-                <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                <h2 className="text-base sm:text-lg font-black text-student-ink">
                   Types of Interviews
                 </h2>
-                <span className="text-xs font-medium text-[#73798b]">
+                <span className="text-xs font-medium text-student-muted">
                   इंटरव्यू के प्रकार (6 Major Formats)
                 </span>
               </div>
@@ -859,26 +865,26 @@ export function InterviewListeningLessonView({
               {INTERVIEW_LISTENING_DATA.section2Types.map((t) => (
                 <div
                   key={t.id}
-                  className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/30 via-white to-purple-50/20 p-4 hover:border-indigo-300 transition-all shadow-2xs flex flex-col justify-between"
+                  className="rounded-2xl border border-student-primary/25 bg-gradient-to-br from-student-soft/30 via-white to-student-soft/20 p-4 hover:border-student-primary transition-all shadow-card flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-100 text-[#5555d9] text-[10px] font-black">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-md bg-student-soft text-student-primary text-[10px] font-black">
                         {t.id}
                       </span>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(`type_${t.id}`, t.typeEnglish)}
-                        className="p-1 rounded-md text-slate-400 hover:text-[#5555d9]"
+                        className="p-1 rounded-md text-slate-400 hover:text-student-primary"
                         title="Listen"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                     <h3 className="text-sm font-black text-slate-900">{t.typeEnglish}</h3>
-                    <p className="text-xs font-bold text-[#5555d9] mt-0.5">{t.typeHindi}</p>
+                    <p className="text-xs font-bold text-student-primary mt-0.5">{t.typeHindi}</p>
                   </div>
-                  <p className="text-[11px] text-slate-600 mt-2.5 border-t border-indigo-50 pt-1.5 font-medium">
+                  <p className="text-[11px] text-slate-600 mt-2.5 border-t border-student-primary/25 pt-1.5 font-medium">
                     {t.explanationHindi}
                   </p>
                 </div>
@@ -889,17 +895,17 @@ export function InterviewListeningLessonView({
 
         {/* ── SECTION 3: HOW TO INTRODUCE YOURSELF IN AN INTERVIEW ── */}
         {(activeTab === 'all' || activeTab === 'self_intro') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   3
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     {INTERVIEW_LISTENING_DATA.section3SelfIntro.headingEnglish}
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     {INTERVIEW_LISTENING_DATA.section3SelfIntro.headingHindi}
                   </span>
                 </div>
@@ -913,13 +919,13 @@ export function InterviewListeningLessonView({
                     INTERVIEW_LISTENING_DATA.section3SelfIntro.exampleEnglish
                   )
                 }
-                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-all shadow-2xs ${
+                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-all shadow-card ${
                   activeAudioKey === INTERVIEW_LISTENING_DATA.section3SelfIntro.audioKey && isPlayingAudio
-                    ? 'border-indigo-400 bg-indigo-50 text-[#5555d9] animate-pulse'
-                    : 'border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                    ? 'border-student-primary bg-student-soft text-student-primary animate-pulse'
+                    : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                 }`}
               >
-                <Volume2 className="h-4 w-4 text-[#5555d9]" />
+                <Volume2 className="h-4 w-4 text-student-primary" />
                 <span>
                   {activeAudioKey === INTERVIEW_LISTENING_DATA.section3SelfIntro.audioKey && isPlayingAudio
                     ? 'Speaking Model Intro...'
@@ -935,17 +941,17 @@ export function InterviewListeningLessonView({
             {/* Self-Introduction Content Card */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* English Version */}
-              <div className="rounded-2xl border border-indigo-100 bg-white p-4 shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5555d9] block mb-2">
+              <div className="rounded-2xl border border-student-primary/25 bg-white p-4 shadow-card">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-student-primary block mb-2">
                   Model English Self-Introduction:
                 </span>
-                <p className="text-xs font-medium text-[#202438] leading-relaxed whitespace-pre-line bg-indigo-50/30 p-3 rounded-xl border border-indigo-100">
+                <p className="text-xs font-medium text-student-ink leading-relaxed whitespace-pre-line bg-student-soft/30 p-3 rounded-xl border border-student-primary/25">
                   {INTERVIEW_LISTENING_DATA.section3SelfIntro.exampleEnglish}
                 </p>
               </div>
 
               {/* Hindi Version */}
-              <div className="rounded-2xl border border-amber-100 bg-white p-4 shadow-2xs">
+              <div className="rounded-2xl border border-amber-100 bg-white p-4 shadow-card">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block mb-2">
                   हिंदी अनुवाद एवं समझ:
                 </span>
@@ -959,17 +965,17 @@ export function InterviewListeningLessonView({
 
         {/* ── SECTION 4: 15 COMMON INTERVIEW QUESTIONS AND ANSWERS ── */}
         {(activeTab === 'all' || activeTab === 'questions') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   4
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Common Interview Questions and Answers
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     अक्सर पूछे जाने वाले 15 महत्वपूर्ण सवाल और जवाब (Simple English & Hindi)
                   </span>
                 </div>
@@ -993,8 +999,8 @@ export function InterviewListeningLessonView({
                   onClick={() => setSelectedQuestionCategory(f.id)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all border ${
                     selectedQuestionCategory === f.id
-                      ? 'border-[#5555d9] bg-indigo-50/70 text-[#5555d9] shadow-2xs'
-                      : 'border-[#e7e9ef] bg-white text-[#73798b] hover:bg-[#f8f9fb]'
+                      ? 'border-student-primary bg-student-soft/70 text-student-primary shadow-card'
+                      : 'border-student-border bg-white text-student-muted hover:bg-student-canvas'
                   }`}
                 >
                   {f.label}
@@ -1007,26 +1013,26 @@ export function InterviewListeningLessonView({
               {filteredQuestions.map((q) => (
                 <div
                   key={q.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs hover:border-indigo-300 transition-all flex flex-col justify-between"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card hover:border-student-primary transition-all flex flex-col justify-between"
                 >
                   <div>
                     {/* Question Header */}
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex items-start gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-[#5555d9] text-xs font-black">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-student-soft text-student-primary text-xs font-black">
                           Q{q.questionNumber}
                         </span>
                         <div>
                           <h4 className="text-xs font-black text-slate-900 leading-snug">
                             {q.questionEnglish}
                           </h4>
-                          <p className="text-[11px] font-semibold text-[#5555d9]">{q.questionHindi}</p>
+                          <p className="text-[11px] font-semibold text-student-primary">{q.questionHindi}</p>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => playTTSAudio(q.audioKey, `${q.questionEnglish}. Answer: ${q.answerEnglish}`)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-[#5555d9] shrink-0"
+                        className="p-1 rounded-lg text-slate-400 hover:text-student-primary shrink-0"
                         title="Listen question & answer"
                       >
                         <Volume2 className="h-4 w-4" />
@@ -1054,17 +1060,17 @@ export function InterviewListeningLessonView({
 
         {/* ── SECTION 5: INTERVIEW CONVERSATION EXAMPLE (SAMPLE JOB INTERVIEW) ── */}
         {(activeTab === 'all' || activeTab === 'dialogue') && (
-          <section className="rounded-3xl border border-[#e7e9ef] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f1f6] pb-3 mb-4">
+          <section className="rounded-3xl border border-student-border bg-white p-5 sm:p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-student-border pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 font-black text-xs text-[#5555d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-student-soft font-black text-xs text-student-primary">
                   5
                 </span>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black text-[#202438]">
+                  <h2 className="text-base sm:text-lg font-black text-student-ink">
                     Interview Conversation Example
                   </h2>
-                  <span className="text-xs font-medium text-[#73798b]">
+                  <span className="text-xs font-medium text-student-muted">
                     Sample Job Interview Dialogue (12-Turn Practical Interaction)
                   </span>
                 </div>
@@ -1073,13 +1079,13 @@ export function InterviewListeningLessonView({
               <button
                 type="button"
                 onClick={playEntireInterview}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-2xs ${
+                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-card ${
                   playingTurnIdx !== null
-                    ? 'border border-indigo-400 bg-indigo-50 text-[#5555d9] animate-pulse'
-                    : 'border border-[#e7e9ef] bg-white text-[#454954] hover:bg-[#f1f3f7]'
+                    ? 'border border-student-primary bg-student-soft text-student-primary animate-pulse'
+                    : 'border border-student-border bg-white text-student-muted hover:bg-student-canvas'
                 }`}
               >
-                <Volume2 className="h-4 w-4 text-[#5555d9]" />
+                <Volume2 className="h-4 w-4 text-student-primary" />
                 <span>{playingTurnIdx !== null ? 'Playing Interview...' : 'Play Entire Interview'}</span>
               </button>
             </div>
@@ -1095,15 +1101,15 @@ export function InterviewListeningLessonView({
                     key={turn.id}
                     className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-all ${
                       isCurrentlyPlayingThis
-                        ? 'border-[#5555d9] bg-indigo-50/70 ring-2 ring-[#5555d9]/30'
+                        ? 'border-student-primary bg-student-soft/70 ring-2 ring-student-primary/30'
                         : isInterviewer
-                        ? 'border-indigo-100 bg-indigo-50/30'
+                        ? 'border-student-primary/25 bg-student-soft/30'
                         : 'border-emerald-100 bg-white'
                     }`}
                   >
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black shadow-2xs ${
-                        isInterviewer ? 'bg-[#5555d9] text-white' : 'bg-emerald-600 text-white'
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black shadow-card ${
+                        isInterviewer ? 'bg-student-primary text-white' : 'bg-emerald-600 text-white'
                       }`}
                     >
                       {isInterviewer ? 'INT' : 'YOU'}
@@ -1117,7 +1123,7 @@ export function InterviewListeningLessonView({
                         <button
                           type="button"
                           onClick={() => playTTSAudio(turn.audioKey, `${turn.speaker}: ${turn.englishText}`)}
-                          className="text-slate-400 hover:text-[#5555d9] p-0.5"
+                          className="text-slate-400 hover:text-student-primary p-0.5"
                           title="Listen turn"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -1125,7 +1131,7 @@ export function InterviewListeningLessonView({
                       </div>
 
                       <p className="text-xs font-bold text-slate-900">{turn.englishText}</p>
-                      <p className="text-[11px] text-[#73798b] mt-0.5">{turn.hindiText}</p>
+                      <p className="text-[11px] text-student-muted mt-0.5">{turn.hindiText}</p>
                     </div>
                   </div>
                 );
@@ -1138,30 +1144,30 @@ export function InterviewListeningLessonView({
         {(activeTab === 'all' || activeTab === 'instructor_interview') && (
           <section
             id="section-mock-interview"
-            className="rounded-3xl border-2 border-indigo-200 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
+            className="rounded-3xl border-2 border-student-primary/25 bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#5555d9] via-indigo-500 to-purple-600" />
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-student-primary via-student-primary to-student-primary" />
 
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f1f6] pb-4 mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-student-border pb-4 mb-5">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="rounded-full bg-indigo-100 text-[#5555d9] text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider">
+                  <span className="rounded-full bg-student-soft text-student-primary text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider">
                     Live Lab Simulation
                   </span>
                   <span className="text-xs font-bold text-slate-500">Instructor Evaluation</span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-[#202438]">
+                <h2 className="text-lg sm:text-xl font-black text-student-ink">
                   Give an Interview to Your Instructor
                 </h2>
-                <p className="text-xs font-medium text-[#73798b]">
+                <p className="text-xs font-medium text-student-muted">
                   अपने प्रशिक्षक को इंटरव्यू दें (5-Question Oral & Written Mock Round)
                 </p>
               </div>
 
               {/* Question Progress tracker */}
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-bold text-[#5555d9]">
+                <span className="rounded-full bg-student-soft border border-student-primary/25 px-3 py-1 text-xs font-bold text-student-primary">
                   Question {currentQuestionIdx + 1} of {INTERVIEW_LISTENING_DATA.section6InstructorInterview.length}
                 </span>
               </div>
@@ -1170,14 +1176,14 @@ export function InterviewListeningLessonView({
             {!isInterviewCompleted ? (
               <div>
                 {/* Instructor Question Card */}
-                <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/60 via-white to-purple-50/30 p-5 mb-5 shadow-2xs">
+                <div className="rounded-2xl border-2 border-student-primary/25 bg-gradient-to-br from-student-soft/60 via-white to-student-soft/30 p-5 mb-5 shadow-card">
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5555d9] text-white shadow-xs">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-student-primary text-white shadow-xs">
                         <UserCheck className="h-5 w-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-[#5555d9]">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-student-primary">
                           Your Instructor asks:
                         </span>
                         <h3 className="text-sm sm:text-base font-black text-slate-900 mt-0.5">
@@ -1189,20 +1195,20 @@ export function InterviewListeningLessonView({
                     <button
                       type="button"
                       onClick={() => playTTSAudio(currentPrompt.audioKey, currentPrompt.instructorQuestion)}
-                      className="flex items-center gap-1 rounded-xl bg-white border border-indigo-200 px-3 py-1.5 text-xs font-bold text-[#5555d9] hover:bg-indigo-50 transition-all shadow-2xs shrink-0"
+                      className="flex items-center gap-1 rounded-xl bg-white border border-student-primary/25 px-3 py-1.5 text-xs font-bold text-student-primary hover:bg-student-soft transition-all shadow-card shrink-0"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       <span>Hear Instructor</span>
                     </button>
                   </div>
 
-                  <p className="text-xs text-[#73798b] font-medium border-t border-indigo-100 pt-2 mt-2">
+                  <p className="text-xs text-student-muted font-medium border-t border-student-primary/25 pt-2 mt-2">
                     {currentPrompt.instructorQuestionHindi}
                   </p>
 
                   {/* Ideal response pointers */}
-                  <div className="mt-3 bg-white/80 rounded-xl p-3 border border-indigo-100 text-xs">
-                    <span className="font-bold text-[#5555d9] block mb-1">
+                  <div className="mt-3 bg-white/80 rounded-xl p-3 border border-student-primary/25 text-xs">
+                    <span className="font-bold text-student-primary block mb-1">
                       Instructor&apos;s Expected Points:
                     </span>
                     <ul className="list-disc pl-4 text-slate-600 space-y-0.5 text-[11px]">
@@ -1216,8 +1222,8 @@ export function InterviewListeningLessonView({
                 {/* Candidate Response Workspace */}
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="student-interview-response" className="text-xs font-black text-[#202438] flex items-center gap-1.5">
-                      <Edit3 className="h-3.5 w-3.5 text-[#5555d9]" />
+                    <label htmlFor="student-interview-response" className="text-xs font-black text-student-ink flex items-center gap-1.5">
+                      <Edit3 className="h-3.5 w-3.5 text-student-primary" />
                       <span>Your Answer to the Instructor:</span>
                     </label>
 
@@ -1228,7 +1234,7 @@ export function InterviewListeningLessonView({
                       className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all ${
                         isRecording
                           ? 'bg-rose-600 text-white animate-pulse'
-                          : 'bg-indigo-50 border border-indigo-200 text-[#5555d9] hover:bg-indigo-100'
+                          : 'bg-student-soft border border-student-primary/25 text-student-primary hover:bg-student-soft'
                       }`}
                     >
                       {isRecording ? <Square className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
@@ -1242,7 +1248,7 @@ export function InterviewListeningLessonView({
                     value={currentTextResponse}
                     onChange={(e) => setCurrentTextResponse(e.target.value)}
                     placeholder="Deliver your answer clearly in English. For example: Good morning sir. My name is... I completed my graduation and I have strong interest in..."
-                    className="w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-xs font-medium text-[#202438] placeholder-slate-400 focus:border-[#5555d9] focus:outline-hidden focus:ring-4 focus:ring-[#5555d9]/10 transition-all leading-relaxed shadow-2xs"
+                    className="w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-xs font-medium text-student-ink placeholder-slate-400 focus:border-student-primary focus:outline-hidden focus:ring-4 focus:ring-student-primary/10 transition-all leading-relaxed shadow-card"
                   />
 
                   {/* Recorded Audio Status */}
@@ -1282,8 +1288,8 @@ export function InterviewListeningLessonView({
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f1f6] pt-4">
-                  <div className="text-xs text-[#73798b]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-student-border pt-4">
+                  <div className="text-xs text-student-muted">
                     {currentQuestionIdx < INTERVIEW_LISTENING_DATA.section6InstructorInterview.length - 1
                       ? 'Your written & voice answers are saved automatically as you move forward. Submit all 5 answers to your instructor on Question 5.'
                       : 'Review your answers and click "Submit Answer to Instructor" to send all 5 responses to your teacher.'}
@@ -1294,7 +1300,7 @@ export function InterviewListeningLessonView({
                       type="button"
                       onClick={handlePreviousQuestion}
                       disabled={currentQuestionIdx === 0}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-card cursor-pointer"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                       <span>Previous Question</span>
@@ -1304,7 +1310,7 @@ export function InterviewListeningLessonView({
                       <button
                         type="button"
                         onClick={handleNextQuestion}
-                        className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] transition-all shadow-xs cursor-pointer"
+                        className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-xs cursor-pointer"
                       >
                         <span>Next Question</span>
                         <ChevronRight className="h-3.5 w-3.5" />
@@ -1314,7 +1320,7 @@ export function InterviewListeningLessonView({
                         type="button"
                         onClick={handleSubmitAllToInstructor}
                         disabled={isEvaluatingQuestion}
-                        className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5555d9] to-indigo-600 px-5 py-2 text-xs font-bold text-white hover:from-[#4343c4] hover:to-indigo-700 transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                        className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-student-primary to-student-primary px-5 py-2 text-xs font-bold text-white hover:from-student-primary-hover hover:to-student-primary transition-all shadow-xs disabled:opacity-50 cursor-pointer"
                       >
                         {isEvaluatingQuestion ? (
                           <>
@@ -1335,7 +1341,7 @@ export function InterviewListeningLessonView({
             ) : (
               /* Final Confirmation Card (Submitted to Teacher Only — No Auto Score) */
               <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50/50 via-white to-slate-50 p-6 text-center animate-in fade-in-50">
-                <div className="h-16 w-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+                <div className="h-16 w-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 shadow-card">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
 
@@ -1350,7 +1356,7 @@ export function InterviewListeningLessonView({
                   <button
                     type="button"
                     onClick={openGrammarAttemptHistory}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-2 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs cursor-pointer"
                   >
                     <History className="h-3.5 w-3.5" />
                     <span>View in Attempt History</span>
@@ -1358,7 +1364,7 @@ export function InterviewListeningLessonView({
                   <button
                     type="button"
                     onClick={handleResetInterview}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-card cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Retake Mock Interview</span>
@@ -1371,11 +1377,11 @@ export function InterviewListeningLessonView({
 
         {/* ── END OF PAGE ACTIONS (Shown after submitting interview to instructor) ── */}
         {isInterviewCompleted && (
-          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#e7e9ef]">
+          <div className="mt-8 mb-4 flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-student-border">
             <button
               type="button"
               onClick={handleSaveAndQuit}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-card"
               title="Save progress and return to dashboard"
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -1385,7 +1391,7 @@ export function InterviewListeningLessonView({
             <button
               type="button"
               onClick={handleNextLesson}
-              className="flex items-center gap-1.5 rounded-xl bg-[#5555d9] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#4343c4] shadow-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl bg-student-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-student-primary-hover shadow-xs transition-all cursor-pointer"
               title="Mark lesson done and proceed to next lesson"
             >
               <span>Next Lesson</span>
@@ -1398,3 +1404,14 @@ export function InterviewListeningLessonView({
   );
 }
 
+
+type InterviewListeningLessonViewBlocks = InterviewListeningDataContent;
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function InterviewListeningLessonView(props: InterviewListeningLessonViewProps) {
+  return (
+    <LessonContentGate<InterviewListeningLessonViewBlocks> lessonKey="b1_u04_interviews_listening">
+      {(content) => <InterviewListeningLessonViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

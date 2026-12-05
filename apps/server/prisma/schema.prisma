@@ -902,3 +902,445 @@ model StudentActivityEvent {
   @@index([studentId, occurredAt])
   @@index([kind, occurredAt])
 }
+
+// ================================================ Learning content (DB) ===
+//
+// All language-learning content (English Lab, English Course, German Lab and
+// any language added later) lives in these tables: one schema for every
+// language, never a table per language. Written by the content importer
+// (prisma/learning-content: dry-run, idempotent upserts) and served read-only
+// by src/modules/learning-content under /api/learning.
+//
+// Two layers:
+// - LearningLessonBlock keeps a lesson's content exactly as authored (one
+//   block per data constant), so the existing lesson screens render it
+//   unchanged.
+// - Exercises, questions, vocabulary, media and tags are normalised rows the
+//   APIs can query. For imported lessons the importer generates them from the
+//   blocks; a new lesson can be authored directly as rows.
+//
+// Nothing here references the older content tables (Curriculum/Unit/Lesson/
+// Exercise/Item/MediaAsset): those stay the teacher-authored test engine.
+
+enum LearningStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LearningMediaStorage {
+  WEB_PUBLIC // under apps/web/public: served by the web container, packaged into the desktop app
+  LAB_DATA // under LAB_DATA_ROOT: streamed by GET /api/learning/media/:id/file
+  EXTERNAL // an internet URL: recorded only, never fetched by the server
+}
+
+enum LearningMediaStatus {
+  AVAILABLE
+  MISSING // referenced by content, but the file does not exist
+  UNVERIFIED // external URL, not checked (offline lab)
+}
+
+model LearningLanguage {
+  id          String         @id @default(cuid())
+  code        String         @unique // ISO 639-1: en, de
+  slug        String         @unique // english, german
+  name        String
+  nativeName  String?
+  flagCode    String?
+  description String?
+  status      LearningStatus @default(DRAFT)
+  sortOrder   Int            @default(0)
+  metadata    Json           @default("{}")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  courses     LearningCourse[]
+  lessons     LearningLesson[]
+  vocabulary  LearningVocabulary[]
+  assessments LearningAssessment[]
+
+  @@map("learning_languages")
+}
+
+/// A learning programme inside a language (english-lab, english-course,
+/// german-lab): English has two separate products today.
+model LearningCourse {
+  id          String           @id @default(cuid())
+  languageId  String
+  language    LearningLanguage @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  key         String           @unique
+  title       String
+  description String?
+  /// The course GET /api/learning/languages/:code/levels returns when none is named.
+  isDefault   Boolean          @default(false)
+  status      LearningStatus   @default(DRAFT)
+  sortOrder   Int              @default(0)
+  metadata    Json             @default("{}")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  levels  LearningLevel[]
+  lessons LearningLesson[]
+
+  @@index([languageId, status, sortOrder])
+  @@map("learning_courses")
+}
+
+/// A CEFR level or a skill lab ("space" in the student UI).
+model LearningLevel {
+  id           String         @id @default(cuid())
+  courseId     String
+  course       LearningCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Legacy id, kept exactly (progress and history match on it): 03_level_a2_elementary
+  key          String
+  /// URL code: a2, pre-a1, pronunciation-lab
+  code         String
+  /// CEFR | SKILL_LAB | ASSESSMENT | RESOURCE | INTRO | TRACK
+  kind         String
+  /// PRE_A1, A1 ... C2 (null for labs and resources)
+  cefr         String?
+  title        String
+  sidebarLabel String?
+  tag          String?
+  description  String?
+  iconKey      String?
+  status       LearningStatus @default(DRAFT)
+  sortOrder    Int            @default(0)
+  metadata     Json           @default("{}") @db.Json
+  contentHash  String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  modules     LearningModule[]
+  lessons     LearningLesson[]
+  vocabulary  LearningVocabulary[]
+  assessments LearningAssessment[]
+
+  @@unique([courseId, key])
+  @@unique([courseId, code])
+  @@index([courseId, status, sortOrder])
+  @@map("learning_levels")
+}
+
+/// A folder/unit inside a level; folders can nest.
+model LearningModule {
+  id          String           @id @default(cuid())
+  levelId     String
+  level       LearningLevel    @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      LearningModule?  @relation("LearningModuleTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    LearningModule[] @relation("LearningModuleTree")
+  key         String
+  title       String
+  description String?
+  skill       String?
+  objectives  String[]         @default([])
+  status      LearningStatus   @default(DRAFT)
+  /// Position among the parent's children (modules and lessons share one sequence).
+  sortOrder   Int              @default(0)
+  metadata    Json             @default("{}") @db.Json
+  contentHash String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  lessons LearningLesson[]
+
+  @@unique([levelId, key])
+  @@index([levelId, parentId, sortOrder])
+  @@map("learning_modules")
+}
+
+/// A lesson, exercise or resource link in the syllabus.
+model LearningLesson {
+  id              String           @id @default(cuid())
+  languageId      String
+  language        LearningLanguage @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  courseId        String
+  course          LearningCourse   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  levelId         String
+  level           LearningLevel    @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  moduleId        String?
+  module          LearningModule?  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  /// Legacy node id, kept exactly: a2_u01_daily_routines
+  key             String
+  /// Legacy node `name` (progress matching uses it)
+  name            String?
+  title           String
+  /// LESSON | EXERCISE | RESOURCE
+  nodeType        String
+  /// Which screen draws it: a lesson component name, "course-activity", "german-unit", "link"...
+  renderer        String
+  /// Legacy SyllabusNode.action, kept verbatim for routing compatibility
+  action          Json?            @db.Json
+  cefr            String?
+  skill           String?
+  description     String?
+  objectives      String[]         @default([])
+  /// Uses the blocks of another lesson (one screen shared by several syllabus nodes).
+  contentLessonId String?
+  contentLesson   LearningLesson?  @relation("LearningLessonContent", fields: [contentLessonId], references: [id], onDelete: SetNull)
+  sharedBy        LearningLesson[] @relation("LearningLessonContent")
+  status          LearningStatus   @default(DRAFT)
+  sortOrder       Int              @default(0)
+  version         Int              @default(1)
+  contentHash     String
+  /// Where the content came from: { files: [...], exports: [...] }
+  source          Json             @default("{}")
+  metadata        Json             @default("{}") @db.Json
+  publishedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  blocks      LearningLessonBlock[]
+  exercises   LearningExercise[]
+  vocabulary  LearningVocabulary[]
+  mediaLinks  LearningLessonMedia[]
+  tags        LearningLessonTag[]
+  assessments LearningAssessment[]
+
+  @@unique([courseId, key])
+  @@index([levelId, moduleId, sortOrder])
+  @@index([languageId, status])
+  @@map("learning_lessons")
+}
+
+/// A lesson's content exactly as authored (lesson_sections / content blocks).
+model LearningLessonBlock {
+  id            String         @id @default(cuid())
+  lessonId      String
+  lesson        LearningLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  /// The original constant name, e.g. THERE_IS_ARE_MCQS
+  key           String
+  /// data | explanation | examples | table | dialogue | video | vocabulary | exercise
+  blockType     String
+  title         String?
+  data          Json           @db.Json
+  schemaVersion Int            @default(1)
+  sortOrder     Int            @default(0)
+  contentHash   String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([lessonId, key])
+  @@index([lessonId, sortOrder])
+  @@map("learning_lesson_blocks")
+}
+
+/// A set of questions inside a lesson.
+model LearningExercise {
+  id           String         @id @default(cuid())
+  lessonId     String
+  lesson       LearningLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  key          String
+  title        String?
+  instructions String?
+  /// quiz | fill-blank | matching | ordering | writing | speaking | mixed
+  kind         String
+  isAssessment Boolean        @default(false)
+  /// { marksPerQuestion?, totalMarks?, passPercent?, timeLimitSec? }
+  scoring      Json           @default("{}")
+  /// Block the rows were generated from (null when authored directly as rows).
+  sourceBlock  String?
+  /// JSON pointer inside that block.
+  sourcePath   String?
+  status       LearningStatus @default(PUBLISHED)
+  sortOrder    Int            @default(0)
+  contentHash  String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  questions LearningQuestion[]
+
+  @@unique([lessonId, key])
+  @@index([lessonId, sortOrder])
+  @@map("learning_exercises")
+}
+
+model LearningQuestion {
+  id           String           @id @default(cuid())
+  exerciseId   String
+  exercise     LearningExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  key          String
+  /// choice | multi | gap | field | stress | write | record | match | order | true-false | short-answer
+  kind         String
+  prompt       String
+  /// string[]
+  options      Json?
+  /// Normalised: { index } | { value } | { values } | { accepted } | { pairs }
+  answer       Json?
+  explanation  String?
+  /// { hi: { prompt?, explanation?, options? } }
+  translations Json             @default("{}")
+  mediaId      String?
+  media        LearningMedia?   @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  tag          String?
+  sortOrder    Int              @default(0)
+  /// JSON pointer inside the exercise's source block.
+  sourcePath   String?
+  /// The original object, untouched.
+  raw          Json             @db.Json
+  contentHash  String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([exerciseId, key])
+  @@index([exerciseId, sortOrder])
+  @@map("learning_questions")
+}
+
+model LearningVocabulary {
+  id                  String           @id @default(cuid())
+  languageId          String
+  language            LearningLanguage @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  levelId             String?
+  level               LearningLevel?   @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  lessonId            String?
+  lesson              LearningLesson?  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  /// Stable: <lessonKey>#<blockKey><JSON pointer>
+  key                 String
+  term                String
+  termNormalized      String
+  /// { en: 'Hello', hi: 'नमस्ते' }
+  translations        Json             @default("{}")
+  partOfSpeech        String?
+  /// German noun gender: der | die | das
+  gender              String?
+  plural              String?
+  ipa                 String?
+  example             String?
+  exampleTranslations Json             @default("{}")
+  audioMediaId        String?
+  audioMedia          LearningMedia?   @relation("LearningVocabularyAudio", fields: [audioMediaId], references: [id], onDelete: SetNull)
+  imageMediaId        String?
+  imageMedia          LearningMedia?   @relation("LearningVocabularyImage", fields: [imageMediaId], references: [id], onDelete: SetNull)
+  tags                String[]         @default([])
+  sortOrder           Int              @default(0)
+  contentHash         String
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  @@unique([languageId, key])
+  @@index([languageId, levelId])
+  @@index([languageId, termNormalized])
+  @@index([lessonId])
+  @@map("learning_vocabulary")
+}
+
+/// Placement, unit and level tests and question banks.
+model LearningAssessment {
+  id           String           @id @default(cuid())
+  languageId   String
+  language     LearningLanguage @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  levelId      String?
+  level        LearningLevel?   @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  lessonId     String?
+  lesson       LearningLesson?  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  key          String
+  title        String
+  /// placement | unit-test | level-test | question-bank | speaking-tasks | writing-tasks
+  kind         String
+  description  String?
+  timeLimitSec Int?
+  totalMarks   Float?
+  passPercent  Float?
+  /// [{ key, title, marks?, exerciseKeys }]
+  sections     Json             @default("[]")
+  status       LearningStatus   @default(DRAFT)
+  sortOrder    Int              @default(0)
+  contentHash  String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([languageId, key])
+  @@index([languageId, levelId, status])
+  @@map("learning_assessments")
+}
+
+/// Media files are never stored in the database, only their location and metadata.
+model LearningMedia {
+  id          String               @id @default(cuid())
+  storage     LearningMediaStorage
+  /// '/assets/german-nouns/01.mp3' | 'learning-media/<file>' (LAB_DATA-relative) | 'https://...'
+  storageKey  String
+  /// audio | video | image | document
+  kind        String
+  mimeType    String?
+  sizeBytes   Int?
+  durationMs  Int?
+  /// sha256 of the file, when it was available to the importer
+  checksum    String?
+  status      LearningMediaStatus
+  title       String?
+  altText     String?
+  transcript  String?
+  description String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  usages     LearningLessonMedia[]
+  questions  LearningQuestion[]
+  vocabAudio LearningVocabulary[]  @relation("LearningVocabularyAudio")
+  vocabImage LearningVocabulary[]  @relation("LearningVocabularyImage")
+
+  @@unique([storage, storageKey])
+  @@map("learning_media")
+}
+
+/// Where a media file is used: lesson, block and JSON pointer of the reference.
+model LearningLessonMedia {
+  lessonId String
+  lesson   LearningLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  mediaId  String
+  media    LearningMedia  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  blockKey String
+  path     String
+  /// audio | video | image | document
+  role     String
+
+  @@id([lessonId, blockKey, path])
+  @@index([mediaId])
+  @@map("learning_lesson_media")
+}
+
+model LearningTag {
+  id       String @id @default(cuid())
+  key      String @unique
+  label    String
+  /// skill | topic | grammar | review
+  kind     String
+  metadata Json   @default("{}")
+
+  lessons LearningLessonTag[]
+
+  @@map("learning_tags")
+}
+
+model LearningLessonTag {
+  lessonId String
+  lesson   LearningLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  tagId    String
+  tag      LearningTag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, tagId])
+  @@index([tagId])
+  @@map("learning_lesson_tags")
+}
+
+/// One applied content import (dry runs only write a report file).
+model LearningImportRun {
+  id             String    @id @default(cuid())
+  /// apply
+  mode           String
+  /// running | succeeded | failed
+  status         String
+  bundleChecksum String?
+  sourceCommit   String?
+  counts         Json      @default("{}")
+  warnings       Json      @default("[]")
+  errors         Json      @default("[]")
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  @@index([startedAt])
+  @@map("learning_import_runs")
+}

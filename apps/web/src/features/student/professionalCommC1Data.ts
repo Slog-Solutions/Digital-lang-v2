@@ -123,7 +123,7 @@ export const PROFESSIONAL_COMM_C1_DATA = {
         { id: 3, english: 'Attending an interview.', hindi: 'इंटरव्यू देना।' },
       ],
       iconName: 'Mic',
-      badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      badgeColor: 'bg-student-soft text-student-primary border-student-primary/25',
     },
     {
       id: 2,
@@ -153,7 +153,7 @@ export const PROFESSIONAL_COMM_C1_DATA = {
         { id: 4, english: 'Messages', hindi: 'संदेश' },
       ],
       iconName: 'FileText',
-      badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
+      badgeColor: 'bg-teal-50 text-teal-800 border-teal-200',
     },
     {
       id: 4,
