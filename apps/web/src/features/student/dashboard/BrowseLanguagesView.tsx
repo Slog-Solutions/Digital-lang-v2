@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, BookOpen, Gamepad2, Search, Volume2 } from 'lucide-react';
+import { normalizeLanguageGameCode } from '@lab/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { languageGamesApi } from '../../../lib/language-games-api';
+import { queryKeys } from '../../../lib/query-keys';
 import type { StudentSection } from '../StudentDrawer';
+import { buildLanguageGameCards } from '../languageGamesBridge';
 import { LanguageFlag } from './LanguageFlag';
 import { ALL_VERIFIED_LANGUAGES, type LanguageAvailability, type VerifiedLanguageItem } from './student-catalog';
 
@@ -19,20 +24,36 @@ function availabilityVariant(availability: LanguageAvailability): 'default' | 's
 
 /**
  * Language directory composing verified workspaces (English Lab/Course,
- * German Lab) and the bundled offline studios (54-language Speaking Studio
- * and 49-language Language Games) with truthful availability labels.
+ * German Lab), the 54-language Speaking Studio, and the API-backed
+ * Language Games catalogue with truthful availability labels.
  */
 export function BrowseLanguagesView({
   onBack,
   onNavigate,
   onOpenSpeakingLanguage,
+  onOpenGamesLanguage,
+  stationToken = null,
+  studentId = null,
 }: {
   onBack: () => void;
   onNavigate: (section: StudentSection) => void;
   onOpenSpeakingLanguage: (loecsenKey: string | null) => void;
+  onOpenGamesLanguage?: (languageCode: string) => void;
+  stationToken?: string | null;
+  studentId?: string | null;
 }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterMode>('all');
+
+  const gamesCatalogueQuery = useQuery({
+    queryKey: queryKeys.languageGames('catalogue', studentId),
+    queryFn: () => languageGamesApi.listGames(stationToken),
+  });
+
+  const gameCountByCode = useMemo(() => {
+    const cards = buildLanguageGameCards(gamesCatalogueQuery.data?.games ?? []);
+    return new Map(cards.map((c) => [c.code, c.gameCount]));
+  }, [gamesCatalogueQuery.data?.games]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -74,7 +95,7 @@ export function BrowseLanguagesView({
           </button>
           <h1 className="text-2xl font-semibold tracking-tight text-student-ink">Browse Languages</h1>
           <p className="text-sm text-student-muted">
-            Full structured workspaces are available for English and German, alongside 54 offline phrase studios and 49 language game sets.
+            Full structured workspaces are available for English and German, alongside 54 offline phrase studios and interactive Language Games.
           </p>
         </div>
 
@@ -85,7 +106,7 @@ export function BrowseLanguagesView({
           </Button>
           <Button variant="outline" size="sm" onClick={() => onNavigate('language-games')} className="gap-1.5">
             <Gamepad2 className="h-4 w-4" />
-            <span>49 Game Languages</span>
+            <span>Language Games</span>
           </Button>
         </div>
       </div>
@@ -133,7 +154,7 @@ export function BrowseLanguagesView({
           <CardContent className="space-y-3 py-8">
             <p className="text-sm font-medium text-student-ink">No matching languages found for “{query}”.</p>
             <p className="text-xs text-student-muted">
-              You can also browse all 54 offline speaking languages or 49 game languages directly.
+              You can also browse all 54 offline speaking languages or interactive Language Games directly.
             </p>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <Button size="sm" onClick={() => setQuery('')}>
@@ -195,11 +216,26 @@ export function BrowseLanguagesView({
                   </Button>
                 )}
 
-                {lang.hasGames && lang.key !== 'german' && (
-                  <Button size="sm" variant="outline" onClick={() => onNavigate('language-games')}>
-                    Play Games
-                  </Button>
-                )}
+                {(() => {
+                  const langCode = normalizeLanguageGameCode(lang.flagCode);
+                  const liveCount = gamesCatalogueQuery.data
+                    ? (gameCountByCode.get(langCode) ?? 0)
+                    : lang.key === 'german'
+                      ? 1
+                      : 0;
+                  if (liveCount <= 0) return null;
+                  return (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        onOpenGamesLanguage ? onOpenGamesLanguage(langCode) : onNavigate('language-games')
+                      }
+                    >
+                      Play Games
+                    </Button>
+                  );
+                })()}
               </div>
             </Card>
           ))}

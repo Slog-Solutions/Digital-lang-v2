@@ -58,4 +58,8 @@ export const queryKeys = {
   learningSyllabus: (language: string, course: string) => ['learning', 'syllabus', language, course] as const,
   learningWorkspace: ['learning', 'workspace'] as const,
   learningLesson: (course: string, lessonKey: string) => ['learning', 'lesson', course, lessonKey] as const,
+  /** API-backed Language Games catalogue & detail. */
+  languageGames: (filterKey: string, studentId: string | null) =>
+    ['language-games', filterKey, studentId] as const,
+  languageGame: (id: string) => ['language-games', 'detail', id] as const,
 };

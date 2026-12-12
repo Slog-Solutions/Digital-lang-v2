@@ -91,9 +91,16 @@ services:
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
       RUN_SEED: ${RUN_SEED:-false}
+      LANGUAGE_GAMES_STORAGE_ROOT: ${LANGUAGE_GAMES_STORAGE_ROOT:-/data/language-games}
     volumes:
       - lab-data:/data/LabData
       - lab-updates:/data/updates
+      - type: bind
+        source: ${LANGUAGE_GAMES_HOST_DIR:-/srv/lab-management/private-content/language-games}
+        target: /data/language-games
+        read_only: true
+        bind:
+          create_host_path: true
     depends_on:
       postgres:
         condition: service_healthy

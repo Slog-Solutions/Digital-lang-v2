@@ -158,6 +158,14 @@ function renderFlagSvg(code: string) {
           <polygon points="23.5,15.5 24.4,17.5 26.6,17.5 24.9,18.8 25.5,20.9 23.5,19.6 21.5,20.9 22.1,18.8 20.4,17.5 22.6,17.5" fill="#FFFFFF" />
         </svg>
       );
+    case 'nl':
+      return (
+        <svg viewBox="0 0 36 36" className="h-full w-full" aria-hidden="true">
+          <rect width="36" height="12" y="0" fill="#AE1C28" />
+          <rect width="36" height="12" y="12" fill="#FFFFFF" />
+          <rect width="36" height="12" y="24" fill="#21468B" />
+        </svg>
+      );
     default:
       return (
         <span className="flex h-full w-full items-center justify-center bg-student-soft text-xs font-bold uppercase text-student-primary">

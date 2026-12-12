@@ -6,6 +6,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite --port 5173",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "clean": "rimraf dist"

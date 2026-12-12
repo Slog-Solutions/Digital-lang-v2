@@ -217,7 +217,7 @@ export function StudentHome({
                 Choose a Language
               </h2>
               <p className="text-xs text-student-muted">
-                Open your English or German course workspace, or practise phrases &amp; games across 54 languages
+                Open your English or German course workspace, practise speaking phrases across 54 languages, or play interactive Language Games
               </p>
             </div>
           </div>

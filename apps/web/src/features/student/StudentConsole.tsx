@@ -51,6 +51,8 @@ import { TRANSLATION_ENABLED } from '@/lib/features';
 import { StudentHome } from './StudentHome';
 import { LingoWorkspace } from './LingoWorkspace';
 import { GermanLabWorkspace } from './GermanLabWorkspace';
+import { LanguageGamesPanel } from './LanguageGamesPanel';
+import { formatGameLanguageLabel } from './languageGamesBridge';
 import { HelpAndSupportModal } from './HelpAndSupportModal';
 import {
   AssignmentNotificationRow,
@@ -242,6 +244,11 @@ export function StudentConsole() {
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [speakingLangKey, setSpeakingLangKey] = useState<string | null>(null);
+  const [languageGamesNav, setLanguageGamesNav] = useState<{
+    languageCode: string | null;
+    gameTitle: string | null;
+  }>({ languageCode: null, gameTitle: null });
+  const [languageGamesExitNonce, setLanguageGamesExitNonce] = useState(0);
   const [requestedCourseTrack, setRequestedCourseTrack] = useState<{ track: CourseTrack; nonce: number } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -258,6 +265,9 @@ export function StudentConsole() {
     else if (prevSectionRef.current !== section && !goingBackRef.current) sectionHistoryRef.current.push(prevSectionRef.current);
     goingBackRef.current = false;
     prevSectionRef.current = section;
+    if (section !== 'language-games') {
+      setLanguageGamesNav({ languageCode: null, gameTitle: null });
+    }
     if (student) {
       try {
         sessionStorage.setItem('lab-target-section', section);
@@ -267,6 +277,16 @@ export function StudentConsole() {
     }
   }, [section, student]);
   function goBack(): void {
+    if (section === 'language-games') {
+      if (languageGamesNav.gameTitle) {
+        setLanguageGamesExitNonce((n) => n + 1);
+        return;
+      }
+      if (languageGamesNav.languageCode) {
+        setLanguageGamesNav({ languageCode: null, gameTitle: null });
+        return;
+      }
+    }
     goingBackRef.current = true;
     setSection(sectionHistoryRef.current.pop() ?? 'home');
   }
@@ -275,6 +295,10 @@ export function StudentConsole() {
   const [signingOut, setSigningOut] = useState(false);
   const seatText = identity ? `System ${seatLabel(identity.seatNo)}` : null;
   const studentId = student?.id ?? null;
+  useEffect(() => {
+    setLanguageGamesNav({ languageCode: null, gameTitle: null });
+    setLanguageGamesExitNonce((n) => n + 1);
+  }, [studentId]);
   const activityInstanceId = snapshot?.activity?.instanceId ?? null;
   // Offline dictionary (SPEC-offline-dictionary.md §7) — absent on an
   // older server's snapshot means "not restricted" (see
@@ -387,6 +411,7 @@ export function StudentConsole() {
       queryClient.removeQueries({ queryKey: queryKeys.classHistoryAll });
       queryClient.removeQueries({ queryKey: queryKeys.studentActivityEvents });
       queryClient.removeQueries({ queryKey: ['english-course'] });
+      queryClient.removeQueries({ queryKey: queryKeys.languageGames('catalogue', prevStudentIdRef.current) });
       // Recent lookups are session-local (spec §6.2) — the same shared-
       // hardware boundary as the query-cache clears above.
       useDictionaryStore.getState().resetForNewStudent();
@@ -948,6 +973,20 @@ export function StudentConsole() {
     setSection('speaking-pronunciation');
   }
 
+  function openGamesLanguage(languageCode: string): void {
+    setLanguageGamesNav({ languageCode, gameTitle: null });
+    setLanguageGamesExitNonce((n) => n + 1);
+    setSection('language-games');
+  }
+
+  function navigateSection(nextSection: StudentSection): void {
+    if (nextSection === 'language-games') {
+      setLanguageGamesNav({ languageCode: null, gameTitle: null });
+      setLanguageGamesExitNonce((n) => n + 1);
+    }
+    setSection(nextSection);
+  }
+
   function openCourseTrack(track: CourseTrack): void {
     setRequestedCourseTrack({ track, nonce: Date.now() });
     setSection('course');
@@ -968,7 +1007,7 @@ export function StudentConsole() {
       {student && controlRef.current && (
         <StudentSidebar
           section={section}
-          onSelect={setSection}
+          onSelect={navigateSection}
           collapsed={sidebarCollapsed}
           onToggleCollapse={toggleSidebarCollapsed}
           inLiveClass={!!snapshot?.liveClass}
@@ -1054,10 +1093,57 @@ export function StudentConsole() {
                           <ChevronRight className="h-3.5 w-3.5 text-student-sidebar-muted" />
                         </li>
                         <li>
-                          <span className="truncate text-base font-bold text-student-sidebar-ink" aria-current="page">
-                            {SECTION_TITLES[section]}
-                          </span>
+                          {section === 'language-games' && languageGamesNav.languageCode ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLanguageGamesNav({ languageCode: null, gameTitle: null });
+                                setLanguageGamesExitNonce((n) => n + 1);
+                              }}
+                              className="cursor-pointer font-medium text-student-sidebar-muted transition-colors hover:text-student-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                              {SECTION_TITLES[section]}
+                            </button>
+                          ) : (
+                            <span className="truncate text-base font-bold text-student-sidebar-ink" aria-current="page">
+                              {SECTION_TITLES[section]}
+                            </span>
+                          )}
                         </li>
+                        {section === 'language-games' && languageGamesNav.languageCode && (
+                          <>
+                            <li aria-hidden="true">
+                              <ChevronRight className="h-3.5 w-3.5 text-student-sidebar-muted" />
+                            </li>
+                            <li>
+                              {languageGamesNav.gameTitle ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setLanguageGamesExitNonce((n) => n + 1)}
+                                  className="cursor-pointer font-medium text-student-sidebar-muted transition-colors hover:text-student-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                >
+                                  {formatGameLanguageLabel(languageGamesNav.languageCode)}
+                                </button>
+                              ) : (
+                                <span className="truncate text-base font-bold text-student-sidebar-ink" aria-current="page">
+                                  {formatGameLanguageLabel(languageGamesNav.languageCode)}
+                                </span>
+                              )}
+                            </li>
+                          </>
+                        )}
+                        {section === 'language-games' && languageGamesNav.gameTitle && (
+                          <>
+                            <li aria-hidden="true">
+                              <ChevronRight className="h-3.5 w-3.5 text-student-sidebar-muted" />
+                            </li>
+                            <li>
+                              <span className="truncate text-base font-bold text-student-sidebar-ink" aria-current="page">
+                                {languageGamesNav.gameTitle}
+                              </span>
+                            </li>
+                          </>
+                        )}
                       </ol>
                     </nav>
                     <p className="hidden truncate text-xs text-student-sidebar-muted sm:block">
@@ -1278,7 +1364,7 @@ export function StudentConsole() {
             open={drawerOpen}
             onOpenChange={setDrawerOpen}
             section={section}
-            onSelect={setSection}
+            onSelect={navigateSection}
             student={student}
             seatText={seatText}
             inLiveClass={!!snapshot?.liveClass}
@@ -1433,6 +1519,9 @@ export function StudentConsole() {
                 onBack={() => setSection('home')}
                 onNavigate={setSection}
                 onOpenSpeakingLanguage={openSpeakingLanguage}
+                onOpenGamesLanguage={openGamesLanguage}
+                stationToken={stationToken}
+                studentId={studentId}
               />
             </div>
 
@@ -1583,36 +1672,25 @@ export function StudentConsole() {
               </div>
             )}
 
-            {/* Language Games (LingoHut offline interactive UI) */}
+            {/* Interactive API-backed Language Games (sandboxed offline viewer) */}
             {section === 'language-games' && (
-              <div
-                data-section="language-games"
-                className="flex min-h-[calc(100vh-8.5rem)] w-full max-w-[1440px] flex-1 flex-col overflow-hidden rounded-card border border-student-border bg-student-card shadow-card"
-              >
-                <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-student-sidebar-border bg-student-sidebar px-4 text-student-sidebar-ink">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSection('home')}
-                      className="border-white/15 bg-white/[0.06] text-student-sidebar-ink hover:bg-student-sidebar-hover hover:text-white"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      Back to Home
-                    </Button>
-                    <span className="truncate text-sm font-bold text-student-sidebar-ink">
-                      Language Games
-                    </span>
-                  </div>
-                </div>
-                <iframe
-                  src="./LingoHut/index.html?v=3"
-                  title="Language Games"
-                  className="w-full flex-1 border-0 bg-white"
-                  allow="autoplay"
-                />
-              </div>
+              <LanguageGamesPanel
+                key={studentId ?? 'anon'}
+                studentId={studentId}
+                stationToken={stationToken}
+                onBack={() => setSection('home')}
+                selectedLanguage={languageGamesNav.languageCode}
+                onSelectLanguage={(code) =>
+                  setLanguageGamesNav({ languageCode: code, gameTitle: null })
+                }
+                onActiveGameChange={(game) =>
+                  setLanguageGamesNav((prev) => ({
+                    languageCode: prev.languageCode ?? game?.languageCode ?? null,
+                    gameTitle: game?.title ?? null,
+                  }))
+                }
+                exitGameNonce={languageGamesExitNonce}
+              />
             )}
 
             {/* Language Lab — acquires the entire dimension of the complete page, fixed edge-to-edge, zero page scroll */}

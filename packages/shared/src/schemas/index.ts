@@ -970,3 +970,5 @@ export const zCreateTranslationTestDto = z.object({
   sourceLanguage: zTranslationLangCode.default('eng'),
 });
 export type CreateTranslationTestDto = z.infer<typeof zCreateTranslationTestDto>;
+
+export * from './language-games.js';

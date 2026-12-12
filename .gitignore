@@ -117,3 +117,10 @@ apps/server/src/modules/english-course/catalog/a2/
 apps/server/prisma/learning-content/bundle/
 apps/server/prisma/learning-content/reports/
 apps/web/src/features/student/content-source/
+# Private Language Games content, manifests, and local import reports
+/private-content/
+/language-games/
+/german_games/
+/German_Games/
+apps/server/prisma/language-games/reports/
+*.language-games-manifest.json

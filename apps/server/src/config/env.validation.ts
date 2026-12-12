@@ -76,6 +76,10 @@ const envSchema = z.object({
   // run where both processes read the same local path. Only used to hand
   // Translation Lab uploads to the translator by path.
   TRANSLATOR_DATA_ROOT: z.string().min(1).optional(),
+  // Optional root directory holding private Language Games packages outside
+  // the repo (e.g. /data/language-games in Docker). When unset or missing on
+  // disk, Language Games reports unavailable instead of blocking server boot.
+  LANGUAGE_GAMES_STORAGE_ROOT: z.string().min(1).optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

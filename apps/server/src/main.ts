@@ -4,11 +4,35 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import express, { json, urlencoded } from 'express';
+import type { CorsOptionsCallback } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { AppModule } from './app.module';
 import type { EnvConfig } from './config/env.validation';
+import { LANGUAGE_GAMES_RUNTIME_ALLOWED_HEADERS } from './modules/language-games/language-games.controller';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { cors: { origin: true, credentials: true } });
+  const app = await NestFactory.create(AppModule);
+  // Keep credentialed CORS for portal web/Electron clients while blocking
+  // opaque `Origin: null` requests on portal APIs; allow uncredentialed
+  // wildcard CORS solely for sandboxed Language Games runtime subresources.
+  app.enableCors((req: express.Request, callback: CorsOptionsCallback) => {
+    const requestUrl = req.originalUrl ?? req.url ?? '';
+    if (requestUrl.startsWith('/api/language-games/runtime/')) {
+      callback(null, {
+        origin: '*',
+        credentials: false,
+        methods: ['GET', 'POST', 'OPTIONS'],
+        allowedHeaders: [...LANGUAGE_GAMES_RUNTIME_ALLOWED_HEADERS],
+        exposedHeaders: ['Content-Range', 'Accept-Ranges', 'Content-Length'],
+      });
+      return;
+    }
+    const originHeader = req.headers.origin;
+    if (originHeader === 'null') {
+      callback(null, { origin: false, credentials: false });
+      return;
+    }
+    callback(null, { origin: true, credentials: true });
+  });
   const config = app.get(ConfigService<EnvConfig, true>);
 
   // Air-gapped LAN server behind Caddy TLS termination (design doc §2.8)
