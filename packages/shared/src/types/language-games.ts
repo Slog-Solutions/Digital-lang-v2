@@ -33,6 +33,8 @@ export interface LanguageGameProgressView {
   lastPlayedAt: string | null;
 }
 
+import type { ScoreDisplayKind } from '../language-games-scoring.js';
+
 export interface LanguageGameSummaryView {
   id: string;
   packageId: string;
@@ -50,6 +52,8 @@ export interface LanguageGameSummaryView {
   thumbnailUrl: string | null;
   categories: LanguageGameCategoryView[];
   progress: LanguageGameProgressView | null;
+  /** What the stored score means (points, accuracy percent, or completion only). Absent on older servers = points. */
+  scoreKind?: ScoreDisplayKind;
   publishedAt: string | null;
 }
 

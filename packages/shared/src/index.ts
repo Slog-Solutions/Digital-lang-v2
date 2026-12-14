@@ -4,6 +4,7 @@ export * from './text.js';
 export * from './english-course-grading.js';
 export * from './translation/languages.js';
 export * from './language-games-languages.js';
+export * from './language-games-scoring.js';
 // Note: ./events and ./activities are intentionally NOT re-exported here.
 // Import them via their own subpaths (`@lab/shared/events`,
 // `@lab/shared/activities`) — events pulls in room-naming helpers that

@@ -1,3 +1,4 @@
+import { A2_BACKCHAIN_SETS, A2_SPEAKING_UNIT } from '../a2';
 import { activity, say, type ItemDraft } from '../build';
 import type { CatalogTag, CatalogTrack } from '../types';
 import { CONNECTED_SPEECH_TAGS, CONNECTED_SPEECH_UNIT } from './connected-speech';
@@ -23,7 +24,7 @@ function backchain(sentence: string): ItemDraft {
   };
 }
 
-const BACKCHAIN_SETS: Array<{ key: string; title: string; cefr: 'A2' | 'B1' | 'B2'; sentences: string[] }> = [
+const BACKCHAIN_SETS: Array<{ key: string; title: string; cefr: 'A2' | 'B1' | 'B2'; sentences: string[]; topic?: string }> = [
   {
     key: 'pron.backchain.everyday',
     title: 'Back-chaining: everyday requests',
@@ -65,6 +66,9 @@ const BACKCHAIN_SETS: Array<{ key: string; title: string; cefr: 'A2' | 'B1' | 'B
   },
 ];
 
+/** The A2 pathway's extra sets (see ../a2) sit right after the original A2 set. */
+const ALL_BACKCHAIN_SETS = BACKCHAIN_SETS.flatMap((set) => (set.key === 'pron.backchain.everyday' ? [set, ...A2_BACKCHAIN_SETS] : [set]));
+
 export const PRONUNCIATION_TAGS: Record<string, CatalogTag> = {
   'ipa.vowels': { label: 'Vowel sounds', activityKey: 'pron.ipa.chart' },
   'ipa.consonants': { label: 'Consonant sounds', activityKey: 'pron.ipa.chart' },
@@ -88,7 +92,7 @@ export const PRONUNCIATION_TRACK: CatalogTrack = {
       key: 'pron-backchain',
       title: 'Record & Back-chain',
       description: 'Build long sentences up from the end, recording yourself at each step and comparing with the model.',
-      activities: BACKCHAIN_SETS.map((set) =>
+      activities: ALL_BACKCHAIN_SETS.map((set) =>
         activity({
           key: set.key,
           title: set.title,
@@ -96,11 +100,14 @@ export const PRONUNCIATION_TRACK: CatalogTrack = {
           cefr: set.cefr,
           skill: 'speaking',
           mode: 'practice',
+          ...(set.topic ? { topic: set.topic } : {}),
           intro: 'Listen to each part, say it, then add the part before it. Record the whole sentence at the end and compare it with the model.',
           items: set.sentences.map(backchain),
         }),
       ),
     },
+    // Real-life speaking tasks for A2 (see ../a2).
+    A2_SPEAKING_UNIT,
   ],
 };
 

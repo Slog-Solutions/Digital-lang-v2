@@ -213,7 +213,7 @@ export class LearningContentService {
       this.prisma.learningExercise.findMany({
         where: { lessonId: contentId, status: visible(drafts) },
         orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
-        select: { key: true, title: true, kind: true, isAssessment: true, _count: { select: { questions: true } } },
+        select: { id: true, key: true, title: true, kind: true, isAssessment: true, _count: { select: { questions: true } } },
       }),
     ]);
     return {
@@ -225,7 +225,7 @@ export class LearningContentService {
       contentLessonKey: lesson.contentLesson?.key ?? null,
       blocks: withheld ? [] : blocks.map((b): LearningBlockView => ({ key: b.key, blockType: b.blockType, title: b.title, data: b.data, sortOrder: b.sortOrder })),
       media: (withheld ? [] : links).map((l) => ({ ...this.mediaView(l.media), blockKey: l.blockKey, path: l.path, role: l.role })),
-      exercises: exercises.map((e) => ({ key: e.key, title: e.title, kind: e.kind, isAssessment: e.isAssessment, questionCount: e._count.questions })),
+      exercises: exercises.map((e) => ({ id: e.id, key: e.key, title: e.title, kind: e.kind, isAssessment: e.isAssessment, questionCount: e._count.questions })),
     };
   }
 
@@ -245,6 +245,7 @@ export class LearningContentService {
       include: { questions: { orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }], include: { media: true } } },
     });
     return rows.map((e) => ({
+      id: e.id,
       key: e.key,
       title: e.title,
       instructions: e.instructions,
@@ -381,7 +382,12 @@ export class LearningContentService {
       kind: m.kind,
       storage: m.storage,
       status: m.status,
-      url: m.storage === 'LAB_DATA' ? `/api/learning/media/${m.id}/file` : m.storageKey,
+      url:
+        m.storage === 'LEARNING_PRIVATE'
+          ? `/api/learning/assets/${m.id}`
+          : m.storage === 'LAB_DATA'
+            ? `/api/learning/media/${m.id}/file`
+            : m.storageKey,
       mimeType: m.mimeType,
       title: m.title,
       altText: m.altText,

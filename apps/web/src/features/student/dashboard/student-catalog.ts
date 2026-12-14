@@ -50,11 +50,11 @@ export const FEATURED_LANGUAGES: VerifiedLanguageItem[] = [
     key: 'german',
     name: 'German',
     flagCode: 'de',
-    tagline: 'A1–C2 Lab',
+    tagline: 'A1–B1 Course',
     availability: 'course-workspace',
     availabilityLabel: 'Available · Course Lab',
-    description: 'Structured 12-folder German syllabus with interactive beginner lessons & speaking studio.',
-    cefrRange: 'A1 – C2',
+    description: 'Database-driven German syllabus across Course Introduction, A1 Beginner, A2 Elementary, and B1 Intermediate with interactive lessons & MCQs.',
+    cefrRange: 'A1 – B1',
     loecsenKey: 'german',
     hasGames: true,
     targetSection: 'german-lab',
@@ -389,9 +389,14 @@ export function buildPersistedStudentSnapshot({
   const nextCourseEntry = allCatalogActivities.find((entry) => (entry.activity.progress?.attempts ?? 0) === 0) ?? allCatalogActivities[0];
   const lastCourseRecent = courseProgress?.recent[0];
 
-  // German Lab counts (static syllabus structure; no server progress table exists)
+  // German Lab counts computed live from database-backed syllabus structure
   const germanTotalUnits = GERMAN_COURSE_SPACES.reduce((sum, s) => sum + s.units.length, 0);
-  const germanInteractiveUnits = Object.keys(GERMAN_UNIT_CONTENT).length;
+  const germanInteractiveUnits = GERMAN_COURSE_SPACES.reduce(
+    (sum, s) =>
+      sum +
+      s.units.filter((u) => u.renderer === 'german_structured_lesson' || Boolean(GERMAN_UNIT_CONTENT[u.id])).length,
+    0,
+  );
 
   const hasCourseProgress = doneCourseActivities > 0 || (courseProgress?.totals.attempts ?? 0) > 0;
   const hasLabProgress = doneLabLessons > 0 || attempts.length > 0;

@@ -149,7 +149,7 @@ export const zBundle = z.object({
   media: z.array(
     z.object({
       key: text,
-      storage: z.enum(['WEB_PUBLIC', 'LAB_DATA', 'EXTERNAL']),
+      storage: z.enum(['WEB_PUBLIC', 'LAB_DATA', 'LEARNING_PRIVATE', 'EXTERNAL']),
       storageKey: text,
       kind: z.enum(['audio', 'video', 'image', 'document']),
       mimeType: nstr,

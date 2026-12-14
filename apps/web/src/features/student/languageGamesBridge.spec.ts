@@ -3,11 +3,18 @@ import {
   buildLanguageGameCards,
   extractVerifiedGameProgressMessage,
   filterLanguageGames,
+  formatBestBadge,
   formatGameLanguageLabel,
+  formatSessionFeedback,
   isSafeGameRuntimePath,
   scopeCatalogueToLanguage,
 } from './languageGamesBridge';
-import type { LanguageGameListResponse, LanguageGameSummaryView } from '@lab/shared';
+import {
+  deriveGameScoreDisplayKind as scoreDisplayKindFromGame,
+  scoreDisplayKindFromEnvelope,
+  type LanguageGameListResponse,
+  type LanguageGameSummaryView,
+} from '@lab/shared';
 
 describe('languageGamesBridge', () => {
   const expectedIframeWindow = { tag: 'iframe-window' } as unknown as Window;
@@ -295,5 +302,51 @@ describe('languageGamesBridge', () => {
       'nouns:1',
       'verbs:1',
     ]);
+  });
+});
+
+describe('score display kinds', () => {
+  it('classifies a reported session by its scoreKind', () => {
+    expect(scoreDisplayKindFromEnvelope({ scoreKind: 'completion-only' })).toBe('completion');
+    expect(scoreDisplayKindFromEnvelope({ scoreKind: 'accuracy-percent' })).toBe('accuracy');
+    expect(scoreDisplayKindFromEnvelope({ scoreKind: 'pair-accuracy-percent' })).toBe('accuracy');
+    expect(scoreDisplayKindFromEnvelope({ scoreKind: 'on-screen-score' })).toBe('points');
+    expect(scoreDisplayKindFromEnvelope({ scoreKind: 'correct-answers' })).toBe('points');
+    expect(scoreDisplayKindFromEnvelope(undefined)).toBe('points');
+    expect(scoreDisplayKindFromEnvelope(null)).toBe('points');
+  });
+
+  it('classifies a game by its progress adapter configuration; games without one stay points', () => {
+    expect(scoreDisplayKindFromGame(null)).toBe('points');
+    expect(scoreDisplayKindFromGame({})).toBe('points');
+    expect(scoreDisplayKindFromGame({ progress: { supported: true, adapter: 'whichone-save-score' } })).toBe('points');
+    expect(scoreDisplayKindFromGame({ progress: { supported: true, adapter: 'match-save-score' } })).toBe('accuracy');
+    expect(
+      scoreDisplayKindFromGame({
+        progress: { supported: true, adapter: 'arcade-game-over', signal: { scoreSelector: '#score' } },
+      }),
+    ).toBe('points');
+    expect(
+      scoreDisplayKindFromGame({
+        progress: { supported: true, adapter: 'arcade-game-over', signal: { scoreSelector: '#a', scoreKind: 'accuracy-percent' } },
+      }),
+    ).toBe('accuracy');
+    expect(
+      scoreDisplayKindFromGame({
+        progress: { supported: true, adapter: 'arcade-game-over', signal: { completeModalIds: ['m'] } },
+      }),
+    ).toBe('completion');
+  });
+
+  it('never presents completion or accuracy as points', () => {
+    expect(formatSessionFeedback('points', { saved: true, lastScore: 90, bestScore: 100 })).toBe('Saved · Score 90 (Best 100)');
+    expect(formatSessionFeedback('points', { saved: false, lastScore: 90 })).toBe('Score 90 (Sign in to save)');
+    expect(formatSessionFeedback('accuracy', { saved: true, lastScore: 75, bestScore: 100 })).toBe('Saved · Accuracy 75% (Best 100%)');
+    expect(formatSessionFeedback('completion', { saved: true, lastScore: 0, durationSec: 83 })).toBe('Saved · Completed in 1:23');
+    expect(formatSessionFeedback('completion', { saved: true, lastScore: 0 })).toBe('Saved · Completed');
+    expect(formatSessionFeedback('completion', { saved: false, lastScore: 0, durationSec: 5 })).toBe('Completed in 0:05 (Sign in to save)');
+    expect(formatBestBadge('points', 100)).toBe('Best 100');
+    expect(formatBestBadge('accuracy', 80)).toBe('Best 80%');
+    expect(formatBestBadge('completion', 0)).toBe('Completed');
   });
 });

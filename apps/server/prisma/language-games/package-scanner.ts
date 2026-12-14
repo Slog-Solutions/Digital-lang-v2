@@ -139,7 +139,9 @@ const MIME_BY_EXT: Record<string, string> = {
   '.woff': 'font/woff',
   '.ttf': 'font/ttf',
   '.otf': 'font/otf',
+  '.eot': 'application/vnd.ms-fontobject',
   '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
   '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
   '.txt': 'text/plain; charset=utf-8',
@@ -162,7 +164,7 @@ export function classifyAsset(relativePath: string): {
   if (ext === '.html' || ext === '.htm') return { assetKind: 'HTML', mimeType };
   if (ext === '.js' || ext === '.mjs') return { assetKind: 'JS', mimeType };
   if (ext === '.css') return { assetKind: 'CSS', mimeType };
-  if (ext === '.woff2' || ext === '.woff' || ext === '.ttf' || ext === '.otf') {
+  if (ext === '.woff2' || ext === '.woff' || ext === '.ttf' || ext === '.otf' || ext === '.eot') {
     return { assetKind: 'FONT', mimeType };
   }
   if (
@@ -293,7 +295,7 @@ function extractLocalHtmlRefs(
   return refs;
 }
 
-function collectSafeFiles(
+export function collectSafeFiles(
   sourceDir: string,
   excludedLaunchers: Set<string>,
 ): {

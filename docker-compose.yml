@@ -92,12 +92,19 @@ services:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
       RUN_SEED: ${RUN_SEED:-false}
       LANGUAGE_GAMES_STORAGE_ROOT: ${LANGUAGE_GAMES_STORAGE_ROOT:-/data/language-games}
+      LEARNING_CONTENT_STORAGE_ROOT: ${LEARNING_CONTENT_STORAGE_ROOT:-/data/learning-content}
     volumes:
       - lab-data:/data/LabData
       - lab-updates:/data/updates
       - type: bind
         source: ${LANGUAGE_GAMES_HOST_DIR:-/srv/lab-management/private-content/language-games}
         target: /data/language-games
+        read_only: true
+        bind:
+          create_host_path: true
+      - type: bind
+        source: ${LEARNING_CONTENT_HOST_DIR:-/srv/lab-management/private-content/learning-content}
+        target: /data/learning-content
         read_only: true
         bind:
           create_host_path: true

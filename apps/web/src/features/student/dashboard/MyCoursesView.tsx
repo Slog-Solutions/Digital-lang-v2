@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Languages, Sparkles, Vol
 import type { CourseTrack } from '@lab/shared';
 import type { StationControlClient } from '../../../lib/station-control-client';
 import { englishCourseApi } from '../../../lib/english-course-api';
+import { learningApi } from '../../../lib/learning-api';
 import { queryKeys } from '../../../lib/query-keys';
 import type { StudentSessionUser } from '../../../stores/student-session-store';
 import { TRACK_ICON } from '../../course/EnglishCoursePanel';
@@ -82,9 +83,23 @@ export function MyCoursesView({
         ? 'in-progress'
         : 'not-started';
 
+  const germanProgressQuery = useQuery({
+    queryKey: queryKeys.learningProgress('german-lab'),
+    queryFn: () => learningApi.courseProgress('german-lab'),
+    enabled: active,
+    staleTime: 30_000,
+  });
+  const germanProg = germanProgressQuery.data;
+  const germanStatus: Exclude<CourseStatusFilter, 'all'> =
+    germanProg && germanProg.totalLessons > 0 && germanProg.completedLessons >= germanProg.totalLessons
+      ? 'completed'
+      : germanProg && (germanProg.completedLessons > 0 || germanProg.inProgressLessons > 0)
+        ? 'in-progress'
+        : 'not-started';
+
   const filteredTracks = trackCards.filter((c) => filter === 'all' || c.status === filter);
   const showEnglishLab = filter === 'all' || labStatus === filter;
-  const showGermanLab = filter === 'all' || filter === 'not-started';
+  const showGermanLab = filter === 'all' || germanStatus === filter;
 
   return (
     <div className="w-full max-w-6xl space-y-6">
@@ -189,19 +204,23 @@ export function MyCoursesView({
                         <Languages className="h-5 w-5" />
                       </span>
                       <div>
-                        <h3 className="text-base font-semibold text-student-ink">German Lab (A1 – C2)</h3>
+                        <h3 className="text-base font-semibold text-student-ink">German Language Course</h3>
                         <p className="text-xs text-student-muted">
-                          {snapshot.germanLab.totalFolders} syllabus folders · {snapshot.germanLab.totalUnits} modules
+                          {snapshot.germanLab.totalFolders} active level{snapshot.germanLab.totalFolders === 1 ? '' : 's'} · {snapshot.germanLab.totalUnits} lessons
                         </p>
                       </div>
                     </div>
-                    <Badge variant="outline">Course Workspace</Badge>
+                    <Badge variant="outline">
+                      {germanProg ? `${germanProg.percentage}% Completed` : 'Course Workspace'}
+                    </Badge>
                   </div>
                   <p className="text-xs leading-relaxed text-student-muted">
-                    Includes Course Introduction, CEFR A1–C2 syllabus structure, interactive German alphabet, greetings, self-introduction, numbers &amp; nouns lessons.
+                    Database-driven CEFR German curriculum with A1 foundations, A2 elementary, B1 intermediate lessons, vocabulary tables &amp; practice tests.
                   </p>
                   <p className="text-[11px] text-student-muted">
-                    {snapshot.germanLab.interactiveUnits} interactive beginner lessons ready · self-paced study workspace.
+                    {germanProg
+                      ? `${germanProg.completedLessons} / ${germanProg.totalLessons} completed · ${snapshot.germanLab.interactiveUnits} interactive lessons ready.`
+                      : `${snapshot.germanLab.interactiveUnits} interactive lessons ready · self-paced study workspace.`}
                   </p>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-2 border-t border-student-border pt-3">

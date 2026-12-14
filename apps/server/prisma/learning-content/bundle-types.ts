@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 export const BUNDLE_FORMAT = 'lab-learning-content/1';
 
 export type BundleStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type BundleMediaStorage = 'WEB_PUBLIC' | 'LAB_DATA' | 'EXTERNAL';
+export type BundleMediaStorage = 'WEB_PUBLIC' | 'LAB_DATA' | 'LEARNING_PRIVATE' | 'EXTERNAL';
 export type BundleMediaStatus = 'AVAILABLE' | 'MISSING' | 'UNVERIFIED';
 export type JsonObject = Record<string, unknown>;
 

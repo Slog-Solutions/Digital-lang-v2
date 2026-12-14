@@ -34,6 +34,12 @@ import {
   type LanguageGameStatus,
 } from '../../generated/prisma';
 import {
+  CHINESE_ADAPTER_ID,
+  CHINESE_DEFAULT_PACKAGE_KEY,
+  CHINESE_DEFAULT_PACKAGE_TITLE,
+  scanChineseGamesSource,
+} from './chinese-games-adapter';
+import {
   scanLanguageGamesSource,
   sha256Buffer,
   type ScannedPackageManifest,
@@ -41,6 +47,8 @@ import {
 
 export interface ImportCliOptions {
   sourceDir?: string;
+  /** Optional directory of derived replacement files (same relative paths as the source package). */
+  assetOverlayDir?: string;
   targetRoot: string;
   manifestPath?: string;
   manifestStdin: boolean;
@@ -49,8 +57,14 @@ export interface ImportCliOptions {
   packageTitle: string;
   languageCode: string;
   excludeSlugs: string[];
+  /** Source adapter. Omitted = legacy German Next.js scanner; 'chinese-static' = Chinese static HTML package. */
+  adapter?: string;
   apply: boolean;
   publishVerified: boolean;
+  /** When non-empty, --publish-verified publishes ONLY these game slugs (others keep their status). */
+  publishSlugs: string[];
+  /** Explicit owner confirmation that usage/adaptation rights were verified for packages flagged UNVERIFIED. */
+  rightsConfirmed: boolean;
   syncFilesOnly: boolean;
   skipStorageVerify: boolean;
   reportDir: string;
@@ -111,6 +125,13 @@ export interface ImportRunReport {
 const DEFAULT_REPORT_DIR = path.resolve(__dirname, 'reports');
 const DEFAULT_MANIFEST_OUT = path.resolve(__dirname, 'german-games.language-games-manifest.json');
 
+/** Per-package default manifest path so one package's manifest can never overwrite another's. */
+function defaultManifestOutFor(packageKey: string): string {
+  return packageKey === 'german-games-suite'
+    ? DEFAULT_MANIFEST_OUT
+    : path.resolve(__dirname, `${packageKey}.language-games-manifest.json`);
+}
+
 function blankCounts(): EntityCounts {
   return { inserted: 0, updated: 0, skipped: 0, deleted: 0 };
 }
@@ -145,13 +166,29 @@ export function parseCliArgs(argv: string[]): ImportCliOptions {
   };
   const hasFlag = (name: string): boolean => argv.includes(name);
 
+  const adapter = getOption('--adapter');
+  if (adapter !== undefined && adapter !== CHINESE_ADAPTER_ID) {
+    throw new Error(`Unknown --adapter "${adapter}" (supported: ${CHINESE_ADAPTER_ID})`);
+  }
+  const isChinese = adapter === CHINESE_ADAPTER_ID;
+
   const excludeRaw = getOption('--exclude');
   const excludeSlugs = excludeRaw
     ? excludeRaw
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
-    : ['german-movie-titles'];
+    : isChinese
+      ? []
+      : ['german-movie-titles'];
+  const publishSlugsRaw = getOption('--publish-slugs');
+  const publishSlugs = publishSlugsRaw
+    ? publishSlugsRaw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const packageKey = getOption('--package-key') ?? (isChinese ? CHINESE_DEFAULT_PACKAGE_KEY : 'german-games-suite');
 
   const targetRoot = path.resolve(
     getOption('--target') ?? process.env.LANGUAGE_GAMES_STORAGE_ROOT ?? '/data/language-games',
@@ -163,20 +200,25 @@ export function parseCliArgs(argv: string[]): ImportCliOptions {
 
   return {
     sourceDir: sourceOpt ? path.resolve(sourceOpt) : undefined,
+    assetOverlayDir: getOption('--asset-overlay') ? path.resolve(getOption('--asset-overlay') as string) : undefined,
     targetRoot,
     manifestPath: manifestOpt ? path.resolve(manifestOpt) : undefined,
     manifestStdin: hasFlag('--manifest-stdin'),
     manifestOutPath: manifestOutOpt
       ? path.resolve(manifestOutOpt)
       : syncFilesOnly
-        ? DEFAULT_MANIFEST_OUT
+        ? defaultManifestOutFor(packageKey)
         : undefined,
-    packageKey: getOption('--package-key') ?? 'german-games-suite',
-    packageTitle: getOption('--package-title') ?? 'German Games Suite',
-    languageCode: getOption('--language') ?? 'de',
+    packageKey,
+    packageTitle:
+      getOption('--package-title') ?? (isChinese ? CHINESE_DEFAULT_PACKAGE_TITLE : 'German Games Suite'),
+    languageCode: getOption('--language') ?? (isChinese ? 'zh' : 'de'),
     excludeSlugs,
+    adapter,
     apply: hasFlag('--apply'),
     publishVerified: hasFlag('--publish-verified'),
+    publishSlugs,
+    rightsConfirmed: hasFlag('--rights-confirmed'),
     syncFilesOnly,
     skipStorageVerify: hasFlag('--skip-storage-verify'),
     reportDir: path.resolve(getOption('--report-dir') ?? DEFAULT_REPORT_DIR),
@@ -236,6 +278,7 @@ export function syncPackageFiles(
   targetRoot: string,
   apply: boolean,
   errors: string[],
+  overlayDir?: string,
 ): FileSyncSummary {
   const targetPkgDir = path.join(targetRoot, manifest.package.storageRootKey);
   const summary: FileSyncSummary = {
@@ -281,7 +324,8 @@ export function syncPackageFiles(
   }
 
   for (const asset of manifest.assets) {
-    const srcAbs = path.join(sourceDir, asset.relativePath);
+    const overlayAbs = overlayDir ? path.join(overlayDir, asset.relativePath) : undefined;
+    const srcAbs = overlayAbs && existsSync(overlayAbs) ? overlayAbs : path.join(sourceDir, asset.relativePath);
     const dstAbs = path.join(targetPkgDir, asset.relativePath);
 
     if (!existsSync(srcAbs)) {
@@ -384,6 +428,8 @@ export async function syncDatabaseWithManifest(
     apply: boolean;
     publishVerified: boolean;
     excludeSlugs: string[];
+    /** Restrict publication to these slugs (others keep their current status, DRAFT for new rows). */
+    publishSlugs?: string[];
   },
 ): Promise<DbSyncSummary> {
   const summary: DbSyncSummary = {
@@ -400,6 +446,15 @@ export async function syncDatabaseWithManifest(
   for (const g of manifest.games) {
     if (excludedSet.has(g.slug)) {
       throw new Error(`Refusing to import excluded game slug: ${g.slug}`);
+    }
+  }
+  const publishSet =
+    options.publishSlugs && options.publishSlugs.length > 0 ? new Set(options.publishSlugs) : null;
+  if (publishSet) {
+    const known = new Set(manifest.games.map((g) => g.slug));
+    const unknown = [...publishSet].filter((slug) => !known.has(slug));
+    if (unknown.length > 0) {
+      throw new Error(`--publish-slugs contains slug(s) not present in the manifest: ${unknown.join(', ')}`);
     }
   }
 
@@ -507,6 +562,16 @@ export async function syncDatabaseWithManifest(
           categoryIdByKey.set(cat.key, `dry-cat-${cat.key}`);
         }
       } else {
+        // Category keys are global. Never rewrite a category that games of another package use
+        // (e.g. a Chinese manifest must not touch German 'nouns'/'verbs' rows).
+        const foreignLinks = await tx.languageGameCategoryLink.count({
+          where: { categoryId: existing.id, game: { packageId: { not: packageId } } },
+        });
+        if (foreignLinks > 0) {
+          throw new Error(
+            `Category key "${cat.key}" is already used by ${foreignLinks} game(s) of another package; use a package-specific category key`,
+          );
+        }
         categoryIdByKey.set(cat.key, existing.id);
         const changed =
           existing.name !== cat.name ||
@@ -541,9 +606,10 @@ export async function syncDatabaseWithManifest(
 
     for (const game of manifest.games) {
       const existing = existingGameMap.get(game.slug);
-      const desiredStatus: LanguageGameStatus = options.publishVerified
-        ? 'PUBLISHED'
-        : (existing?.status ?? 'DRAFT');
+      const desiredStatus: LanguageGameStatus =
+        options.publishVerified && (!publishSet || publishSet.has(game.slug))
+          ? 'PUBLISHED'
+          : (existing?.status ?? 'DRAFT');
       const desiredPublishedAt =
         desiredStatus === 'PUBLISHED' ? (existing?.publishedAt ?? now) : (existing?.publishedAt ?? null);
       const extDeps = game.externalDependencies.length > 0 ? game.externalDependencies : null;
@@ -877,13 +943,22 @@ export async function runLanguageGamesImport(
   } else if (options.manifestPath) {
     manifest = JSON.parse(readFileSync(options.manifestPath, 'utf8')) as ScannedPackageManifest;
   } else if (options.sourceDir) {
-    manifest = scanLanguageGamesSource({
-      sourceDir: options.sourceDir,
-      packageKey: options.packageKey,
-      packageTitle: options.packageTitle,
-      languageCode: options.languageCode,
-      excludeSlugs: options.excludeSlugs,
-    });
+    manifest =
+      options.adapter === CHINESE_ADAPTER_ID
+        ? scanChineseGamesSource({
+            sourceDir: options.sourceDir,
+            packageKey: options.packageKey,
+            packageTitle: options.packageTitle,
+            languageCode: options.languageCode,
+            assetOverlayDir: options.assetOverlayDir,
+          })
+        : scanLanguageGamesSource({
+            sourceDir: options.sourceDir,
+            packageKey: options.packageKey,
+            packageTitle: options.packageTitle,
+            languageCode: options.languageCode,
+            excludeSlugs: options.excludeSlugs,
+          });
   } else {
     errors.push('Specify --source <dir>, --manifest <file>, or --manifest-stdin');
   }
@@ -891,6 +966,15 @@ export async function runLanguageGamesImport(
   if (manifest) {
     warnings.push(...manifest.warnings);
     errors.push(...manifest.errors);
+    if (
+      options.publishVerified &&
+      manifest.package.metadata.rightsVerification === 'UNVERIFIED' &&
+      !options.rightsConfirmed
+    ) {
+      errors.push(
+        'Package metadata.rightsVerification is UNVERIFIED: publication requires the owner to confirm usage/adaptation rights (pass --rights-confirmed)',
+      );
+    }
   }
 
   let fileSync: FileSyncSummary = {
@@ -910,6 +994,7 @@ export async function runLanguageGamesImport(
       options.targetRoot,
       options.apply && errors.length === 0,
       errors,
+      options.assetOverlayDir,
     );
   }
 
@@ -948,6 +1033,7 @@ export async function runLanguageGamesImport(
         apply: options.apply,
         publishVerified: options.apply && options.publishVerified,
         excludeSlugs: options.excludeSlugs,
+        publishSlugs: options.publishSlugs,
       });
     } catch (err) {
       errors.push(err instanceof Error ? err.message : String(err));

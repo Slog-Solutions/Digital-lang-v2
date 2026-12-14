@@ -7,6 +7,26 @@ export interface GermanUnitItem {
   folderName: string;
   displayName: string;
   type: 'lesson' | 'exercise' | 'resource';
+  lessonId?: string;
+  renderer?: string;
+  cefr?: string | null;
+  skill?: string | null;
+  description?: string | null;
+  objectives?: string[];
+  moduleKey?: string;
+  moduleTitle?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface GermanModuleGroup {
+  id: string;
+  key: string;
+  title: string;
+  description: string | null;
+  skill: string | null;
+  objectives: string[];
+  sortOrder: number;
+  units: GermanUnitItem[];
 }
 
 export interface GermanInfoboxData {
@@ -96,6 +116,10 @@ export interface GermanCourseSpace {
     | 'media'
     | 'teacher'
     | 'student';
+  cefr?: string | null;
+  moduleCount?: number;
+  lessonCount?: number;
+  modules?: GermanModuleGroup[];
   units: GermanUnitItem[];
 }
 

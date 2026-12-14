@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,6 +7,7 @@ import {
   BookMarked,
   CheckCircle2,
   ClipboardList,
+  Clock,
   Compass,
   FileText,
   FolderOpen,
@@ -15,10 +17,16 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Search,
   Sparkles,
   User,
   Users,
 } from 'lucide-react';
+import { learningApi } from '../../lib/learning-api';
+import { queryKeys } from '../../lib/query-keys';
+import { ContentStatus } from './content/ContentStatus';
+import { GermanCourseGuideModal } from './GermanCourseGuideModal';
+import { GermanStructuredLessonView } from './GermanStructuredLessonView';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -103,15 +111,46 @@ export function GermanLabWorkspace({
   onSignOut,
   onOpenAssignments,
 }: GermanLabWorkspaceProps) {
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string>(GERMAN_COURSE_SPACES[0].id);
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string>(GERMAN_COURSE_SPACES[0]?.id ?? '00_COURSE_INTRODUCTION');
+  const [selectedModuleKey, setSelectedModuleKey] = useState<string | null>(null);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [contentLang, setContentLang] = useState<'en' | 'hi' | 'both'>('en');
   const [isSidebarExpanded, setIsSidebarExpanded] = useState<boolean>(false);
   const [unitNotice, setUnitNotice] = useState<string | null>(null);
   const [isHeaderBellOpen, setIsHeaderBellOpen] = useState<boolean>(false);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [isCourseGuideOpen, setIsCourseGuideOpen] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const headerBellRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
+  const queryClient = useQueryClient();
+
+  const progressQuery = useQuery({
+    queryKey: queryKeys.learningProgress('german-lab'),
+    queryFn: () => learningApi.courseProgress('german-lab'),
+    staleTime: 30_000,
+  });
+
+  const searchResultsQuery = useQuery({
+    queryKey: queryKeys.learningSearch('german-lab', searchQuery.trim()),
+    queryFn: () => learningApi.searchCourse('german-lab', { q: searchQuery.trim(), limit: 12 }),
+    enabled: searchQuery.trim().length >= 2,
+    staleTime: 30_000,
+  });
+
+  const legacyAccessMutation = useMutation({
+    mutationFn: (lessonIdOrKey: string) => learningApi.accessLesson(lessonIdOrKey),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.learningProgress('german-lab') });
+    },
+  });
+
+  const legacyCompleteMutation = useMutation({
+    mutationFn: (lessonIdOrKey: string) => learningApi.completeLesson(lessonIdOrKey),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.learningProgress('german-lab') });
+    },
+  });
 
   useEffect(() => {
     if (mainRef.current) {
@@ -132,23 +171,49 @@ export function GermanLabWorkspace({
 
   const currentSpace =
     GERMAN_COURSE_SPACES.find((s) => s.id === selectedSpaceId) || GERMAN_COURSE_SPACES[0];
-  const activeUnit = selectedUnitId
+  const activeUnit = selectedUnitId && currentSpace
     ? currentSpace.units.find((u) => u.id === selectedUnitId) || null
     : null;
-  const activeUnitContent = activeUnit ? GERMAN_UNIT_CONTENT[activeUnit.id] || null : null;
+  const activeUnitContent =
+    activeUnit && activeUnit.renderer !== 'german_structured_lesson'
+      ? GERMAN_UNIT_CONTENT[activeUnit.id] || null
+      : null;
+  const isStructuredUnit = Boolean(
+    activeUnit && (activeUnit.renderer === 'german_structured_lesson' || !activeUnitContent),
+  );
+  const activeUnitIndex = activeUnit && currentSpace
+    ? currentSpace.units.findIndex((u) => u.id === activeUnit.id)
+    : -1;
+
+  const progressData = progressQuery.data;
+  const levelProgress = currentSpace
+    ? progressData?.levels.find((l) => l.levelKey === currentSpace.id)
+    : undefined;
+  const levelCompleted = levelProgress?.completedLessons ?? 0;
+  const levelTotal = levelProgress?.totalLessons ?? (currentSpace?.units.length ?? 0);
+  const levelPercent = levelProgress?.percentage ?? 0;
+  const visibleModules = currentSpace?.modules ?? [];
+  const activeModule = selectedModuleKey
+    ? visibleModules.find((m) => m.key === selectedModuleKey) ?? null
+    : null;
+  const displayedUnits = activeModule ? activeModule.units : (currentSpace?.units ?? []);
 
   const displayStudentId = student.fullName || student.serviceNumber || 'Student';
   const displaySystemNo = seatText || 'Lab Station';
 
-  const handleUnitClick = (unit: GermanUnitItem) => {
-    if (GERMAN_UNIT_CONTENT[unit.id]) {
-      setSelectedUnitId(unit.id);
-      setUnitNotice(null);
-      return;
+  const openUnit = (spaceId: string, unit: GermanUnitItem) => {
+    setSelectedSpaceId(spaceId);
+    setSelectedModuleKey(unit.moduleKey ?? null);
+    setSelectedUnitId(unit.id);
+    setUnitNotice(null);
+    if (GERMAN_UNIT_CONTENT[unit.id] && unit.renderer !== 'german_structured_lesson') {
+      legacyAccessMutation.mutate(unit.lessonId ?? unit.id);
     }
-    setUnitNotice(
-      `Selected "${unit.displayName}" (${currentSpace.folderName}/${unit.folderName}). Lesson content pages will be added next.`
-    );
+  };
+
+  const handleUnitClick = (unit: GermanUnitItem | undefined) => {
+    if (!unit || !currentSpace) return;
+    openUnit(currentSpace.id, unit);
   };
 
   return (
@@ -333,7 +398,8 @@ export function GermanLabWorkspace({
                 onClick={() => {
                   setUnitNotice(null);
                   setSelectedUnitId(null);
-                  setSelectedSpaceId(GERMAN_COURSE_SPACES[0].id);
+                  setSelectedModuleKey(null);
+                  setSelectedSpaceId(GERMAN_COURSE_SPACES[0]?.id ?? '00_COURSE_INTRODUCTION');
                 }}
                 title="My dashboard"
                 className="relative flex items-center h-10 w-full rounded-control transition-colors cursor-pointer bg-student-sidebar-active text-student-sidebar-ink font-semibold"
@@ -380,6 +446,7 @@ export function GermanLabWorkspace({
                       title={space.displayName}
                       onClick={() => {
                         setSelectedSpaceId(space.id);
+                        setSelectedModuleKey(null);
                         setSelectedUnitId(null);
                         setUnitNotice(null);
                       }}
@@ -441,7 +508,8 @@ export function GermanLabWorkspace({
                 <BreadcrumbItem>
                   <BreadcrumbLink
                     onClick={() => {
-                      setSelectedSpaceId(GERMAN_COURSE_SPACES[0].id);
+                      setSelectedSpaceId(GERMAN_COURSE_SPACES[0]?.id ?? '00_COURSE_INTRODUCTION');
+                      setSelectedModuleKey(null);
                       setSelectedUnitId(null);
                       setUnitNotice(null);
                     }}
@@ -474,6 +542,7 @@ export function GermanLabWorkspace({
                             key={space.id}
                             onClick={() => {
                               setSelectedSpaceId(space.id);
+                              setSelectedModuleKey(null);
                               setSelectedUnitId(null);
                               setUnitNotice(null);
                             }}
@@ -489,7 +558,7 @@ export function GermanLabWorkspace({
                 <BreadcrumbSeparator />
 
                 <BreadcrumbItem>
-                  {activeUnitContent ? (
+                  {activeUnit ? (
                     <BreadcrumbLink
                       onClick={() => {
                         setSelectedUnitId(null);
@@ -506,12 +575,12 @@ export function GermanLabWorkspace({
                   )}
                 </BreadcrumbItem>
 
-                {activeUnitContent && (
+                {activeUnit && (
                   <>
                     <BreadcrumbSeparator />
                     <BreadcrumbItem>
                       <BreadcrumbPage className="font-semibold text-student-ink">
-                        {activeUnitContent.title}
+                        {activeUnitContent?.title ?? activeUnit.displayName}
                       </BreadcrumbPage>
                     </BreadcrumbItem>
                   </>
@@ -524,7 +593,27 @@ export function GermanLabWorkspace({
             ref={mainRef}
             className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col justify-start gap-5 sm:gap-6 bg-student-canvas"
           >
-            {activeUnitContent ? (
+            {activeUnit && isStructuredUnit ? (
+              <GermanStructuredLessonView
+                lessonKey={activeUnit.id}
+                spaceTitle={currentSpace.displayName}
+                moduleTitle={activeUnit.moduleTitle}
+                contentLang={contentLang}
+                onContentLangChange={setContentLang}
+                lessonProgress={progressData?.lessons[activeUnit.id]}
+                hasPrev={activeUnitIndex > 0}
+                hasNext={activeUnitIndex >= 0 && activeUnitIndex < currentSpace.units.length - 1}
+                onBackToModule={() => setSelectedUnitId(null)}
+                onPrevLesson={() => {
+                  if (activeUnitIndex > 0) handleUnitClick(currentSpace.units[activeUnitIndex - 1]);
+                }}
+                onNextLesson={() => {
+                  if (activeUnitIndex >= 0 && activeUnitIndex < currentSpace.units.length - 1) {
+                    handleUnitClick(currentSpace.units[activeUnitIndex + 1]);
+                  }
+                }}
+              />
+            ) : activeUnitContent ? (
               <div
                 className={
                   activeUnitContent.courseOverview ||
@@ -546,6 +635,29 @@ export function GermanLabWorkspace({
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Back to {currentSpace.displayName}</span>
                   </button>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                  {activeUnit && (
+                    <button
+                      type="button"
+                      disabled={legacyCompleteMutation.isPending}
+                      onClick={() => legacyCompleteMutation.mutate(activeUnit.lessonId ?? activeUnit.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                        progressData?.lessons[activeUnit.id]?.status === 'COMPLETED'
+                          ? 'border border-emerald-300 bg-emerald-50 text-emerald-900'
+                          : 'bg-student-primary text-white hover:bg-student-primary-hover shadow-card'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>
+                        {legacyCompleteMutation.isPending
+                          ? 'Saving...'
+                          : progressData?.lessons[activeUnit.id]?.status === 'COMPLETED'
+                            ? 'Completed'
+                            : 'Mark as Complete'}
+                      </span>
+                    </button>
+                  )}
 
                   {activeUnitContent.paragraphsHi && (
                     <div className="inline-flex items-center rounded-xl border border-student-border bg-white p-1 shadow-card">
@@ -571,6 +683,7 @@ export function GermanLabWorkspace({
                       ))}
                     </div>
                   )}
+                  </div>
                 </div>
 
                 <div
@@ -1071,13 +1184,25 @@ export function GermanLabWorkspace({
                   Welcome back, {displayStudentId}. Explore the German Language Course structure.
                 </p>
               </div>
-              <div className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 shadow-card">
-                <GraduationCap className="h-4 w-4 text-student-primary" />
-                <span className="text-xs font-bold text-student-ink">{currentSpace.tag}</span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setIsCourseGuideOpen(true)}
+                  className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 text-xs font-bold text-student-primary hover:border-student-primary hover:bg-student-soft/40 transition-colors shadow-card cursor-pointer"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>Course Guide</span>
+                </button>
+                {currentSpace.tag && currentSpace.tag !== 'Course Guide' && (
+                  <div className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2 shadow-card">
+                    <GraduationCap className="h-4 w-4 text-student-primary" />
+                    <span className="text-xs font-bold text-student-ink">{currentSpace.tag}</span>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Pick Up Where You Left Off Card */}
+            {/* Pick Up Where You Left Off / Selected Level Card */}
             <div className="shrink-0 rounded-card border border-student-border bg-white p-6 shadow-card flex items-center justify-between relative overflow-hidden">
               <div className="space-y-2 flex-1 pr-6">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-student-primary">
@@ -1088,23 +1213,58 @@ export function GermanLabWorkspace({
                     {currentSpace.displayName}
                   </h2>
                   <p className="text-xs text-student-muted mt-0.5">
-                    {currentSpace.folderName} · {currentSpace.units.length} modules
+                    {currentSpace.folderName} · {visibleModules.length || 1} module{visibleModules.length === 1 ? '' : 's'} · {levelTotal} lesson{levelTotal === 1 ? '' : 's'}
                   </p>
                 </div>
                 <p className="text-xs text-student-muted max-w-2xl">
                   {currentSpace.description}
                 </p>
-                <div className="pt-2 flex items-center gap-4">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => handleUnitClick(currentSpace.units[0])}
-                    className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer"
+                    disabled={currentSpace.units.length === 0}
+                    onClick={() => {
+                      const resume = progressData?.lastAccessedLesson;
+                      if (resume && resume.levelKey === currentSpace.id) {
+                        const found = currentSpace.units.find((u) => u.id === resume.lessonKey);
+                        if (found) {
+                          handleUnitClick(found);
+                          return;
+                        }
+                      }
+                      const firstIncomplete = currentSpace.units.find(
+                        (u) => progressData?.lessons[u.id]?.status !== 'COMPLETED',
+                      );
+                      handleUnitClick(firstIncomplete ?? currentSpace.units[0]);
+                    }}
+                    className="flex items-center gap-2 rounded-xl bg-student-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-student-primary-hover transition-all cursor-pointer disabled:opacity-40"
                   >
-                    <span>Start {currentSpace.units[0]?.displayName}</span>
+                    <span>
+                      {progressData?.lastAccessedLesson?.levelKey === currentSpace.id
+                        ? `Continue Learning: ${progressData.lastAccessedLesson.title}`
+                        : currentSpace.units[0]
+                          ? `Start ${currentSpace.units[0].displayName}`
+                          : 'No lessons available'}
+                    </span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
-                  <span className="text-xs font-medium text-student-muted">
-                    0 / {currentSpace.units.length} completed
+                  {progressData?.lastAccessedLesson && progressData.lastAccessedLesson.levelKey !== currentSpace.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = progressData.lastAccessedLesson!;
+                        setSelectedSpaceId(target.levelKey);
+                        setSelectedModuleKey(target.moduleKey);
+                        setSelectedUnitId(target.lessonKey);
+                      }}
+                      className="flex items-center gap-1.5 rounded-xl border border-student-border bg-student-canvas px-4 py-2.5 text-xs font-bold text-student-ink hover:border-student-primary hover:text-student-primary transition-colors cursor-pointer"
+                    >
+                      <span>Resume: {progressData.lastAccessedLesson.title}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <span className="text-xs font-semibold text-student-muted">
+                    {levelCompleted} / {levelTotal} completed
                   </span>
                 </div>
               </div>
@@ -1112,6 +1272,100 @@ export function GermanLabWorkspace({
                 <BookOpen className="h-10 w-10" />
               </div>
             </div>
+
+            {/* Search German Curriculum Bar */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 rounded-xl border border-student-border bg-white px-4 py-2.5 shadow-card">
+                <Search className="h-4 w-4 text-student-muted shrink-0" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search German grammar topics, lessons, or vocabulary across A1–B1..."
+                  className="w-full bg-transparent text-xs text-student-ink placeholder:text-student-muted focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="text-[11px] font-semibold text-student-primary hover:underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              {searchQuery.trim().length >= 2 && searchResultsQuery.data && (
+                <div className="rounded-xl border border-student-border bg-white p-3 shadow-card space-y-1.5">
+                  <div className="text-[11px] font-bold text-student-muted">
+                    {searchResultsQuery.data.total} match{searchResultsQuery.data.total === 1 ? '' : 'es'} for &ldquo;{searchResultsQuery.data.query}&rdquo;
+                  </div>
+                  {searchResultsQuery.data.hits.length === 0 ? (
+                    <p className="text-xs text-student-muted py-1">No matching German lessons or vocabulary found.</p>
+                  ) : (
+                    <div className="grid sm:grid-cols-2 gap-1.5">
+                      {searchResultsQuery.data.hits.map((hit, i) => (
+                        <button
+                          key={`${hit.lessonKey}-${i}`}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setSelectedSpaceId(hit.levelKey);
+                            setSelectedModuleKey(null);
+                            setSelectedUnitId(hit.lessonKey);
+                          }}
+                          className="flex flex-col items-start rounded-lg border border-student-border bg-student-canvas p-2.5 text-left hover:border-student-primary cursor-pointer"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded bg-student-soft px-1.5 py-0.5 text-[10px] font-bold text-student-primary">
+                              {hit.cefr ?? hit.levelTitle}
+                            </span>
+                            <span className="text-xs font-bold text-student-ink">{hit.lessonTitle}</span>
+                          </div>
+                          <span className="mt-0.5 text-[11px] text-student-muted line-clamp-1">{hit.snippet}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {visibleModules.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedModuleKey(null)}
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    !selectedModuleKey
+                      ? 'border-student-primary bg-student-primary text-white shadow-xs'
+                      : 'border-student-border bg-white text-student-ink hover:border-student-primary/50'
+                  }`}
+                >
+                  All Modules ({currentSpace.units.length})
+                </button>
+                {visibleModules.map((mod) => {
+                  const modProg = progressData?.modules.find((m) => m.moduleKey === mod.key);
+                  const active = selectedModuleKey === mod.key;
+                  return (
+                    <button
+                      key={mod.key}
+                      type="button"
+                      onClick={() => setSelectedModuleKey(mod.key)}
+                      className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'border-student-primary bg-student-soft text-student-primary font-bold'
+                          : 'border-student-border bg-white text-student-ink hover:border-student-primary/50'
+                      }`}
+                    >
+                      <span>{mod.title}</span>
+                      <span className="ml-1.5 text-[11px] opacity-75">
+                        ({modProg ? `${modProg.completedLessons}/${mod.units.length}` : mod.units.length})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {unitNotice && (
               <div className="rounded-xl border border-student-primary/30 bg-student-soft px-4 py-3 text-xs font-semibold text-student-primary-hover flex items-center justify-between gap-3">
@@ -1134,19 +1388,40 @@ export function GermanLabWorkspace({
               <div className="flex items-center justify-between border-b border-student-border pb-3 flex-wrap gap-2">
                 <div>
                   <h3 className="text-base font-bold text-student-ink">
-                    {currentSpace.displayName} — Modules ({currentSpace.units.length})
+                    {activeModule ? activeModule.title : currentSpace.displayName} — Lessons ({displayedUnits.length})
                   </h3>
                   <p className="text-xs text-student-muted">
-                    Folder: <span className="font-mono font-semibold">{currentSpace.folderName}/</span>
+                    {activeModule?.description ?? (
+                      <>
+                        Folder: <span className="font-mono font-semibold">{currentSpace.folderName}/</span>
+                      </>
+                    )}
                   </p>
                 </div>
-                <span className="rounded-full bg-student-canvas px-3 py-1 text-xs font-bold text-student-muted">
-                  0% Completed
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-bold ${
+                    levelPercent > 0
+                      ? 'bg-student-soft text-student-primary'
+                      : 'bg-student-canvas text-student-muted'
+                  }`}
+                >
+                  {levelPercent}% Completed
                 </span>
               </div>
 
+              {displayedUnits.length === 0 ? (
+                <ContentStatus
+                  kind="empty"
+                  title="No German lessons imported in this section yet"
+                  detail="Select an available level or open Course Guide to view populated CEFR modules."
+                  compact
+                />
+              ) : (
               <div className="space-y-2.5">
-                {currentSpace.units.map((unit) => (
+                {displayedUnits.map((unit) => {
+                  const uProg = progressData?.lessons[unit.id];
+                  const uStatus = uProg?.status ?? 'NOT_STARTED';
+                  return (
                   <div
                     key={unit.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-student-border bg-student-canvas p-4 hover:border-student-primary/40 hover:bg-white transition-all"
@@ -1162,12 +1437,30 @@ export function GermanLabWorkspace({
                                 : 'bg-student-soft text-student-primary'
                           }`}
                         >
-                          {unit.type}
+                          {unit.cefr ?? unit.type}
                         </span>
+                        {unit.moduleTitle && !activeModule ? (
+                          <span className="rounded border border-student-border bg-white px-2 py-0.5 text-[10px] font-semibold text-student-muted">
+                            {unit.moduleTitle}
+                          </span>
+                        ) : null}
                         <h4 className="text-sm font-bold text-student-ink">{unit.displayName}</h4>
+                        {uStatus === 'COMPLETED' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
+                            <CheckCircle2 className="h-3 w-3" />
+                            <span>Completed</span>
+                          </span>
+                        ) : uStatus === 'IN_PROGRESS' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                            <Clock className="h-3 w-3" />
+                            <span>In Progress</span>
+                          </span>
+                        ) : null}
                       </div>
-                      <p className="text-xs font-mono text-student-muted">
-                        {currentSpace.folderName}/{unit.folderName}/
+                      <p className="text-xs text-student-muted">
+                        {unit.description ? unit.description : (
+                          <span className="font-mono">{currentSpace.folderName}/{unit.folderName}/</span>
+                        )}
                       </p>
                     </div>
 
@@ -1176,18 +1469,31 @@ export function GermanLabWorkspace({
                       onClick={() => handleUnitClick(unit)}
                       className="shrink-0 flex items-center gap-1.5 rounded-xl bg-student-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-student-primary-hover transition-all shadow-card cursor-pointer self-start sm:self-center"
                     >
-                      <span>Start lesson</span>
+                      <span>{uStatus === 'COMPLETED' ? 'Review lesson' : uStatus === 'IN_PROGRESS' ? 'Continue lesson' : 'Start lesson'}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
+              )}
             </div>
               </>
             )}
           </main>
         </div>
       </div>
+
+      <GermanCourseGuideModal
+        open={isCourseGuideOpen}
+        onClose={() => setIsCourseGuideOpen(false)}
+        progress={progressData}
+        onSelectLesson={(lvlKey, lessonKey) => {
+          setSelectedSpaceId(lvlKey);
+          setSelectedModuleKey(null);
+          setSelectedUnitId(lessonKey);
+        }}
+      />
     </div>
   );
 }

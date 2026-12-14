@@ -80,6 +80,11 @@ const envSchema = z.object({
   // the repo (e.g. /data/language-games in Docker). When unset or missing on
   // disk, Language Games reports unavailable instead of blocking server boot.
   LANGUAGE_GAMES_STORAGE_ROOT: z.string().min(1).optional(),
+  // Optional root directory holding private Learning Content assets outside
+  // the repo (e.g. /data/learning-content in Docker, mapped to
+  // C:\LabManagementPrivate\learning-content on Windows). Falls back to
+  // <LAB_DATA_ROOT>/learning-content when unset.
+  LEARNING_CONTENT_STORAGE_ROOT: z.string().min(1).optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

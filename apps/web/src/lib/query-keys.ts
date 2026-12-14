@@ -56,6 +56,10 @@ export const queryKeys = {
   /** Database-driven learning content (/api/learning). */
   learningLanguages: ['learning', 'languages'] as const,
   learningSyllabus: (language: string, course: string) => ['learning', 'syllabus', language, course] as const,
+  learningCurriculum: (course: string) => ['learning', 'curriculum', course] as const,
+  learningProgress: (course: string) => ['learning', 'progress', course] as const,
+  learningAttempts: (lessonId: string) => ['learning', 'attempts', lessonId] as const,
+  learningSearch: (course: string, q: string) => ['learning', 'search', course, q] as const,
   learningWorkspace: ['learning', 'workspace'] as const,
   learningLesson: (course: string, lessonKey: string) => ['learning', 'lesson', course, lessonKey] as const,
   /** API-backed Language Games catalogue & detail. */

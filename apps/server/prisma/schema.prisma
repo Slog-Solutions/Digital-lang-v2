@@ -65,6 +65,9 @@ model User {
   activityEvents          StudentActivityEvent[]
   languageGameProgress    LanguageGameProgress[]
   languageGameSubmissions LanguageGameSubmission[]
+  learningEnrollments     LearningCourseEnrollment[]
+  learningLessonProgress  LearningLessonProgress[]
+  learningAttempts        LearningAssessmentAttempt[]
 
   @@index([role])
 }
@@ -933,7 +936,14 @@ enum LearningStatus {
 enum LearningMediaStorage {
   WEB_PUBLIC // under apps/web/public: served by the web container, packaged into the desktop app
   LAB_DATA // under LAB_DATA_ROOT: streamed by GET /api/learning/media/:id/file
+  LEARNING_PRIVATE // under LEARNING_CONTENT_STORAGE_ROOT (e.g. C:\LabManagementPrivate\learning-content): served via authenticated APIs only
   EXTERNAL // an internet URL: recorded only, never fetched by the server
+}
+
+enum LearningProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
 }
 
 enum LearningMediaStatus {
@@ -981,8 +991,11 @@ model LearningCourse {
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
-  levels  LearningLevel[]
-  lessons LearningLesson[]
+  levels      LearningLevel[]
+  lessons     LearningLesson[]
+  enrollments LearningCourseEnrollment[]
+  progress    LearningLessonProgress[]
+  attempts    LearningAssessmentAttempt[]
 
   @@index([languageId, status, sortOrder])
   @@map("learning_courses")
@@ -1093,12 +1106,15 @@ model LearningLesson {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
-  blocks      LearningLessonBlock[]
-  exercises   LearningExercise[]
-  vocabulary  LearningVocabulary[]
-  mediaLinks  LearningLessonMedia[]
-  tags        LearningLessonTag[]
-  assessments LearningAssessment[]
+  blocks           LearningLessonBlock[]
+  exercises        LearningExercise[]
+  vocabulary       LearningVocabulary[]
+  mediaLinks       LearningLessonMedia[]
+  tags             LearningLessonTag[]
+  assessments      LearningAssessment[]
+  progressEntries  LearningLessonProgress[]
+  lastAccessedBy   LearningCourseEnrollment[]
+  attempts         LearningAssessmentAttempt[]
 
   @@unique([courseId, key])
   @@index([levelId, moduleId, sortOrder])
@@ -1152,6 +1168,7 @@ model LearningExercise {
   updatedAt    DateTime       @updatedAt
 
   questions LearningQuestion[]
+  attempts  LearningAssessmentAttempt[]
 
   @@unique([lessonId, key])
   @@index([lessonId, sortOrder])
@@ -1253,9 +1270,87 @@ model LearningAssessment {
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
+  attempts LearningAssessmentAttempt[]
+
   @@unique([languageId, key])
   @@index([languageId, levelId, status])
   @@map("learning_assessments")
+}
+
+/// Student enrollment & last accessed lesson per learning course (resume learning).
+model LearningCourseEnrollment {
+  id                   String          @id @default(cuid())
+  studentId            String
+  student              User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId             String
+  course               LearningCourse  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lastAccessedLessonId String?
+  lastAccessedLesson   LearningLesson? @relation(fields: [lastAccessedLessonId], references: [id], onDelete: SetNull)
+  lastAccessedAt       DateTime?
+  enrolledAt           DateTime        @default(now())
+  completedAt          DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+  @@map("learning_course_enrollments")
+}
+
+/// Durable student progress per lesson in PostgreSQL (never derived from localStorage).
+model LearningLessonProgress {
+  id             String                 @id @default(cuid())
+  studentId      String
+  student        User                   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         LearningCourse         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId       String
+  lesson         LearningLesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status         LearningProgressStatus @default(IN_PROGRESS)
+  startedAt      DateTime               @default(now())
+  lastAccessedAt DateTime               @default(now())
+  completedAt    DateTime?
+  timeSpentSec   Int                    @default(0)
+  metadata       Json                   @default("{}")
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([studentId, lessonId])
+  @@index([studentId, courseId, lastAccessedAt])
+  @@index([lessonId])
+  @@map("learning_lesson_progress")
+}
+
+/// Student exercise & assessment attempts for database-backed learning lessons.
+model LearningAssessmentAttempt {
+  id             String              @id @default(cuid())
+  studentId      String
+  student        User                @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         LearningCourse      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId       String
+  lesson         LearningLesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  exerciseId     String
+  exercise       LearningExercise    @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  assessmentId   String?
+  assessment     LearningAssessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+  status         String              @default("SUBMITTED") // SUBMITTED | SCORED
+  answers        Json                @default("{}")
+  results        Json?
+  totalQuestions Int                 @default(0)
+  answeredCount  Int                 @default(0)
+  correctCount   Int?
+  scorePercent   Float?
+  graded         Boolean             @default(false)
+  durationSec    Int?
+  startedAt      DateTime            @default(now())
+  submittedAt    DateTime            @default(now())
+  createdAt      DateTime            @default(now())
+
+  @@index([studentId, lessonId, submittedAt])
+  @@index([studentId, exerciseId])
+  @@index([courseId, studentId])
+  @@map("learning_assessment_attempts")
 }
 
 /// Media files are never stored in the database, only their location and metadata.

@@ -12,8 +12,9 @@ import { z } from 'zod';
  * pass `includeDrafts=true` to preview DRAFT content.
  */
 
-export type LearningMediaStorageName = 'WEB_PUBLIC' | 'LAB_DATA' | 'EXTERNAL';
+export type LearningMediaStorageName = 'WEB_PUBLIC' | 'LAB_DATA' | 'LEARNING_PRIVATE' | 'EXTERNAL';
 export type LearningMediaStatusName = 'AVAILABLE' | 'MISSING' | 'UNVERIFIED';
+export type LearningProgressStatusName = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 
 export interface LearningCourseSummary {
   key: string;
@@ -130,7 +131,7 @@ export interface LearningLessonView extends LearningLessonSummary {
   contentLessonKey: string | null;
   blocks: LearningBlockView[];
   media: Array<LearningMediaView & { blockKey: string; path: string; role: string }>;
-  exercises: Array<{ key: string; title: string | null; kind: string; isAssessment: boolean; questionCount: number }>;
+  exercises: Array<{ id?: string; key: string; title: string | null; kind: string; isAssessment: boolean; questionCount: number }>;
 }
 
 export interface LearningQuestionView {
@@ -147,6 +148,7 @@ export interface LearningQuestionView {
 }
 
 export interface LearningExerciseView {
+  id?: string;
   key: string;
   title: string | null;
   instructions: string | null;
@@ -228,6 +230,133 @@ export const zLearningVocabularyQuery = z.object({
 });
 export type LearningVocabularyQuery = z.infer<typeof zLearningVocabularyQuery>;
 
+export interface LearningLessonProgressView {
+  lessonId: string;
+  lessonKey: string;
+  status: LearningProgressStatusName;
+  startedAt: string | null;
+  lastAccessedAt: string | null;
+  completedAt: string | null;
+  timeSpentSec: number;
+  latestAttempt: {
+    attemptId: string;
+    exerciseId: string;
+    status: 'SUBMITTED' | 'SCORED';
+    graded: boolean;
+    answeredCount: number;
+    totalQuestions: number;
+    correctCount: number | null;
+    scorePercent: number | null;
+    submittedAt: string | null;
+  } | null;
+}
+
+export interface LearningModuleProgressView {
+  moduleId: string;
+  moduleKey: string;
+  title: string;
+  levelKey: string;
+  completedLessons: number;
+  inProgressLessons: number;
+  totalLessons: number;
+  percentage: number;
+}
+
+export interface LearningLevelProgressView {
+  levelId: string;
+  levelKey: string;
+  levelCode: string;
+  title: string;
+  cefr: string | null;
+  completedLessons: number;
+  inProgressLessons: number;
+  totalLessons: number;
+  percentage: number;
+}
+
+export interface LearningCourseProgressView {
+  courseKey: string;
+  enrolledAt: string | null;
+  completedLessons: number;
+  inProgressLessons: number;
+  totalLessons: number;
+  percentage: number;
+  lastAccessedLesson: {
+    lessonId: string;
+    lessonKey: string;
+    title: string;
+    levelKey: string;
+    levelCode: string;
+    moduleKey: string | null;
+    accessedAt: string;
+  } | null;
+  levels: LearningLevelProgressView[];
+  modules: LearningModuleProgressView[];
+  lessons: Record<string, LearningLessonProgressView>;
+}
+
+export interface LearningCurriculumGuideView {
+  language: { code: string; slug: string; name: string; nativeName: string | null };
+  course: LearningCourseSummary;
+  summary: {
+    populatedLevels: number;
+    totalLevels: number;
+    totalModules: number;
+    totalLessons: number;
+    totalAssessments: number;
+    totalVocabulary: number;
+  };
+  completionRequirements: string[];
+  levels: Array<LearningLevelTree & { populated: boolean; assessmentCount: number }>;
+  assessments: LearningAssessmentView[];
+}
+
+export interface LearningSearchHitView {
+  kind: 'lesson' | 'vocabulary';
+  lessonId: string;
+  lessonKey: string;
+  lessonTitle: string;
+  levelKey: string;
+  levelCode: string;
+  levelTitle: string;
+  moduleTitle: string | null;
+  cefr: string | null;
+  skill: string | null;
+  snippet: string;
+}
+
+export interface LearningSearchResultView {
+  query: string;
+  total: number;
+  hits: LearningSearchHitView[];
+}
+
+export interface LearningQuestionSubmissionResultView {
+  questionKey: string;
+  prompt: string;
+  given: string | null;
+  correct: boolean | null;
+  correctAnswer: unknown;
+  explanation: string | null;
+}
+
+export interface LearningAttemptView {
+  attemptId: string;
+  exerciseId: string;
+  exerciseKey: string;
+  lessonId: string;
+  lessonKey: string;
+  status: 'SUBMITTED' | 'SCORED';
+  graded: boolean;
+  answeredCount: number;
+  totalQuestions: number;
+  correctCount: number | null;
+  scorePercent: number | null;
+  durationSec: number | null;
+  submittedAt: string;
+  results: LearningQuestionSubmissionResultView[];
+}
+
 export const zLearningAssessmentsQuery = z.object({
   language: zCode.optional(),
   course: zCode.optional(),
@@ -238,3 +367,23 @@ export const zLearningAssessmentsQuery = z.object({
   includeDrafts: zFlag,
 });
 export type LearningAssessmentsQuery = z.infer<typeof zLearningAssessmentsQuery>;
+
+export const zLearningSearchQuery = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
+  level: zCode.optional(),
+  skill: zCode.optional(),
+  limit: zLimit,
+  includeDrafts: zFlag,
+});
+export type LearningSearchQuery = z.infer<typeof zLearningSearchQuery>;
+
+export const zLearningLessonActivityDto = z.object({
+  timeSpentSec: z.coerce.number().int().min(0).max(86_400).optional(),
+});
+export type LearningLessonActivityDto = z.infer<typeof zLearningLessonActivityDto>;
+
+export const zLearningExerciseSubmitDto = z.object({
+  answers: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string()), z.null()])),
+  durationSec: z.coerce.number().int().min(0).max(86_400).optional(),
+});
+export type LearningExerciseSubmitDto = z.infer<typeof zLearningExerciseSubmitDto>;

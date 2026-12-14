@@ -21,6 +21,7 @@ import {
   type LanguageGameSummaryView,
   type LanguageGamesQuery,
   type RecordLanguageGameProgressDto,
+  deriveGameScoreDisplayKind,
 } from '@lab/shared';
 import type { Prisma } from '../../../generated/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -31,6 +32,11 @@ import {
   mintLanguageGameRuntimeToken,
   verifyLanguageGameRuntimeToken,
 } from './language-games.runtime-token';
+import {
+  parseLaunchQuery,
+  parseRuntimeCompat,
+  parseRuntimeProgressConfig,
+} from './language-games.progress-adapters';
 import {
   adaptGameHtmlForRuntime,
   inspectLanguageGamesStorage,
@@ -294,7 +300,10 @@ export class LanguageGamesService {
     );
 
     const entryPath = game.entryHtmlPath.replace(/^\/+/, '');
-    const launchUrl = `/api/language-games/runtime/${encodeURIComponent(token)}/${entryPath}`;
+    // Static packages (e.g. Chinese games) need their source query (gameID, lang, theme, card);
+    // it is a validated query string only and never part of the filesystem path.
+    const launchQuery = parseLaunchQuery(game.metadata);
+    const launchUrl = `/api/language-games/runtime/${encodeURIComponent(token)}/${entryPath}${launchQuery ? `?${launchQuery}` : ''}`;
     const runtimeMode = this.detectRuntimeMode(game.package.metadata, game.entryHtmlPath);
 
     await this.audit.log({
@@ -400,7 +409,13 @@ export class LanguageGamesService {
         kind: 'text',
         status: 200,
         mimeType: staticFile.mimeType,
-        body: adaptGameHtmlForRuntime(html, runtimeBase, normalizedEntryPath),
+        body: adaptGameHtmlForRuntime(
+          html,
+          runtimeBase,
+          normalizedEntryPath,
+          parseRuntimeProgressConfig(game.metadata),
+          parseRuntimeCompat(game.package.metadata),
+        ),
       };
     }
 
@@ -627,6 +642,7 @@ export class LanguageGamesService {
     status: LanguageGameStatusName;
     sortOrder: number;
     publishedAt: Date | null;
+    metadata?: unknown;
     package: { key: string; languageCode?: string };
     categories: { category: { id: string; key: string; name: string; description: string | null; sortOrder: number } }[];
     progress?: {
@@ -668,6 +684,7 @@ export class LanguageGamesService {
         sortOrder: link.category.sortOrder,
       })),
       progress: progressRow ? this.mapProgress(progressRow) : null,
+      scoreKind: deriveGameScoreDisplayKind(row.metadata),
       publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     };
   }

@@ -1,4 +1,5 @@
 import type { CourseActivityView, CourseSpeech, CourseVoice } from '@lab/shared';
+import { A2_LISTENING_TAGS, A2_LISTENING_UNIT } from '../a2';
 import { activity, choice, type ItemDraft } from '../build';
 import type { CatalogActivity, CatalogTag, CatalogTrack } from '../types';
 
@@ -601,6 +602,7 @@ export const LISTENING_TAGS: Record<string, CatalogTag> = {
   'listening.notes': { label: 'Note-taking', activityKey: 'listen.notes.message' },
   'listening.gist': { label: 'Listening for gist (main idea)', activityKey: 'listen.general.chef' },
   'listening.detail': { label: 'Listening for detail', activityKey: 'listen.general.water' },
+  ...A2_LISTENING_TAGS,
 };
 
 export const LISTENING_TRACK: CatalogTrack = {
@@ -612,5 +614,7 @@ export const LISTENING_TRACK: CatalogTrack = {
     { key: 'listen-respond', title: 'Listen and Respond', description: 'Take the part of one speaker and choose the best reply: meeting people, eating out, booking tickets.', activities: RESPOND },
     { key: 'listen-notes', title: 'Listening and Note-taking', description: 'Fill in forms, take messages and complete timetables while you listen.', activities: NOTES },
     { key: 'listen-general', title: 'General Listening', description: 'Interviews and talks: answer the gist questions first, then the specific questions.', activities: GENERAL },
+    // After the four original units (the catalog spec reads those by position): the A2 progression, see ../a2.
+    A2_LISTENING_UNIT,
   ],
 };

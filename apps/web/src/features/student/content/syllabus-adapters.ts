@@ -129,46 +129,106 @@ export function toSyllabusSpaces(view: LearningSyllabusView): SyllabusSpace[] {
   return view.levels.map(englishSpace);
 }
 
-function germanUnit(l: LearningLessonSummary): GermanUnitItem {
+function germanUnit(l: LearningLessonSummary, moduleInfo?: { key: string; title: string }): GermanUnitItem {
   const legacy = legacyOf(l.metadata);
   const columns = { id: l.key, folderName: l.name ?? l.key, displayName: l.title, type: l.nodeType.toLowerCase() as GermanUnitItem['type'] };
-  return legacy ? (rebuild(legacy, columns) as unknown as GermanUnitItem) : columns;
+  const base = legacy ? (rebuild(legacy, columns) as unknown as GermanUnitItem) : columns;
+  return {
+    ...base,
+    lessonId: l.id,
+    renderer: l.renderer,
+    cefr: l.cefr,
+    skill: l.skill,
+    description: l.description,
+    objectives: l.objectives,
+    moduleKey: moduleInfo?.key,
+    moduleTitle: moduleInfo?.title,
+    metadata: l.metadata,
+  };
 }
 
 export function toGermanSpaces(view: LearningSyllabusView): GermanCourseSpace[] {
-  return view.levels.map((level) => {
-    // German units sit directly under a level; folders (if any are added later) are flattened in order
-    const units: GermanUnitItem[] = [];
-    const walk = (children: Child[]) =>
-      children.forEach((c) => (c.module ? walk(childrenOf(c.module.modules, c.module.lessons)) : units.push(germanUnit(c.lesson!))));
-    walk(childrenOf(level.modules, level.lessons));
-    const legacy = legacyOf(level.metadata);
-    if (legacy) {
-      return rebuild(
-        legacy,
-        { id: level.key, displayName: level.title, sidebarLabel: level.sidebarLabel, tag: level.tag, description: level.description, iconKey: level.iconKey },
-        'units',
+  return view.levels
+    .map((level) => {
+      const units: GermanUnitItem[] = [];
+      const modules: NonNullable<GermanCourseSpace['modules']> = [];
+
+      const collectModuleLessons = (mod: LearningModuleView, target: GermanUnitItem[], moduleInfo: { key: string; title: string }) => {
+        childrenOf(mod.modules, mod.lessons).forEach((c) => {
+          if (c.module) collectModuleLessons(c.module, target, moduleInfo);
+          else if (c.lesson) target.push(germanUnit(c.lesson, moduleInfo));
+        });
+      };
+
+      const walk = (children: Child[]) =>
+        children.forEach((c) => {
+          if (c.module) {
+            const modUnits: GermanUnitItem[] = [];
+            collectModuleLessons(c.module, modUnits, { key: c.module.key, title: c.module.title });
+            if (modUnits.length > 0) {
+              modules.push({
+                id: c.module.id,
+                key: c.module.key,
+                title: c.module.title,
+                description: c.module.description,
+                skill: c.module.skill,
+                objectives: c.module.objectives,
+                sortOrder: c.module.sortOrder,
+                units: modUnits,
+              });
+              units.push(...modUnits);
+            }
+          } else if (c.lesson) {
+            units.push(germanUnit(c.lesson));
+          }
+        });
+
+      walk(childrenOf(level.modules, level.lessons));
+      const legacy = legacyOf(level.metadata);
+      if (legacy) {
+        const rebuilt = rebuild(
+          legacy,
+          { id: level.key, displayName: level.title, sidebarLabel: level.sidebarLabel, tag: level.tag, description: level.description, iconKey: level.iconKey },
+          'units',
+          units,
+        ) as unknown as GermanCourseSpace;
+        return {
+          ...rebuilt,
+          cefr: level.cefr,
+          moduleCount: modules.length,
+          lessonCount: units.length,
+          modules,
+        };
+      }
+      return {
+        id: level.key,
+        folderName: level.key,
+        sidebarLabel: level.sidebarLabel ?? level.title,
+        displayName: level.title,
+        tag: level.tag ?? (level.cefr ? `CEFR ${level.cefr}` : ''),
+        description: level.description ?? '',
+        iconKey: (level.iconKey as GermanCourseSpace['iconKey']) ?? 'resources',
+        cefr: level.cefr,
+        moduleCount: modules.length,
+        lessonCount: units.length,
+        modules,
         units,
-      ) as unknown as GermanCourseSpace;
-    }
-    return {
-      id: level.key,
-      folderName: level.key,
-      sidebarLabel: level.sidebarLabel ?? level.title,
-      displayName: level.title,
-      tag: level.tag ?? (level.cefr ? `CEFR ${level.cefr}` : ''),
-      description: level.description ?? '',
-      iconKey: (level.iconKey as GermanCourseSpace['iconKey']) ?? 'resources',
-      units,
-    };
-  });
+      };
+    })
+    .filter((space) => space.units.length > 0);
 }
 
-/** Keys of the German units that have a unit page (GERMAN_UNIT_CONTENT). */
+/** Keys of the legacy German units that preload into GERMAN_UNIT_CONTENT (structured A2/B1 lessons load on demand). */
 export function germanUnitKeysWithContent(view: LearningSyllabusView): string[] {
   const keys: string[] = [];
   const walk = (children: Child[]) =>
-    children.forEach((c) => (c.module ? walk(childrenOf(c.module.modules, c.module.lessons)) : c.lesson!.metadata.hasContent === true && keys.push(c.lesson!.key)));
+    children.forEach((c) =>
+      c.module
+        ? walk(childrenOf(c.module.modules, c.module.lessons))
+        : c.lesson!.metadata.hasContent === true &&
+          c.lesson!.renderer !== 'german_structured_lesson' &&
+          keys.push(c.lesson!.key),
+    );
   for (const level of view.levels) walk(childrenOf(level.modules, level.lessons));
   return keys;
 }

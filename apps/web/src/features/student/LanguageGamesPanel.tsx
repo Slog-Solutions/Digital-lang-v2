@@ -14,9 +14,11 @@ import {
 } from 'lucide-react';
 import {
   normalizeLanguageGameCode,
+  scoreDisplayKindFromEnvelope,
   type LanguageGameLaunchResponse,
   type LanguageGameListResponse,
   type LanguageGameSummaryView,
+  type ScoreDisplayKind,
 } from '@lab/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +32,9 @@ import {
   buildLanguageGameCards,
   extractVerifiedGameProgressMessage,
   filterLanguageGames,
+  formatBestBadge,
   formatGameLanguageLabel,
+  formatSessionFeedback,
   isSafeGameRuntimePath,
   scopeCatalogueToLanguage,
 } from './languageGamesBridge';
@@ -63,6 +67,8 @@ interface ProgressFeedback {
   lastScore: number;
   bestScore?: number;
   sessionsCount?: number;
+  durationSec?: number;
+  scoreKind: ScoreDisplayKind;
 }
 
 function GameThumbnail({
@@ -294,6 +300,8 @@ export function LanguageGamesPanel({
             lastScore: dto.score,
             bestScore: res.progress?.bestScore,
             sessionsCount: res.progress?.sessionsCount,
+            durationSec: dto.durationSec,
+            scoreKind: scoreDisplayKindFromEnvelope(dto.metadata),
           });
           void queryClient.invalidateQueries({ queryKey: ['language-games'] });
         })
@@ -410,9 +418,7 @@ export function LanguageGamesPanel({
             {progressFeedback && progressFeedback.gameId === activeLaunch.game.id && (
               <span className="inline-flex items-center gap-1.5 rounded-pill bg-emerald-500/20 px-2.5 py-1 font-medium text-emerald-200">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                {progressFeedback.saved
-                  ? `Saved · Score ${progressFeedback.lastScore}${progressFeedback.bestScore !== undefined ? ` (Best ${progressFeedback.bestScore})` : ''}`
-                  : `Score ${progressFeedback.lastScore} (Sign in to save)`}
+                {formatSessionFeedback(progressFeedback.scoreKind, progressFeedback)}
               </span>
             )}
             {progressError && (
@@ -928,7 +934,7 @@ export function LanguageGamesPanel({
                             <div className="flex flex-wrap items-center gap-3 rounded-control bg-student-soft/50 px-3 py-1.5 text-xs text-student-ink">
                               <span className="inline-flex items-center gap-1 font-medium">
                                 <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                                Best {game.progress.bestScore}
+                                {formatBestBadge(game.scoreKind ?? 'points', game.progress.bestScore)}
                               </span>
                               <span className="inline-flex items-center gap-1 text-student-muted">
                                 <Flame className="h-3.5 w-3.5 text-student-primary" />

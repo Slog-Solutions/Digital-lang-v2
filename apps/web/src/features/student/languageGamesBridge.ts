@@ -4,6 +4,7 @@ import {
   getGameLanguageLabel,
   normalizeLanguageGameCode,
   zRecordLanguageGameProgressDto,
+  type ScoreDisplayKind,
   type LanguageGameCategoryView,
   type LanguageGameListResponse,
   type LanguageGameSummaryView,
@@ -186,4 +187,33 @@ export function filterLanguageGames(
   }
 
   return result;
+}
+
+function formatDuration(totalSec: number): string {
+  const m = Math.floor(totalSec / 60);
+  const s = Math.max(0, Math.floor(totalSec % 60));
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/** Text for the "just saved" chip above the running game. */
+export function formatSessionFeedback(
+  kind: ScoreDisplayKind,
+  input: { saved: boolean; lastScore: number; bestScore?: number; durationSec?: number },
+): string {
+  const { saved, lastScore, bestScore, durationSec } = input;
+  if (kind === 'completion') {
+    const time = durationSec && durationSec > 0 ? ` in ${formatDuration(durationSec)}` : '';
+    return saved ? `Saved · Completed${time}` : `Completed${time} (Sign in to save)`;
+  }
+  const unit = kind === 'accuracy' ? '%' : '';
+  const label = kind === 'accuracy' ? 'Accuracy' : 'Score';
+  if (!saved) return `${label} ${lastScore}${unit} (Sign in to save)`;
+  const best = bestScore !== undefined ? ` (Best ${bestScore}${unit})` : '';
+  return `Saved · ${label} ${lastScore}${unit}${best}`;
+}
+
+/** Text for the "Best ..." badge on a game card. */
+export function formatBestBadge(kind: ScoreDisplayKind, bestScore: number): string {
+  if (kind === 'completion') return 'Completed';
+  return kind === 'accuracy' ? `Best ${bestScore}%` : `Best ${bestScore}`;
 }

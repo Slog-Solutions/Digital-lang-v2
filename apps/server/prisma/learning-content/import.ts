@@ -134,7 +134,7 @@ interface Existing {
   media: Map<string, { id: string; fp: string }>;
   levels: Map<string, { id: string; hash: string; status: string }>;
   modules: Map<string, { id: string; hash: string; parentId: string | null; status: string }>;
-  lessons: Map<string, { id: string; hash: string; contentLessonId: string | null; status: string }>;
+  lessons: Map<string, { id: string; hash: string; contentLessonId: string | null; status: string; metadata?: unknown }>;
   assessments: Map<string, { id: string; hash: string; status: string }>;
 }
 
@@ -154,7 +154,7 @@ async function loadExisting(prisma: PrismaClient): Promise<Existing> {
     prisma.learningMedia.findMany(),
     prisma.learningLevel.findMany({ select: { id: true, key: true, contentHash: true, status: true, course: { select: { key: true } } } }),
     prisma.learningModule.findMany({ select: { id: true, key: true, contentHash: true, parentId: true, status: true, level: { select: { key: true, course: { select: { key: true } } } } } }),
-    prisma.learningLesson.findMany({ select: { id: true, key: true, contentHash: true, contentLessonId: true, status: true, course: { select: { key: true } } } }),
+    prisma.learningLesson.findMany({ select: { id: true, key: true, contentHash: true, contentLessonId: true, status: true, metadata: true, course: { select: { key: true } } } }),
     prisma.learningAssessment.findMany({ select: { id: true, key: true, contentHash: true, status: true, language: { select: { code: true } } } }),
   ]);
   return {
@@ -164,7 +164,7 @@ async function loadExisting(prisma: PrismaClient): Promise<Existing> {
     media: new Map(media.map((m) => [`${m.storage}:${m.storageKey}`, { id: m.id, fp: mediaFp(m) }])),
     levels: new Map(levels.map((l) => [`${l.course.key}/${l.key}`, { id: l.id, hash: l.contentHash, status: l.status }])),
     modules: new Map(modules.map((m) => [`${m.level.course.key}/${m.level.key}/${m.key}`, { id: m.id, hash: m.contentHash, parentId: m.parentId, status: m.status }])),
-    lessons: new Map(lessons.map((l) => [`${l.course.key}/${l.key}`, { id: l.id, hash: l.contentHash, contentLessonId: l.contentLessonId, status: l.status }])),
+    lessons: new Map(lessons.map((l) => [`${l.course.key}/${l.key}`, { id: l.id, hash: l.contentHash, contentLessonId: l.contentLessonId, status: l.status, metadata: l.metadata }])),
     assessments: new Map(assessments.map((a) => [`${a.language.code}/${a.key}`, { id: a.id, hash: a.contentHash, status: a.status }])),
   };
 }
@@ -299,6 +299,12 @@ async function importAll(
   for (const l of b.lessons) {
     const k = `${l.courseKey}/${l.key}`;
     const have = db.lessons.get(k);
+    const haveMeta = have?.metadata && typeof have.metadata === 'object' ? (have.metadata as Record<string, unknown>) : {};
+    if (haveMeta.managedBy === 'german-content-importer' && l.blocks.length === 0) {
+      bump('lessons', 'skip');
+      ids.lesson.set(k, have!.id);
+      continue;
+    }
     const d = decide(have ? { hash: have.hash } : undefined, l.contentHash);
     if (d !== 'skip') {
       rows.blocks += l.blocks.length;

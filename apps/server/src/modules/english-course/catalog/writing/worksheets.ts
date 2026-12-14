@@ -1,4 +1,5 @@
 import type { CefrLevel } from '@lab/shared';
+import { A2_WORKSHEETS } from '../a2/worksheets';
 
 /**
  * CEFR content worksheets (Ser 10: "Content Worksheet should include
@@ -355,3 +356,7 @@ Nevertheless, it would be unwise to absolve users of all responsibility; habits,
     },
   },
 ];
+
+// More A2 worksheets (the A2 pathway, see ../a2). Appended, so the order and
+// content of every worksheet above is unchanged.
+WORKSHEETS.push(...A2_WORKSHEETS);

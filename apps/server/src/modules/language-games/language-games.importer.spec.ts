@@ -3,12 +3,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Prisma, PrismaClient } from '../../../generated/prisma';
+import { scanChineseGamesSource } from '../../../prisma/language-games/chinese-games-adapter';
 import {
   parseCliArgs,
   runLanguageGamesImport,
+  syncDatabaseWithManifest,
   verifyTargetStorageFiles,
 } from '../../../prisma/language-games/import';
 import { scanLanguageGamesSource } from '../../../prisma/language-games/package-scanner';
+import { buildChinesePackage } from './language-games.chinese-fixture';
 
 const tempDirs: string[] = [];
 
@@ -187,6 +190,16 @@ function createFakePrisma() {
       },
     },
     languageGameCategoryLink: {
+      count: async ({
+        where,
+      }: {
+        where: { categoryId: string; game: { packageId: { not: string } } };
+      }) =>
+        state.categoryLinks.filter((l) => {
+          if (l.categoryId !== where.categoryId) return false;
+          const game = state.games.find((g) => g.id === l.gameId);
+          return !!game && game.packageId !== where.game.packageId.not;
+        }).length,
       findMany: async ({ where }: { where: { gameId: { in: string[] } } }) =>
         state.categoryLinks.filter((l) => where.gameId.in.includes(l.gameId as string)),
       create: async ({ data }: { data: Record<string, unknown> }) => {
@@ -422,5 +435,126 @@ describe('Language Games package scanner and idempotent importer', () => {
       prisma,
     );
     expect(dryPubRes.report.errors.some((e) => e.includes('--publish-verified requires --apply'))).toBe(true);
+  });
+});
+
+describe('Chinese static-package import (adapter chinese-static)', () => {
+  const zhArgs = (src: string, target: string, extra: string[] = []): string[] => [
+    '--adapter',
+    'chinese-static',
+    '--source',
+    src,
+    '--target',
+    target,
+    '--report-dir',
+    createTempDir('lg-zh-rep-'),
+    ...extra,
+  ];
+
+  it('defaults to package chinese-games-suite / zh, imports as DRAFT, and is idempotent', async () => {
+    const src = buildChinesePackage();
+    const target = createTempDir('lg-zh-target-');
+    const { prisma, state } = createFakePrisma();
+    const opts = parseCliArgs(zhArgs(src, target, ['--apply']));
+    expect(opts.packageKey).toBe('chinese-games-suite');
+    expect(opts.languageCode).toBe('zh');
+    expect(opts.excludeSlugs).toEqual([]);
+    // Source-derived manifests stay out of the German default location.
+    const syncOnly = parseCliArgs(zhArgs(src, target, ['--sync-files-only']));
+    expect(syncOnly.manifestOutPath).toContain('chinese-games-suite.language-games-manifest.json');
+    expect(syncOnly.manifestOutPath).not.toContain('german-games');
+
+    const first = await runLanguageGamesImport(opts, prisma);
+    expect(first.report.errors).toEqual([]);
+    expect(first.report.dbSync.games.inserted).toBe(3);
+    expect(state.games.every((g) => g.status === 'DRAFT' && g.languageCode === 'zh')).toBe(true);
+    expect(existsSync(path.join(target, 'chinese-games-suite', 'matchgame', 'colors.html'))).toBe(true);
+    expect(existsSync(path.join(target, 'chinese-games-suite', 'serve.py'))).toBe(false);
+    expect(existsSync(path.join(target, 'chinese-games-suite', 'index.html'))).toBe(false);
+
+    const second = await runLanguageGamesImport(opts, prisma);
+    expect(second.report.dbSync.games.skipped).toBe(3);
+    expect(second.report.dbSync.games.updated).toBe(0);
+    expect(second.report.dbSync.categories.updated).toBe(0);
+    expect(second.report.fileSync.copied).toBe(0);
+  });
+
+  it('refuses publication while rights are UNVERIFIED unless the owner confirms', async () => {
+    const src = buildChinesePackage();
+    const target = createTempDir('lg-zh-target-');
+    const { prisma, state } = createFakePrisma();
+
+    const refused = await runLanguageGamesImport(
+      parseCliArgs(zhArgs(src, target, ['--apply', '--publish-verified'])),
+      prisma,
+    );
+    expect(refused.report.errors.some((e) => /UNVERIFIED/.test(e))).toBe(true);
+    expect(state.games).toHaveLength(0);
+
+    const ok = await runLanguageGamesImport(
+      parseCliArgs(zhArgs(src, target, ['--apply', '--publish-verified', '--rights-confirmed'])),
+      prisma,
+    );
+    expect(ok.report.errors).toEqual([]);
+    expect(state.games.every((g) => g.status === 'PUBLISHED')).toBe(true);
+  });
+
+  it('--publish-slugs publishes only the named games and rejects unknown slugs', async () => {
+    const src = buildChinesePackage();
+    const target = createTempDir('lg-zh-target-');
+    const { prisma, state } = createFakePrisma();
+
+    await runLanguageGamesImport(parseCliArgs(zhArgs(src, target, ['--apply'])), prisma);
+    const res = await runLanguageGamesImport(
+      parseCliArgs(
+        zhArgs(src, target, [
+          '--apply',
+          '--publish-verified',
+          '--rights-confirmed',
+          '--publish-slugs',
+          'zh-match-colors',
+        ]),
+      ),
+      prisma,
+    );
+    expect(res.report.errors).toEqual([]);
+    const bySlug = Object.fromEntries(state.games.map((g) => [g.slug as string, g.status]));
+    expect(bySlug['zh-match-colors']).toBe('PUBLISHED');
+    expect(bySlug['zh-whichone-colors']).toBe('DRAFT');
+    expect(bySlug['zh-arcade-pinyin-pop']).toBe('DRAFT');
+
+    const bad = await runLanguageGamesImport(
+      parseCliArgs(
+        zhArgs(src, target, ['--apply', '--publish-verified', '--rights-confirmed', '--publish-slugs', 'zh-nope']),
+      ),
+      prisma,
+    );
+    expect(bad.report.errors.some((e) => e.includes('zh-nope'))).toBe(true);
+  });
+
+  it('never rewrites a category owned by another package (German rows stay untouched)', async () => {
+    const { prisma, state } = createFakePrisma();
+    const germanSrc = createSyntheticNextBundle();
+    const target = createTempDir('lg-zh-target-');
+    const german = await runLanguageGamesImport(
+      parseCliArgs(['--source', germanSrc, '--target', target, '--apply', '--report-dir', createTempDir('lg-g-rep-')]),
+      prisma,
+    );
+    expect(german.report.errors).toEqual([]);
+    const germanGames = state.games.map((g) => ({ ...g }));
+    const germanCats = state.categories.map((c) => ({ ...c }));
+
+    // A hostile/mistaken manifest that reuses a German category key.
+    const zhSrc = buildChinesePackage();
+    const zhOpts = parseCliArgs(zhArgs(zhSrc, target, ['--apply']));
+    const manifest = scanChineseGamesSource({ sourceDir: zhSrc });
+    manifest.categories[0]!.key = germanCats[0]!.key as string;
+    manifest.games.forEach((g) => (g.categories = [germanCats[0]!.key as string]));
+    await expect(
+      syncDatabaseWithManifest(prisma, manifest, { apply: true, publishVerified: false, excludeSlugs: [] }),
+    ).rejects.toThrow(/already used by .* another package/);
+    expect(state.categories.map((c) => ({ ...c }))).toEqual(germanCats);
+    expect(state.games.filter((g) => g.languageCode !== 'zh').map((g) => ({ ...g }))).toEqual(germanGames);
+    expect(zhOpts.packageKey).toBe('chinese-games-suite');
   });
 });

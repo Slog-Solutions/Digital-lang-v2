@@ -1,6 +1,12 @@
 import { BadRequestException, ForbiddenException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
+import {
+  buildCompatScript,
+  buildProgressAdapterScript,
+  type RuntimeCompatFlag,
+  type RuntimeProgressAdapterConfig,
+} from './language-games.progress-adapters';
 
 export interface SafeResolvedFile {
   absolutePath: string;
@@ -74,7 +80,9 @@ const MIME_BY_EXT: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
   '.otf': 'font/otf',
+  '.eot': 'application/vnd.ms-fontobject',
   '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
   '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
   '.webm': 'video/webm',
@@ -896,6 +904,8 @@ export function adaptGameHtmlForRuntime(
   html: string,
   runtimeBase: string,
   entryHtmlPath = '',
+  progressAdapter: RuntimeProgressAdapterConfig | null = null,
+  compat: readonly RuntimeCompatFlag[] = [],
 ): string {
   // Strip any existing <base> tags so injected base wins
   let output = html.replace(/<base\b[^>]*>/gi, '');
@@ -936,7 +946,10 @@ export function adaptGameHtmlForRuntime(
     `$1$2${runtimeBase}$3$2`,
   );
 
-  const bridge = buildRuntimeBridgeScript(runtimeBase, entryHtmlPath);
+  const bridge =
+    buildRuntimeBridgeScript(runtimeBase, entryHtmlPath) +
+    buildCompatScript(compat) +
+    (progressAdapter ? buildProgressAdapterScript(progressAdapter) : '');
   if (/<head(\s[^>]*)?>/i.test(output)) {
     output = output.replace(/<head(\s[^>]*)?>/i, (match) => `${match}\n${bridge}`);
   } else {
