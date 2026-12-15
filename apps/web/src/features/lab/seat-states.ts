@@ -14,8 +14,8 @@ export const SEAT_STATES: Array<{ key: Lifecycle | 'NONE'; label: string; dot: s
   { key: 'JOINING', label: 'Joining', dot: 'bg-status-pending', color: 'var(--color-status-pending)' },
   { key: 'LOCKED', label: 'Locked', dot: 'bg-brand', color: 'var(--color-brand)' },
   { key: 'ERROR', label: 'Error', dot: 'bg-status-offline', color: 'var(--color-status-offline)' },
-  { key: 'OFFLINE', label: 'Offline', dot: 'bg-muted-foreground/40', color: 'color-mix(in srgb, var(--color-muted-foreground) 40%, transparent)' },
-  { key: 'NONE', label: 'Not registered', dot: 'bg-muted', color: 'var(--color-muted)' },
+  { key: 'OFFLINE', label: 'Offline', dot: 'bg-[#8B9093]', color: '#8B9093' },
+  { key: 'NONE', label: 'Not registered', dot: 'bg-[#D0D4D0]', color: '#E2E5E2' },
 ];
 
 export function stateOf(lifecycle: Lifecycle | undefined) {

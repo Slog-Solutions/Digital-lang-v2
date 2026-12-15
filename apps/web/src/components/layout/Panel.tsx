@@ -14,6 +14,8 @@ export function Panel({
   children,
   className,
   bodyClassName,
+  divided = true,
+  flush = false,
 }: {
   title?: ReactNode;
   description?: ReactNode;
@@ -21,45 +23,48 @@ export function Panel({
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
+  divided?: boolean;
+  flush?: boolean;
 }) {
   return (
     <section className={cn('flex flex-col rounded-card border border-hairline bg-card text-card-foreground', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+        <header
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3',
+            divided && 'border-b border-hairline',
+          )}
+        >
           <div className="min-w-0">
-            {title && <h2 className="text-[15px] font-semibold leading-snug text-foreground">{title}</h2>}
+            {title && <h2 className="text-[14px] font-bold leading-snug text-foreground">{title}</h2>}
             {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={cn('flex-1 p-5', bodyClassName)}>{children}</div>
+      <div className={cn('flex-1', flush ? 'p-0' : 'p-4', bodyClassName)}>{children}</div>
     </section>
   );
 }
 
 export type StatTone = 'brand' | 'online' | 'pending' | 'offline' | 'info';
 
-// Soft tile behind the widget icon, and the matching ink for the highlight
-// figure in the footer — both from the same token so they can't drift.
-const TONE: Record<StatTone, { tile: string; text: string }> = {
-  brand: { tile: 'bg-brand-soft text-brand', text: 'text-brand' },
-  online: { tile: 'bg-status-online/10 text-status-online', text: 'text-status-online' },
-  pending: { tile: 'bg-status-pending/10 text-status-pending', text: 'text-status-pending' },
-  offline: { tile: 'bg-status-offline/10 text-status-offline', text: 'text-status-offline' },
-  info: { tile: 'bg-status-info/10 text-status-info', text: 'text-status-info' },
+const TONE: Record<StatTone, { dot: string; text: string }> = {
+  brand: { dot: 'bg-brand', text: 'text-brand' },
+  online: { dot: 'bg-status-online', text: 'text-status-online' },
+  pending: { dot: 'bg-status-pending', text: 'text-status-pending' },
+  offline: { dot: 'bg-status-offline', text: 'text-status-offline' },
+  info: { dot: 'bg-status-info', text: 'text-status-info' },
 };
 
 /**
- * KPI widget: small uppercase label, large figure, and a one-line footer
- * with a tinted highlight figure followed by a muted caption. The icon sits
- * in a soft square in the top-right corner.
+ * Compact operational KPI widget aligned to a 4px spacing grid: small uppercase
+ * label + 8px semantic indicator dot, crisp tabular figure, and one-line footer.
  */
 export function StatWidget({
   label,
   value,
   unit,
-  icon: Icon,
   tone = 'brand',
   highlight,
   caption,
@@ -67,26 +72,24 @@ export function StatWidget({
   label: string;
   value: ReactNode;
   unit?: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
   tone?: StatTone;
   highlight?: ReactNode;
   caption?: ReactNode;
 }) {
   const t = TONE[tone];
   return (
-    <div className="rounded-card border border-hairline bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-control', t.tile)} aria-hidden>
-          <Icon className="h-5 w-5" />
-        </span>
+    <div className="rounded-card border border-hairline bg-card p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
+        <span className={cn('h-2 w-2 shrink-0 rounded-full', t.dot)} aria-hidden />
       </div>
-      <p className="-mt-1 flex items-baseline gap-1.5">
-        <span className="text-[1.75rem] font-bold leading-none tracking-tight text-foreground tabular-nums">{value}</span>
-        {unit && <span className="text-sm font-medium text-muted-foreground">{unit}</span>}
+      <p className="mt-2 flex items-baseline gap-1.5">
+        <span className="text-[1.625rem] font-bold leading-none tracking-tight text-foreground tabular-nums">{value}</span>
+        {unit && <span className="text-[13px] font-medium text-muted-foreground">{unit}</span>}
       </p>
       {(highlight || caption) && (
-        <p className="mt-4 truncate text-xs text-muted-foreground">
+        <p className="mt-2 truncate text-xs text-muted-foreground">
           {highlight && <span className={cn('mr-1.5 font-semibold', t.text)}>{highlight}</span>}
           {caption}
         </p>

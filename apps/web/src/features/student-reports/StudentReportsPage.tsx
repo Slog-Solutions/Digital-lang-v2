@@ -195,14 +195,14 @@ export function StudentReportsPage() {
       {data && (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-max gap-1.5 rounded-[16px] border border-border bg-card p-1.5">
+            <div className="flex min-w-max gap-1 rounded-card border border-hairline bg-card p-1">
               <button
                 type="button"
                 onClick={() => setSectionTab('overview')}
                 className={cn(
-                  'flex items-center gap-2 rounded-[11px] px-4 py-2 text-sm font-medium transition-all',
+                  'flex items-center gap-2 rounded-control px-3.5 py-1.5 text-sm font-medium transition-colors',
                   sectionTab === 'overview'
-                    ? 'bg-brand text-brand-ink shadow-sm'
+                    ? 'bg-brand text-brand-ink'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
@@ -213,9 +213,9 @@ export function StudentReportsPage() {
                 type="button"
                 onClick={() => setSectionTab('attempts')}
                 className={cn(
-                  'flex items-center gap-2 rounded-[11px] px-4 py-2 text-sm font-medium transition-all',
+                  'flex items-center gap-2 rounded-control px-3.5 py-1.5 text-sm font-medium transition-colors',
                   sectionTab === 'attempts'
-                    ? 'bg-brand text-brand-ink shadow-sm'
+                    ? 'bg-brand text-brand-ink'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
@@ -234,9 +234,9 @@ export function StudentReportsPage() {
                 type="button"
                 onClick={() => setSectionTab('assignments')}
                 className={cn(
-                  'flex items-center gap-2 rounded-[11px] px-4 py-2 text-sm font-medium transition-all',
+                  'flex items-center gap-2 rounded-control px-3.5 py-1.5 text-sm font-medium transition-colors',
                   sectionTab === 'assignments'
-                    ? 'bg-brand text-brand-ink shadow-sm'
+                    ? 'bg-brand text-brand-ink'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
@@ -265,14 +265,14 @@ export function StudentReportsPage() {
 
               {/* -------------------------------------------------------- roster */}
               <Card className="overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3.5">
                   <div>
-                    <h2 className="text-base font-semibold text-foreground">All students</h2>
-                    <p className="mt-0.5 text-[13px] text-muted-foreground">
+                    <h2 className="text-sm font-semibold text-foreground">All students</h2>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {rows.length} of {data.students.length} shown · click a student for their report card, or inspect attempt history &amp; content user-wise
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="relative">
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                       <Input className="h-9 w-60 pl-9" placeholder="Search name or number" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -285,7 +285,7 @@ export function StudentReportsPage() {
                           onClick={() => setView(v)}
                           aria-pressed={view === v}
                           title={v === 'list' ? 'Table view' : 'Card view'}
-                          className={cn('flex h-8 w-9 items-center justify-center rounded-[9px] text-muted-foreground transition-colors', view === v && 'bg-brand text-brand-ink')}
+                          className={cn('flex h-8 w-9 items-center justify-center rounded-control text-muted-foreground transition-colors', view === v && 'bg-brand text-brand-ink')}
                         >
                           {v === 'list' ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
                         </button>
@@ -293,7 +293,7 @@ export function StudentReportsPage() {
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 border-b border-border bg-muted/30 px-6 py-3">
+                <div className="flex flex-wrap gap-1.5 border-b border-hairline bg-muted/30 px-4 py-2.5">
                   {STATUS_FILTERS.map((f) => {
                     const count = f.key === 'ALL' ? data.students.length : data.statusCounts[f.key];
                     const on = statusFilter === f.key;
@@ -303,8 +303,8 @@ export function StudentReportsPage() {
                         type="button"
                         onClick={() => setStatusFilter(f.key)}
                         className={cn(
-                          'inline-flex items-center gap-2 rounded-pill border px-3.5 py-1.5 text-[13px] font-medium transition-all',
-                          on ? 'border-brand bg-brand text-brand-ink shadow-sm' : 'border-border bg-card text-muted-foreground hover:border-brand/40 hover:text-foreground',
+                          'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                          on ? 'border-brand bg-brand text-brand-ink' : 'border-border bg-card text-muted-foreground hover:border-brand/40 hover:text-foreground',
                         )}
                       >
                         {f.key !== 'ALL' && <span className="h-2 w-2 rounded-full" style={{ background: STATUS_META[f.key].dot }} aria-hidden />}
@@ -362,12 +362,10 @@ function Hero({ data }: { data: ClassReport }) {
   const k = data.kpis;
   const activePct = k.students ? Math.round((k.activeLast7Days / k.students) * 100) : 0;
   return (
-    <Card dark className="relative overflow-hidden p-6 sm:p-8">
-      <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#0F8062]/40 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-[#F8E7C9]/10 blur-3xl" aria-hidden />
-      <div className="relative grid items-center gap-8 lg:grid-cols-[auto_1fr]">
-        <div className="flex items-center gap-6">
-          <ScoreRing value={k.avgPercentage} size={148} stroke={13} label="class avg" passMark={data.passMark} onDark />
+    <Card dark className="p-5 sm:p-6">
+      <div className="grid items-center gap-6 lg:grid-cols-[auto_1fr]">
+        <div className="flex items-center gap-5">
+          <ScoreRing value={k.avgPercentage} size={132} stroke={12} label="class avg" passMark={data.passMark} onDark />
           <div className="lg:hidden">
             <HeroTitle data={data} />
           </div>
@@ -376,7 +374,7 @@ function Hero({ data }: { data: ClassReport }) {
           <div className="hidden lg:block">
             <HeroTitle data={data} />
           </div>
-          <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
             <HeroStat label="Pass rate" value={k.passRate === null ? '—' : `${k.passRate}%`} />
             <HeroStat label="Tests taken" value={k.totalAttempts} />
             <HeroStat label="Active this week" value={`${k.activeLast7Days}/${k.students}`}>
@@ -388,7 +386,7 @@ function Hero({ data }: { data: ClassReport }) {
           </dl>
         </div>
       </div>
-      <div className="relative mt-7 border-t border-white/10 pt-5">
+      <div className="mt-5 border-t border-white/12 pt-4">
         <StatusStack counts={data.statusCounts} onDark />
       </div>
     </Card>
@@ -438,15 +436,13 @@ function Spotlight({ data, onOpen }: { data: ClassReport; onOpen: (id: string) =
   const attention = data.students.filter((s) => s.status === 'AT_RISK' || s.status === 'NEEDS_ATTENTION' || s.status === 'INACTIVE').sort((a, b) => STATUS_META[a.status].order - STATUS_META[b.status].order || (a.avgPercentage ?? 101) - (b.avgPercentage ?? 101)).slice(0, 4);
   const top = data.students.filter((s) => s.attempts > 0 && s.avgPercentage !== null).sort((a, b) => (b.avgPercentage ?? 0) - (a.avgPercentage ?? 0)).slice(0, 5);
   return (
-    <div className="grid gap-5 lg:grid-cols-5">
-      <Card className="p-6 lg:col-span-3">
-        <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-status-pending/15 text-status-pending">
-            <AlertTriangle className="h-4 w-4" />
-          </span>
+    <div className="grid gap-4 lg:grid-cols-5">
+      <Card className="p-4 lg:col-span-3">
+        <div className="mb-3 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-status-pending" aria-hidden />
           <div>
-            <h2 className="text-base font-semibold text-foreground">Needs your attention</h2>
-            <p className="text-[13px] text-muted-foreground">Students most likely to fall behind</p>
+            <h2 className="text-sm font-semibold text-foreground">Needs your attention</h2>
+            <p className="text-xs text-muted-foreground">Students most likely to fall behind</p>
           </div>
         </div>
         {attention.length === 0 ? (
@@ -454,14 +450,14 @@ function Spotlight({ data, onOpen }: { data: ClassReport; onOpen: (id: string) =
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {attention.map((s) => (
-              <button key={s.id} type="button" onClick={() => onOpen(s.id)} className="group rounded-[16px] border border-border bg-muted/30 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:bg-card hover:shadow-md">
+              <button key={s.id} type="button" onClick={() => onOpen(s.id)} className="group rounded-card border border-hairline bg-muted/25 p-3.5 text-left transition-colors hover:border-brand/50 hover:bg-card">
                 <div className="flex items-center gap-3">
-                  <Avatar name={s.fullName} size={40} status={s.status} />
+                  <Avatar name={s.fullName} size={38} status={s.status} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-foreground">{s.fullName}</p>
                     <p className="text-xs text-muted-foreground">{s.serviceNumber}</p>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden />
+                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-brand" aria-hidden />
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <StatusBadge status={s.status} />
@@ -471,21 +467,19 @@ function Spotlight({ data, onOpen }: { data: ClassReport; onOpen: (id: string) =
                     </span>
                   )}
                 </div>
-                <p className="mt-2 line-clamp-2 min-h-9 text-[13px] leading-snug text-muted-foreground">{s.flags[0] ?? 'No recent activity'}</p>
+                <p className="mt-2 line-clamp-2 min-h-9 text-xs leading-snug text-muted-foreground">{s.flags[0] ?? 'No recent activity'}</p>
               </button>
             ))}
           </div>
         )}
       </Card>
 
-      <Card className="p-6 lg:col-span-2">
-        <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-status-online/12 text-status-online">
-            <Sparkles className="h-4 w-4" />
-          </span>
+      <Card className="p-4 lg:col-span-2">
+        <div className="mb-3 flex items-center gap-2">
+          <Sparkles className="h-4 w-4 shrink-0 text-status-online" aria-hidden />
           <div>
-            <h2 className="text-base font-semibold text-foreground">Top performers</h2>
-            <p className="text-[13px] text-muted-foreground">Highest average scores</p>
+            <h2 className="text-sm font-semibold text-foreground">Top performers</h2>
+            <p className="text-xs text-muted-foreground">Highest average scores</p>
           </div>
         </div>
         {top.length === 0 ? (
@@ -494,12 +488,12 @@ function Spotlight({ data, onOpen }: { data: ClassReport; onOpen: (id: string) =
           <ol className="space-y-1">
             {top.map((s, i) => (
               <li key={s.id}>
-                <button type="button" onClick={() => onOpen(s.id)} className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left transition-colors hover:bg-accent/70">
-                  <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold', i === 0 ? 'bg-[#F5C84C] text-[#5a4300]' : i === 1 ? 'bg-[#D5DAD7] text-[#3b4440]' : i === 2 ? 'bg-[#E3B48A] text-[#5a3410]' : 'bg-muted text-muted-foreground')}>{i + 1}</span>
-                  <Avatar name={s.fullName} size={34} />
+                <button type="button" onClick={() => onOpen(s.id)} className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-accent/70">
+                  <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums', i === 0 ? 'bg-[#F5C84C] text-[#5a4300]' : i === 1 ? 'bg-[#D5DAD7] text-[#3b4440]' : i === 2 ? 'bg-[#E3B48A] text-[#5a3410]' : 'bg-muted text-muted-foreground')}>{i + 1}</span>
+                  <Avatar name={s.fullName} size={32} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">{s.fullName}</p>
-                    <p className="text-xs text-muted-foreground">{s.attempts} tests</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{s.attempts} tests</p>
                   </div>
                   <span className="text-base font-semibold tabular-nums text-status-online">{s.avgPercentage}%</span>
                 </button>
@@ -524,16 +518,16 @@ function Insights({ data }: { data: ClassReport }) {
     { color: '#0F6B48' },
   ];
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
-      <Card className="p-6">
-        <h2 className="text-base font-semibold text-foreground">Score distribution</h2>
-        <p className="mb-5 mt-0.5 text-[13px] text-muted-foreground">Every completed test, by percentage band</p>
-        <BandColumns height={250} data={data.distribution.map((d, i) => ({ key: d.label, label: d.label, value: d.count, color: bands[i]!.color, detail: `${d.count} test${d.count === 1 ? '' : 's'}` }))} />
+    <div className="grid gap-4 lg:grid-cols-3">
+      <Card className="p-4">
+        <h2 className="text-sm font-semibold text-foreground">Score distribution</h2>
+        <p className="mb-4 mt-0.5 text-xs text-muted-foreground">Every completed test, by percentage band</p>
+        <BandColumns height={220} data={data.distribution.map((d, i) => ({ key: d.label, label: d.label, value: d.count, color: bands[i]!.color, detail: `${d.count} test${d.count === 1 ? '' : 's'}` }))} />
       </Card>
 
-      <Card className="p-6">
-        <h2 className="text-base font-semibold text-foreground">Average by skill area</h2>
-        <p className="mb-5 mt-0.5 text-[13px] text-muted-foreground">Tick marks the pass line</p>
+      <Card className="p-4">
+        <h2 className="text-sm font-semibold text-foreground">Average by skill area</h2>
+        <p className="mb-4 mt-0.5 text-xs text-muted-foreground">Tick marks the pass line</p>
         {data.categories.length === 0 ? (
           <EmptyNote>No completed tests yet.</EmptyNote>
         ) : (
@@ -547,7 +541,7 @@ function Insights({ data }: { data: ClassReport }) {
                   </span>
                 </div>
                 <Meter value={c.avgPercentage} passMark={data.passMark} />
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                   {c.attempts} tests · {c.passRate}% pass rate
                 </p>
               </li>
@@ -556,9 +550,9 @@ function Insights({ data }: { data: ClassReport }) {
         )}
       </Card>
 
-      <Card className="p-6">
-        <h2 className="text-base font-semibold text-foreground">Common weak areas</h2>
-        <p className="mb-5 mt-0.5 text-[13px] text-muted-foreground">Topics the class struggles with most</p>
+      <Card className="p-4">
+        <h2 className="text-sm font-semibold text-foreground">Common weak areas</h2>
+        <p className="mb-4 mt-0.5 text-xs text-muted-foreground">Topics the class struggles with most</p>
         {data.weakAreas.length === 0 ? (
           <EmptyNote>No weak areas flagged yet.</EmptyNote>
         ) : (
@@ -730,7 +724,7 @@ function StudentCard({
           onOpen(s.id);
         }
       }}
-      className="group cursor-pointer rounded-[18px] border border-border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg"
+      className="group cursor-pointer rounded-card border border-hairline bg-card p-4 text-left transition-colors hover:border-brand/50 hover:bg-muted/20"
     >
       <div className="flex items-center gap-3.5">
         <Avatar name={s.fullName} size={46} status={s.attempts || s.lastActiveAt ? s.status : undefined} />
@@ -744,7 +738,7 @@ function StudentCard({
         <StatusBadge status={s.status} />
         <TrendBadge value={s.trend} />
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-2 rounded-[12px] bg-muted/50 p-3 text-center">
+      <div className="mt-3.5 grid grid-cols-3 gap-2 rounded-control bg-muted/45 p-2.5 text-center">
         <div>
           <p className="text-base font-semibold tabular-nums text-foreground">{s.attempts}</p>
           <p className="text-[11px] text-muted-foreground">tests</p>
@@ -828,16 +822,16 @@ function UserWiseStudentWorkspace({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[320px_1fr] lg:items-start">
-      <Card className="overflow-hidden lg:sticky lg:top-24">
-        <div className="space-y-3 border-b border-border p-4">
+    <div className="grid gap-4 lg:grid-cols-[300px_1fr] lg:items-start">
+      <Card className="overflow-hidden lg:sticky lg:top-20">
+        <div className="space-y-3 border-b border-hairline p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-foreground">Students ({visibleStudents.length})</h2>
+            <h2 className="text-sm font-semibold text-foreground tabular-nums">Students ({visibleStudents.length})</h2>
             <button
               type="button"
               onClick={() => setOnlyWithAttempts((v) => !v)}
               className={cn(
-                'rounded-pill border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                'rounded-control border px-2.5 py-1 text-[11px] font-medium transition-colors',
                 onlyWithAttempts
                   ? 'border-brand bg-brand text-brand-ink'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground',

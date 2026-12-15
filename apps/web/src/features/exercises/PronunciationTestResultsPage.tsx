@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserRole } from '@lab/shared';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Headphones, Loader2, PlayCircle, Volume2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Headphones, Loader2, PlayCircle, Volume2 } from 'lucide-react';
 import {
   base64ToAudioUrl,
   pronunciationApi,
@@ -12,9 +12,10 @@ import { gradebookApi } from '../../lib/gradebook-api';
 import { usersApi } from '../../lib/users-api';
 import { queryKeys } from '../../lib/query-keys';
 import { StudentPicker } from './StudentPicker';
+import { PageTitle } from '../../components/layout/PageTitle';
+import { Panel } from '../../components/layout/Panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -140,7 +141,7 @@ function GradeDialog({ test, row, onClose }: { test: PronunciationTestDetail; ro
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Headphones className="h-4 w-4 text-primary" />
+            <Headphones className="h-4 w-4 text-brand" />
             Grade — {row.student.fullName}
           </DialogTitle>
           <p className="text-xs text-muted-foreground">
@@ -152,10 +153,10 @@ function GradeDialog({ test, row, onClose }: { test: PronunciationTestDetail; ro
           {test.words.map((w, i) => {
             const a = audio[w.id];
             return (
-              <div key={w.id} className="space-y-2 rounded-md border border-border p-3">
+              <div key={w.id} className="space-y-2 rounded-control border border-border p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-lg font-semibold">
-                    <span className="mr-2 text-xs font-normal text-muted-foreground">{i + 1}.</span>
+                  <p className="text-base font-semibold">
+                    <span className="mr-2 text-xs font-normal text-muted-foreground tabular-nums">{i + 1}.</span>
                     {w.word}
                   </p>
                   <Button variant="ghost" size="sm" className="gap-1.5" disabled={modelBusy === w.id} onClick={() => void playModel(w.id, w.word)}>
@@ -181,8 +182,8 @@ function GradeDialog({ test, row, onClose }: { test: PronunciationTestDetail; ro
                       type="button"
                       onClick={() => setRatings((prev) => ({ ...prev, [w.id]: n }))}
                       aria-pressed={ratings[w.id] === n}
-                      className={`h-8 w-8 rounded-md border text-sm ${
-                        ratings[w.id] === n ? 'border-primary bg-primary text-primary-foreground' : 'border-input hover:bg-accent/50'
+                      className={`h-8 w-8 rounded-control border text-sm tabular-nums ${
+                        ratings[w.id] === n ? 'border-brand bg-brand text-brand-ink' : 'border-input hover:bg-accent/50'
                       }`}
                     >
                       {n}
@@ -289,53 +290,47 @@ export function PronunciationTestResultsPage() {
   const toGrade = test.assignments.filter((a) => a.attempt?.status === 'SUBMITTED').length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Link to="/pronunciation-tests" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Pronunciation Tests
-          </Link>
-          <h1 className="text-xl font-semibold">{test.title}</h1>
-          {test.config.instructions && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{test.config.instructions}</p>}
-        </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
-          <Badge variant="outline">{test.config.playModelAudio ? 'Students can hear the words' : 'Words shown as text only'}</Badge>
-          {toGrade > 0 && <Badge variant="warning">{toGrade} to grade</Badge>}
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        title={test.title}
+        subtitle={test.config.instructions}
+        breadcrumbs={[
+          { label: 'Pronunciation Tests', to: '/pronunciation-tests' },
+          { label: test.title },
+        ]}
+        actions={
+          <>
+            <Badge variant="outline">{test.config.playModelAudio ? 'Students can hear the words' : 'Words shown as text only'}</Badge>
+            {toGrade > 0 && <Badge variant="warning">{toGrade} to grade</Badge>}
+          </>
+        }
+      />
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Words ({test.words.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
+      <Panel title={`Words (${test.words.length})`} bodyClassName="flex flex-wrap gap-2">
           {test.words.map((w, i) => (
-            <Badge key={w.id} variant="secondary" className="text-sm">
+            <Badge key={w.id} variant="secondary" className="text-xs tabular-nums">
               {i + 1}. {w.word}
             </Badge>
           ))}
-        </CardContent>
-      </Card>
+      </Panel>
 
-      <Card>
-        <CardHeader className="flex-row items-start justify-between space-y-0">
-          <div>
-            <CardTitle className="text-base">Students</CardTitle>
-            <CardDescription>Updates automatically. Open a submission to listen and rate each word.</CardDescription>
-          </div>
+      <Panel
+        title="Students"
+        description="Updates automatically. Open a submission to listen and rate each word."
+        actions={
           <Button variant="outline" size="sm" onClick={() => setShowSend((v) => !v)}>
             {showSend ? 'Close' : 'Send to more students'}
           </Button>
-        </CardHeader>
-        <CardContent className="space-y-4 p-0">
+        }
+        flush
+      >
           {showSend && (
-            <div className="mx-4 space-y-3 rounded-md border border-border p-3">
+            <div className="m-4 space-y-3 rounded-control border border-border p-3">
               <p className="text-xs text-muted-foreground">
                 Sending again to a student who already submitted gives them a fresh attempt — their earlier recordings and score are kept.
               </p>
               <StudentPicker students={(students ?? []).filter((s) => s.active)} selected={sendTo} onChange={setSendTo} tag={(s) => tagFor(s.id)} />
-              {send.isError && <p className="text-sm text-destructive">{send.error instanceof Error ? send.error.message : 'Could not send'}</p>}
+              {send.isError && <p role="alert" className="text-sm text-destructive">{send.error instanceof Error ? send.error.message : 'Could not send'}</p>}
               {send.isSuccess && (
                 <p className="flex items-center gap-1.5 text-sm text-status-online">
                   <CheckCircle2 className="h-4 w-4" /> Sent.
@@ -350,55 +345,56 @@ export function PronunciationTestResultsPage() {
           {test.assignments.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">Not assigned to anyone yet.</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {test.assignments.map((row) => {
-                  const status = statusOf(row);
-                  const canGrade = row.attempt?.status === 'SUBMITTED' || row.attempt?.status === 'SCORED';
-                  return (
-                    <TableRow key={row.assignmentId}>
-                      <TableCell>
-                        <p className="font-medium">{row.student.fullName}</p>
-                        <p className="text-xs text-muted-foreground">{row.student.serviceNumber}</p>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {row.attempt?.status === 'SCORED' && row.attempt.override ? (
-                          <span className="font-medium">{row.attempt.override.newScore}%</span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {row.attempt?.submittedAt ? new Date(row.attempt.submittedAt).toLocaleString() : '—'}
-                      </TableCell>
-                      <TableCell>
-                        {canGrade && (
-                          <Button size="sm" variant={row.attempt?.status === 'SCORED' ? 'outline' : 'default'} className="gap-1.5" onClick={() => setGradingId(row.assignmentId)}>
-                            <PlayCircle className="h-3.5 w-3.5" />
-                            {row.attempt?.status === 'SCORED' ? 'Re-grade' : 'Listen & grade'}
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <div data-flush-table>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Score</TableHead>
+                    <TableHead>Submitted</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {test.assignments.map((row) => {
+                    const status = statusOf(row);
+                    const canGrade = row.attempt?.status === 'SUBMITTED' || row.attempt?.status === 'SCORED';
+                    return (
+                      <TableRow key={row.assignmentId}>
+                        <TableCell>
+                          <p className="font-medium text-foreground">{row.student.fullName}</p>
+                          <p className="text-xs text-muted-foreground">{row.student.serviceNumber}</p>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={status.variant}>{status.label}</Badge>
+                        </TableCell>
+                        <TableCell className="tabular-nums">
+                          {row.attempt?.status === 'SCORED' && row.attempt.override ? (
+                            <span className="font-medium">{row.attempt.override.newScore}%</span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground tabular-nums">
+                          {row.attempt?.submittedAt ? new Date(row.attempt.submittedAt).toLocaleString() : '—'}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {canGrade && (
+                            <Button size="sm" variant={row.attempt?.status === 'SCORED' ? 'outline' : 'default'} className="gap-1.5" onClick={() => setGradingId(row.assignmentId)}>
+                              <PlayCircle className="h-3.5 w-3.5" />
+                              {row.attempt?.status === 'SCORED' ? 'Re-grade' : 'Listen & grade'}
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
-        </CardContent>
-      </Card>
+      </Panel>
 
       {gradingRow?.attempt && <GradeDialog key={gradingRow.attempt.id} test={test} row={gradingRow} onClose={() => setGradingId(null)} />}
     </div>

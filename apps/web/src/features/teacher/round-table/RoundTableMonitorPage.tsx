@@ -9,6 +9,7 @@ import { getLiveKitUrl } from '../../../lib/runtime-config';
 import { getControlSocket } from '../../../lib/socket-client';
 import { queryKeys } from '../../../lib/query-keys';
 import { roundTableApi } from '../../../lib/round-table-api';
+import { PageTitle } from '../../../components/layout/PageTitle';
 import { RoundTableGroupCard } from './RoundTableGroupCard';
 import { RoundTableReview } from './RoundTableReview';
 
@@ -160,24 +161,28 @@ export function RoundTableMonitorPage() {
   const data = overview.data;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Round Table · {data.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            Listen in on any group and join the discussion when needed. Students always see when you are present.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={data.state === 'RUNNING' ? 'success' : 'secondary'}>{data.state}</Badge>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/sessions">Back to sessions</Link>
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-4">
+      <PageTitle
+        title={`Round Table · ${data.title}`}
+        subtitle="Listen in on any group and join the discussion when needed. Students always see when you are present."
+        actions={
+          <>
+            <Badge variant={data.state === 'RUNNING' ? 'success' : 'secondary'}>
+              {data.state === 'RUNNING' ? 'Live' : data.state === 'ENDED' ? 'Ended' : data.state === 'ARMED' ? 'Armed' : 'Draft'}
+            </Badge>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/sessions">Back to sessions</Link>
+            </Button>
+          </>
+        }
+      />
 
       {audioBlocked && (
-        <button type="button" onClick={() => void clientRef.current?.startAudio()} className="w-full rounded-md bg-amber-900 px-3 py-2 text-sm text-amber-100">
+        <button
+          type="button"
+          onClick={() => void clientRef.current?.startAudio()}
+          className="w-full rounded-control border border-[#C89440]/45 bg-[#FFF8EB] px-3.5 py-2 text-sm font-medium text-[#6B450E]"
+        >
           Your browser blocked audio playback — click here to hear the group.
         </button>
       )}

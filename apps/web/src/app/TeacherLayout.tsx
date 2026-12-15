@@ -27,6 +27,7 @@ import { ASSIGNMENT_KINDS } from '../features/assignments/assignment-kinds';
 import { cn } from '@/lib/utils';
 import { TRANSLATION_ENABLED } from '@/lib/features';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { useStaffPortalTheme } from '@/components/layout/useStaffPortalTheme';
 
 interface NavItem {
   to: string;
@@ -74,15 +75,13 @@ function initials(name: string | undefined): string {
 }
 
 /**
- * Admin-console shell: a fixed full-height green sidebar (grouped menu with
- * small uppercase section titles), a flat topbar across the content column,
- * and a padded content area with a footer. Flat throughout — separation is
- * hairlines and spacing, never shadows.
- *
- * On lg+ the topbar toggle condenses the sidebar to an icon rail (remembered
- * per browser); below lg the sidebar is off-canvas and the toggle opens it.
+ * Staff console shell for Teachers and Administrators:
+ * collapsible charcoal navigation rail (260px / 76px), 64px top bar with live
+ * class readout, staff-scoped token styling, and accessible focus outlines.
  */
 export function TeacherLayout() {
+  useStaffPortalTheme();
+
   const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
   const isAdmin = user?.role === 'ADMIN';
@@ -91,12 +90,12 @@ export function TeacherLayout() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Shares the cache entry with the dashboard's class card and LiveClassCard.
   const { data: currentClass } = useQuery({ queryKey: ['classroom', 'current'], queryFn: classroomApi.current });
   const classLive = currentClass?.state === 'ACTIVE';
 
   useEffect(() => {
     setMobileOpen(false);
+    window.scrollTo(0, 0);
   }, [location.pathname]);
 
   function toggleSidebar(): void {
@@ -106,7 +105,7 @@ export function TeacherLayout() {
         try {
           localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
         } catch {
-          // Storage unavailable — the preference just won't persist.
+          // Storage unavailable — preference applies in memory for this session.
         }
         return next;
       });
@@ -115,7 +114,6 @@ export function TeacherLayout() {
     }
   }
 
-  // On mobile the drawer is always full width, whatever the desktop preference.
   const rail = collapsed && !mobileOpen;
 
   const renderItems = (items: NavItem[]) =>
@@ -126,82 +124,80 @@ export function TeacherLayout() {
         title={rail ? label : undefined}
         className={({ isActive }) =>
           cn(
-            'relative flex items-center gap-3 rounded-control py-2.5 text-sm transition-colors',
+            'relative flex items-center gap-2.5 rounded-control py-2 text-[13px] transition-colors duration-150',
             rail ? 'lg:justify-center lg:px-0 px-3 mx-2' : 'px-3 mx-2.5',
             isActive
-              ? 'bg-student-sidebar-active font-semibold text-student-sidebar-ink'
-              : 'font-medium text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink',
+              ? 'bg-[#162E26] font-semibold text-white'
+              : 'font-medium text-[#A6AAA8] hover:bg-[#212025] hover:text-[#F5F5F3]',
           )
         }
       >
         {({ isActive }) => (
           <>
-            {isActive && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-pill bg-student-soft" aria-hidden />}
-            <Icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-student-soft' : '')} />
+            {isActive && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-[2px] bg-[#4FB889]" aria-hidden />}
+            <Icon className={cn('h-[17px] w-[17px] shrink-0', isActive ? 'text-[#89CCA8]' : '')} aria-hidden />
             <span className={cn('truncate', rail && 'lg:sr-only')}>{label}</span>
           </>
         )}
       </NavLink>
     ));
 
-  // In the icon rail a group title becomes a short rule — except the first,
-  // which would just double the border under the logo.
   const sectionTitle = (text: string, first = false) =>
     rail ? (
       first ? (
         <div className="hidden h-3 lg:block" aria-hidden />
       ) : (
-        <div className="mx-auto my-3 hidden h-px w-8 bg-student-sidebar-border lg:block" aria-hidden />
+        <div className="mx-auto my-3 hidden h-px w-8 bg-white/10 lg:block" aria-hidden />
       )
     ) : (
-      <p className="px-5 pb-2 pt-5 text-[10px] font-semibold uppercase tracking-[0.08em] text-student-sidebar-muted">{text}</p>
+      <p className="px-5 pb-1.5 pt-4 text-[10px] font-bold uppercase tracking-[0.1em] text-[#949895]">{text}</p>
     );
 
   return (
-    <div className="min-h-screen bg-canvas text-foreground">
-      {/* Mobile scrim */}
+    <div className="staff-shell min-h-screen bg-background text-foreground">
       {mobileOpen && (
         <button
           type="button"
-          aria-label="Close menu"
+          aria-label="Close navigation menu"
           onClick={() => setMobileOpen(false)}
           className="fixed inset-0 z-30 bg-foreground/40 lg:hidden"
         />
       )}
 
-      {/* Sidebar — charcoal shell matching the student portal Home reference */}
+      {/* Left Sidebar Rail */}
       <aside
+        aria-label="Staff navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink print:hidden transition-[width,transform] duration-200',
+          'staff-rail fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-white/10 bg-[#141316] text-[#F5F5F3] print:hidden transition-[width,transform] duration-150',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
           rail && 'lg:w-[76px]',
         )}
       >
         <div
           className={cn(
-            'flex h-[70px] shrink-0 items-center gap-3 border-b border-student-sidebar-border',
-            rail ? 'px-5 lg:justify-center lg:px-0' : 'px-5',
+            'flex h-16 shrink-0 items-center gap-3 border-b border-white/10',
+            rail ? 'px-4 lg:justify-center lg:px-0' : 'px-5',
           )}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-student-soft">
-            <BrandLogo variant="mark" decorative className="h-8 w-8" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#F8F9F7]">
+            <BrandLogo variant="staff-mark" decorative className="h-8 w-8" />
           </span>
-          <div className={cn('min-w-0 flex-1 leading-tight', rail && 'lg:hidden')}>
-            <p className="truncate text-[15px] font-bold tracking-tight text-student-sidebar-ink">Digital</p>
-            <p className="truncate text-xs font-medium text-student-sidebar-muted">Language Lab</p>
+          <div className={cn('min-w-0 flex-1 leading-[1.15]', rail && 'lg:hidden')}>
+            <p className="truncate text-[15px] font-bold tracking-tight text-white">Digital</p>
+            <p className="truncate text-[11px] font-medium text-[#A6AAA8]">Language Lab</p>
           </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
-            className="rounded-control p-1.5 text-student-sidebar-muted hover:bg-student-sidebar-hover hover:text-student-sidebar-ink lg:hidden"
+            className="rounded-control p-1.5 text-[#A6AAA8] transition-colors hover:bg-[#212025] hover:text-white lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="sidebar-scroll flex-1 overflow-y-auto pb-6">
-          {sectionTitle('Navigation', true)}
+        <nav className="sidebar-scroll flex-1 space-y-0.5 overflow-y-auto pb-6">
+          {sectionTitle('Workspace', true)}
           {renderItems(NAV.filter((item) => !item.teacherOnly || !isAdmin))}
 
           {sectionTitle('Create assignment')}
@@ -216,63 +212,70 @@ export function TeacherLayout() {
         </nav>
       </aside>
 
-      {/* Content column */}
-      <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200 print:pl-0', rail ? 'lg:pl-[76px]' : 'lg:pl-[260px]')}>
-        <header className="sticky top-0 z-20 print:hidden flex h-[70px] shrink-0 items-center justify-between gap-4 border-b border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink px-4 sm:px-6">
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            aria-label="Toggle menu"
-            className="rounded-control p-2 text-student-sidebar-muted transition-colors hover:bg-student-sidebar-hover hover:text-student-sidebar-ink"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+      {/* Main Content Column */}
+      <div className={cn('flex min-h-screen flex-col transition-[padding] duration-150 print:pl-0', rail ? 'lg:pl-[76px]' : 'lg:pl-[260px]')}>
+        <header className="staff-rail sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-[#141316] px-4 text-[#F5F5F3] print:hidden sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label="Toggle sidebar navigation"
+              aria-expanded={!rail}
+              className="flex h-9 w-9 items-center justify-center rounded-control border border-white/12 text-[#F5F5F3] transition-colors hover:bg-[#212025]"
+            >
+              <Menu className="h-[18px] w-[18px]" />
+            </button>
 
-          <div className="flex items-center gap-3 sm:gap-5">
-            {currentClass && (
-              <span
-                className={cn(
-                  'hidden items-center gap-2 rounded-pill px-3 py-1 text-xs font-semibold sm:inline-flex',
-                  classLive
-                    ? 'bg-status-online/20 text-student-soft border border-status-online/40'
-                    : 'bg-white/10 text-student-sidebar-muted',
-                )}
-              >
-                <span className={cn('h-1.5 w-1.5 rounded-full', classLive ? 'bg-status-online' : 'bg-student-sidebar-muted')} />
-                {classLive ? `Class live · ${currentClass.code}` : 'No class running'}
-              </span>
-            )}
+            <span
+              className={cn(
+                'hidden items-center gap-2 rounded-pill border px-3 py-1 text-xs font-medium sm:inline-flex',
+                classLive
+                  ? 'border-[#B8DEC6]/40 bg-[#15803D]/20 text-[#E7F4EC]'
+                  : 'border-white/14 bg-white/[0.06] text-[#A6AAA8]',
+              )}
+            >
+              <span className={cn('h-2 w-2 rounded-full', classLive ? 'bg-[#4FB889]' : 'bg-[#8B9093]')} aria-hidden />
+              {classLive && currentClass ? (
+                <span>
+                  Live class · <strong className="font-mono text-white">{currentClass.code}</strong>
+                </span>
+              ) : (
+                'Standby · No class running'
+              )}
+            </span>
+          </div>
 
-            <div className="flex items-center gap-3 border-l border-student-sidebar-border pl-3 sm:pl-5">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 border-r border-white/10 pr-3">
               <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-student-sidebar-active border border-white/15 text-xs font-bold text-student-soft"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0B4A38] text-[11px] font-bold text-white"
                 aria-hidden
               >
                 {initials(user?.fullName)}
               </span>
               <div className="hidden min-w-0 leading-tight sm:block">
-                <p className="max-w-[180px] truncate text-sm font-semibold text-student-sidebar-ink">{user?.fullName}</p>
-                <p className="text-[11px] font-medium text-student-sidebar-muted">{isAdmin ? 'Administrator' : 'Instructor'}</p>
+                <p className="max-w-[190px] truncate text-[12.5px] font-semibold text-[#F5F5F3]">{user?.fullName}</p>
+                <p className="text-[11px] font-medium text-[#A6AAA8]">{isAdmin ? 'Administrator' : 'Instructor'}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => clear()}
-                title="Sign out"
-                aria-label="Sign out"
-                className="rounded-control p-2 text-student-sidebar-muted transition-colors hover:bg-student-sidebar-hover hover:text-destructive"
-              >
-                <LogOut className="h-[18px] w-[18px]" />
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={() => clear()}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex h-9 w-9 items-center justify-center rounded-control border border-white/12 text-[#A6AAA8] transition-colors hover:bg-[#212025] hover:text-white"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-5">
           <Outlet />
         </main>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-4 py-4 text-xs text-muted-foreground sm:px-6">
-          <span>© {new Date().getFullYear()} Digital Language Lab</span>
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-card px-4 py-3 text-[11.5px] text-muted-foreground print:hidden sm:px-6">
+          <span>&copy; {new Date().getFullYear()} Digital Language Lab</span>
           <span>ACTC No 2 TRG BN, ASC Centre (South)</span>
         </footer>
       </div>

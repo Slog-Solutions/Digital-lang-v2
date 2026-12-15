@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Pause, Play, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '../../lab/class-control/dialogs';
 import { cn } from '@/lib/utils';
 import { getActivity, hasActivity } from '@lab/shared/activities';
 import { resolveDictionaryEnabled, type ActivityType } from '@lab/shared';
@@ -32,6 +35,7 @@ export function SessionList({
   onlyActive?: boolean;
 }) {
   const queryClient = useQueryClient();
+  const [confirmEndTarget, setConfirmEndTarget] = useState<SessionSummary | null>(null);
   const { data: allSessions, isError } = useQuery({
     queryKey: queryKeys.sessionsList(batchId),
     queryFn: () => apiFetch<SessionSummary[]>(batchId ? `/sessions?batchId=${encodeURIComponent(batchId)}` : '/sessions'),
@@ -88,10 +92,10 @@ export function SessionList({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-destructive hover:text-destructive"
-                  onClick={() => lifecycle.mutate({ id: s.id, action: 'end' })}
+                  className="border-[#E3B5AE] text-[#8F2617] hover:bg-[#FCECE9] hover:text-[#8F2617]"
+                  onClick={() => setConfirmEndTarget(s)}
                 >
-                  <Square />
+                  <Square aria-hidden />
                   End
                 </Button>
               )}
@@ -174,23 +178,30 @@ export function SessionList({
       {lifecycle.isError && (
         <p className="text-xs text-destructive">{lifecycle.error instanceof Error ? lifecycle.error.message : 'That action failed'}</p>
       )}
+      <ConfirmDialog
+        open={!!confirmEndTarget}
+        onOpenChange={(v) => !v && setConfirmEndTarget(null)}
+        title={`End session "${confirmEndTarget?.title ?? 'Session'}"?`}
+        description="Stops all running activities inside this session's groups immediately."
+        confirmLabel="End session"
+        destructive
+        onConfirm={async () => {
+          if (confirmEndTarget) await lifecycle.mutateAsync({ id: confirmEndTarget.id, action: 'end' });
+        }}
+      />
     </div>
   );
 }
 
-const STATE_STYLE: Record<string, string> = {
-  DRAFT: 'bg-muted text-muted-foreground',
-  ARMED: 'bg-status-info/10 text-status-info',
-  RUNNING: 'bg-status-online/10 text-status-online',
-  PAUSED: 'bg-status-pending/10 text-status-pending',
-  ENDED: 'bg-muted text-muted-foreground',
+const STATE_VARIANT: Record<string, { label: string; variant: 'secondary' | 'info' | 'success' | 'warning' }> = {
+  DRAFT: { label: 'Draft', variant: 'secondary' },
+  ARMED: { label: 'Armed', variant: 'info' },
+  RUNNING: { label: 'Running', variant: 'success' },
+  PAUSED: { label: 'Paused', variant: 'warning' },
+  ENDED: { label: 'Ended', variant: 'secondary' },
 };
 
 function SessionStateBadge({ state }: { state: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-[11px] font-semibold', STATE_STYLE[state] ?? STATE_STYLE.DRAFT)}>
-      {state === 'RUNNING' && <span className="h-1.5 w-1.5 rounded-full bg-status-online" aria-hidden />}
-      {state.charAt(0) + state.slice(1).toLowerCase()}
-    </span>
-  );
+  const meta = STATE_VARIANT[state] ?? STATE_VARIANT.DRAFT!;
+  return <Badge variant={meta.variant}>{meta.label}</Badge>;
 }

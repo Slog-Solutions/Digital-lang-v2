@@ -5,8 +5,10 @@ import type { ClassRecordingView } from '@lab/shared';
 import { classRecordingsApi } from '../../lib/class-recordings-api';
 import { queryKeys } from '../../lib/query-keys';
 import { useAuthStore } from '../../stores/auth-store';
+import { PageTitle } from '@/components/layout/PageTitle';
+import { Panel } from '@/components/layout/Panel';
+import { ConfirmDialog } from '../lab/class-control/dialogs';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,31 +35,20 @@ function StatusBadge({ status }: { status: ClassRecordingView['status'] }) {
   return <Badge variant="outline">Incomplete</Badge>;
 }
 
-/** Play/Download need a real file — a still-recording or failed (zero
- * chunks ever landed) row has none. */
 function hasPlayableFile(status: ClassRecordingView['status']): boolean {
   return status === 'ready' || status === 'incomplete';
 }
 
-/**
- * Recordings a teacher (or, for an admin, any teacher) made of their own
- * class broadcast with BroadcastPanel's Record button. Distinct from the
- * per-activity Recording rows students produce during an exercise (see
- * ClassActivityEntry.recordings) — this page is the teacher-facing list,
- * matching how MediaFilesTab lists the media library.
- */
 export function ClassRecordingsPage() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
-  // Polled, not just fetched once — a recording made minutes ago should
-  // flip from "Recording…" to "Ready" here without a manual refresh, the
-  // same reasoning as the student study pane's own 15s poll.
   const { data: recordings, isLoading } = useQuery({
     queryKey: queryKeys.classRecordings,
     queryFn: classRecordingsApi.list,
     refetchInterval: 15_000,
   });
   const [playing, setPlaying] = useState<ClassRecordingView | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ClassRecordingView | null>(null);
 
   const remove = useMutation({
     mutationFn: classRecordingsApi.remove,
@@ -76,19 +67,20 @@ export function ClassRecordingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Recordings</h1>
-        <p className="text-sm text-muted-foreground">Recordings of your class broadcasts, made with the Record button on Lab Control.</p>
-      </div>
+    <div>
+      <PageTitle
+        title="Recordings"
+        subtitle="Recordings of your live broadcasts saved from Class Control"
+        breadcrumbs={[{ label: 'Lab control', to: '/dashboard' }, { label: 'Recordings' }]}
+      />
 
-      <Card>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : !recordings?.length ? (
-            <p className="text-sm text-muted-foreground">No recordings yet — start a broadcast and click Record on Lab Control.</p>
-          ) : (
+      <Panel flush>
+        {isLoading ? (
+          <p className="px-4 py-6 text-xs text-muted-foreground">Loading recordings…</p>
+        ) : !recordings?.length ? (
+          <p className="px-4 py-6 text-xs text-muted-foreground">No recordings yet — start a broadcast and click Record on Class Control.</p>
+        ) : (
+          <div data-flush-table>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -99,50 +91,63 @@ export function ClassRecordingsPage() {
                   <TableHead>Size</TableHead>
                   <TableHead>Audio</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead />
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {recordings.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell>{r.classTitle ?? 'Lab-wide broadcast'}</TableCell>
+                    <TableCell className="font-medium text-foreground">{r.classTitle ?? 'Lab-wide broadcast'}</TableCell>
                     {user?.role === 'ADMIN' && <TableCell className="text-xs text-muted-foreground">{r.teacherName}</TableCell>}
-                    <TableCell className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString()}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{formatDuration(r.durationMs)}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{formatSize(r.sizeBytes)}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">{new Date(r.createdAt).toLocaleString()}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">{formatDuration(r.durationMs)}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">{formatSize(r.sizeBytes)}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{r.withAudio ? 'With audio' : 'No audio'}</Badge>
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={r.status} />
                     </TableCell>
-                    <TableCell className="flex justify-end gap-2">
-                      <Button size="sm" variant="outline" disabled={!hasPlayableFile(r.status)} onClick={() => setPlaying(r)}>
-                        <Play /> Play
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={!hasPlayableFile(r.status)} onClick={() => void download(r)}>
-                        <Download /> Download
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label="Delete recording"
-                        onClick={() => {
-                          if (window.confirm('Delete this recording? This cannot be undone.')) remove.mutate(r.id);
-                        }}
-                      >
-                        <Trash2 />
-                      </Button>
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <Button size="sm" variant="outline" disabled={!hasPlayableFile(r.status)} onClick={() => setPlaying(r)}>
+                          <Play aria-hidden /> Play
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={!hasPlayableFile(r.status)} onClick={() => void download(r)}>
+                          <Download aria-hidden /> Download
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-[#8F2617] hover:bg-[#FCECE9] hover:text-[#8F2617]"
+                          aria-label={`Delete recording ${r.classTitle ?? 'broadcast'}`}
+                          onClick={() => setDeleteTarget(r)}
+                        >
+                          <Trash2 aria-hidden />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </Panel>
 
       <RecordingPlayerDialog recording={playing} onClose={() => setPlaying(null)} />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(v) => !v && setDeleteTarget(null)}
+        title="Delete this recording?"
+        description={`Deletes "${deleteTarget?.classTitle ?? 'Lab-wide broadcast'}". This cannot be undone.`}
+        confirmLabel="Delete recording"
+        destructive
+        onConfirm={async () => {
+          if (deleteTarget) await remove.mutateAsync(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }
@@ -150,9 +155,6 @@ export function ClassRecordingsPage() {
 function RecordingPlayerDialog({ recording, onClose }: { recording: ClassRecordingView | null; onClose: () => void }) {
   const [state, setState] = useState<{ url?: string; failed?: boolean }>({});
 
-  // <video src> can't carry an Authorization header, so the file is
-  // fetched as a blob and shown from an object URL — same pattern as
-  // AssetPreviewDialog (media library).
   useEffect(() => {
     if (!recording) return;
     let cancelled = false;
@@ -189,14 +191,10 @@ function RecordingPlayerDialog({ recording, onClose }: { recording: ClassRecordi
               controls
               autoPlay
               src={state.url}
-              className="w-full rounded-md bg-black"
+              className="w-full rounded-control bg-black"
               style={{ maxHeight: '60vh' }}
               onLoadedMetadata={(e) => {
                 const el = e.currentTarget;
-                // A MediaRecorder-produced WebM carries no duration in its
-                // header, so the seek bar reports Infinity until the
-                // browser is forced to compute it: seek near the end once,
-                // then back to the start.
                 if (el.duration === Infinity || Number.isNaN(el.duration)) {
                   el.currentTime = 1e101;
                   const onTimeUpdate = () => {
@@ -208,10 +206,12 @@ function RecordingPlayerDialog({ recording, onClose }: { recording: ClassRecordi
               }}
             />
           ) : state.failed ? (
-            <p className="text-sm text-status-pending">Could not load this recording.</p>
+            <p className="rounded-control border border-[#F5C2BA] bg-[#FCECE9] px-3 py-2 text-xs font-medium text-[#8F2617]">
+              Could not load this recording.
+            </p>
           ) : (
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
             </p>
           )}
         </DialogContent>

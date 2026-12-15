@@ -4,7 +4,7 @@ import { Pause, Play } from 'lucide-react';
 import { seatLabel } from '@lab/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Panel } from '../../../components/layout/Panel';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { gradebookApi } from '../../../lib/gradebook-api';
 import { queryKeys } from '../../../lib/query-keys';
@@ -177,38 +177,37 @@ export function RoundTableReview({ sessionId, groupId }: { sessionId: string; gr
   const hasAudio = data.recordings.some((r) => r.status === 'ready' && r.stationId);
 
   return (
-    <Card data-testid="rt-review">
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle>Round Table review · {data.topic}</CardTitle>
-          <div className="flex items-center gap-2">
-            <div className="flex overflow-hidden rounded-md border border-input text-xs">
-              <button type="button" onClick={() => setMode('group')} className={`px-2 py-1 ${mode === 'group' ? 'bg-primary text-primary-foreground' : ''}`}>
-                What the group heard
-              </button>
-              <button type="button" onClick={() => setMode('all')} className={`px-2 py-1 ${mode === 'all' ? 'bg-primary text-primary-foreground' : ''}`}>
-                All mics
-              </button>
-            </div>
-            {data.recordings.length === 0 ? (
-              <Badge variant="secondary">No recordings</Badge>
-            ) : loadState === 'ready' ? (
-              <Button size="sm" onClick={() => (playing ? stop() : play())} disabled={!hasAudio}>
-                {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                {playing ? 'Pause' : 'Play'}
-              </Button>
-            ) : (
-              <Button size="sm" onClick={() => void load()} disabled={loadState === 'loading'}>
-                {loadState === 'loading' ? 'Loading…' : loadState === 'error' ? 'Retry loading audio' : 'Load audio'}
-              </Button>
-            )}
-            <span data-testid="rt-review-position" className="w-24 text-right text-xs text-muted-foreground">
-              {mmss(positionMs)} / {mmss(durationMs)}
-            </span>
+    <Panel
+      title={<span data-testid="rt-review">Round Table review · {data.topic}</span>}
+      actions={
+        <>
+          <div className="flex overflow-hidden rounded-control border border-input text-xs">
+            <button type="button" onClick={() => setMode('group')} className={`px-2.5 py-1 transition-colors ${mode === 'group' ? 'bg-brand text-brand-ink' : 'hover:bg-accent'}`}>
+              What the group heard
+            </button>
+            <button type="button" onClick={() => setMode('all')} className={`px-2.5 py-1 transition-colors ${mode === 'all' ? 'bg-brand text-brand-ink' : 'hover:bg-accent'}`}>
+              All mics
+            </button>
           </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
+          {data.recordings.length === 0 ? (
+            <Badge variant="secondary">No recordings</Badge>
+          ) : loadState === 'ready' ? (
+            <Button size="sm" onClick={() => (playing ? stop() : play())} disabled={!hasAudio}>
+              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              {playing ? 'Pause' : 'Play'}
+            </Button>
+          ) : (
+            <Button size="sm" onClick={() => void load()} disabled={loadState === 'loading'}>
+              {loadState === 'loading' ? 'Loading…' : loadState === 'error' ? 'Retry loading audio' : 'Load audio'}
+            </Button>
+          )}
+          <span data-testid="rt-review-position" className="w-24 text-right text-xs text-muted-foreground tabular-nums">
+            {mmss(positionMs)} / {mmss(durationMs)}
+          </span>
+        </>
+      }
+      bodyClassName="space-y-4"
+    >
         <div data-testid="rt-timeline" className="space-y-1">
           {data.members.map((m) => (
             <div key={m.stationId} className="flex items-center gap-2">
@@ -252,8 +251,8 @@ export function RoundTableReview({ sessionId, groupId }: { sessionId: string; gr
             {data.totals.map((t) => (
               <TableRow key={t.stationId} data-testid="rt-total-row">
                 <TableCell>{seatOf(byId.get(t.stationId), t.stationId)}</TableCell>
-                <TableCell>{t.turns}</TableCell>
-                <TableCell>
+                <TableCell className="tabular-nums">{t.turns}</TableCell>
+                <TableCell className="tabular-nums">
                   {mmss(t.speakingMs)}
                   {t.neverSpoke && (
                     <Badge variant="warning" className="ml-2">
@@ -265,7 +264,6 @@ export function RoundTableReview({ sessionId, groupId }: { sessionId: string; gr
             ))}
           </TableBody>
         </Table>
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }

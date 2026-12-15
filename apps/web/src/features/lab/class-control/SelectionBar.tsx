@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  ChevronUp,
+  ChevronDown,
   AppWindow,
   Globe,
   Keyboard,
@@ -44,8 +44,6 @@ interface MenuItem {
   danger?: boolean;
 }
 
-// Less frequent or riskier commands live behind "More" so the everyday four
-// stay one click away and a misclick can't power off a room.
 const MORE: MenuItem[][] = [
   [
     { action: 'open-url', label: 'Open website', hint: 'Open a page in students’ browsers', icon: Globe },
@@ -57,7 +55,7 @@ const MORE: MenuItem[][] = [
     { action: 'shutdown', label: 'Shut down', hint: 'Asks to confirm', icon: Power, danger: true },
   ],
   [
-    { action: 'windows-lock', label: 'Windows lock', hint: 'Only the studentâ€™s password releases it', icon: ShieldAlert },
+    { action: 'windows-lock', label: 'Windows lock', hint: 'Only the student’s password releases it', icon: ShieldAlert },
     { action: 'disable', label: 'Disable console', hint: 'Block the lab app', icon: ToggleLeft },
     { action: 'enable', label: 'Enable console', hint: 'Restore the lab app', icon: ToggleRight },
   ],
@@ -88,13 +86,16 @@ function MoreMenu({ disabled, onAction }: { disabled: boolean; onAction: (a: Bul
 
   return (
     <div ref={ref} className="relative">
-      <Button variant="outline" size="sm" disabled={disabled} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <MoreHorizontal />
+      <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs" disabled={disabled} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
         More
-        <ChevronUp className={cn('transition-transform', !open && 'rotate-180')} />
+        <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-150', open && 'rotate-180')} aria-hidden />
       </Button>
       {open && (
-        <div role="menu" className="absolute bottom-full right-0 z-30 mb-2 w-64 max-w-[calc(100vw-2rem)] rounded-control sm:left-0 sm:right-auto border border-hairline bg-card p-1.5">
+        <div
+          role="menu"
+          className="staff-overlay absolute left-0 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-control border border-hairline bg-card p-1.5"
+        >
           {MORE.map((group, gi) => (
             <div key={gi} className={cn(gi > 0 && 'mt-1.5 border-t border-hairline pt-1.5')}>
               {group.map(({ action, label, hint, icon: Icon, danger }) => (
@@ -107,13 +108,13 @@ function MoreMenu({ disabled, onAction }: { disabled: boolean; onAction: (a: Bul
                     onAction(action);
                   }}
                   className={cn(
-                    'flex w-full items-start gap-2.5 rounded-[8px] px-2.5 py-2 text-left transition-colors hover:bg-accent',
+                    'flex w-full items-start gap-2.5 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-accent',
                     danger ? 'text-destructive' : 'text-foreground',
                   )}
                 >
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                   <span>
-                    <span className="block text-sm font-medium">{label}</span>
+                    <span className="block text-[13px] font-medium">{label}</span>
                     <span className="block text-[11px] text-muted-foreground">{hint}</span>
                   </span>
                 </button>
@@ -127,8 +128,8 @@ function MoreMenu({ disabled, onAction }: { disabled: boolean; onAction: (a: Bul
 }
 
 /**
- * The contextual action bar: appears once seats are selected and sticks to
- * the bottom of the viewport while the seat panel is on screen.
+ * Docked action bar rendered inside flow directly above the seat grid when one
+ * or more seats are selected — never floats over bottom rows or obscured seats.
  */
 export function SelectionBar({
   count,
@@ -139,7 +140,6 @@ export function SelectionBar({
   onClear,
 }: {
   count: number;
-  /** Selected seats that are student seats (not the teacher's). */
   studentCount: number;
   busy: boolean;
   onAction: (a: BulkAction) => void;
@@ -147,44 +147,55 @@ export function SelectionBar({
   onClear: () => void;
 }) {
   return (
-    <div className="sticky bottom-4 z-20 mt-5 flex flex-wrap items-center gap-2 rounded-card border border-brand/25 bg-card p-2.5 pl-4">
-      <div className="mr-2 flex items-center gap-2">
-        {busy ? <Loader2 className="h-4 w-4 animate-spin text-brand" /> : <span className="h-2 w-2 rounded-full bg-brand" aria-hidden />}
-        <span className="text-sm font-semibold text-foreground tabular-nums">{count} selected</span>
+    <div
+      role="region"
+      aria-label="Selected seats actions"
+      className="mb-3 space-y-2 rounded-control border border-[#B8D0C4] bg-[#F5FAF7] px-3 py-2"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1.5 rounded-pill border border-[#B8D0C4] bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand tabular-nums">
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <span className="h-2 w-2 rounded-full bg-brand" aria-hidden />}
+          <span>{count} selected</span>
+          <span className="font-normal">· {studentCount} student{studentCount === 1 ? '' : 's'}</span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" className="h-7 px-2.5 text-xs" disabled={busy || studentCount === 0} onClick={onCreateActivity}>
+            Create activity
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Button>
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={onClear} title="Clear selection (Esc)" aria-label="Clear selection">
+            <X className="h-3.5 w-3.5" aria-hidden />
+            Clear
+          </Button>
+        </div>
       </div>
 
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => onAction('lock-screen')}>
-        <Lock />
-        Lock screen
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={busy || studentCount === 0}
-        title="Blocks keyboard and mouse only â€” the screen stays visible"
-        onClick={() => onAction('lock-input')}
-      >
-        <Keyboard />
-        Lock input
-      </Button>
-      <Button variant="outline" size="sm" disabled={busy} className="text-status-online hover:text-status-online" onClick={() => onAction('unlock')}>
-        <Unlock />
-        Unlock
-      </Button>
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => onAction('message')}>
-        <MessageSquare />
-        Message
-      </Button>
-      <MoreMenu disabled={busy} onAction={onAction} />
-
-      <div className="ml-auto flex items-center gap-2">
-        <Button size="sm" disabled={busy || studentCount === 0} onClick={onCreateActivity}>
-          Create activity
-          <ArrowRight />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs" disabled={busy} onClick={() => onAction('lock-screen')}>
+          <Lock className="h-3.5 w-3.5" aria-hidden />
+          Lock screen
         </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClear} title="Clear selection (Esc)" aria-label="Clear selection">
-          <X />
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 px-2.5 text-xs"
+          disabled={busy || studentCount === 0}
+          title="Blocks keyboard and mouse only — the screen stays visible"
+          onClick={() => onAction('lock-input')}
+        >
+          <Keyboard className="h-3.5 w-3.5" aria-hidden />
+          Lock input
         </Button>
+        <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs" disabled={busy} onClick={() => onAction('unlock')}>
+          <Unlock className="h-3.5 w-3.5" aria-hidden />
+          Unlock
+        </Button>
+        <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs" disabled={busy} onClick={() => onAction('message')}>
+          <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+          Message
+        </Button>
+        <MoreMenu disabled={busy} onAction={onAction} />
       </div>
     </div>
   );

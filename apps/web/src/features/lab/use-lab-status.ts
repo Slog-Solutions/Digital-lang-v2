@@ -61,12 +61,13 @@ const useOccupancyHistory = create<{ samples: OccupancySample[]; push: (s: Occup
  * and Class control so both read the same state the same way.
  */
 export function useLabStatus() {
-  const { data: initial, refetch } = useQuery({
+  const { data: initial, refetch, isError } = useQuery({
     queryKey: queryKeys.stationsStatusBoard,
     queryFn: () => apiFetch<StationStatusRow[]>('/control/status-board'),
     refetchInterval: 10_000,
   });
   const [rows, setRows] = useState<Map<string, StationStatusRow>>(new Map());
+  const [socketError, setSocketError] = useState(false);
 
   useEffect(() => {
     if (!initial) return;
@@ -83,11 +84,19 @@ export function useLabStatus() {
         next.set(patch.stationId, { ...(existing as StationStatusRow), ...patch });
         return next;
       });
+    const onConnect = () => setSocketError(false);
+    const onDisconnect = () => setSocketError(true);
     socket.on('lab:status', onFull);
     socket.on('lab:status:delta', onDelta);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onDisconnect);
     return () => {
       socket.off('lab:status', onFull);
       socket.off('lab:status:delta', onDelta);
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect_error', onDisconnect);
     };
   }, []);
 
@@ -123,5 +132,5 @@ export function useLabStatus() {
     return () => window.clearInterval(id);
   }, [hasData, onlineCount, seatedCount, push]);
 
-  return { rows, refetch, history, ...derived };
+  return { rows, refetch, history, isError, socketError, ...derived };
 }

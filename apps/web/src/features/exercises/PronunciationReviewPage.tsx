@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Mic, Volume2, Star, CheckCircle2, PlayCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { Mic, Star, CheckCircle2, PlayCircle, Loader2, AlertTriangle } from 'lucide-react';
 import { exercisesApi } from '../../lib/exercises-api';
 import { gradebookApi, type AttemptRow } from '../../lib/gradebook-api';
 import { pronunciationApi, base64ToAudioUrl } from '../../lib/pronunciation-api';
 import { queryKeys } from '../../lib/query-keys';
+import { PageTitle } from '../../components/layout/PageTitle';
+import { Panel } from '../../components/layout/Panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+const ATTEMPT_STATUS_LABELS: Record<string, string> = {
+  SCORED: 'Scored',
+  SUBMITTED: 'Submitted',
+  IN_PROGRESS: 'In progress',
+};
+
+const VOICE_LABELS: Record<string, string> = {
+  en_GB: 'British English (en_GB)',
+  en_US: 'American English (en_US)',
+};
 
 interface PronunciationConfig {
   sourceText: string;
@@ -128,15 +140,14 @@ function AttemptReviewDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Mic className="h-4 w-4 text-primary" />
+            <Mic className="h-4 w-4 text-brand" />
             Review — {attempt.student.fullName}
           </DialogTitle>
-          <p className="text-xs text-muted-foreground">{attempt.student.serviceNumber}</p>
+          <DialogDescription>{attempt.student.serviceNumber}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Student recording */}
-          <div className="space-y-2 rounded-lg border border-border bg-muted/30 px-4 py-3">
+          <div className="space-y-2 rounded-control border border-border bg-muted/30 px-4 py-3">
             <div className="flex items-center gap-1.5">
               <PlayCircle className="h-4 w-4 text-muted-foreground" />
               <p className="text-sm font-medium">Student Recording</p>
@@ -157,24 +168,23 @@ function AttemptReviewDialog({
             )}
           </div>
 
-          {/* Self-assessed score */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-1.5 text-sm">
-              <Star className="h-4 w-4 text-amber-400 fill-amber-400" />
+              <Star className="h-4 w-4 fill-[#B88224] text-[#B88224]" />
               <span className="text-muted-foreground">Student self-score:</span>
               {selfScore !== null ? (
-                <span className="font-semibold">{selfScore}/5</span>
+                <span className="font-semibold tabular-nums">{selfScore}/5</span>
               ) : (
                 <span className="text-muted-foreground">—</span>
               )}
             </div>
             {existingOverride && (
-              <Badge variant="warning" className="text-xs">
+              <Badge variant="warning">
                 Teacher score: {existingOverride.newScore}%
               </Badge>
             )}
-            <Badge variant={attempt.status === 'SCORED' ? 'success' : 'secondary'} className="text-xs">
-              {attempt.status}
+            <Badge variant={attempt.status === 'SCORED' ? 'success' : 'secondary'}>
+              {ATTEMPT_STATUS_LABELS[attempt.status] ?? attempt.status}
             </Badge>
           </div>
 
@@ -314,44 +324,30 @@ export function PronunciationReviewPage() {
   const notYetSubmitted = (assignments ?? []).filter((a) => !submittedStudentIds.has(a.studentId));
 
   return (
-    <div className="space-y-6">
-      {/* ── Header ────────────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Link
-            to="/pronunciation"
-            className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Pronunciation
-          </Link>
-          <h1 className="text-xl font-semibold">{exercise.title}</h1>
-          <p className="text-sm text-muted-foreground">Student attempt review — Annexure-I Ser 7</p>
-        </div>
-        <div className="flex gap-2">
-          <Badge variant="outline">{cfg.voice}</Badge>
-          <Badge variant="secondary">
-            {scoredCount}/{submittedAttempts.length} scored
-          </Badge>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        title={exercise.title}
+        subtitle="Student attempt review — Annexure-I Ser 7"
+        breadcrumbs={[
+          { label: 'Pronunciation', to: '/pronunciation' },
+          { label: exercise.title },
+        ]}
+        actions={
+          <>
+            <Badge variant="outline">{VOICE_LABELS[cfg.voice] ?? cfg.voice}</Badge>
+            <Badge variant="secondary" className="tabular-nums">
+              {scoredCount}/{submittedAttempts.length} scored
+            </Badge>
+          </>
+        }
+      />
 
-      {/* ── Exercise preview card ──────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Volume2 className="h-4 w-4 text-primary" />
-            Exercise Content
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Source text */}
+      <Panel title="Exercise Content" bodyClassName="space-y-4">
           <div>
             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Source Text</p>
-            <p className="text-lg font-medium leading-relaxed">{cfg.sourceText}</p>
+            <p className="text-base font-medium leading-relaxed text-foreground">{cfg.sourceText}</p>
           </div>
 
-          {/* IPA */}
           {ipaText && (
             <div>
               <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">IPA Transcription</p>
@@ -359,44 +355,35 @@ export function PronunciationReviewPage() {
             </div>
           )}
 
-          {/* Model audio */}
           {modelAudioUrl && (
             <div>
               <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Model Audio ({cfg.voice})
+                Model Audio ({VOICE_LABELS[cfg.voice] ?? cfg.voice})
               </p>
               <audio controls src={modelAudioUrl} className="h-10 w-full max-w-sm" />
             </div>
           )}
-        </CardContent>
-      </Card>
+      </Panel>
 
-      {/* ── Assigned but not yet answered ────────────────────────────── */}
       {notYetSubmitted.length > 0 && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Waiting on {notYetSubmitted.length} {notYetSubmitted.length === 1 ? 'student' : 'students'}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
+        <Panel
+          title={`Waiting on ${notYetSubmitted.length} ${notYetSubmitted.length === 1 ? 'student' : 'students'}`}
+          bodyClassName="flex flex-wrap gap-2"
+        >
             {notYetSubmitted.map((a) => (
-              <Badge key={a.id} variant="secondary" className="text-xs">
+              <Badge key={a.id} variant="secondary">
                 {a.student.fullName}
                 {a.dueAt && ` · due ${new Date(a.dueAt).toLocaleDateString()}`}
               </Badge>
             ))}
-          </CardContent>
-        </Card>
+        </Panel>
       )}
 
-      {/* ── Attempts table ─────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Student Attempts</CardTitle>
-          <CardDescription>
-            Click "Review" to hear a student's recording and assign a teacher score.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
+      <Panel
+        title="Student Attempts"
+        description='Click "Review" to hear a student’s recording and assign a teacher score.'
+        flush
+      >
           {attLoading ? (
             <div className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Loading attempts…
@@ -410,85 +397,86 @@ export function PronunciationReviewPage() {
               </p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead>Self Score</TableHead>
-                  <TableHead>Teacher Score</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {submittedAttempts.map((a) => {
-                  const selfScoreRaw = selfScoreOf(a);
-                  const teacherScore = a.scoreOverride?.newScore;
-                  return (
-                    <TableRow key={a.id}>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{a.student.fullName}</p>
-                          <p className="text-xs text-muted-foreground">{a.student.serviceNumber}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {a.submittedAt ? new Date(a.submittedAt).toLocaleString() : '—'}
-                      </TableCell>
-                      <TableCell>
-                        {selfScoreRaw !== undefined && selfScoreRaw !== null ? (
-                          <div className="flex items-center gap-1">
-                            {Array.from({ length: 5 }, (_, i) => (
-                              <Star
-                                key={i}
-                                className={`h-3.5 w-3.5 ${
-                                  i < selfScoreRaw
-                                    ? 'fill-amber-400 text-amber-400'
-                                    : 'text-muted-foreground/30'
-                                }`}
-                              />
-                            ))}
-                            <span className="ml-1 text-xs text-muted-foreground">{selfScoreRaw}/5</span>
+            <div data-flush-table>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Submitted</TableHead>
+                    <TableHead>Self Score</TableHead>
+                    <TableHead>Teacher Score</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {submittedAttempts.map((a) => {
+                    const selfScoreRaw = selfScoreOf(a);
+                    const teacherScore = a.scoreOverride?.newScore;
+                    return (
+                      <TableRow key={a.id}>
+                        <TableCell>
+                          <div>
+                            <p className="font-medium text-foreground">{a.student.fullName}</p>
+                            <p className="text-xs text-muted-foreground">{a.student.serviceNumber}</p>
                           </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {teacherScore !== undefined ? (
-                          <div className="flex items-center gap-1.5">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                            <span className="font-medium">{teacherScore}%</span>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">Not scored</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={a.status === 'SCORED' ? 'success' : 'secondary'} className="text-xs">
-                          {a.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          size="sm"
-                          variant={a.status === 'SCORED' ? 'outline' : 'default'}
-                          onClick={() => setReviewTarget(a)}
-                          className="gap-1.5"
-                        >
-                          <PlayCircle className="h-3.5 w-3.5" />
-                          {a.status === 'SCORED' ? 'Re-review' : 'Review'}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground tabular-nums">
+                          {a.submittedAt ? new Date(a.submittedAt).toLocaleString() : '—'}
+                        </TableCell>
+                        <TableCell>
+                          {selfScoreRaw !== undefined && selfScoreRaw !== null ? (
+                            <div className="flex items-center gap-1">
+                              {Array.from({ length: 5 }, (_, i) => (
+                                <Star
+                                  key={i}
+                                  className={`h-3.5 w-3.5 ${
+                                    i < selfScoreRaw
+                                      ? 'fill-[#B88224] text-[#B88224]'
+                                      : 'text-muted-foreground/30'
+                                  }`}
+                                />
+                              ))}
+                              <span className="ml-1 text-xs text-muted-foreground tabular-nums">{selfScoreRaw}/5</span>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {teacherScore !== undefined ? (
+                            <div className="flex items-center gap-1.5 tabular-nums">
+                              <CheckCircle2 className="h-4 w-4 text-status-online" />
+                              <span className="font-medium text-foreground">{teacherScore}%</span>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Not scored</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={a.status === 'SCORED' ? 'success' : 'secondary'}>
+                            {ATTEMPT_STATUS_LABELS[a.status] ?? a.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="sm"
+                            variant={a.status === 'SCORED' ? 'outline' : 'default'}
+                            onClick={() => setReviewTarget(a)}
+                            className="gap-1.5"
+                          >
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            {a.status === 'SCORED' ? 'Re-review' : 'Review'}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
-        </CardContent>
-      </Card>
+      </Panel>
 
       <AttemptReviewDialog attempt={reviewTarget} onClose={() => setReviewTarget(null)} />
     </div>

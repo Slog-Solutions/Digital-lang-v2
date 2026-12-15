@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ASSIGNMENT_GRADE_OPTIONS, countWords, gradeFromPercentage, NO_WRITTEN_FEEDBACK, UserRole } from '@lab/shared';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Eye, Loader2, Mic, PenLine, Rocket, Send, Volume2, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Eye, Loader2, Mic, PenLine, Rocket, Send, Volume2, X } from 'lucide-react';
 import { assessmentsApi, type AssessmentDetail, type VocabQuestionInput } from '../../lib/assessments-api';
 import { gradebookApi } from '../../lib/gradebook-api';
 import { base64ToAudioUrl, pronunciationApi } from '../../lib/pronunciation-api';
@@ -15,9 +15,10 @@ import { LaunchInLabDialog } from './LaunchInLabDialog';
 import { VocabularyTestBuilder, validateQuestion } from './VocabularyTestBuilder';
 import { DEFAULT_SETTINGS_DRAFT, TestSettingsPanel, settingsDraftToApi, settingsDraftValid, settingsToDraft, type TestSettingsDraft } from './TestSettingsPanel';
 import { kindBySlug, kindByType } from './assignment-kinds';
+import { PageTitle } from '../../components/layout/PageTitle';
+import { Panel } from '../../components/layout/Panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -518,54 +519,53 @@ export function AssignmentResultsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Link to={backTo} className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            {kind.label}
-          </Link>
-          <h1 className="text-xl font-semibold">{test.title}</h1>
-          {test.config.instructions && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{test.config.instructions}</p>}
-        </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
-          {isWriting && test.config.minWords && <Badge variant="outline">Min {test.config.minWords} words</Badge>}
-          {isWriting && test.config.maxWords && <Badge variant="outline">Max {test.config.maxWords} words</Badge>}
-          {toMark > 0 && <Badge variant="warning">{toMark} to mark</Badge>}
-          {isVocab && !editing && (
-            <>
-              {test.editable && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => startEditing(test)}>
-                  <PenLine className="h-3.5 w-3.5" /> Edit
+    <div className="space-y-4">
+      <PageTitle
+        title={test.title}
+        subtitle={test.config.instructions}
+        breadcrumbs={[
+          { label: kind.label, to: backTo },
+          { label: test.title },
+        ]}
+        actions={
+          <>
+            {isWriting && test.config.minWords && <Badge variant="outline">Min {test.config.minWords} words</Badge>}
+            {isWriting && test.config.maxWords && <Badge variant="outline">Max {test.config.maxWords} words</Badge>}
+            {toMark > 0 && <Badge variant="warning">{toMark} to mark</Badge>}
+            {isVocab && !editing && (
+              <>
+                {test.editable && (
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => startEditing(test)}>
+                    <PenLine className="h-3.5 w-3.5" /> Edit
+                  </Button>
+                )}
+                {pendingRelease > 0 && (
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => release.mutate()} disabled={release.isPending}>
+                    <Send className="h-3.5 w-3.5" /> {release.isPending ? 'Releasing…' : `Release results (${pendingRelease})`}
+                  </Button>
+                )}
+                <Button size="sm" className="gap-1.5" onClick={() => setShowLaunch(true)}>
+                  <Rocket className="h-3.5 w-3.5" /> Launch in lab
                 </Button>
-              )}
-              {pendingRelease > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => release.mutate()} disabled={release.isPending}>
-                  <Send className="h-3.5 w-3.5" /> {release.isPending ? 'Releasing…' : `Release results (${pendingRelease})`}
-                </Button>
-              )}
-              <Button size="sm" className="gap-1.5" onClick={() => setShowLaunch(true)}>
-                <Rocket className="h-3.5 w-3.5" /> Launch in lab
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+              </>
+            )}
+          </>
+        }
+      />
 
       {isVocab && editing ? (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Edit questions</CardTitle>
-            <CardDescription>Blocked automatically once this test has any attempt or lab run.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <Panel
+          title="Edit questions"
+          description="Blocked automatically once this test has any attempt or lab run."
+          bodyClassName="space-y-4"
+        >
             <div className="space-y-1.5">
               <Label htmlFor="edit-title">Title</Label>
               <Input id="edit-title" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={200} />
             </div>
             <VocabularyTestBuilder questions={editQuestions} onChange={setEditQuestions} />
             <TestSettingsPanel value={editSettings} onChange={setEditSettings} questionCount={editQuestions.length} />
-            {saveEdit.isError && <p className="text-sm text-destructive">{saveEdit.error instanceof Error ? saveEdit.error.message : 'Could not save'}</p>}
+            {saveEdit.isError && <p role="alert" className="text-sm text-destructive">{saveEdit.error instanceof Error ? saveEdit.error.message : 'Could not save'}</p>}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setEditing(false)} disabled={saveEdit.isPending}>
                 Cancel
@@ -574,14 +574,12 @@ export function AssignmentResultsPage() {
                 {saveEdit.isPending ? 'Saving…' : 'Save changes'}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+        </Panel>
       ) : (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">{mode === 'writing' ? 'Prompt' : mode === 'reading' ? 'Passage' : `Questions (${test.questions.length})`}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <Panel
+          title={mode === 'writing' ? 'Prompt' : mode === 'reading' ? 'Passage' : `Questions (${test.questions.length})`}
+          bodyClassName="space-y-3"
+        >
             {test.type === 'LISTENING_TEST' && test.config.audioAssetId && <AudioPreview assetId={test.config.audioAssetId} />}
             {isHandMarked ? (
               <>
@@ -592,7 +590,7 @@ export function AssignmentResultsPage() {
               <ol className="space-y-1.5 text-sm">
                 {test.questions.map((q, i) => (
                   <li key={q.id}>
-                    <span className="mr-1.5 text-xs text-muted-foreground">{i + 1}.</span>
+                    <span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{i + 1}.</span>
                     {q.prompt} <span className="text-muted-foreground">→</span> <span className="font-medium">{q.answer}</span>
                     {q.choices.length > 1 && <span className="ml-1.5 text-xs text-muted-foreground">(choices: {q.choices.join(', ')})</span>}
                     {q.explanation && <span className="ml-1.5 block text-xs text-muted-foreground">↳ {q.explanation}</span>}
@@ -600,63 +598,61 @@ export function AssignmentResultsPage() {
                 ))}
               </ol>
             )}
-          </CardContent>
-        </Card>
+        </Panel>
       )}
 
       {isVocab && test.labRuns.length > 0 && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Lab runs</CardTitle>
-            <CardDescription>Every time this test was launched live in the lab.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
+        <Panel
+          title="Lab runs"
+          description="Every time this test was launched live in the lab."
+          bodyClassName="space-y-2"
+        >
             {test.labRuns.map((run) => {
               const submitted = run.attempts.filter((a) => a.status === 'SUBMITTED' || a.status === 'SCORED').length;
               return (
-                <div key={run.activityInstanceId} className="flex items-center justify-between rounded-md border border-border p-2.5 text-sm">
+                <div key={run.activityInstanceId} className="flex items-center justify-between rounded-control border border-border p-2.5 text-sm">
                   <div>
-                    <p className="font-medium">{run.sessionTitle}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="font-medium text-foreground">{run.sessionTitle}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {submitted}/{run.attempts.length} submitted · {run.status === 'CLOSED' ? (run.revealedAt ? 'Revealed' : 'Closed') : run.status === 'READY' ? 'Not started' : 'Running'}
                       {run.startedAt && ` · ${new Date(run.startedAt).toLocaleString()}`}
                     </p>
                   </div>
-                  <Link to={`/tests/live/${run.activityInstanceId}`} className="text-xs font-medium text-primary hover:underline">
+                  <Link to={`/tests/live/${run.activityInstanceId}`} className="text-xs font-medium text-brand hover:underline">
                     Open board
                   </Link>
                 </div>
               );
             })}
-          </CardContent>
-        </Card>
+        </Panel>
       )}
 
-      <Card>
-        <CardHeader className="flex-row items-start justify-between space-y-0">
-          <div>
-            <CardTitle className="text-base">Students</CardTitle>
-            <CardDescription>
-              Updates automatically.{' '}
-              {mode === 'writing'
-                ? 'Open a submission to read it and give a mark.'
-                : mode === 'reading'
-                  ? 'Open a submission to listen to it and give a mark.'
-                  : 'Open a submission to see the answers.'}
-            </CardDescription>
-          </div>
+      <Panel
+        title="Students"
+        description={
+          <>
+            Updates automatically.{' '}
+            {mode === 'writing'
+              ? 'Open a submission to read it and give a mark.'
+              : mode === 'reading'
+                ? 'Open a submission to listen to it and give a mark.'
+                : 'Open a submission to see the answers.'}
+          </>
+        }
+        actions={
           <Button variant="outline" size="sm" onClick={() => setShowSend((v) => !v)}>
             {showSend ? 'Close' : 'Send to more students'}
           </Button>
-        </CardHeader>
-        <CardContent className="space-y-4 p-0">
+        }
+        flush
+      >
           {showSend && (
-            <div className="mx-4 space-y-3 rounded-md border border-border p-3">
+            <div className="m-4 space-y-3 rounded-control border border-border p-3">
               <p className="text-xs text-muted-foreground">
                 Sending again to a student who already submitted gives them a fresh attempt — their earlier answers and mark are kept.
               </p>
               <StudentPicker students={(students ?? []).filter((s) => s.active)} selected={sendTo} onChange={setSendTo} tag={(s) => tagFor(s.id)} />
-              {send.isError && <p className="text-sm text-destructive">{send.error instanceof Error ? send.error.message : 'Could not send'}</p>}
+              {send.isError && <p role="alert" className="text-sm text-destructive">{send.error instanceof Error ? send.error.message : 'Could not send'}</p>}
               {send.isSuccess && (
                 <p className="flex items-center gap-1.5 text-sm text-status-online">
                   <CheckCircle2 className="h-4 w-4" /> Sent.
@@ -671,72 +667,73 @@ export function AssignmentResultsPage() {
           {test.assignments.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">Not assigned to anyone yet.</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Due</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {test.assignments.map((row) => {
-                  const status = statusOf(row);
-                  const pct = percentOf(row);
-                  const done = row.attempt?.status === 'SUBMITTED' || row.attempt?.status === 'SCORED';
-                  return (
-                    <TableRow key={row.assignmentId}>
-                      <TableCell>
-                        <p className="font-medium">{row.student.fullName}</p>
-                        <p className="text-xs text-muted-foreground">{row.student.serviceNumber}</p>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {pct !== null ? (
-                          <span className="font-medium">{pct}%</span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                        {isVocab && row.attempt?.status === 'SCORED' && row.attempt.revealAt === null && (
-                          <span className="ml-1.5 text-xs text-muted-foreground">(hidden from student)</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{row.dueAt ? new Date(row.dueAt).toLocaleDateString() : '—'}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{row.attempt?.submittedAt ? new Date(row.attempt.submittedAt).toLocaleString() : '—'}</TableCell>
-                      <TableCell>
-                        {done && (
-                          <Button
-                            size="sm"
-                            variant={isHandMarked && row.attempt?.status === 'SUBMITTED' ? 'default' : 'outline'}
-                            className="gap-1.5"
-                            onClick={() => setOpenId(row.assignmentId)}
-                          >
-                            {mode === 'writing' ? <PenLine className="h-3.5 w-3.5" /> : mode === 'reading' ? <Mic className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                            {mode === 'writing'
-                              ? row.attempt?.status === 'SCORED'
-                                ? 'Re-mark'
-                                : 'Read & mark'
-                              : mode === 'reading'
+            <div data-flush-table>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Score</TableHead>
+                    <TableHead>Due</TableHead>
+                    <TableHead>Submitted</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {test.assignments.map((row) => {
+                    const status = statusOf(row);
+                    const pct = percentOf(row);
+                    const done = row.attempt?.status === 'SUBMITTED' || row.attempt?.status === 'SCORED';
+                    return (
+                      <TableRow key={row.assignmentId}>
+                        <TableCell>
+                          <p className="font-medium text-foreground">{row.student.fullName}</p>
+                          <p className="text-xs text-muted-foreground">{row.student.serviceNumber}</p>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={status.variant}>{status.label}</Badge>
+                        </TableCell>
+                        <TableCell className="tabular-nums">
+                          {pct !== null ? (
+                            <span className="font-medium">{pct}%</span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                          {isVocab && row.attempt?.status === 'SCORED' && row.attempt.revealAt === null && (
+                            <span className="ml-1.5 text-xs text-muted-foreground">(hidden from student)</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground tabular-nums">{row.dueAt ? new Date(row.dueAt).toLocaleDateString() : '—'}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground tabular-nums">{row.attempt?.submittedAt ? new Date(row.attempt.submittedAt).toLocaleString() : '—'}</TableCell>
+                        <TableCell className="text-right">
+                          {done && (
+                            <Button
+                              size="sm"
+                              variant={isHandMarked && row.attempt?.status === 'SUBMITTED' ? 'default' : 'outline'}
+                              className="gap-1.5"
+                              onClick={() => setOpenId(row.assignmentId)}
+                            >
+                              {mode === 'writing' ? <PenLine className="h-3.5 w-3.5" /> : mode === 'reading' ? <Mic className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              {mode === 'writing'
                                 ? row.attempt?.status === 'SCORED'
                                   ? 'Re-mark'
-                                  : 'Listen & mark'
-                                : 'View answers'}
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                                  : 'Read & mark'
+                                : mode === 'reading'
+                                  ? row.attempt?.status === 'SCORED'
+                                    ? 'Re-mark'
+                                    : 'Listen & mark'
+                                  : 'View answers'}
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
-        </CardContent>
-      </Card>
+      </Panel>
 
       {openRow?.attempt && <AttemptDialog key={openRow.attempt.id} test={test} row={openRow} onClose={() => setOpenId(null)} />}
       {isVocab && <LaunchInLabDialog open={showLaunch} onOpenChange={setShowLaunch} exerciseId={test.id} />}

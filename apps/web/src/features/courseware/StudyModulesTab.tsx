@@ -12,10 +12,29 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
+import { Panel } from '../../components/layout/Panel';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { ConfirmDialog } from '../lab/class-control/dialogs';
+
+const KIND_LABELS: Record<string, string> = {
+  VOCABULARY_TEST: 'Vocabulary test',
+  CONTENT_EXERCISE: 'Content exercise',
+  PRONUNCIATION: 'Pronunciation',
+  ROUND_TABLE: 'Round table',
+  TELEPHONE: 'Telephone',
+  MODEL_IMITATION: 'Model imitation',
+  CONFERENCE_INTERPRETING: 'Conference interpreting',
+  audio: 'Audio',
+  video: 'Video',
+  image: 'Image',
+  text: 'Document',
+};
+
+function formatBadgeLabel(value: string): string {
+  return KIND_LABELS[value] ?? KIND_LABELS[value.toLowerCase()] ?? value;
+}
 
 /**
  * Ser 1 "content management library... self-study even when teacher not
@@ -65,6 +84,7 @@ export function StudyModulesTab() {
   const [libraryFiles, setLibraryFiles] = useState<MediaAsset[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDeleteModule, setConfirmDeleteModule] = useState<StudyModule | null>(null);
   // A failed create can be retried, so files that already uploaded are
   // remembered and not sent (and duplicated in the Media Library) again.
   const uploadedIds = useRef(new Map<File, string>());
@@ -121,8 +141,8 @@ export function StudyModulesTab() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
           Curated exercise bundles and files students can browse and practise from at any time — no session or teacher required.
         </p>
@@ -134,38 +154,40 @@ export function StudyModulesTab() {
           }}
         >
           <DialogTrigger asChild>
-            <Button>New Study Module</Button>
+            <Button size="sm">New Study Module</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>New Study Module</DialogTitle>
+              <DialogDescription>Bundle self-study exercises and materials for students.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>Title</Label>
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. A2 Grammar Foundations" />
+                <Label htmlFor="study-module-title">Title</Label>
+                <Input id="study-module-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. A2 Grammar Foundations" />
               </div>
               <div className="space-y-1.5">
-                <Label>Description</Label>
+                <Label htmlFor="study-module-desc">Description</Label>
                 <Textarea
+                  id="study-module-desc"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   maxLength={DESCRIPTION_MAX}
                   rows={3}
                   placeholder="Guide your students: what to read or listen to first, what to practise, how long to spend, what to aim for…"
                 />
-                <p className="text-right text-xs text-muted-foreground">
+                <p className="text-right text-xs text-muted-foreground tabular-nums">
                   {description.length}/{DESCRIPTION_MAX}
                 </p>
               </div>
               <div className="space-y-1.5">
                 <Label>Exercises</Label>
-                <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+                <div className="max-h-48 space-y-1 overflow-y-auto rounded-control border border-border p-2">
                   {exercises?.map((ex) => (
-                    <label key={ex.id} className="flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-accent/50">
+                    <label key={ex.id} className="flex items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-accent/50">
                       <Checkbox checked={selected.has(ex.id)} onCheckedChange={() => toggle(ex.id)} />
                       <span className="flex-1">{ex.title}</span>
-                      <Badge variant="outline">{ex.type}</Badge>
+                      <Badge variant="outline">{formatBadgeLabel(ex.type)}</Badge>
                     </label>
                   ))}
                   {exercises?.length === 0 && <p className="p-1.5 text-xs text-muted-foreground">No exercises authored yet — create one on the Exercises page first.</p>}
@@ -190,12 +212,12 @@ export function StudyModulesTab() {
                   onPick={(picked) => setLibraryFiles((prev) => [...prev, ...picked])}
                 />
                 {(files.length > 0 || libraryFiles.length > 0) && (
-                  <ul className="space-y-1 rounded-md border border-border p-2">
+                  <ul className="space-y-1 rounded-control border border-border p-2">
                     {libraryFiles.map((asset) => (
                       <li key={asset.id} className="flex items-center gap-2 text-sm">
                         <span className="flex-1 truncate">{asset.title ?? asset.filename}</span>
-                        <Badge variant="outline">library</Badge>
-                        <span className="text-xs text-muted-foreground">{formatSize(asset.sizeBytes)}</span>
+                        <Badge variant="outline">Library</Badge>
+                        <span className="text-xs text-muted-foreground tabular-nums">{formatSize(asset.sizeBytes)}</span>
                         <Button
                           type="button"
                           variant="ghost"
@@ -210,7 +232,7 @@ export function StudyModulesTab() {
                     {files.map((file, i) => (
                       <li key={`${file.name}-${i}`} className="flex items-center gap-2 text-sm">
                         <span className="flex-1 truncate">{file.name}</span>
-                        <span className="text-xs text-muted-foreground">{formatSize(file.size)}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{formatSize(file.size)}</span>
                         <Button
                           type="button"
                           variant="ghost"
@@ -225,7 +247,12 @@ export function StudyModulesTab() {
                   </ul>
                 )}
               </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
               <Button
                 onClick={() => {
                   setError(null);
@@ -235,7 +262,7 @@ export function StudyModulesTab() {
               >
                 {create.isPending ? (files.length > 0 ? 'Uploading…' : 'Creating…') : 'Create'}
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
@@ -245,11 +272,33 @@ export function StudyModulesTab() {
       ) : (
         <div className="space-y-3">
           {modules?.map((mod) => (
-            <ModuleCard key={mod.id} mod={mod} onDelete={() => remove.mutate(mod.id)} />
+            <ModuleCard key={mod.id} mod={mod} onDelete={() => setConfirmDeleteModule(mod)} />
           ))}
-          {modules?.length === 0 && <p className="text-sm text-muted-foreground">No study modules yet.</p>}
+          {modules?.length === 0 && (
+            <Panel>
+              <p className="py-4 text-center text-sm text-muted-foreground">No study modules yet.</p>
+            </Panel>
+          )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDeleteModule !== null}
+        onOpenChange={(v) => {
+          if (!v) setConfirmDeleteModule(null);
+        }}
+        title="Delete study module?"
+        description={
+          confirmDeleteModule
+            ? `Delete “${confirmDeleteModule.title}”? Linked exercises and library files are preserved.`
+            : ''
+        }
+        confirmLabel="Delete module"
+        destructive
+        onConfirm={async () => {
+          if (confirmDeleteModule) await remove.mutateAsync(confirmDeleteModule.id);
+        }}
+      />
     </div>
   );
 }
@@ -293,34 +342,35 @@ function ModuleCard({ mod, onDelete }: { mod: StudyModule; onDelete: () => void 
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-3 pt-4">
-        <div className="flex items-center justify-between">
-          <p className="font-medium">{mod.title}</p>
-          <div className="flex items-center gap-1">
-            <input ref={fileInput} type="file" multiple className="hidden" onChange={(e) => onPick(e.target.files)} />
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={editing}
-              onClick={() => {
-                setDraft(mod.description ?? '');
-                setEditing(true);
-              }}
-            >
-              {mod.description ? 'Edit description' : 'Add description'}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setPickerOpen(true)} disabled={patchMaterials.isPending}>
-              Add from library
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => fileInput.current?.click()} disabled={patchMaterials.isPending}>
-              {patchMaterials.isPending ? 'Uploading…' : 'Add files'}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={onDelete}>
-              Delete
-            </Button>
-          </div>
-        </div>
+    <Panel
+      title={mod.title}
+      actions={
+        <>
+          <input ref={fileInput} type="file" multiple className="hidden" onChange={(e) => onPick(e.target.files)} />
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={editing}
+            onClick={() => {
+              setDraft(mod.description ?? '');
+              setEditing(true);
+            }}
+          >
+            {mod.description ? 'Edit description' : 'Add description'}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setPickerOpen(true)} disabled={patchMaterials.isPending}>
+            Add from library
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => fileInput.current?.click()} disabled={patchMaterials.isPending}>
+            {patchMaterials.isPending ? 'Uploading…' : 'Add files'}
+          </Button>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={onDelete}>
+            Delete
+          </Button>
+        </>
+      }
+      bodyClassName="space-y-3"
+    >
         {editing ? (
           <div className="space-y-2">
             <Textarea
@@ -338,7 +388,7 @@ function ModuleCard({ mod, onDelete }: { mod: StudyModule; onDelete: () => void 
               <Button size="sm" variant="ghost" onClick={() => setEditing(false)} disabled={saveDescription.isPending}>
                 Cancel
               </Button>
-              <span className="ml-auto text-xs text-muted-foreground">
+              <span className="ml-auto text-xs text-muted-foreground tabular-nums">
                 {draft.length}/{DESCRIPTION_MAX}
               </span>
             </div>
@@ -359,10 +409,10 @@ function ModuleCard({ mod, onDelete }: { mod: StudyModule; onDelete: () => void 
         {mod.materials.length > 0 && (
           <ul className="space-y-1">
             {mod.materials.map((material) => (
-              <li key={material.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm">
-                <Badge variant="secondary">{material.kind}</Badge>
+              <li key={material.id} className="flex items-center gap-2 rounded-control border border-border px-2.5 py-1.5 text-sm">
+                <Badge variant="secondary">{formatBadgeLabel(material.kind)}</Badge>
                 <span className="flex-1 truncate">{material.title}</span>
-                <span className="text-xs text-muted-foreground">{formatSize(material.sizeBytes)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{formatSize(material.sizeBytes)}</span>
                 <Button size="sm" variant="outline" onClick={() => setPreviewMaterial(material)}>
                   Open
                 </Button>
@@ -373,7 +423,7 @@ function ModuleCard({ mod, onDelete }: { mod: StudyModule; onDelete: () => void 
             ))}
           </ul>
         )}
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <LibraryFilePicker
           open={pickerOpen}
           onOpenChange={setPickerOpen}
@@ -382,7 +432,6 @@ function ModuleCard({ mod, onDelete }: { mod: StudyModule; onDelete: () => void 
           onPick={(picked) => patchMaterials.mutate({ addIds: picked.map((a) => a.id) })}
         />
         <AssetPreviewDialog asset={previewMaterial} onClose={() => setPreviewMaterial(null)} />
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }

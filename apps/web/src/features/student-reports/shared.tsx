@@ -58,7 +58,7 @@ export const STATUS_META: Record<StudentStatus, { label: string; hint: string; t
   NEEDS_ATTENTION: {
     label: 'Needs attention',
     hint: 'Close to the pass mark, scores falling, or an overdue assignment',
-    tone: 'bg-status-pending/10 text-status-pending border-status-pending/30',
+    tone: 'bg-[#FFF8EB] text-[#7A5011] border-[#C89440]/40',
     dot: 'var(--color-status-pending)',
     order: 1,
   },
@@ -137,7 +137,7 @@ export function StatusBadge({
     <span
       title={m.hint}
       className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium',
         tone,
         className
       )}
@@ -157,9 +157,9 @@ export function PctChip({ value, passMark, className }: { value: number | null |
       : value >= passMark
         ? 'bg-status-info/12 text-status-info'
         : value >= passMark - 15
-          ? 'bg-status-pending/15 text-status-pending'
+          ? 'bg-[#FFF8EB] text-[#7A5011]'
           : 'bg-destructive/12 text-destructive';
-  return <span className={cn('inline-flex min-w-11 justify-center rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums', tone, className)}>{value}%</span>;
+  return <span className={cn('inline-flex min-w-11 justify-center rounded-control px-1.5 py-0.5 text-xs font-semibold tabular-nums', tone, className)}>{value}%</span>;
 }
 
 export function TrendBadge({ value }: { value: number | null | undefined }) {
@@ -237,24 +237,24 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section className={cn('rounded-[20px] border border-border bg-card shadow-[0_1px_2px_rgba(11,46,34,0.04)] print:break-inside-avoid', className)}>
-      <header className="flex flex-wrap items-start justify-between gap-3 px-6 pt-6">
-        <div className="flex items-start gap-2.5">
-          {icon && <span className="mt-0.5 text-foreground/80 shrink-0">{icon}</span>}
+    <section className={cn('rounded-card border border-hairline bg-card print:break-inside-avoid', className)}>
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
+        <div className="flex items-start gap-2">
+          {icon && <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span>}
           <div>
-            <h2 className="text-base font-semibold text-foreground">{title}</h2>
-            {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
+            <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+            {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
           </div>
         </div>
         {action}
       </header>
-      <div className="p-6 pt-5">{children}</div>
+      <div className="p-4">{children}</div>
     </section>
   );
 }
 
 export function EmptyNote({ children }: { children: ReactNode }) {
-  return <p className="rounded-[14px] border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{children}</p>;
+  return <p className="rounded-control border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 /** Download rows as a CSV that Excel opens correctly (BOM + quoted cells). */

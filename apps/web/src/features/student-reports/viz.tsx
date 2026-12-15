@@ -49,7 +49,7 @@ export function Avatar({ name, size = 40, status, className }: { name: string; s
         width: size,
         height: size,
         fontSize: size * 0.36,
-        background: `linear-gradient(135deg, ${base}, color-mix(in srgb, ${base} 60%, #000))`,
+        background: base,
         boxShadow: status ? `0 0 0 2px var(--color-card), 0 0 0 4px ${STATUS_META[status].dot}` : undefined,
       }}
       aria-hidden
@@ -332,8 +332,8 @@ export function Card({ children, className, dark = false }: { children: ReactNod
   return (
     <div
       className={cn(
-        'rounded-[20px] border print:break-inside-avoid',
-        dark ? 'border-transparent bg-brand text-brand-ink shadow-[0_10px_30px_-12px_rgba(6,78,59,0.55)]' : 'border-border bg-card shadow-[0_1px_2px_rgba(11,46,34,0.04)]',
+        'rounded-card border print:break-inside-avoid',
+        dark ? 'border-brand bg-brand text-brand-ink' : 'border-hairline bg-card',
         className,
       )}
     >
@@ -344,7 +344,7 @@ export function Card({ children, className, dark = false }: { children: ReactNod
 
 /** Compact KPI summary card. */
 export function Kpi({
-  icon,
+  icon: _icon,
   label,
   value,
   caption,
@@ -358,23 +358,23 @@ export function Kpi({
   tone?: 'brand' | 'good' | 'bad' | 'warn' | 'info';
   children?: ReactNode;
 }) {
-  const bg: Record<string, string> = {
-    brand: 'linear-gradient(135deg, #0F8062, #064E3B)',
-    good: 'linear-gradient(135deg, #22A05A, #15803D)',
-    bad: 'linear-gradient(135deg, #D2573F, #B3402E)',
-    warn: 'linear-gradient(135deg, #E0A33E, #C98A2B)',
-    info: 'linear-gradient(135deg, #3A8DAA, #1F6F8B)',
+  const dotColor: Record<string, string> = {
+    brand: '#053D2E',
+    good: '#1F7A4D',
+    bad: '#B3402E',
+    warn: '#C89440',
+    info: '#2B6E8C',
   };
   return (
-    <Card className="rounded-[12px] px-3 py-2.5 transition-shadow hover:shadow-[0_6px_18px_-10px_rgba(11,46,34,0.22)]">
+    <Card className="px-3.5 py-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium leading-tight text-muted-foreground">{label}</p>
-          <p className="mt-0.5 text-lg font-semibold leading-none tracking-tight text-foreground tabular-nums">{value}</p>
+          <p className="flex items-center gap-1.5 text-[11px] font-medium leading-tight text-muted-foreground">
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dotColor[tone] }} aria-hidden />
+            <span className="truncate">{label}</span>
+          </p>
+          <p className="mt-1 text-lg font-semibold leading-none tracking-tight text-foreground tabular-nums">{value}</p>
         </div>
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-white shadow-sm [&_svg]:h-3.5 [&_svg]:w-3.5" style={{ background: bg[tone] }}>
-          {icon}
-        </span>
       </div>
       {caption && <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{caption}</p>}
       {children && <div className="mt-1.5">{children}</div>}

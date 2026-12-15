@@ -1,0 +1,191 @@
+.dll-splash-root {
+  --dll-splash-diam: min(49vw, clamp(222px, 34dvh, 388px));
+  --dll-splash-axis: 41.5%;
+  --dll-splash-intro: #051f19;
+  /* position: absolute with z-index: auto avoids creating a stacking context
+     so fixed splash layers interleave cleanly with LoginPage's Pronunciation card. */
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dll-splash-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse 57% 77% at 50% var(--dll-splash-axis),
+    #0d4436 0%,
+    #083328 29%,
+    #05251e 61%,
+    #031b16 100%
+  );
+  will-change: opacity;
+}
+
+.dll-splash-interaction-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  pointer-events: auto;
+  background: transparent;
+}
+
+.dll-splash-anchor {
+  position: fixed;
+  left: 50%;
+  top: var(--dll-splash-axis);
+  width: var(--dll-splash-diam);
+  height: var(--dll-splash-diam);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.dll-splash-canvas {
+  position: fixed;
+  left: 0;
+  top: var(--dll-splash-axis);
+  width: 100%;
+  height: min(62dvh, 44vw);
+  transform: translateY(-50%);
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.dll-splash-wording {
+  position: fixed;
+  top: calc(var(--dll-splash-axis) + var(--dll-splash-diam) * 0.5 + 1.7dvh);
+  left: 0;
+  width: 100%;
+  text-align: center;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.dll-splash-title {
+  margin: 0;
+  font-family: 'Baskerville Old Face', Baskerville, Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(26px, min(6.4vw, 7.2dvh), 84px);
+  line-height: 1.13;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  color: #f9f4e5;
+}
+
+.dll-splash-caption {
+  margin: clamp(14px, 2.35dvh, 28px) auto 0;
+  width: max-content;
+  color: #b0c9bd;
+  position: relative;
+  font-family: 'Noto Sans', 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  font-size: clamp(13px, 1.84dvh, 17px);
+  line-height: 1.6;
+  letter-spacing: 0.018em;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.dll-splash-dots {
+  position: absolute;
+  left: calc(100% + 2px);
+  display: inline-flex;
+  gap: 2.5px;
+  bottom: 0.45em;
+}
+
+.dll-splash-dots i {
+  width: 0.16em;
+  height: 0.16em;
+  background: currentColor;
+  border-radius: 50%;
+  display: block;
+  will-change: opacity;
+}
+
+.dll-splash-emblem {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--dll-splash-diam);
+  height: var(--dll-splash-diam);
+  transform-origin: 0 0;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.dll-splash-voice {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  transform: translate(0.7%, 1.25%);
+  will-change: transform, filter;
+}
+
+.dll-splash-tones {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 14%;
+  width: 15.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  will-change: opacity;
+}
+
+.dll-splash-tones i {
+  border-radius: 100px;
+  display: block;
+  width: 11.8%;
+  background-color: #f0e5ba;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.dll-splash-tones i:nth-child(1),
+.dll-splash-tones i:nth-child(5) {
+  height: 29%;
+}
+
+.dll-splash-tones i:nth-child(2),
+.dll-splash-tones i:nth-child(4) {
+  height: 64%;
+}
+
+.dll-splash-tones i:nth-child(3) {
+  height: 100%;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .dll-splash-root {
+    --dll-splash-axis: 43%;
+  }
+
+  .dll-splash-title {
+    font-size: clamp(24px, 8vw, 54px);
+  }
+
+  .dll-splash-wording {
+    top: calc(var(--dll-splash-axis) + var(--dll-splash-diam) * 0.5 + 12px);
+  }
+}
+
+@media (max-height: 600px) {
+  .dll-splash-root {
+    --dll-splash-diam: min(40vw, 36vh);
+  }
+}

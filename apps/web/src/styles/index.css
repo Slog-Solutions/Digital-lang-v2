@@ -444,6 +444,180 @@ input:-webkit-autofill:focus {
   --color-secondary-foreground: var(--color-student-primary);
 }
 
+/* ==========================================================================
+ * Scoped Staff Web Console Design System (.staff-shell / .staff-shell-active)
+ * Applies ONLY to Login, TeacherLayout, Admin & Staff Radix portals so the
+ * student portal and Electron renderer remain untouched.
+ * ========================================================================== */
+.staff-shell,
+html.staff-shell-active [data-radix-popper-content-wrapper],
+html.staff-shell-active [role='dialog'],
+html.staff-shell-active [role='alertdialog'] {
+  --color-background: #F7F7F5;
+  --color-canvas: #F7F7F5;
+  --color-foreground: #202124;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #202124;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #202124;
+  --color-muted: #F0F1EE;
+  --color-muted-foreground: #585C5E;
+  --color-border: #E2E5E2;
+  --color-hairline: #E2E5E2;
+  --color-input: #C6CCC8;
+  --color-accent: #E6EFEA;
+  --color-accent-foreground: #053D2E;
+  --color-secondary: #E6EFEA;
+  --color-secondary-foreground: #053D2E;
+  --color-brand: #053D2E;
+  --color-brand-hover: #032B20;
+  --color-brand-soft: #E6EFEA;
+  --color-primary: #053D2E;
+  --color-primary-foreground: #FFFFFF;
+  --color-ring: #053D2E;
+
+  --staff-rail: #141316;
+  --staff-rail-hover: #212025;
+  --staff-rail-active: #162E26;
+  --staff-rail-ink: #F5F5F3;
+  --staff-rail-muted: #A6AAA8;
+  --staff-rail-section: #949895;
+  --staff-rail-border: rgba(255, 255, 255, 0.1);
+
+  --staff-status-online-bg: #E7F4EC;
+  --staff-status-online-fg: #0F5A2E;
+  --staff-status-online-border: #B8DEC6;
+  --staff-status-pending-bg: #FEF3C7;
+  --staff-status-pending-fg: #78350F;
+  --staff-status-pending-border: #FDE68A;
+  --staff-status-offline-bg: #FCECE9;
+  --staff-status-offline-fg: #8F2617;
+  --staff-status-offline-border: #F5C2BA;
+  --staff-status-info-bg: #E6F2F6;
+  --staff-status-info-fg: #134E63;
+  --staff-status-info-border: #BADBE6;
+
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-field: 6px;
+  --shadow-card: none;
+}
+
+.staff-shell .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-shell :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+html.staff-shell-active [role='dialog'] :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+html.staff-shell-active [data-radix-popper-content-wrapper] :is(button, [role='option'], [role='menuitem']):focus-visible {
+  outline: 2px solid #053D2E;
+  outline-offset: 2px;
+}
+
+.staff-shell .staff-rail :is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid #89CCA8;
+  outline-offset: 2px;
+}
+
+/* Soft high-contrast semantic status badges inside staff screens & portals */
+.staff-shell [data-badge-variant='success'],
+html.staff-shell-active [role='dialog'] [data-badge-variant='success'] {
+  background-color: var(--staff-status-online-bg);
+  color: var(--staff-status-online-fg);
+  border-color: var(--staff-status-online-border);
+}
+
+.staff-shell [data-badge-variant='warning'],
+html.staff-shell-active [role='dialog'] [data-badge-variant='warning'] {
+  background-color: var(--staff-status-pending-bg);
+  color: var(--staff-status-pending-fg);
+  border-color: var(--staff-status-pending-border);
+}
+
+.staff-shell [data-badge-variant='destructive'],
+html.staff-shell-active [role='dialog'] [data-badge-variant='destructive'] {
+  background-color: var(--staff-status-offline-bg);
+  color: var(--staff-status-offline-fg);
+  border-color: var(--staff-status-offline-border);
+}
+
+.staff-shell [data-badge-variant='info'],
+html.staff-shell-active [role='dialog'] [data-badge-variant='info'] {
+  background-color: var(--staff-status-info-bg);
+  color: var(--staff-status-info-fg);
+  border-color: var(--staff-status-info-border);
+}
+
+.staff-shell [data-badge-variant='secondary'],
+html.staff-shell-active [role='dialog'] [data-badge-variant='secondary'] {
+  background-color: #F0F1EE;
+  color: #585C5E;
+  border-color: #E2E5E2;
+}
+
+.staff-shell [data-badge-variant='outline'],
+html.staff-shell-active [role='dialog'] [data-badge-variant='outline'] {
+  background-color: #FFFFFF;
+  color: #202124;
+  border-color: #C6CCC8;
+}
+
+/* Elevated overlay shadow reserved exclusively for staff dialogs, selects, menus & floating bars */
+html.staff-shell-active [role='dialog']:not(.sheet-content),
+html.staff-shell-active [role='alertdialog'],
+html.staff-shell-active [data-radix-popper-content-wrapper] > *,
+.staff-shell .staff-overlay {
+  box-shadow: 0 12px 32px rgba(20, 19, 22, 0.16), 0 1px 3px rgba(20, 19, 22, 0.08);
+}
+
+/* Flush data tables: square top corners inside full-bleed Panels */
+.staff-shell [data-flush-table] thead th {
+  background-color: #F0F1EE;
+  color: #585C5E;
+  font-weight: 700;
+  border-radius: 0;
+  height: 38px;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.staff-shell [data-flush-table] tbody td {
+  padding: 10px 14px;
+}
+
+/* Accessible file input button styling inside staff forms */
+.staff-shell input[type='file'] {
+  font-size: 13px;
+  color: #585C5E;
+}
+
+.staff-shell input[type='file']::file-selector-button {
+  margin-right: 12px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #C6CCC8;
+  background-color: #FFFFFF;
+  color: #202124;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.staff-shell input[type='file']::file-selector-button:hover {
+  background-color: #F0F1EE;
+  border-color: #9FA6A1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-shell,
+  .staff-shell * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 
 /* --------------------------------------------------------------------------
  * Charcoal #141316 Top Navigation & Sticky Lesson Header Bars

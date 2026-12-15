@@ -170,8 +170,8 @@ export function StudentReportCardPage() {
         <Kpi icon={<BookOpen className="h-5 w-5" />} label="Assignments" value={`${r.assignmentStats.completed}/${r.assignmentStats.total}`} tone={r.assignmentStats.overdue ? 'bad' : 'brand'} caption={r.assignmentStats.overdue ? `${r.assignmentStats.overdue} overdue` : r.assignmentStats.total ? 'None overdue' : 'None assigned yet'} />
       </div>
 
-      <nav className="sticky top-[70px] z-10 -mx-1 mt-7 overflow-x-auto bg-background/90 px-1 py-2 backdrop-blur print:hidden" aria-label="Report sections">
-        <ul className="flex min-w-max gap-1.5 rounded-[16px] border border-border bg-card p-1.5">
+      <nav className="sticky top-16 z-10 -mx-1 mt-6 overflow-x-auto bg-background/95 px-1 py-2 print:hidden" aria-label="Report sections">
+        <ul className="flex min-w-max gap-1 rounded-card border border-hairline bg-card p-1">
           {tabs.map((t) => (
             <li key={t.key}>
               <button
@@ -179,8 +179,8 @@ export function StudentReportCardPage() {
                 onClick={() => setTab(t.key)}
                 aria-current={tab === t.key}
                 className={cn(
-                  'flex items-center gap-2 rounded-[11px] px-4 py-2 text-sm font-medium transition-all',
-                  tab === t.key ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  'flex items-center gap-2 rounded-control px-3.5 py-1.5 text-sm font-medium transition-colors',
+                  tab === t.key ? 'bg-brand text-brand-ink' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
                 {t.icon}
@@ -233,14 +233,12 @@ function exportAttempts(r: StudentReport) {
 
 function Hero({ r, passRate }: { r: StudentReport; passRate: number | null }) {
   return (
-    <Card dark className="relative overflow-hidden p-6 sm:p-8">
-      <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#0F8062]/40 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-[#F8E7C9]/10 blur-3xl" aria-hidden />
-      <div className="relative flex flex-wrap items-center gap-x-8 gap-y-6">
-        <Avatar name={r.student.fullName} size={92} className="ring-4 ring-white/15" />
+    <Card dark className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
+        <Avatar name={r.student.fullName} size={80} className="ring-2 ring-white/15" />
         <div className="min-w-0 flex-1 basis-72">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-[28px] font-semibold leading-tight text-brand-ink">{r.student.fullName}</h2>
+            <h2 className="text-2xl font-semibold leading-tight text-brand-ink">{r.student.fullName}</h2>
             <StatusBadge status={r.status} onDark className="px-3 py-1 text-xs" />
             {!r.student.active && <Badge variant="destructive">Account disabled</Badge>}
           </div>
@@ -250,14 +248,14 @@ function Hero({ r, passRate }: { r: StudentReport; passRate: number | null }) {
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {r.student.classes.map((c) => (
-              <span key={c.id} className="rounded-pill bg-white/12 px-3 py-1 text-xs font-medium text-brand-ink">
+              <span key={c.id} className="rounded-control bg-white/12 px-2.5 py-1 text-xs font-medium text-brand-ink">
                 {c.name} · {c.code}
               </span>
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-10">
-          <ScoreRing value={r.summary.avgPercentage} size={132} stroke={12} label="average" passMark={r.passMark} onDark />
+        <div className="flex items-center gap-8">
+          <ScoreRing value={r.summary.avgPercentage} size={120} stroke={11} label="average" passMark={r.passMark} onDark />
           <dl className="hidden gap-4 sm:grid">
             <HeroMini label="Tests" value={r.summary.attempts} />
             <HeroMini label="Pass rate" value={passRate === null ? '—' : `${passRate}%`} />
@@ -266,9 +264,9 @@ function Hero({ r, passRate }: { r: StudentReport; passRate: number | null }) {
         </div>
       </div>
       {r.flags.length > 0 && (
-        <ul className="relative mt-6 flex flex-wrap gap-2 border-t border-white/10 pt-5">
+        <ul className="mt-5 flex flex-wrap gap-2 border-t border-white/12 pt-4">
           {r.flags.map((f) => (
-            <li key={f} className="flex items-center gap-2 rounded-pill bg-[#E0A33E]/20 px-3.5 py-1.5 text-[13px] text-[#FBE3B2]">
+            <li key={f} className="flex items-center gap-2 rounded-control bg-[#E0A33E]/20 px-3 py-1.5 text-xs font-medium text-[#FBE3B2]">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {f}
             </li>

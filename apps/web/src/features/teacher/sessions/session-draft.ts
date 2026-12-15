@@ -1,6 +1,6 @@
 import { ROUND_TABLE_DEFAULTS, roundTableConfigFromForm, type RoundTableForm } from '../round-table/RoundTableAuthoring';
 
-/** Composable here without leaving the builder â€” every registered
+/** Composable here without leaving the builder — every registered
  * ActivityType now has either a player or (self-study) its own dedicated
  * browsing surface; see packages/shared/src/activities for the full
  * registry and StudyLibraryPanel for why SELF_STUDY isn't listed here
@@ -8,12 +8,12 @@ import { ROUND_TABLE_DEFAULTS, roundTableConfigFromForm, type RoundTableForm } f
  * session slot). */
 export type BuilderActivityType = 'VOCABULARY_TEST' | 'ROUND_TABLE' | 'TELEPHONE' | 'MODEL_IMITATION' | 'CONFERENCE_INTERPRETING';
 
-// SPEC-mcq-test-timed-reveal.md â€” VOCABULARY_TEST is deliberately absent
+// SPEC-mcq-test-timed-reveal.md — VOCABULARY_TEST is deliberately absent
 // here: the public POST /sessions now refuses that type outright
 // (SessionsService.create), because the generic builder below only ever
 // produced an unlinked, answer-bearing inline config (buildActivityConfig's
 // own VOCABULARY_TEST case, kept only so GroupDraft/buildActivityConfig's
-// switch stays exhaustive for any lingering caller â€” never reachable from
+// switch stays exhaustive for any lingering caller — never reachable from
 // this picker). A vocabulary test now launches only through a saved test's
 // own "Launch in lab" button (TimedTestsService.launch), which links the
 // live instance back to the real, answer-key-stripped Exercise.
@@ -35,15 +35,15 @@ export interface GroupDraft extends RoundTableForm {
   wordPairs: string; // VOCABULARY_TEST raw textarea: "word=answer" per line
   masterTrackAssetId: string; // MODEL_IMITATION only
   pausePoints: string; // MODEL_IMITATION only — seconds into the track, comma-separated
-  languages: string; // CONFERENCE_INTERPRETING only â€” comma-separated
-  // CONFERENCE_INTERPRETING only â€” per-member role + language, keyed by stationId.
+  languages: string; // CONFERENCE_INTERPRETING only — comma-separated
+  // CONFERENCE_INTERPRETING only — per-member role + language, keyed by stationId.
   interpretingRoles: Record<string, { role: InterpretingRoleChoice; lang: string }>;
-  // Offline dictionary (SPEC-offline-dictionary.md Â§7). `dictionaryEnabled`
+  // Offline dictionary (SPEC-offline-dictionary.md §7). `dictionaryEnabled`
   // tracks the checkbox's current value; `dictionaryEnabledTouched` is
   // false until the teacher actually clicks it, so switching the activity
   // type keeps following that type's own default (VOCABULARY_TEST off,
   // everything else on) right up until the teacher makes an explicit
-  // choice â€” see defaultDictionaryEnabled and its call sites.
+  // choice — see defaultDictionaryEnabled and its call sites.
   dictionaryEnabled: boolean;
   dictionaryEnabledTouched: boolean;
 }
