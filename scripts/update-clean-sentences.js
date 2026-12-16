@@ -175,6 +175,6 @@ const cleanPayload = {
   SENTENCE_READING_LEVELS: levels
 };
 
-fs.writeFileSync('sentences_clean.json', JSON.stringify(cleanPayload, null, 2), 'utf8');
+fs.writeFileSync('scripts/content-inputs/sentences_clean.json', JSON.stringify(cleanPayload, null, 2), 'utf8');
 console.log('Successfully wrote sentences_clean.json with all 60 clean sentences and 5 levels!');
 

@@ -76,6 +76,18 @@ export class StationControlClient {
     return this.stationToken;
   }
 
+  /** Renews the station token by reconnecting, which re-runs station:hello
+   * (the server tolerates the old, expired token in the handshake — see
+   * ControlGateway.handleConnection). The token only lasts 12h
+   * (AuthService.mintStationToken) and a seat that stays connected all day
+   * is never re-helloed on its own, after which sign-in answers 401 even
+   * with the right password. onToken fires again with the new token. */
+  refreshSession(): void {
+    if (!this.socket) return;
+    this.socket.disconnect();
+    this.socket.connect();
+  }
+
   connect(): void {
     const { serverUrl } = getRuntimeConfig();
     const wsUrl = serverUrl.replace(/^http/, 'ws');

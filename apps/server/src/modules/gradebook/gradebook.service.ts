@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AttemptStatus, UserRole, type AssignmentDto, type ScoreOverrideDto } from '@lab/shared';
+import { AttemptStatus, gradeFromPercentage, UserRole, type AssignmentDto, type ScoreOverrideDto } from '@lab/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { JwtPayload } from '../auth/auth.service';
@@ -136,27 +136,53 @@ export class GradebookService {
     if (!attempt) throw new NotFoundException('Attempt not found');
 
     const oldScore = attempt.scoreOverride?.newScore ?? attempt.rawScore ?? null;
+    const maxScore = dto.maxScore ?? 100;
+    const pct = maxScore > 0 ? Math.round((dto.newScore / maxScore) * 100) : 0;
+    const grade = dto.grade?.trim() || gradeFromPercentage(pct);
+    const teacherAnswer = dto.teacherAnswer?.trim() ? dto.teacherAnswer.trim() : null;
 
     // Full edit history — the ScoreOverride row itself only ever holds
     // the current value (schema's @unique attemptId).
     await this.audit.log({
       actorId: teacherId,
       action: 'score_override.set',
-      detail: { attemptId: dto.attemptId, oldScore, newScore: dto.newScore, reason: dto.reason },
+      detail: {
+        attemptId: dto.attemptId,
+        oldScore,
+        newScore: dto.newScore,
+        maxScore,
+        grade,
+        reason: dto.reason,
+        ...(teacherAnswer ? { teacherAnswer } : {}),
+      },
     });
 
     const override = await this.prisma.scoreOverride.upsert({
       where: { attemptId: dto.attemptId },
-      create: { attemptId: dto.attemptId, teacherId, oldScore, newScore: dto.newScore, reason: dto.reason },
-      update: { teacherId, oldScore, newScore: dto.newScore, reason: dto.reason },
+      create: {
+        attemptId: dto.attemptId,
+        teacherId,
+        oldScore,
+        newScore: dto.newScore,
+        maxScore,
+        grade,
+        reason: dto.reason,
+        teacherAnswer,
+      },
+      update: {
+        teacherId,
+        oldScore,
+        newScore: dto.newScore,
+        maxScore,
+        grade,
+        reason: dto.reason,
+        teacherAnswer,
+      },
     });
 
     await this.prisma.attempt.update({
       where: { id: dto.attemptId },
-      // An override is always a 0-100 percentage (every caller sends one),
-      // so the scale moves with it — keeping the activity's native maxScore
-      // (e.g. 5 for pronunciation) made 10% display as 10/5 = 200%.
-      data: { rawScore: dto.newScore, maxScore: 100, status: AttemptStatus.SCORED },
+      data: { rawScore: dto.newScore, maxScore, status: AttemptStatus.SCORED },
     });
 
     return override;

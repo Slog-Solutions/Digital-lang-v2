@@ -1,0 +1,806 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { NextLessonButton } from './LessonSaveExitFooter';
+import {
+  ArrowLeft,
+  Search,
+  Volume2,
+  BookOpen,
+  Sparkles,
+  Clock,
+  RotateCcw,
+  CheckCircle2,
+  HelpCircle,
+  X,
+  Bookmark,
+  BookmarkCheck,
+  ChevronRight,
+  Database,
+  Layers,
+  Info,
+} from 'lucide-react';
+import type { DictionaryLookupResult, DictionaryEntry } from '@lab/shared';
+import { stationApi } from '../../lib/station-api';
+import { LessonContentGate } from './content/LessonContentGate';
+
+interface VocabularyBankDictionaryViewProps {
+  onBackToDashboard: () => void;
+  onSaveAndExit?: () => void;
+  studentId?: string;
+  studentName?: string;
+  stationToken?: string | null;
+}
+
+interface CuratedWord {
+  word: string;
+  pos: string;
+  definition: string;
+  example: string;
+  level: string;
+}
+
+// High-frequency curated starter words
+// CURATED_EXPLORER_WORDS: lesson content, now loaded from the database (block "CURATED_EXPLORER_WORDS").
+// The original constant is kept on this computer in content-source/VocabularyBankDictionaryView.content.ts (not in git).
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+// QUICK_TOPICS: lesson content, now loaded from the database (block "QUICK_TOPICS").
+// The original constant is kept on this computer in content-source/VocabularyBankDictionaryView.content.ts (not in git).
+
+function VocabularyBankDictionaryViewContent({
+  onBackToDashboard,
+  onSaveAndExit,
+  studentId,
+  studentName,
+  stationToken,
+  content,
+}: VocabularyBankDictionaryViewProps & { content: VocabularyBankDictionaryViewBlocks }) {
+  const { CURATED_EXPLORER_WORDS, QUICK_TOPICS } = content;
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('resilience');
+  const [activeWord, setActiveWord] = useState<DictionaryLookupResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [isSuggestOpen, setIsSuggestOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<'headword' | 'definition'>('headword');
+
+  // History & Bookmarks
+  const [searchHistory, setSearchHistory] = useState<string[]>([
+    'resilience',
+    'eloquent',
+    'collaborate',
+    'diligent',
+  ]);
+  const [savedWords, setSavedWords] = useState<string[]>(['resilience', 'eloquent']);
+
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+
+  // Tab view: Dictionary Explorer vs Browse
+  const [viewTab, setViewTab] = useState<'explorer' | 'browse'>('explorer');
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const suggestTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Perform dictionary lookup from database
+  const performLookup = useCallback(
+    async (wordToLookup: string) => {
+      const trimmed = wordToLookup.trim();
+      if (!trimmed) return;
+
+      setIsLoading(true);
+      setErrorMessage(null);
+      setIsSuggestOpen(false);
+
+      try {
+        const result = await stationApi.dictionaryLookup(stationToken ?? null, trimmed);
+        setActiveWord(result);
+
+        if (result.found) {
+          setSearchHistory((prev) => {
+            const next = prev.filter((w) => w.toLowerCase() !== trimmed.toLowerCase());
+            return [trimmed, ...next].slice(0, 12);
+          });
+        }
+      } catch (err: any) {
+        console.error('Dictionary lookup error:', err);
+        setErrorMessage(
+          err?.message || 'Could not fetch definition from database. Please check connection.'
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [stationToken]
+  );
+
+  // Initial lookup on mount
+  useEffect(() => {
+    void performLookup('resilience');
+  }, [performLookup]);
+
+  // Handle live suggestions
+  const handleInputChange = (val: string) => {
+    setSearchQuery(val);
+    if (suggestTimerRef.current) clearTimeout(suggestTimerRef.current);
+
+    const trimmed = val.trim();
+    if (!trimmed || trimmed.length < 2) {
+      setSuggestions([]);
+      setIsSuggestOpen(false);
+      return;
+    }
+
+    suggestTimerRef.current = setTimeout(async () => {
+      try {
+        if (searchMode === 'headword') {
+          const list = await stationApi.dictionarySuggest(stationToken ?? null, trimmed, 8);
+          setSuggestions(list);
+          setIsSuggestOpen(list.length > 0);
+        } else {
+          const list = await stationApi.dictionarySearch(stationToken ?? null, trimmed, 8);
+          setSuggestions(list);
+          setIsSuggestOpen(list.length > 0);
+        }
+      } catch {
+        setSuggestions([]);
+        setIsSuggestOpen(false);
+      }
+    }, 150);
+  };
+
+  // Text to speech
+  const speakWord = (text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    setIsPlayingAudio(true);
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 1.0;
+    utterance.onend = () => setIsPlayingAudio(false);
+    utterance.onerror = () => setIsPlayingAudio(false);
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const toggleBookmark = (word: string) => {
+    setSavedWords((prev) =>
+      prev.includes(word) ? prev.filter((w) => w !== word) : [...prev, word]
+    );
+  };
+
+  return (
+    <div className="flex-1 flex flex-col h-full bg-student-canvas text-student-ink overflow-hidden">
+      {/* ── TOP HEADER ── */}
+      <header className="dark-nav-bar bg-student-sidebar text-student-sidebar-ink border-b border-student-sidebar-border px-6 py-4 flex items-center justify-between shrink-0 shadow-card">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={onBackToDashboard}
+            className="flex items-center gap-2 rounded-xl border border-student-border bg-student-canvas px-3.5 py-2 text-xs font-bold text-[#4c5166] hover:bg-student-soft hover:text-student-primary transition-all"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Dashboard</span>
+          </button>
+
+          <div>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student-soft text-student-primary">
+                <BookOpen className="h-4 w-4" />
+              </div>
+              <h1 className="text-base font-extrabold text-student-ink tracking-tight">
+                Vocabulary Question Bank & Dictionary
+              </h1>
+            </div>
+            <p className="text-xs text-student-muted mt-0.5">
+              Open English WordNet lexical repository · Senses, synonyms, definitions, and audio pronunciation
+            </p>
+          </div>
+        </div>
+
+        {/* View Switcher Tabs */}
+        <div className="flex items-center gap-3">
+          {/* Tab buttons */}
+          <div className="flex items-center bg-student-canvas p-1 rounded-xl border border-student-border">
+            <button
+              type="button"
+              onClick={() => setViewTab('explorer')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                viewTab === 'explorer'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'text-[#62687f] hover:text-student-ink'
+              }`}
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Lexicon Search</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewTab('browse')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                viewTab === 'browse'
+                  ? 'bg-student-primary text-white shadow-card'
+                  : 'text-[#62687f] hover:text-student-ink'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Browse A-Z</span>
+            </button>
+          </div>
+
+          {onSaveAndExit && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onSaveAndExit}
+                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-card shrink-0 cursor-pointer"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>Save &amp; Exit</span>
+              </button>
+              <NextLessonButton onBeforeNavigate={onSaveAndExit} />
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* ── MAIN CONTENT AREA ── */}
+      <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
+        {/* ── SEARCH BANNER & CONTROLS ── */}
+        <div className="bg-white rounded-2xl border border-student-border p-5 shadow-xs relative">
+          <div className="flex flex-col md:flex-row items-center gap-3">
+            {/* Search Input Box */}
+            <div className="relative flex-1 w-full">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-student-muted pointer-events-none" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleInputChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    void performLookup(searchQuery);
+                  }
+                }}
+                placeholder="Search any English word in database (e.g., resilience, apple, analyze, study)..."
+                className="w-full h-12 pl-11 pr-24 rounded-xl border border-student-border bg-student-canvas text-sm font-semibold text-[#1f2336] focus:bg-white focus:border-student-primary focus:ring-3 focus:ring-student-soft transition-all outline-hidden"
+              />
+
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSuggestions([]);
+                    setIsSuggestOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                  className="absolute right-24 top-1/2 -translate-y-1/2 p-1 rounded-lg text-student-muted hover:text-student-ink hover:bg-[#eaedf5] transition-all"
+                  title="Clear search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+
+              {/* Submit button inside input */}
+              <button
+                type="button"
+                onClick={() => void performLookup(searchQuery)}
+                disabled={isLoading}
+                className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-student-primary text-white text-xs font-bold hover:bg-student-primary-hover active:scale-95 transition-all shadow-xs disabled:opacity-50"
+              >
+                {isLoading ? 'Searching...' : 'Search'}
+              </button>
+
+              {/* Real-time suggestions dropdown */}
+              {isSuggestOpen && suggestions.length > 0 && (
+                <div className="absolute left-0 right-0 top-[52px] z-30 bg-white border border-student-border rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="px-3.5 py-2 bg-student-canvas border-b border-student-border text-[11px] font-bold text-student-muted uppercase tracking-wider flex items-center justify-between">
+                    <span>Database Suggestions</span>
+                    <span>{suggestions.length} matches</span>
+                  </div>
+                  <ul className="max-h-60 overflow-y-auto divide-y divide-student-border">
+                    {suggestions.map((sug) => (
+                      <li key={sug}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(sug);
+                            void performLookup(sug);
+                          }}
+                          className="w-full text-left px-4 py-2.5 text-xs font-semibold text-[#2b2f42] hover:bg-student-soft hover:text-student-primary flex items-center justify-between transition-colors"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Search className="h-3.5 w-3.5 text-student-muted" />
+                            <span className="font-bold">{sug}</span>
+                          </span>
+                          <span className="text-[11px] text-student-muted">Look up &rarr;</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            {/* Mode switch */}
+            <div className="flex items-center gap-1.5 shrink-0 bg-student-canvas p-1 rounded-xl border border-student-border">
+              <button
+                type="button"
+                onClick={() => setSearchMode('headword')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                  searchMode === 'headword'
+                    ? 'bg-white text-student-primary shadow-card'
+                    : 'text-student-muted hover:text-student-ink'
+                }`}
+                title="Search base words and inflected forms"
+              >
+                Headword Search
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchMode('definition')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                  searchMode === 'definition'
+                    ? 'bg-white text-student-primary shadow-card'
+                    : 'text-student-muted hover:text-student-ink'
+                }`}
+                title="Search full-text definitions"
+              >
+                Definition Search
+              </button>
+            </div>
+          </div>
+
+          {/* Quick topic pills */}
+          <div className="mt-3 flex flex-wrap items-center gap-2 pt-3 border-t border-student-border">
+            <span className="text-[11px] font-bold text-student-muted uppercase tracking-wider mr-1">
+              Curated Topics:
+            </span>
+            {QUICK_TOPICS.map((topic) => (
+              <button
+                key={topic.label}
+                type="button"
+                onClick={() => {
+                  setSearchQuery(topic.query);
+                  void performLookup(topic.query);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-[#f4f5f8] text-[#494e63] hover:bg-student-soft hover:text-student-primary text-xs font-semibold transition-all border border-[#e6e9f0]"
+              >
+                {topic.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* ── TAB 1: LEXICON EXPLORER VIEW ── */}
+        {viewTab === 'explorer' && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* LEFT / CENTER: Active Definition Result (2 cols) */}
+            <div className="lg:col-span-2 flex flex-col gap-5">
+              {isLoading && (
+                <div className="bg-white rounded-2xl border border-student-border p-12 text-center flex flex-col items-center justify-center gap-3">
+                  <div className="h-10 w-10 border-4 border-student-primary border-t-transparent rounded-full animate-spin" />
+                  <p className="text-sm font-bold text-student-ink">
+                    Querying Open English WordNet database...
+                  </p>
+                  <p className="text-xs text-student-muted">
+                    Looking up headwords, parts of speech, and semantic relations
+                  </p>
+                </div>
+              )}
+
+              {errorMessage && !isLoading && (
+                <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-red-800">
+                  <h3 className="text-sm font-bold flex items-center gap-2">
+                    <span>Lookup Error</span>
+                  </h3>
+                  <p className="text-xs mt-1 text-red-700">{errorMessage}</p>
+                </div>
+              )}
+
+              {activeWord && !isLoading && activeWord.found && (
+                <div className="bg-white rounded-2xl border border-student-border p-6 shadow-xs flex flex-col gap-6">
+                  {/* Word Header */}
+                  <div className="flex items-start justify-between gap-4 pb-5 border-b border-student-border">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h2 className="text-3xl font-black text-student-ink tracking-tight capitalize">
+                          {activeWord.headword}
+                        </h2>
+
+                        {/* Speech Pronunciation Button */}
+                        <button
+                          type="button"
+                          onClick={() => speakWord(activeWord.headword || activeWord.query)}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                            isPlayingAudio
+                              ? 'bg-student-primary text-white border-student-primary shadow-xs animate-pulse'
+                              : 'bg-student-soft text-student-primary border-student-soft hover:bg-student-primary hover:text-white'
+                          }`}
+                          title="Listen to native audio pronunciation"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                          <span>Pronounce</span>
+                        </button>
+
+                        {/* Favorite / Bookmark toggle */}
+                        <button
+                          type="button"
+                          onClick={() => toggleBookmark(activeWord.headword || activeWord.query)}
+                          className={`p-2 rounded-xl border transition-all ${
+                            savedWords.includes(activeWord.headword || activeWord.query)
+                              ? 'bg-amber-50 text-amber-600 border-amber-200'
+                              : 'bg-student-canvas text-student-muted border-student-border hover:text-amber-600'
+                          }`}
+                          title="Save to My Words"
+                        >
+                          {savedWords.includes(activeWord.headword || activeWord.query) ? (
+                            <BookmarkCheck className="h-4 w-4" />
+                          ) : (
+                            <Bookmark className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Resolved inflection notice if applicable */}
+                      {activeWord.resolvedFrom && (
+                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200">
+                          <Info className="h-3.5 w-3.5" />
+                          <span>
+                            Derived from form: <strong>&ldquo;{activeWord.resolvedFrom}&rdquo;</strong> &rarr; Base form: <strong>&ldquo;{activeWord.headword}&rdquo;</strong>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Entry Badge */}
+                    <span className="shrink-0 rounded-xl bg-[#f4f5f8] border border-student-border px-3 py-1 text-xs font-extrabold text-[#4f556b]">
+                      {activeWord.entries.length} Part{activeWord.entries.length > 1 ? 's' : ''} of Speech
+                    </span>
+                  </div>
+
+                  {/* Entries grouped by Part of Speech */}
+                  <div className="flex flex-col gap-6">
+                    {activeWord.entries.map((entry: DictionaryEntry, entryIdx: number) => (
+                      <div
+                        key={`${entry.pos}-${entryIdx}`}
+                        className="rounded-xl border border-[#eceef4] bg-student-canvas p-5 flex flex-col gap-4"
+                      >
+                        {/* Part of Speech Label */}
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider ${
+                              entry.pos === 'noun'
+                                ? 'bg-sky-100 text-sky-800 border border-sky-200'
+                                : entry.pos === 'verb'
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                : entry.pos === 'adj'
+                                ? 'bg-student-soft text-student-primary border border-student-primary/25'
+                                : 'bg-amber-100 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {entry.pos === 'adj'
+                              ? 'Adjective'
+                              : entry.pos === 'adv'
+                              ? 'Adverb'
+                              : entry.pos}
+                          </span>
+                          <span className="text-xs text-student-muted font-semibold">
+                            {entry.senses.length} definition{entry.senses.length > 1 ? 's' : ''}
+                          </span>
+                        </div>
+
+                        {/* Senses list */}
+                        <div className="flex flex-col gap-3.5 divide-y divide-[#eceef4]">
+                          {entry.senses.map((sense, senseIdx) => (
+                            <div
+                              key={senseIdx}
+                              className={`flex flex-col gap-2 ${senseIdx > 0 ? 'pt-3.5' : ''}`}
+                            >
+                              <div className="flex items-start gap-2.5">
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-student-primary text-white text-[11px] font-bold mt-0.5">
+                                  {senseIdx + 1}
+                                </span>
+                                <p className="text-sm font-semibold text-student-ink leading-relaxed">
+                                  {sense.definition}
+                                </p>
+                              </div>
+
+                              {/* Example usage if available */}
+                              {sense.example && (
+                                <div className="ml-7 rounded-lg bg-white border border-[#e8ebf2] p-2.5 text-xs text-[#4b5166] italic">
+                                  <span className="font-bold text-student-primary not-italic mr-1.5">
+                                    Example:
+                                  </span>
+                                  &ldquo;{sense.example}&rdquo;
+                                </div>
+                              )}
+
+                              {/* Synonyms tags */}
+                              {sense.synonyms && sense.synonyms.length > 0 && (
+                                <div className="ml-7 flex flex-wrap items-center gap-1.5 mt-1">
+                                  <span className="text-[11px] font-bold text-student-muted uppercase">
+                                    Synonyms:
+                                  </span>
+                                  {sense.synonyms.map((syn) => (
+                                    <button
+                                      key={syn}
+                                      type="button"
+                                      onClick={() => {
+                                        setSearchQuery(syn);
+                                        void performLookup(syn);
+                                      }}
+                                      className="px-2 py-0.5 rounded-md bg-white border border-student-border text-[11px] font-bold text-student-primary hover:bg-student-primary hover:text-white transition-all shadow-card"
+                                    >
+                                      {syn}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Attribution tag */}
+                  <div className="pt-4 border-t border-student-border flex items-center justify-between text-[11px] text-student-muted">
+                    <span>{activeWord.attribution}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Not Found View */}
+              {activeWord && !isLoading && !activeWord.found && (
+                <div className="bg-white rounded-2xl border border-student-border p-8 text-center flex flex-col items-center justify-center gap-3">
+                  <div className="h-12 w-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <HelpCircle className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-student-ink">
+                    Word &ldquo;{activeWord.query}&rdquo; not found
+                  </h3>
+                  <p className="text-xs text-student-muted max-w-md">
+                    We could not find an exact match in the dictionary database. Check spelling or try one of the suggestions below.
+                  </p>
+
+                  {/* Did you mean suggestions */}
+                  {activeWord.suggestions && activeWord.suggestions.length > 0 && (
+                    <div className="mt-4 flex flex-col items-center gap-2">
+                      <span className="text-xs font-bold text-student-muted">
+                        Did you mean:
+                      </span>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {activeWord.suggestions.map((sug) => (
+                          <button
+                            key={sug}
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery(sug);
+                              void performLookup(sug);
+                            }}
+                            className="px-3.5 py-1.5 rounded-xl bg-student-soft text-student-primary border border-student-soft text-xs font-bold hover:bg-student-primary hover:text-white transition-all shadow-card"
+                          >
+                            {sug}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT SIDEBAR: History & Quick Curated Words (1 col) */}
+            <div className="flex flex-col gap-5">
+              {/* Recent Search History Card */}
+              <div className="bg-white rounded-2xl border border-student-border p-5 shadow-xs">
+                <div className="flex items-center justify-between pb-3 border-b border-student-border">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted flex items-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    <span>Recent Searches</span>
+                  </h3>
+                  {searchHistory.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchHistory([])}
+                      className="text-[11px] font-bold text-student-muted hover:text-red-600 transition-colors"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {searchHistory.length === 0 ? (
+                    <p className="text-xs text-student-muted italic py-2">
+                      No recent searches yet.
+                    </p>
+                  ) : (
+                    searchHistory.map((hist) => (
+                      <button
+                        key={hist}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(hist);
+                          void performLookup(hist);
+                        }}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold transition-all border ${
+                          activeWord?.headword?.toLowerCase() === hist.toLowerCase()
+                            ? 'bg-student-primary text-white border-student-primary shadow-xs'
+                            : 'bg-student-canvas text-[#4c5166] border-student-border hover:bg-student-soft hover:text-student-primary'
+                        }`}
+                      >
+                        {hist}
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Saved Bookmarks Card */}
+              <div className="bg-white rounded-2xl border border-student-border p-5 shadow-xs">
+                <div className="flex items-center justify-between pb-3 border-b border-student-border">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted flex items-center gap-2">
+                    <Bookmark className="h-4 w-4 text-amber-500" />
+                    <span>My Saved Words ({savedWords.length})</span>
+                  </h3>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {savedWords.length === 0 ? (
+                    <p className="text-xs text-student-muted italic py-2">
+                      Click the bookmark icon on any word to save it here.
+                    </p>
+                  ) : (
+                    savedWords.map((word) => (
+                      <button
+                        key={word}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(word);
+                          void performLookup(word);
+                        }}
+                        className="px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-all shadow-card"
+                      >
+                        ★ {word}
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Essential Curated Lexicon List */}
+              <div className="bg-white rounded-2xl border border-student-border p-5 shadow-xs">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted pb-3 border-b border-student-border flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-student-primary" />
+                  <span>Curated High-Yield Words</span>
+                </h3>
+
+                <div className="mt-3 flex flex-col gap-2.5">
+                  {CURATED_EXPLORER_WORDS.slice(0, 6).map((item) => (
+                    <button
+                      key={item.word}
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery(item.word);
+                        void performLookup(item.word);
+                      }}
+                      className="text-left p-2.5 rounded-xl border border-[#eaedf4] hover:border-student-primary hover:bg-student-canvas transition-all flex items-start justify-between gap-2 group"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-[#1f2336] group-hover:text-student-primary capitalize">
+                            {item.word}
+                          </span>
+                          <span className="text-[10px] uppercase font-bold text-student-muted">
+                            {item.pos}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-student-muted line-clamp-1 mt-0.5">
+                          {item.definition}
+                        </p>
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-student-muted group-hover:text-student-primary shrink-0 mt-1" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── TAB 2: BROWSE A-Z VIEW ── */}
+        {viewTab === 'browse' && (
+          <div className="bg-white rounded-2xl border border-student-border p-6 shadow-xs flex flex-col gap-6">
+            <div>
+              <h2 className="text-base font-extrabold text-student-ink">
+                Browse Lexicon Alphabetically
+              </h2>
+              <p className="text-xs text-student-muted mt-1">
+                Select any letter below to explore database headwords starting with that letter.
+              </p>
+            </div>
+
+            {/* A-Z Pills */}
+            <div className="flex flex-wrap gap-2">
+              {ALPHABET.map((char) => (
+                <button
+                  key={char}
+                  type="button"
+                  onClick={() => {
+                    const sample = char.toLowerCase();
+                    setSearchQuery(sample);
+                    void performLookup(sample);
+                    setViewTab('explorer');
+                  }}
+                  className="h-10 w-10 rounded-xl border border-student-border bg-student-canvas font-black text-sm text-[#3b4055] hover:bg-student-primary hover:text-white hover:border-student-primary transition-all shadow-card flex items-center justify-center"
+                >
+                  {char}
+                </button>
+              ))}
+            </div>
+
+            {/* Curated Grid for exploration */}
+            <div className="pt-4 border-t border-student-border">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-student-muted mb-4">
+                Recommended Lexicon Foundations
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {CURATED_EXPLORER_WORDS.map((item) => (
+                  <div
+                    key={item.word}
+                    className="p-4 rounded-xl border border-student-border bg-student-canvas flex flex-col justify-between gap-3 hover:shadow-xs transition-all"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-sm font-black text-student-ink capitalize">
+                          {item.word}
+                        </h4>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                          {item.level}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-bold text-student-primary uppercase mt-0.5 block">
+                        {item.pos}
+                      </span>
+                      <p className="text-xs text-[#52576b] mt-2 line-clamp-2">
+                        {item.definition}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery(item.word);
+                        void performLookup(item.word);
+                        setViewTab('explorer');
+                      }}
+                      className="w-full py-1.5 rounded-lg bg-white border border-student-border text-xs font-bold text-student-primary hover:bg-student-primary hover:text-white transition-all shadow-card flex items-center justify-center gap-1.5"
+                    >
+                      <span>Explore in Dictionary</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type VocabularyBankDictionaryViewBlocks = { CURATED_EXPLORER_WORDS: CuratedWord[] } & { QUICK_TOPICS: { label: string; query: string; }[] };
+
+/** Loads this lesson's content from the database, then shows the lesson. */
+export function VocabularyBankDictionaryView(props: VocabularyBankDictionaryViewProps) {
+  return (
+    <LessonContentGate<VocabularyBankDictionaryViewBlocks> lessonKey="10_vocab_bank">
+      {(content) => <VocabularyBankDictionaryViewContent {...props} content={content} />}
+    </LessonContentGate>
+  );
+}

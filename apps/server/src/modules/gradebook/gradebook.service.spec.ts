@@ -147,3 +147,53 @@ describe('GradebookService.createAssignments', () => {
     });
   });
 });
+
+describe('GradebookService.override', () => {
+  it('stores marks, maxScore, auto/explicit grade, remarks, and teacherAnswer and marks attempt SCORED', async () => {
+    const prisma = {
+      ...makePrisma(),
+      attempt: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'att-1', rawScore: null, scoreOverride: null }),
+        update: vi.fn().mockResolvedValue({ id: 'att-1' }),
+      },
+      scoreOverride: {
+        upsert: vi.fn().mockResolvedValue({
+          id: 'ov-1',
+          attemptId: 'att-1',
+          newScore: 17,
+          maxScore: 20,
+          grade: 'A',
+          reason: 'Good effort; check tense agreement.',
+          teacherAnswer: 'I walk to school every morning.',
+        }),
+      },
+    };
+    const { svc, audit } = makeSvc(prisma);
+
+    await svc.override('teacher1', {
+      attemptId: 'att-1',
+      newScore: 17,
+      maxScore: 20,
+      reason: 'Good effort; check tense agreement.',
+      teacherAnswer: 'I walk to school every morning.',
+    });
+
+    expect(prisma.scoreOverride.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { attemptId: 'att-1' },
+        create: expect.objectContaining({
+          newScore: 17,
+          maxScore: 20,
+          grade: 'A',
+          reason: 'Good effort; check tense agreement.',
+          teacherAnswer: 'I walk to school every morning.',
+        }),
+      }),
+    );
+    expect(prisma.attempt.update).toHaveBeenCalledWith({
+      where: { id: 'att-1' },
+      data: { rawScore: 17, maxScore: 20, status: AttemptStatus.SCORED },
+    });
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'score_override.set' }));
+  });
+});

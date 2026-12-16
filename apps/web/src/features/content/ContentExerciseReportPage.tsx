@@ -183,9 +183,9 @@ function ReportRow({
           {!a ? <Badge variant="outline">Not started</Badge> : scored ? <Badge variant="success">Completed</Badge> : <Badge variant="warning">In progress</Badge>}
           {row.attempts > 1 && <span className="ml-1 text-xs text-muted-foreground">{row.attempts} tries</span>}
         </td>
-        <td className="px-3 py-2 text-muted-foreground">{fmt(a?.submittedAt ?? null)}</td>
-        <td className="px-3 py-2 text-muted-foreground">{duration(a?.durationSec ?? null)}</td>
-        <td className="px-3 py-2 text-right">
+        <td className="px-3 py-2 text-muted-foreground tabular-nums">{fmt(a?.submittedAt ?? null)}</td>
+        <td className="px-3 py-2 text-muted-foreground tabular-nums">{duration(a?.durationSec ?? null)}</td>
+        <td className="px-3 py-2 text-right tabular-nums">
           {scored && a!.score !== null ? (
             <span className="font-semibold">{Math.round(a!.score)}%</span>
           ) : (
@@ -206,7 +206,7 @@ function ReportRow({
         </td>
       </tr>
       {editing && (
-        <tr className="border-b border-hairline bg-cream/40">
+        <tr className="border-b border-hairline bg-muted/40">
           <td />
           <td colSpan={6} className="px-3 py-3">
             <div className="flex flex-wrap items-end gap-2">

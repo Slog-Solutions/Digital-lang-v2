@@ -36,7 +36,15 @@ function ScoreChip({ progress }: { progress: CourseActivitySummary['progress'] }
  * units → activities, a CEFR level filter, and the personal progress page.
  * Self-study — nothing here needs a teacher or a live class.
  */
-export function EnglishCoursePanel({ control, active }: { control: StationControlClient; active: boolean }) {
+export function EnglishCoursePanel({
+  control,
+  active,
+  requestedTrack,
+}: {
+  control: StationControlClient;
+  active: boolean;
+  requestedTrack?: { track: CourseTrack; nonce: number } | null;
+}) {
   const [view, setView] = useState<View>({ name: 'home' });
   const [level, setLevel] = useState<CefrLevel | 'all'>('all');
   // Ser 10 Rhythm: texts can be taken unit-by-unit or by topic area.
@@ -46,6 +54,12 @@ export function EnglishCoursePanel({ control, active }: { control: StationContro
     queryFn: () => englishCourseApi.catalog(control.getToken()),
     enabled: active,
   });
+
+  useEffect(() => {
+    if (!requestedTrack) return;
+    setTopic(null);
+    setView({ name: 'track', key: requestedTrack.track });
+  }, [requestedTrack]);
 
   // Returning from an activity refreshes the scores shown on the lists.
   useEffect(() => {
@@ -87,7 +101,12 @@ export function EnglishCoursePanel({ control, active }: { control: StationContro
           key={l}
           type="button"
           onClick={() => setLevel(l)}
-          className={cn('rounded-full border px-3 py-1 text-xs', level === l ? 'border-brand bg-brand text-brand-ink' : 'hover:bg-accent')}
+          className={cn(
+            'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+            level === l
+              ? 'border-brand bg-brand text-primary-foreground'
+              : 'border-student-border bg-student-card text-student-ink hover:bg-student-soft',
+          )}
         >
           {l === 'all' ? 'All' : l}
         </button>
@@ -100,7 +119,7 @@ export function EnglishCoursePanel({ control, active }: { control: StationContro
     const Icon = TRACK_ICON[view.key];
     const topics = [...new Set(track?.units.flatMap((u) => u.activities.map((a) => a.topic)).filter((t): t is string => !!t) ?? [])].sort();
     return (
-      <div className="w-full max-w-4xl space-y-5">
+      <div className="w-full max-w-5xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Button
@@ -126,7 +145,12 @@ export function EnglishCoursePanel({ control, active }: { control: StationContro
                 key={t ?? 'all'}
                 type="button"
                 onClick={() => setTopic(t)}
-                className={cn('rounded-full border px-3 py-1 text-xs', topic === t ? 'border-brand bg-brand text-brand-ink' : 'hover:bg-accent')}
+                className={cn(
+                  'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                  topic === t
+                    ? 'border-brand bg-brand text-primary-foreground'
+                    : 'border-student-border bg-student-card text-student-ink hover:bg-student-soft',
+                )}
               >
                 {t ?? 'All units'}
               </button>
@@ -137,18 +161,18 @@ export function EnglishCoursePanel({ control, active }: { control: StationContro
           const acts = unit.activities.filter(matches);
           if (acts.length === 0) return null;
           return (
-            <section key={unit.key} className="rounded-card border border-hairline bg-card">
+            <section key={unit.key} className="rounded-card border border-student-border bg-student-card shadow-card">
               <header className="px-5 pt-4">
                 <h3 className="font-semibold">{unit.title}</h3>
                 {unit.description && <p className="text-xs text-muted-foreground">{unit.description}</p>}
               </header>
-              <ul className="divide-y divide-hairline p-2">
+              <ul className="divide-y divide-student-border p-2">
                 {acts.map((a) => (
                   <li key={a.key}>
                     <button
                       type="button"
                       onClick={() => openActivity(a.key)}
-                      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-3 py-2.5 text-left hover:bg-accent"
+                      className="flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-3 py-2.5 text-left transition-colors hover:bg-student-soft"
                     >
                       <span className="min-w-0 flex-1 font-medium">{a.title}</span>
                       {a.topic && <span className="text-xs text-muted-foreground">{a.topic}</span>}
@@ -170,10 +194,10 @@ export function EnglishCoursePanel({ control, active }: { control: StationContro
   }
 
   return (
-    <div className="w-full max-w-4xl space-y-5">
+    <div className="w-full max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold">English Course</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-student-ink">English Course</h2>
           <p className="text-sm text-muted-foreground">Skill-based practice in pronunciation, rhythm, listening, reading, grammar and writing — at your own pace.</p>
         </div>
         <Button variant="outline" onClick={() => setView({ name: 'progress' })}>
@@ -194,7 +218,7 @@ export function EnglishCoursePanel({ control, active }: { control: StationContro
               key={track.key}
               type="button"
               onClick={() => setView({ name: 'track', key: track.key })}
-              className="flex flex-col gap-3 rounded-card border border-hairline bg-card p-5 text-left transition-colors hover:border-brand"
+              className="flex cursor-pointer flex-col gap-3 rounded-card border border-student-border bg-student-card p-5 text-left shadow-card transition-colors hover:border-student-primary"
             >
               <span className="flex items-center gap-2">
                 <Icon className="h-5 w-5 text-brand" />

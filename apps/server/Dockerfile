@@ -32,6 +32,8 @@ RUN mkdir -p /usr/local/piper/voices \
     && wget -qO /usr/local/piper/voices/en_US.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json \
     && wget -qO /usr/local/piper/voices/en_GB.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium/en_GB-alba-medium.onnx \
     && wget -qO /usr/local/piper/voices/en_GB.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium/en_GB-alba-medium.onnx.json \
+    && wget -qO /usr/local/piper/voices/hi_IN.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx \
+    && wget -qO /usr/local/piper/voices/hi_IN.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx.json \
     && apt-get purge -y --auto-remove wget
 
 # DICTIONARY_DB_PATH points at the persistent lab-data volume rather than

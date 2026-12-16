@@ -113,7 +113,7 @@ export function SpeedReadingPlayer({ activity, attemptId, answers, setAnswer, sp
   if (stage === 'reading') {
     return (
       <div className="space-y-4">
-        <div className="sticky top-0 z-10 flex items-center justify-between rounded-control border border-hairline bg-card/95 px-4 py-2 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-center justify-between rounded-control border border-student-sidebar-border dark-nav-bar bg-student-sidebar text-student-sidebar-ink px-4 py-2 backdrop-blur">
           <span className="flex items-center gap-2 font-mono text-lg" aria-live="off">
             <Timer className="h-4 w-4 text-brand" /> {formatClock(elapsed)}
           </span>

@@ -3,7 +3,7 @@ import { Ear, Mic, MicOff, Radio } from 'lucide-react';
 import { seatLabel, type RoundTableFloor } from '@lab/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Panel } from '../../../components/layout/Panel';
 import { mmss, useNow } from '../../../lib/use-now';
 import type { RoundTableGroupOverview } from '../../../lib/round-table-api';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -71,44 +71,46 @@ export function RoundTableGroupCard({
   const nonChair = group.members.filter((m) => m.stationId !== floor?.chairmanStationId);
 
   return (
-    <Card data-testid={`rt-card-${group.index}`}>
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <CardTitle className="text-base">
-            Group {group.index} <span className="font-normal text-muted-foreground">· {group.topic}</span>
-          </CardTitle>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {floor && <Badge variant={running ? 'success' : 'secondary'}>{floor.phase === 'RUNNING' ? 'Running' : floor.phase === 'PAUSED' ? 'Paused' : 'Armed'}</Badge>}
-            {listening && (
-              <Badge variant={speaking ? 'warning' : 'outline'} className="gap-1">
-                {speaking ? <Mic className="h-3 w-3" /> : <Ear className="h-3 w-3" />}
-                {speaking ? 'You are speaking' : 'You are listening'}
-              </Badge>
-            )}
-            {otherTeacher && <Badge variant="outline">Another instructor is here</Badge>}
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
+    <Panel
+      className="text-sm"
+      title={
+        <span data-testid={`rt-card-${group.index}`}>
+          Group {group.index} <span className="font-normal text-muted-foreground">· {group.topic}</span>
+        </span>
+      }
+      actions={
+        <>
+          {floor && <Badge variant={running ? 'success' : 'secondary'}>{floor.phase === 'RUNNING' ? 'Running' : floor.phase === 'PAUSED' ? 'Paused' : 'Armed'}</Badge>}
+          {listening && (
+            <Badge variant={speaking ? 'warning' : 'outline'} className="gap-1">
+              {speaking ? <Mic className="h-3 w-3" /> : <Ear className="h-3 w-3" />}
+              {speaking ? 'You are speaking' : 'You are listening'}
+            </Badge>
+          )}
+          {otherTeacher && <Badge variant="outline">Another instructor is here</Badge>}
+        </>
+      }
+      bodyClassName="space-y-3 text-sm"
+    >
         {alert?.kind === 'chairman_offline' && (
-          <div data-testid="rt-alert-offline" className="rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-2 text-amber-100">
+          <div data-testid="rt-alert-offline" className="rounded-control border border-[#C89440]/45 bg-[#FFF8EB] px-3 py-2 text-[#6B450E]">
             Chairman disconnected — reassign? The discussion is frozen until you pick a new chairman below.
           </div>
         )}
         {alert?.kind === 'chairman_promoted' && (
-          <div className="rounded-md border border-sky-700/50 bg-sky-950/40 px-3 py-2 text-sky-100">
+          <div className="rounded-control border border-[#84B3C4]/50 bg-[#EFF7FA] px-3 py-2 text-[#164E63]">
             {who(byId.get(alert.stationId))} was made chairman automatically (the previous chairman was offline).
           </div>
         )}
-        {error && <div className="rounded-md bg-destructive/15 px-3 py-2 text-destructive">{error}</div>}
+        {error && <div role="alert" className="rounded-control bg-destructive/12 px-3 py-2 text-destructive">{error}</div>}
 
         {floor ? (
-          <div className="space-y-1 rounded-md bg-muted/40 p-3">
+          <div className="space-y-1 rounded-control bg-muted/40 p-3">
             <p>
               <span className="text-muted-foreground">Chairman:</span> {who(byId.get(floor.chairmanStationId))}
-              {floor.chairmanOffline && <Badge variant="warning" className="ml-2">offline</Badge>}
+              {floor.chairmanOffline && <Badge variant="warning" className="ml-2">Offline</Badge>}
             </p>
-            <p data-testid={`rt-speaker-${group.index}`} className={over ? 'text-amber-400' : ''}>
+            <p data-testid={`rt-speaker-${group.index}`} className={over ? 'font-medium text-[#8B5510] tabular-nums' : 'tabular-nums'}>
               <span className="text-muted-foreground">Speaking:</span>{' '}
               {floor.speakerStationId ? `${who(byId.get(floor.speakerStationId))} · ${mmss(turnMs)}${over ? ' — over the limit' : ''}` : 'no one'}
             </p>
@@ -118,7 +120,7 @@ export function RoundTableGroupCard({
             </p>
           </div>
         ) : (
-          <p className="rounded-md bg-muted/40 p-3 text-muted-foreground">
+          <p className="rounded-control bg-muted/40 p-3 text-muted-foreground">
             {sessionState === 'DRAFT' ? 'Arm the session to start this group.' : 'This discussion is not live.'}
           </p>
         )}
@@ -129,9 +131,17 @@ export function RoundTableGroupCard({
             const isSpeaker = m.stationId === floor?.speakerStationId;
             const talking = listening && speakers.has(`st:${m.stationId}`);
             return (
-              <li key={m.stationId} className={`flex items-center justify-between gap-2 rounded px-2 py-1 ${isSpeaker ? 'bg-emerald-950/50 ring-1 ring-emerald-700' : 'bg-muted/30'}`}>
+              <li
+                key={m.stationId}
+                className={`flex items-center justify-between gap-2 rounded-control px-2.5 py-1.5 ${
+                  isSpeaker ? 'bg-brand-soft ring-1 ring-brand/40 text-foreground' : 'bg-muted/35'
+                }`}
+              >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${talking ? 'animate-pulse bg-emerald-400' : m.online ? 'bg-muted-foreground/40' : 'bg-red-500/70'}`} title={m.online ? 'online' : 'offline'} />
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${talking ? 'bg-status-online' : m.online ? 'bg-muted-foreground/45' : 'bg-destructive/80'}`}
+                    title={m.online ? 'online' : 'offline'}
+                  />
                   <span className="truncate">{who(m)}</span>
                 </span>
                 {isChair && <Badge variant="warning">Chairman</Badge>}
@@ -223,7 +233,6 @@ export function RoundTableGroupCard({
             </Button>
           </div>
         )}
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }

@@ -207,58 +207,60 @@ export function BroadcastPanel({ isAdmin, classId }: { isAdmin: boolean; classId
   const isSaving = recorderState.status === 'saving';
 
   return (
-    <div className="flex h-full flex-wrap content-start items-center justify-between gap-3 rounded-card border border-hairline bg-card p-5 text-foreground">
-      <div className="flex items-center gap-3">
-        <span className={`h-2.5 w-2.5 rounded-full ${live ? 'bg-destructive animate-pulse' : connected ? 'bg-status-online' : 'bg-muted-foreground'}`} />
-        <div>
-          <h2 className="text-[15px] font-semibold leading-snug text-foreground">Classroom broadcast &amp; intercom</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {!connectKey
-              ? 'Start a class to broadcast or talk to students'
-              : !connected
-                ? 'Connecting to broadcast room…'
-                : live
-                  ? 'Broadcasting active to all consoles'
-                  : 'Connected — idle (not broadcasting)'}
-          </p>
+    <div className="flex h-full flex-col justify-between gap-2.5 rounded-card border border-hairline bg-card p-4 text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${live ? 'bg-destructive' : connected ? 'bg-status-online' : 'bg-[#8B9093]'}`} />
+          <div>
+            <h2 className="text-[14px] font-bold leading-snug text-foreground">Classroom broadcast &amp; intercom</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {!connectKey
+                ? 'Start a class to broadcast or talk to students'
+                : !connected
+                  ? 'Connecting to broadcast room…'
+                  : live
+                    ? 'Broadcasting screen and intercom to all consoles'
+                    : 'Connected — idle (not broadcasting)'}
+            </p>
+          </div>
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {!canPlayAudio && (
-          <button
-            type="button"
-            onClick={() => void enableAudio()}
-            className="rounded-control bg-status-pending px-3.5 py-1.5 text-xs font-semibold text-foreground transition hover:opacity-90"
-          >
-            Enable audio
-          </button>
-        )}
-        <button
-          type="button"
-          disabled={!connected}
-          onClick={() => void toggleMic()}
-          className={`rounded-control px-4 py-2 text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${micOn ? 'bg-brand text-brand-ink' : 'border border-input bg-card text-foreground hover:bg-accent'}`}
-        >
-          {micOn ? 'Mic on' : 'Mic off'}
-        </button>
-        {!live ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {!canPlayAudio && (
+            <button
+              type="button"
+              onClick={() => void enableAudio()}
+              className="h-8 rounded-control border border-[#FDE68A] bg-[#FEF3C7] px-3 text-xs font-semibold text-[#78350F] transition-colors hover:bg-[#FDE68A]/60"
+            >
+              Enable audio
+            </button>
+          )}
           <button
             type="button"
             disabled={!connected}
-            onClick={() => void startBroadcast()}
-            className="rounded-control bg-brand px-4 py-2 text-xs font-semibold text-brand-ink transition-all hover:bg-brand-hover disabled:opacity-40 disabled:cursor-not-allowed"
+            onClick={() => void toggleMic()}
+            className={`h-8 rounded-control px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${micOn ? 'bg-brand text-brand-ink hover:bg-brand-hover' : 'border border-input bg-card text-foreground hover:bg-accent'}`}
           >
-            Start broadcast
+            {micOn ? 'Mic on' : 'Mic off'}
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void stopBroadcast()}
-            className="rounded-control bg-destructive px-4 py-2 text-xs font-semibold text-destructive-foreground transition hover:opacity-90"
-          >
-            Stop broadcast
-          </button>
-        )}
+          {!live ? (
+            <button
+              type="button"
+              disabled={!connected}
+              onClick={() => void startBroadcast()}
+              className="h-8 rounded-control bg-brand px-3.5 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Start broadcast
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void stopBroadcast()}
+              className="h-8 rounded-control bg-destructive px-3.5 text-xs font-semibold text-destructive-foreground transition-colors hover:bg-destructive/90"
+            >
+              Stop broadcast
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Live translation — only for a real class (the lab-wide ADMIN
@@ -270,13 +272,13 @@ export function BroadcastPanel({ isAdmin, classId }: { isAdmin: boolean; classId
 
       {/* Recording — a separate control from the broadcast itself (design
           decision: teacher chooses per-recording, not once at start). */}
-      <div className="flex w-full flex-wrap items-center gap-2 border-t border-hairline pt-3">
+      <div className="flex w-full flex-wrap items-center gap-2 border-t border-hairline pt-2.5">
         <button
           type="button"
           disabled={isRecording || isSaving}
           onClick={() => setRecordAudio((v) => !v)}
           title="Include your mic and the shared screen's sound in the recording"
-          className={`rounded-control px-3.5 py-1.5 text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${recordAudio ? 'bg-brand text-brand-ink' : 'border border-input bg-card text-foreground hover:bg-accent'}`}
+          className={`h-8 rounded-control px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${recordAudio ? 'border border-[#B8D0C4] bg-brand-soft text-brand' : 'border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground'}`}
         >
           {recordAudio ? 'Record audio: on' : 'Record audio: off'}
         </button>
@@ -287,7 +289,7 @@ export function BroadcastPanel({ isAdmin, classId }: { isAdmin: boolean; classId
             disabled={!live}
             title={!live ? 'Start the broadcast first' : undefined}
             onClick={() => void toggleRecording()}
-            className="rounded-control bg-destructive px-4 py-2 text-xs font-semibold text-destructive-foreground transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-8 rounded-control border border-[#E3B5AE] bg-card px-3 text-xs font-semibold text-[#8F2617] transition-colors hover:bg-[#FCECE9] disabled:cursor-not-allowed disabled:opacity-45"
           >
             ● Record
           </button>
@@ -295,15 +297,15 @@ export function BroadcastPanel({ isAdmin, classId }: { isAdmin: boolean; classId
 
         {isRecording && (
           <>
-            <span className="flex items-center gap-1.5 rounded-pill bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" />
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-[#F5C2BA] bg-[#FCECE9] px-3 text-xs font-semibold text-[#8F2617] tabular-nums">
+              <span className="h-2 w-2 rounded-full bg-[#B3402E]" aria-hidden />
               REC {formatElapsed(recorderState.startedAt ?? now, now)}
               {recorderState.pendingChunks > 0 && <span className="text-muted-foreground">· uploading…</span>}
             </span>
             <button
               type="button"
               onClick={() => void toggleRecording()}
-              className="rounded-control border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-accent"
+              className="h-8 rounded-control border border-input bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
             >
               ■ Stop recording
             </button>
@@ -315,8 +317,8 @@ export function BroadcastPanel({ isAdmin, classId }: { isAdmin: boolean; classId
         {recorderState.status === 'saved' && (
           <span className="text-xs font-medium text-foreground">
             Recording saved ·{' '}
-            <Link to="/recordings" className="font-semibold underline underline-offset-2">
-              View recordings →
+            <Link to="/recordings" className="font-semibold text-brand underline underline-offset-2">
+              View recordings &rarr;
             </Link>
           </span>
         )}

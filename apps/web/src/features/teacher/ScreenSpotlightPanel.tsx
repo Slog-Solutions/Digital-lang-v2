@@ -61,8 +61,8 @@ export function ScreenSpotlightPanel({
   }, [room, viewerToken]);
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 w-80 overflow-hidden rounded-lg border border-violet-700/50 bg-slate-900 shadow-xl">
-      <header className="flex items-center gap-2 bg-violet-950/60 px-3 py-2 text-xs font-medium text-violet-100">
+    <div className="fixed bottom-4 right-4 z-40 w-80 overflow-hidden rounded-control border border-student-sidebar-border bg-student-sidebar shadow-xl">
+      <header className="flex items-center gap-2 bg-student-sidebar-active px-3 py-2 text-xs font-medium text-student-soft">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />
         Spotlighting {seatNo !== null ? `System ${seatLabel(seatNo)}` : stationId}
       </header>

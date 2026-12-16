@@ -6,21 +6,46 @@ import { TOTAL_SEATS } from '../use-lab-status';
 
 function seatClasses(lifecycle: Lifecycle | undefined, isTeacher: boolean, isSelected: boolean): string {
   const base =
-    'group relative flex aspect-square select-none flex-col items-center justify-center rounded-control border p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed';
+    'group relative flex min-h-[50px] min-w-0 select-none flex-col justify-between rounded-control border px-2 py-1.5 text-left transition-colors focus-visible:outline-none disabled:cursor-not-allowed';
 
-  if (isSelected) return cn(base, 'border-brand bg-brand text-brand-ink', isTeacher && 'border-2');
+  if (isSelected) {
+    return cn(base, 'border-2 border-brand bg-brand-soft text-foreground');
+  }
 
   const colors: Record<Lifecycle, string> = {
-    UNCLAIMED: 'border-dashed border-input bg-transparent text-muted-foreground',
-    OFFLINE: 'border-hairline bg-muted/60 text-muted-foreground/70 hover:bg-muted',
-    READY: 'border-status-info/40 bg-status-info/5 text-foreground hover:bg-status-info/10',
-    ACTIVE: 'border-status-online/50 bg-status-online/10 font-semibold text-foreground hover:bg-status-online/15',
-    JOINING: 'border-status-pending/50 bg-status-pending/10 text-foreground hover:bg-status-pending/15',
-    LOCKED: 'border-brand/40 bg-brand-soft font-semibold text-brand hover:bg-brand-soft/70',
-    ERROR: 'border-status-offline/60 bg-status-offline/10 text-status-offline hover:bg-status-offline/15',
+    UNCLAIMED: 'border-dashed border-hairline bg-[#F8F8F6] text-muted-foreground',
+    OFFLINE: 'border-dashed border-[#D2D6D2] bg-[#F6F7F5] text-muted-foreground hover:border-brand/50',
+    READY: 'border-input bg-card text-foreground hover:border-brand',
+    ACTIVE: 'border-input bg-card text-foreground hover:border-brand',
+    JOINING: 'border-[#FDE68A] bg-[#FFFDF4] text-foreground hover:border-brand',
+    LOCKED: 'border-[#9EBFAF] bg-[#F2F7F4] text-foreground hover:border-brand',
+    ERROR: 'border-[#E3ABA2] bg-[#FDF4F2] text-[#8F2617] hover:border-[#B3402E]',
   };
 
-  return cn(base, lifecycle ? colors[lifecycle] : colors.UNCLAIMED, isTeacher && 'border-2 border-brand');
+  if (isTeacher && !isSelected) {
+    return cn(base, 'border-[1.5px] border-dashed border-brand bg-[#F4F9F6] text-foreground hover:bg-brand-soft/60');
+  }
+
+  return cn(base, lifecycle ? colors[lifecycle] : colors.UNCLAIMED);
+}
+
+function dotClass(lifecycle: Lifecycle | undefined): string {
+  switch (lifecycle) {
+    case 'ACTIVE':
+      return 'bg-status-online';
+    case 'READY':
+      return 'bg-status-info';
+    case 'JOINING':
+      return 'bg-status-pending';
+    case 'LOCKED':
+      return 'bg-brand';
+    case 'ERROR':
+      return 'bg-status-offline';
+    case 'OFFLINE':
+      return 'bg-[#8B9093]';
+    default:
+      return 'bg-[#D0D4D0]';
+  }
 }
 
 function tooltip(station: StationStatusRow | undefined, isAdmin: boolean): string {
@@ -32,112 +57,100 @@ function tooltip(station: StationStatusRow | undefined, isAdmin: boolean): strin
   );
 }
 
-function Badges({ station, selected }: { station: StationStatusRow; selected: boolean }) {
-  return (
-    <>
-      {station.lock && (
-        <span className="absolute left-1.5 top-1.5" title={station.lock.screen ? 'Screen locked' : 'Keyboard & mouse locked'}>
-          {station.lock.screen ? <Lock className="h-2.5 w-2.5" /> : <Keyboard className="h-2.5 w-2.5" />}
-        </span>
-      )}
-      {station.screenSharing && !selected && (
-        <span className="absolute right-1.5 top-1.5" title="Sharing to class">
-          <Tv className="h-2.5 w-2.5" />
-        </span>
-      )}
-      {selected && <Check className="absolute right-1.5 top-1.5 h-3 w-3" aria-hidden />}
-    </>
-  );
-}
-
 export function SeatLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-3 w-3 rounded-[4px] border-2 border-brand" />
-        Teacher
+        <span className="h-2.5 w-2.5 rounded-[2px] border-[1.5px] border-dashed border-brand" aria-hidden />
+        Teacher (T)
       </span>
       {SEAT_STATES.filter((s) => s.key !== 'NONE').map((s) => (
         <span key={s.key} className="inline-flex items-center gap-1.5">
-          <span className={cn('h-2 w-2 rounded-full', s.dot)} />
+          <span className={cn('h-2 w-2 rounded-full', s.dot)} aria-hidden />
           {s.label}
         </span>
       ))}
-      <span className="inline-flex items-center gap-1.5">
-        <Lock className="h-3 w-3" /> Screen lock
+      <span className="inline-flex items-center gap-1">
+        <Lock className="h-3 w-3" aria-hidden /> Screen lock
       </span>
-      <span className="inline-flex items-center gap-1.5">
-        <Keyboard className="h-3 w-3" /> Input lock
+      <span className="inline-flex items-center gap-1">
+        <Keyboard className="h-3 w-3" aria-hidden /> Input lock
       </span>
-      <span className="inline-flex items-center gap-1.5">
-        <Tv className="h-3 w-3" /> Sharing
+      <span className="inline-flex items-center gap-1">
+        <Tv className="h-3 w-3" aria-hidden /> Sharing
       </span>
     </div>
   );
 }
 
 /**
- * The 41-seat grid plus any registered-but-unnumbered stations. Click toggles
- * a seat; Shift+click extends from the last clicked seat.
+ * 41 numbered classroom seats (T = internal seat 1, 1–40 = internal seats 2–41).
+ * Unassigned workstations live separately in UnclaimedStationsPanel so they
+ * never spill extra trailing tiles into the floor grid.
  */
 export function SeatGrid({
   bySeat,
-  unclaimed,
   selected,
   isAdmin,
   onSeatClick,
 }: {
-  bySeat: Map<number | null, StationStatusRow>;
-  unclaimed: StationStatusRow[];
+  bySeat: ReadonlyMap<number, StationStatusRow>;
   selected: Set<string>;
   isAdmin: boolean;
   onSeatClick: (stationId: string, seatNo: number | null, shift: boolean) => void;
 }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(64px,1fr))] sm:gap-2">
+    <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-8" role="group" aria-label="Classroom seat grid">
       {Array.from({ length: TOTAL_SEATS }, (_, i) => i + 1).map((seatNo) => {
         const station = bySeat.get(seatNo);
         const isTeacher = seatNo === 1;
         const isSelected = !!station && selected.has(station.stationId);
+        const label = seatLabel(seatNo);
+        const subText = !station
+          ? 'Unassigned'
+          : station.currentUser
+            ? station.currentUser.fullName
+            : station.lifecycle === 'OFFLINE'
+              ? 'Offline'
+              : station.hostname;
+
         return (
           <button
             key={seatNo}
             type="button"
             disabled={!station}
             aria-pressed={isSelected}
-            aria-label={`Seat ${seatLabel(seatNo)}${station?.currentUser ? `, ${station.currentUser.fullName}` : ''}`}
+            aria-label={`Seat ${label}${isTeacher ? ' (Teacher host)' : ''}${station?.currentUser ? `, ${station.currentUser.fullName}` : ''}`}
             onClick={(e) => station && onSeatClick(station.stationId, seatNo, e.shiftKey)}
             className={seatClasses(station?.lifecycle, isTeacher, isSelected)}
             title={tooltip(station, isAdmin)}
           >
-            <span className="text-xs font-semibold leading-none">{seatLabel(seatNo)}</span>
-            {station?.currentUser && (
-              <span className="mt-1 max-w-full truncate px-1 text-[10px] font-medium leading-tight opacity-80">
-                {station.currentUser.fullName.split(' ')[0]}
+            <div className="flex items-center justify-between gap-1">
+              <span className="inline-flex items-center gap-1">
+                <span className={cn('h-2 w-2 shrink-0 rounded-full', dotClass(station?.lifecycle))} aria-hidden />
+                <span className={cn('text-xs font-bold leading-none tabular-nums', !station && 'text-muted-foreground')}>
+                  {label}
+                </span>
+                {isTeacher && (
+                  <span className="rounded-[3px] bg-brand px-1 py-px text-[9px] font-bold uppercase tracking-[0.04em] text-brand-ink">
+                    Host
+                  </span>
+                )}
               </span>
-            )}
-            {/* The PC's own name, so it's obvious which physical machine holds this seat. */}
-            {station && (
-              <span className="mt-0.5 max-w-full truncate px-1 font-mono text-[9px] leading-tight opacity-60">{station.hostname}</span>
-            )}
-            {station && <Badges station={station} selected={isSelected} />}
-          </button>
-        );
-      })}
-
-      {unclaimed.map((station) => {
-        const isSelected = selected.has(station.stationId);
-        return (
-          <button
-            key={station.stationId}
-            type="button"
-            aria-pressed={isSelected}
-            onClick={(e) => onSeatClick(station.stationId, null, e.shiftKey)}
-            className={seatClasses(station.lifecycle, false, isSelected)}
-            title={`${station.hostname} · ${station.appVersion ?? 'unknown version'} · not assigned a seat`}
-          >
-            <span className="max-w-full truncate px-1 text-center text-[9px] font-semibold leading-tight">{station.hostname}</span>
-            <Badges station={station} selected={isSelected} />
+              {station && (
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-brand">
+                  {station.lock &&
+                    (station.lock.screen ? (
+                      <Lock className="h-2.5 w-2.5" aria-label="Screen locked" />
+                    ) : (
+                      <Keyboard className="h-2.5 w-2.5" aria-label="Input locked" />
+                    ))}
+                  {station.screenSharing && <Tv className="h-2.5 w-2.5" aria-label="Sharing to class" />}
+                  {isSelected && <Check className="h-2.5 w-2.5" aria-hidden />}
+                </span>
+              )}
+            </div>
+            <span className="mt-1 block w-full truncate text-[10px] leading-tight text-muted-foreground">{subText}</span>
           </button>
         );
       })}

@@ -18,12 +18,87 @@ export interface AttemptSection {
   percentage: number;
 }
 
+export interface AttemptWrittenIssue {
+  ruleName: string;
+  category: string;
+  original: string;
+  suggestion: string;
+  explanation: string;
+}
+
+export interface AttemptWrittenRubricItem {
+  label: string;
+  score: number;
+  maxScore: number;
+}
+
+export interface AttemptRoutineValidation {
+  isRoutine: boolean;
+  verdict: 'Verified Morning Routine' | 'Not a Routine';
+  confidenceScore: number;
+  detectedActivities: string[];
+  detectedTimeExpressions: string[];
+  reason: string;
+}
+
+export interface AttemptVoiceResponse {
+  questionIndex: number;
+  questionPrompt: string;
+  writtenAnswer?: string;
+  audioDataUrl?: string;
+  durationSeconds?: number;
+  isSimulated?: boolean;
+  score?: number;
+  grade?: string;
+}
+
+export interface AttemptWrittenSubmission {
+  taskType: string;
+  prompt?: string;
+  submittedText: string;
+  correctedText?: string;
+  wordCount: number;
+  sentenceCount?: number;
+  connectorsUsed?: string[];
+  rubricBreakdown?: AttemptWrittenRubricItem[];
+  grammarAccuracy?: number;
+  grammarScore?: number;
+  cefrEstimate?: string;
+  issueCount?: number;
+  issues?: AttemptWrittenIssue[];
+  strengths?: string[];
+  improvements?: string[];
+  routineCheck?: AttemptRoutineValidation;
+  voiceResponses?: AttemptVoiceResponse[];
+}
+
+export interface AttemptItemResponseView {
+  order: number;
+  prompt: string;
+  given: string | null;
+  correctAnswer: string | null;
+  correct: boolean | null;
+  score: number | null;
+  section?: string | null;
+  explanation?: string | null;
+  recordingId?: string | null;
+}
+
+export interface AttemptRecordingView {
+  id: string;
+  kind: string;
+  durationMs: number | null;
+  createdAt: string;
+}
+
 export interface AttemptView {
   id: string;
   source: 'EXERCISE' | 'LINGO' | 'LEGACY';
   title: string;
   category: string;
   status: 'COMPLETED' | 'IN_PROGRESS';
+  attemptStatus?: string | null;
+  exerciseType?: string | null;
   percentage: number | null;
   score: number | null;
   total: number | null;
@@ -38,9 +113,24 @@ export interface AttemptView {
   weakAreas: string[];
   recommendations: string | null;
   teacherNotes: string | null;
-  override: { oldScore: number | null; newScore: number; reason: string } | null;
+  override: {
+    oldScore: number | null;
+    newScore: number;
+    maxScore?: number | null;
+    grade?: string | null;
+    reason: string;
+    teacherAnswer?: string | null;
+  } | null;
   errorCount: number;
   errors: AttemptError[];
+  spaceId?: string | null;
+  spaceName?: string | null;
+  unitName?: string | null;
+  paperType?: string | null;
+  cefrLevel?: string | null;
+  writtenSubmission?: AttemptWrittenSubmission | null;
+  responses?: AttemptItemResponseView[];
+  recordings?: AttemptRecordingView[];
 }
 
 export interface StudentSummary {
@@ -165,6 +255,15 @@ export interface StudentReport {
     attempts: number;
     bestPercentage: number | null;
     lastSubmittedAt: string | null;
+    prompt?: string | null;
+    instructions?: string | null;
+    latestAttemptId?: string | null;
+    attemptStatus?: string | null;
+    marks?: number | null;
+    maxMarks?: number | null;
+    grade?: string | null;
+    remarks?: string | null;
+    teacherAnswer?: string | null;
   }>;
   liveActivities: LiveActivity[];
   dictionary: {

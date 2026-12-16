@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { classroomApi } from '../../lib/classroom-api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Panel } from '../../components/layout/Panel';
 import { CopyButton } from '@/components/ui/copy-button';
+import { ConfirmDialog } from '../lab/class-control/dialogs';
 
 /**
  * "Start Live Class" (ClassDetailPage) — the batch-scoped counterpart to
@@ -25,6 +26,7 @@ import { CopyButton } from '@/components/ui/copy-button';
 export function LiveClassCard({ classId, batchName }: { classId: string; batchName: string }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
 
   const { data: currentClass, isLoading } = useQuery({ queryKey: ['classroom', 'current'], queryFn: classroomApi.current });
 
@@ -55,14 +57,11 @@ export function LiveClassCard({ classId, batchName }: { classId: string; batchNa
   const isOtherClass = isActive && currentClass!.batchId !== classId;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Live Class</CardTitle>
-        <CardDescription>
-          Start this class live so every enrolled student who is signed in — now or later — joins automatically, with no code to type.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <Panel
+      title="Live Class"
+      description="Start this class live so every enrolled student who is signed in — now or later — joins automatically, with no code to type."
+      bodyClassName="space-y-3"
+    >
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : isThisClass ? (
@@ -70,22 +69,17 @@ export function LiveClassCard({ classId, batchName }: { classId: string; batchNa
             <div className="flex items-center gap-2">
               <div>
                 <p className="text-xs text-muted-foreground">Live class code</p>
-                <p className="font-mono text-lg font-semibold text-primary">{currentClass!.code}</p>
+                <p className="font-mono text-lg font-semibold text-brand tabular-nums">{currentClass!.code}</p>
               </div>
               <CopyButton value={currentClass!.code} label="live class code" />
             </div>
-            <Badge variant="success">{currentClass!.memberCount} joined</Badge>
+            <Badge variant="success" className="tabular-nums">{currentClass!.memberCount} joined</Badge>
             <Button
               variant="destructive"
               size="sm"
               className="ml-auto"
               disabled={end.isPending}
-              onClick={() => {
-                const count = currentClass!.memberCount;
-                if (window.confirm(`This signs out all ${count} student${count === 1 ? '' : 's'}. End the live class?`)) {
-                  end.mutate(currentClass!.id);
-                }
-              }}
+              onClick={() => setConfirmEndOpen(true)}
             >
               {end.isPending ? 'Ending…' : 'End live class'}
             </Button>
@@ -93,7 +87,7 @@ export function LiveClassCard({ classId, batchName }: { classId: string; batchNa
         ) : (
           <>
             {isOtherClass && (
-              <p className="text-xs text-status-pending">
+              <p className="text-xs text-[#7A5011]">
                 You have a different live session running (&quot;{currentClass!.title}&quot;). Starting this one extends it to also
                 auto-join {batchName} — students already in it stay connected.
               </p>
@@ -103,8 +97,23 @@ export function LiveClassCard({ classId, batchName }: { classId: string; batchNa
             </Button>
           </>
         )}
-        {error && <p className="text-sm text-destructive">{error}</p>}
-      </CardContent>
-    </Card>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+        <ConfirmDialog
+          open={confirmEndOpen}
+          onOpenChange={setConfirmEndOpen}
+          title="End live class?"
+          description={
+            currentClass
+              ? `This signs out all ${currentClass.memberCount} student${currentClass.memberCount === 1 ? '' : 's'} currently in the live class.`
+              : ''
+          }
+          confirmLabel="End live class"
+          destructive
+          onConfirm={async () => {
+            if (currentClass) await end.mutateAsync(currentClass.id);
+          }}
+        />
+    </Panel>
   );
 }

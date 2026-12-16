@@ -64,8 +64,8 @@ export function StudentClassDetail({
 
   const data = history.data;
   return (
-    <div className="w-full max-w-3xl space-y-4">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+    <div className="w-full max-w-5xl space-y-4">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-medium text-student-primary hover:underline cursor-pointer">
         <ArrowLeft className="h-4 w-4" /> My Classes
       </button>
 
@@ -85,7 +85,7 @@ export function StudentClassDetail({
           </div>
 
           {data.classRecordings.length > 0 && (
-            <Card>
+            <Card className="rounded-card border-student-border bg-student-card shadow-card">
               <CardHeader>
                 <CardTitle className="text-base">Class recording</CardTitle>
                 <CardDescription>Recorded by your teacher — the whole class, not just your own turn.</CardDescription>
@@ -98,7 +98,7 @@ export function StudentClassDetail({
             </Card>
           )}
 
-          <Card>
+          <Card className="rounded-card border-student-border bg-student-card shadow-card">
             <CardHeader>
               <CardTitle className="text-base">Class activities</CardTitle>
               <CardDescription>Live activities you took part in during this class.</CardDescription>

@@ -229,7 +229,7 @@ export class AssessmentsService {
       where: { exerciseId: id, assignmentId: { in: assignments.map((a) => a.id) } },
       include: {
         itemResponses: { orderBy: { order: 'asc' }, select: { itemId: true, given: true, correct: true } },
-        scoreOverride: { select: { newScore: true, reason: true } },
+        scoreOverride: { select: { newScore: true, maxScore: true, grade: true, reason: true, teacherAnswer: true } },
       },
       orderBy: { startedAt: 'desc' },
     });
@@ -430,7 +430,14 @@ export class AssessmentsService {
     if (attempt.status === AttemptStatus.IN_PROGRESS) {
       throw new BadRequestException('The student has not submitted this test yet');
     }
-    return this.gradebook.override(requester.id, { attemptId, newScore: dto.score, reason: dto.feedback || NO_WRITTEN_FEEDBACK });
+    return this.gradebook.override(requester.id, {
+      attemptId,
+      newScore: dto.score,
+      reason: dto.feedback || NO_WRITTEN_FEEDBACK,
+      ...(dto.maxScore !== undefined ? { maxScore: dto.maxScore } : {}),
+      ...(dto.grade !== undefined ? { grade: dto.grade } : {}),
+      ...(dto.teacherAnswer !== undefined ? { teacherAnswer: dto.teacherAnswer } : {}),
+    });
   }
 
   // ---- Authoring ----------------------------------------------------------

@@ -1,466 +1,595 @@
-import { useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Minus, MonitorCog } from 'lucide-react';
-import { getActivity, hasActivity } from '@lab/shared/activities';
-import type { ActivityType } from '@lab/shared';
+import { ArrowRight, Check, ChevronDown, CircleAlert, CircleCheck, CloudOff, WifiOff } from 'lucide-react';
 import { classroomApi } from '../../lib/classroom-api';
 import { gradebookApi, type AttemptRow } from '../../lib/gradebook-api';
+import { stationsApi } from '../../lib/stations-api';
 import { queryKeys } from '../../lib/query-keys';
 import { useAuthStore } from '../../stores/auth-store';
-import { PageTitle } from '@/components/layout/PageTitle';
-import { Panel } from '@/components/layout/Panel';
-import { ChartLegend, ColumnChart, LineChart, RadarChart, RadialRings, SparkBars, SparkLine } from '@/components/charts/charts';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { useLabConnectionDrawerStore } from '../../app/TeacherLayout';
 import { cn } from '@/lib/utils';
-import illustrationUrl from '@/assets/illustrations/mobile-login.svg';
 import { STUDENT_SEATS, TOTAL_SEATS, useLabStatus } from './use-lab-status';
+import {
+  activityCategoryLabel,
+  avatarColorClass,
+  formatRelativeSubmissionTime,
+  formatSubmissionDateTime,
+  SCORE_PERIOD_LABELS,
+  scorePercent,
+  studentInitials,
+  type CategoryScoreSummary,
+  type ScorePeriod,
+} from './gradebook-summary';
+import { ClassStatusBar } from '@/components/lab/ClassStatusBar';
+import { LabSeatMap } from '@/components/lab/LabSeatMap';
+import { LabOccupancyChart, type OccupancyPeriodMinutes } from '@/components/lab/LabOccupancyChart';
+import { LabReadiness } from '@/components/lab/LabReadiness';
+import { SeatDetailsDrawer } from '@/components/lab/SeatDetailsDrawer';
+import { UnassignedDevicesDrawer } from '@/components/lab/UnassignedDevicesDrawer';
+import { RecentSubmissions } from '@/components/lab/RecentSubmissions';
+import { AverageScores } from '@/components/lab/AverageScores';
+import { DrawerDataLine, LabDrawer } from '@/components/lab/LabDrawer';
 
-const DAYS = 14;
-const DAY_MS = 86_400_000;
-const TREND_WINDOW_MS = 10 * 60_000;
+type RightPanelMode = 'overview' | OccupancyPeriodMinutes;
 
-// The four scored test types, always shown on the radar in this order.
-const TEST_TYPES = ['VOCABULARY_TEST', 'WRITING_TEST', 'LISTENING_TEST', 'READING_TEST'] as const;
+type ActiveDrawer =
+  | { kind: 'seat'; seatNo: number }
+  | { kind: 'devices' }
+  | { kind: 'connection' }
+  | { kind: 'submission'; attempt: AttemptRow }
+  | { kind: 'category'; category: CategoryScoreSummary; period: ScorePeriod }
+  | null;
 
-function activityLabel(type: string): string {
-  return hasActivity(type as ActivityType) ? getActivity(type as ActivityType).label : type;
-}
-
-/** Final percentage for a submitted attempt — an override wins over the raw score. */
-function scorePercent(a: AttemptRow): number | null {
-  const raw = a.scoreOverride?.newScore ?? a.rawScore;
-  if (raw === null || !a.maxScore) return null;
-  return Math.round((raw / a.maxScore) * 100);
-}
-
-function startOfDay(t: number): number {
-  const d = new Date(t);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
-const dayFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
-const dayNumFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric' });
-const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-
-function relativeTime(iso: string): string {
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs} h ago`;
-  return dayFmt.format(new Date(iso));
-}
-
-type Delta = { text: string; dir: 'up' | 'down' | 'flat' } | null;
-
-/** Stat card with a sparkline: label, big figure, change vs a baseline, and the trend. */
-function TrendCard({
-  label,
-  value,
-  unit,
-  delta,
-  caption,
-  chart,
-}: {
-  label: string;
-  value: ReactNode;
-  unit?: string;
-  delta: Delta;
-  caption: string;
-  chart: ReactNode;
-}) {
-  const DeltaIcon = delta?.dir === 'up' ? ArrowUp : delta?.dir === 'down' ? ArrowDown : Minus;
-  return (
-    <section className="flex h-full flex-col justify-between rounded-card border border-hairline bg-card p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
-      <div className="mt-3 flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="flex items-baseline gap-1.5">
-            <span className="text-[2rem] font-bold leading-none tracking-tight text-foreground tabular-nums">{value}</span>
-            {unit && <span className="text-sm font-medium text-muted-foreground">{unit}</span>}
-          </p>
-          <p className="mt-4 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-            {delta && (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-0.5 font-semibold',
-                  delta.dir === 'up' ? 'text-status-online' : delta.dir === 'down' ? 'text-status-offline' : 'text-muted-foreground',
-                )}
-              >
-                <DeltaIcon className="h-3.5 w-3.5" aria-hidden />
-                {delta.text}
-              </span>
-            )}
-            <span className="truncate">{caption}</span>
-          </p>
-        </div>
-        {chart}
-      </div>
-    </section>
-  );
-}
+const TEACHER_DRAWER_LABEL: Record<string, string> = {
+  online: 'Online',
+  offline: 'Offline',
+  locked: 'Locked',
+  error: 'Connection error',
+  joining: 'Joining',
+  unregistered: 'Unregistered',
+  unknown: 'Unknown',
+};
 
 /**
- * Lab control — the read-mostly overview: what the lab looks like right
- * now, how it has moved over the last hour, and how students are doing.
- * Everything you *do* to seats lives on Class control.
+ * Lab control — approved institutional overview matching Lab-Control.html:
+ * integrated ClassStatusBar, 40-seat classroom floor map (internal seats 2–41)
+ * + Teacher Host T (internal seat 1), live Occupancy chart / Standby Readiness,
+ * single-source-of-truth device counts, UnassignedDevicesDrawer, RecentSubmissions,
+ * and AverageScores.
  */
 export function LabOverviewPage() {
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === 'ADMIN';
   const lab = useLabStatus();
-  const { data: currentClass } = useQuery({ queryKey: ['classroom', 'current'], queryFn: classroomApi.current });
-  const { data: attempts, isLoading: attemptsLoading } = useQuery({
+  const setHeaderConnectionHandler = useLabConnectionDrawerStore((s) => s.setHandler);
+
+  const { data: currentClass, refetch: refetchClass } = useQuery({
+    queryKey: ['classroom', 'current'],
+    queryFn: classroomApi.current,
+    refetchInterval: 15_000,
+  });
+
+  const {
+    data: attempts,
+    isLoading: attemptsLoading,
+    isError: attemptsError,
+    refetch: refetchAttempts,
+  } = useQuery({
     queryKey: queryKeys.gradebookAttempts({}),
     queryFn: () => gradebookApi.listAttempts({}),
     refetchInterval: 60_000,
   });
 
   const classLive = currentClass?.state === 'ACTIVE';
-  const attentionCount = lab.errorCount + lab.unclaimed.length;
-  const firstName = user?.fullName?.split(/\s+/)[0] ?? 'there';
+  const [manualPeriod, setManualPeriod] = useState<RightPanelMode | null>(null);
+  const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
+  const [drawer, setDrawer] = useState<ActiveDrawer>(null);
+  const [reconnecting, setReconnecting] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
-  const submissions = useMemo(() => {
-    const submitted = (attempts ?? []).filter((a) => a.submittedAt);
-    const today = startOfDay(Date.now());
-    const firstDay = today - (DAYS - 1) * DAY_MS;
-    const perDay = Array.from({ length: DAYS }, (_, i) => {
-      const day = firstDay + i * DAY_MS;
-      return { key: String(day), label: dayNumFmt.format(day), detail: weekdayFmt.format(day), value: 0 };
-    });
-    for (const a of submitted) {
-      const idx = Math.floor((startOfDay(new Date(a.submittedAt!).getTime()) - firstDay) / DAY_MS);
-      if (idx >= 0 && idx < DAYS) perDay[idx]!.value++;
+  const periodMenuRef = useRef<HTMLDivElement>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const prevClassLiveRef = useRef<boolean | null>(null);
+
+  // Reset manual period preference when classroom transitions between Live <-> Standby
+  useEffect(() => {
+    if (prevClassLiveRef.current !== null && prevClassLiveRef.current !== classLive) {
+      setManualPeriod(null);
     }
-    const thisWeek = perDay.slice(7).reduce((n, d) => n + d.value, 0);
-    const lastWeek = perDay.slice(0, 7).reduce((n, d) => n + d.value, 0);
+    prevClassLiveRef.current = classLive;
+  }, [classLive]);
 
-    const byType = new Map<string, { sum: number; n: number }>();
-    for (const a of submitted) {
-      const pct = scorePercent(a);
-      if (pct === null) continue;
-      const cur = byType.get(a.exercise.type) ?? { sum: 0, n: 0 };
-      byType.set(a.exercise.type, { sum: cur.sum + pct, n: cur.n + 1 });
-    }
-    const radar = TEST_TYPES.map((type) => {
-      const t = byType.get(type);
-      return { key: type, label: activityLabel(type).replace(/ Test$/, ''), value: t ? Math.round(t.sum / t.n) : null, n: t?.n ?? 0 };
-    });
+  useEffect(() => {
+    setHeaderConnectionHandler(() => setDrawer({ kind: 'connection' }));
+    return () => setHeaderConnectionHandler(null);
+  }, [setHeaderConnectionHandler]);
 
-    const scored = submitted.map(scorePercent).filter((p): p is number => p !== null);
-    return {
-      perDay,
-      thisWeek,
-      lastWeek,
-      radar,
-      overallAvg: scored.length ? Math.round(scored.reduce((n, p) => n + p, 0) / scored.length) : null,
-      recent: [...submitted].sort((a, b) => b.submittedAt!.localeCompare(a.submittedAt!)).slice(0, 6),
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    if (!periodMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (!periodMenuRef.current?.contains(e.target as Node)) setPeriodMenuOpen(false);
     };
-  }, [attempts]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPeriodMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [periodMenuOpen]);
 
-  // Online now vs the reading closest to 10 minutes ago.
-  const onlineDelta: Delta = useMemo(() => {
-    const h = lab.history;
-    if (h.length < 2) return null;
-    const latest = h[h.length - 1]!;
-    const base = h.find((s) => s.x >= latest.x - TREND_WINDOW_MS) ?? h[0]!;
-    if (base === latest) return null;
-    const diff = latest.online - base.online;
-    return { text: diff === 0 ? 'no change' : `${diff > 0 ? '+' : ''}${diff}`, dir: diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat' };
-  }, [lab.history]);
+  const showToast = useCallback((text: string) => {
+    setToast(text);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+  }, []);
 
-  const weekDelta: Delta =
-    submissions.lastWeek === 0
-      ? submissions.thisWeek > 0
-        ? { text: 'new', dir: 'up' }
-        : null
-      : (() => {
-          const pct = Math.round(((submissions.thisWeek - submissions.lastWeek) / submissions.lastWeek) * 100);
-          return { text: `${Math.abs(pct)}%`, dir: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat' };
-        })();
+  const handleReconnect = useCallback(async () => {
+    setReconnecting(true);
+    try {
+      await Promise.all([lab.reconnect(), refetchClass()]);
+    } finally {
+      setReconnecting(false);
+    }
+  }, [lab, refetchClass]);
 
-  const latest = lab.history[lab.history.length - 1];
-  const hasScores = submissions.radar.some((r) => r.value !== null);
+  const handleAssignSeat = useCallback(
+    async (stationId: string, seatNo: number) => {
+      await stationsApi.assignSeat({ stationId, seatNo });
+      await lab.refetch();
+      const station = lab.rows.get(stationId);
+      const seatName = seatNo === 1 ? 'Teacher (T)' : `Seat ${String(seatNo - 1).padStart(2, '0')}`;
+      showToast(`${station?.hostname ?? 'Device'} assigned to ${seatName}`);
+    },
+    [lab, showToast],
+  );
+
+  const effectiveMode: RightPanelMode = manualPeriod ?? (classLive ? 30 : 'overview');
+  const showReadiness = !lab.connectionLost && effectiveMode === 'overview';
+  const occHeading = lab.connectionLost || effectiveMode !== 'overview' ? 'Occupancy' : 'Lab readiness';
+  const periodLabel = effectiveMode === 'overview' ? 'Overview' : `Last ${effectiveMode} min`;
+
+  const periodOptions: Array<{ value: RightPanelMode; label: string }> = [
+    ...(!classLive ? [{ value: 'overview' as const, label: 'Overview' }] : []),
+    { value: 15, label: 'Last 15 min' },
+    { value: 30, label: 'Last 30 min' },
+    { value: 60, label: 'Last 60 min' },
+  ];
+
+  const metrics = [
+    {
+      value: lab.connectionLost ? '—' : lab.seatedCount,
+      max: STUDENT_SEATS,
+      label: 'Seats occupied',
+      barColor: '#14745B',
+      title: 'Student seats with a signed-in student (max 40).',
+    },
+    {
+      value: lab.connectionLost ? '—' : lab.onlineCount,
+      max: TOTAL_SEATS,
+      label: 'Stations online',
+      barColor: '#6886B2',
+      title: 'Mapped stations online including the teacher host (max 41). Unassigned devices excluded.',
+    },
+  ];
+
+  const unassignedOnlineCount = lab.connectedUnassignedCount;
 
   return (
     <div>
-      <PageTitle
-        title="Lab control"
-        subtitle={`Overview of all ${TOTAL_SEATS} consoles · live over the control socket`}
-        breadcrumbs={[{ label: 'Digital Language Lab', to: '/dashboard' }, { label: 'Lab control' }]}
-        actions={
-          <Button asChild size="sm">
-            <Link to="/class-control">
-              <MonitorCog />
-              Open class control
-            </Link>
-          </Button>
-        }
+      {/* Main Band: Class Status Strip + Seat Map + Occupancy / Readiness */}
+      <div className="lab-surface">
+        <ClassStatusBar
+          currentClass={currentClass}
+          connectionLost={lab.connectionLost}
+          totalConnectedDevices={lab.totalConnectedDevices}
+          onReconnect={() => void handleReconnect()}
+          reconnecting={reconnecting}
+        />
+
+        <div className="lab-split">
+          <LabSeatMap
+            bySeat={lab.bySeat}
+            teacher={lab.teacher}
+            connectionLost={lab.connectionLost}
+            studentStateCounts={lab.studentStateCounts}
+            onSelectSeat={(seatNo) => setDrawer({ kind: 'seat', seatNo })}
+          />
+
+          <section className="lab-split-pane" aria-labelledby="occupancy-panel-title">
+            <div className="flex min-h-[32px] items-center justify-between gap-2">
+              <h2
+                id="occupancy-panel-title"
+                className="text-[clamp(16px,1.24vw,20px)] font-[645] leading-[1.25] tracking-[-0.03em] text-[#182922] max-[650px]:text-[15px] max-[379px]:text-[14px]"
+              >
+                {occHeading}
+              </h2>
+
+              <div ref={periodMenuRef} className="relative">
+                <button
+                  type="button"
+                  disabled={lab.connectionLost}
+                  aria-haspopup="menu"
+                  aria-expanded={periodMenuOpen}
+                  onClick={() => setPeriodMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-[6px] whitespace-nowrap rounded-[6px] border border-[#E3E8E4] px-[9px] py-[6px] min-[1470px]:px-[10px] text-[12px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] font-[470] text-[#46594F] transition-colors duration-150 hover:bg-[#E7EEEA] hover:text-[#0B473B] disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent disabled:hover:text-[#46594F]"
+                >
+                  <span>{periodLabel}</span>
+                  <ChevronDown className="h-[14px] w-[14px] stroke-[1.75]" aria-hidden />
+                </button>
+
+                {periodMenuOpen && !lab.connectionLost && (
+                  <div
+                    role="menu"
+                    aria-label="Occupancy range"
+                    className="lab-menu-popover absolute right-0 top-full z-30 mt-[7px] min-w-[164px] rounded-[11px] border border-[#DAE3DD] bg-white p-[6px] text-[#182922] shadow-[0_8px_34px_rgba(8,40,27,0.1)]"
+                  >
+                    {periodOptions.map((opt) => (
+                      <button
+                        key={String(opt.value)}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setManualPeriod(opt.value);
+                          setPeriodMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-[10px] rounded-[6px] px-[12px] py-[9px] text-left text-[13px] transition-colors duration-150 hover:bg-[#F6F8F6]"
+                      >
+                        <span>{opt.label}</span>
+                        {effectiveMode === opt.value && <Check className="ml-auto h-4 w-4 text-[#14745B]" aria-hidden />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Two Primary Counts */}
+            <div className="mt-[clamp(12px,1.7vh,21px)] grid grid-cols-2 gap-[10px] max-[790px]:mt-[12px] max-[1000px]:grid-cols-[auto_1fr] max-[1000px]:gap-[48px] max-[650px]:gap-[26px] max-[575px]:grid-cols-2 max-[575px]:gap-[12px]">
+              {metrics.map((m) => (
+                <div key={m.label} title={m.title}>
+                  <p className="flex items-center gap-[7px] whitespace-nowrap text-[12.5px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] min-[1001px]:max-[1200px]:text-[11.5px] max-[575px]:gap-[5px] max-[575px]:text-[11px] text-[#56645E]">
+                    <i className="inline-block h-[3px] w-[14px] rounded-[5px]" style={{ backgroundColor: m.barColor }} aria-hidden />
+                    <span>{m.label}</span>
+                  </p>
+                  <div className="text-[clamp(27px,2.2vw,39px)] font-[600] leading-[1.25] tracking-[-0.045em] text-[#182922] tabular-nums">
+                    {m.value}
+                    <small className="ml-[4px] text-[15px] font-[450] tracking-[-0.015em] text-[#718078]">/ {m.max}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Chart, Readiness, or Connection Failure Body */}
+            <div className="my-[14px] mb-[13px] flex min-h-[clamp(98px,14vh,158px)] flex-1 flex-col justify-center max-[790px]:my-[11px] max-[790px]:mb-[13px] max-[1750px]:my-[14px] min-[1750px]:my-[22px] max-[1000px]:min-h-[145px] max-[650px]:min-h-[120px]">
+              {lab.connectionLost ? (
+                <div className="flex min-h-[92px] flex-1 items-center justify-center gap-[10px] py-[14px] text-[13px] text-[#5B6964]">
+                  <CloudOff className="h-[18px] w-[18px] shrink-0 stroke-[1.75]" aria-hidden />
+                  <span>Live readings unavailable</span>
+                </div>
+              ) : showReadiness ? (
+                <LabReadiness
+                  assignedOnlineCount={lab.onlineCount}
+                  connectedUnassignedCount={unassignedOnlineCount}
+                  totalConnectedDevices={lab.totalConnectedDevices}
+                />
+              ) : (
+                <LabOccupancyChart
+                  history={lab.history}
+                  periodMinutes={effectiveMode === 'overview' ? 30 : effectiveMode}
+                />
+              )}
+            </div>
+
+            {/* Bottom Attention / Readiness Banner */}
+            <div className="mt-auto">
+              {lab.connectionLost ? (
+                <button
+                  type="button"
+                  onClick={() => setDrawer({ kind: 'connection' })}
+                  className="flex min-h-[40px] w-full items-center gap-[8px] rounded-[7px] bg-[#FCF5E7] px-[12px] py-[9px] text-left text-[12.5px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] min-[1001px]:max-[1200px]:px-[8px] min-[1001px]:max-[1200px]:text-[12px] font-[520] text-[#805118] transition-colors duration-150 hover:bg-[#FAEDD2]"
+                >
+                  <WifiOff className="h-4 w-4 shrink-0 stroke-[1.75]" aria-hidden />
+                  <span className="flex-1 text-left">Waiting for station data</span>
+                  <b className="inline-flex items-center gap-[6px] text-[12px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] font-[620]">
+                    Details <ArrowRight className="h-[15px] w-[15px] stroke-[1.75]" aria-hidden />
+                  </b>
+                </button>
+              ) : unassignedOnlineCount > 0 || lab.disconnectedUnassignedCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setDrawer({ kind: 'devices' })}
+                  className="flex min-h-[40px] w-full items-center gap-[8px] rounded-[7px] bg-[#FCF5E7] px-[12px] py-[9px] text-left text-[12.5px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] min-[1001px]:max-[1200px]:px-[8px] min-[1001px]:max-[1200px]:text-[12px] font-[520] text-[#805118] transition-colors duration-150 hover:bg-[#FAEDD2]"
+                >
+                  <CircleAlert className="h-4 w-4 shrink-0 stroke-[1.75]" aria-hidden />
+                  <span className="flex-1 text-left tabular-nums">
+                    {unassignedOnlineCount > 0
+                      ? showReadiness
+                        ? isAdmin
+                          ? 'Assign devices to seats'
+                          : 'Devices awaiting assignment'
+                        : `${unassignedOnlineCount} unassigned ${unassignedOnlineCount === 1 ? 'device' : 'devices'}`
+                      : `${lab.disconnectedUnassignedCount} offline unassigned ${lab.disconnectedUnassignedCount === 1 ? 'device' : 'devices'}`}
+                  </span>
+                  <b className="inline-flex items-center gap-[6px] text-[12px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] font-[620]">
+                    {isAdmin ? 'Review' : 'View'} <ArrowRight className="h-[15px] w-[15px] stroke-[1.75]" aria-hidden />
+                  </b>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDrawer({ kind: 'devices' })}
+                  className="flex min-h-[40px] w-full items-center gap-[8px] rounded-[7px] bg-[#F2F7F3] px-[12px] py-[9px] text-left text-[12.5px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] min-[1001px]:max-[1200px]:px-[8px] min-[1001px]:max-[1200px]:text-[12px] font-[520] text-[#0B473B] transition-colors duration-150 hover:bg-[#E7F1EA]"
+                >
+                  <CircleCheck className="h-4 w-4 shrink-0 stroke-[1.75]" aria-hidden />
+                  <span className="flex-1 text-left">All devices assigned</span>
+                  <b className="inline-flex items-center gap-[6px] text-[12px] min-[1470px]:text-[13.6px] min-[1750px]:text-[14.5px] font-[620]">
+                    View <ArrowRight className="h-[15px] w-[15px] stroke-[1.75]" aria-hidden />
+                  </b>
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* Lower Band: Recent Submissions & Average Scores */}
+      <div className="lab-lower-grid">
+        <RecentSubmissions
+          attempts={attempts}
+          isLoading={attemptsLoading}
+          isError={attemptsError}
+          onRetry={() => void refetchAttempts()}
+          onSelectAttempt={(attempt) => setDrawer({ kind: 'submission', attempt })}
+        />
+
+        <AverageScores
+          attempts={attempts}
+          isLoading={attemptsLoading}
+          isError={attemptsError}
+          onSelectCategory={(category, period) => setDrawer({ kind: 'category', category, period })}
+        />
+      </div>
+
+      {/* Seat Details Drawer */}
+      <SeatDetailsDrawer
+        seatNo={drawer?.kind === 'seat' ? drawer.seatNo : null}
+        bySeat={lab.bySeat}
+        teacher={lab.teacher}
+        connectionLost={lab.connectionLost}
+        activeClassTitle={classLive ? (currentClass?.title ?? null) : null}
+        isAdmin={isAdmin}
+        unassignedDevices={lab.unclaimed}
+        onAssignDeviceToSeat={handleAssignSeat}
+        onOpenConnectionDetails={() => setDrawer({ kind: 'connection' })}
+        onClose={() => setDrawer(null)}
       />
 
-      {/* Row 1 — welcome + two trend cards */}
-      <div className="grid grid-cols-1 gap-grid-gap md:grid-cols-2 xl:grid-cols-3">
-        <section className="flex items-center justify-between gap-4 overflow-hidden rounded-card border border-hairline bg-card p-5 md:col-span-2 xl:col-span-1">
-          <div className="min-w-0">
-            <p className="text-lg leading-snug text-foreground">
-              Welcome back, <span className="font-bold">{firstName}</span>
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {classLive && currentClass ? (
-                <>
-                  Class live · code <span className="font-mono font-semibold text-foreground">{currentClass.code}</span>
-                </>
-              ) : (
-                'No class running yet'
-              )}
-            </p>
-            <Link to="/class-control" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
-              {classLive ? 'Go to class control' : 'Start a class'}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <img src={illustrationUrl} alt="" aria-hidden className="h-28 w-28 shrink-0 object-contain" />
-        </section>
+      {/* Unassigned Devices Drawer */}
+      <UnassignedDevicesDrawer
+        open={drawer?.kind === 'devices'}
+        onOpenChange={(open) => !open && setDrawer(null)}
+        isAdmin={isAdmin}
+        registeredOnlineCount={lab.onlineCount}
+        connectedUnassigned={lab.connectedUnassigned}
+        disconnectedUnassigned={lab.disconnectedUnassigned}
+        totalConnectedDevices={lab.totalConnectedDevices}
+        freeSeats={lab.freeSeats}
+        bySeat={lab.bySeat}
+        onAssignSeat={handleAssignSeat}
+      />
 
-        <TrendCard
-          label="Stations online"
-          value={lab.onlineCount}
-          unit={`/ ${TOTAL_SEATS}`}
-          delta={onlineDelta}
-          caption={onlineDelta ? 'vs 10 min ago' : 'live'}
-          chart={<SparkLine values={lab.history.slice(-40).map((s) => s.online)} color="var(--color-chart-1)" ariaLabel="Stations online, recent trend" />}
-        />
-
-        <TrendCard
-          label="Submissions this week"
-          value={submissions.thisWeek}
-          delta={weekDelta}
-          caption="vs previous week"
-          chart={
-            <SparkBars
-              values={submissions.perDay.map((d) => d.value)}
-              labels={submissions.perDay.map((d) => `${d.detail}: ${d.value}`)}
-              color="var(--color-chart-3)"
-              ariaLabel={`Submissions per day, last ${DAYS} days`}
-            />
-          }
-        />
-      </div>
-
-      {/* Row 2 — radar, rings, columns */}
-      <div className="mt-grid-gap grid grid-cols-1 gap-grid-gap md:grid-cols-2 xl:grid-cols-3">
-        <Panel title="Scores by test type" description="Average across all scored submissions">
-          {hasScores || attemptsLoading ? (
-            <RadarChart
-              axes={submissions.radar}
-              color="var(--color-chart-1)"
-              formatValue={(v) => `${v}%`}
-              ariaLabel="Average score by test type"
-            />
-          ) : (
-            <div className="flex h-[280px] items-center justify-center rounded-control border border-dashed border-input px-6 text-center text-xs text-muted-foreground">
-              Scores appear here once tests are marked.
-            </div>
-          )}
-          {hasScores && (
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              Overall average <span className="font-semibold text-foreground">{submissions.overallAvg}%</span>
-            </p>
-          )}
-        </Panel>
-
-        <Panel title="Lab right now" description="Share of seats in each condition">
-          <RadialRings
-            rings={[
-              { key: 'online', label: 'Online', value: lab.onlineCount, max: TOTAL_SEATS, color: 'var(--color-chart-1)' },
-              { key: 'seated', label: 'Seated', value: lab.seatedCount, max: STUDENT_SEATS, color: 'var(--color-chart-2)' },
-              { key: 'locked', label: 'Locked', value: lab.lockedCount, max: Math.max(1, lab.onlineCount), color: 'var(--color-chart-3)' },
-            ]}
-            centerValue={TOTAL_SEATS}
-            centerLabel="Seats"
-            ariaLabel="Seats online, seated and locked"
-          />
-          <ul className="mt-4 space-y-2 text-xs">
-            {[
-              { label: 'Online', value: `${lab.onlineCount} / ${TOTAL_SEATS}`, color: 'var(--color-chart-1)' },
-              { label: 'Seated', value: `${lab.seatedCount} / ${STUDENT_SEATS}`, color: 'var(--color-chart-2)' },
-              { label: 'Locked', value: `${lab.lockedCount} of ${lab.onlineCount} online`, color: 'var(--color-chart-3)' },
-            ].map((r) => (
-              <li key={r.label} className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: r.color }} aria-hidden />
-                  {r.label}
-                </span>
-                <span className="font-semibold text-foreground tabular-nums">{r.value}</span>
-              </li>
-            ))}
-            <li className="flex items-center justify-between gap-3 border-t border-hairline pt-2">
-              <span className={cn('flex items-center gap-2', attentionCount > 0 ? 'text-status-offline' : 'text-muted-foreground')}>
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-                Needs attention
-              </span>
-              <span className="font-semibold text-foreground tabular-nums">
-                {lab.errorCount} error{lab.errorCount === 1 ? '' : 's'} · {lab.unclaimed.length} unassigned
-              </span>
-            </li>
-          </ul>
-        </Panel>
-
-        <Panel
-          className="md:col-span-2 xl:col-span-1"
-          title="Submissions per day"
-          description={`Last ${DAYS} days`}
-          actions={
-            <div className="text-right">
-              <p className="text-[11px] text-muted-foreground">Total</p>
-              <p className="text-base font-bold text-foreground tabular-nums">{submissions.perDay.reduce((n, d) => n + d.value, 0)}</p>
-            </div>
-          }
-        >
-          <ColumnChart
-            data={submissions.perDay}
-            color="var(--color-chart-3)"
-            label="Submissions"
-            height={300}
-            showValues
-            empty={attemptsLoading ? 'Loading submissions…' : `No submissions in the last ${DAYS} days.`}
-            ariaLabel={`Submissions per day, last ${DAYS} days`}
-          />
-        </Panel>
-      </div>
-
-      {/* Row 3 — live occupancy + class */}
-      <div className="mt-grid-gap grid grid-cols-1 gap-grid-gap xl:grid-cols-12">
-        <Panel
-          className="xl:col-span-8"
-          title="Lab occupancy"
-          description="Live — sampled every 30 s while Lab control or Class control is open"
-          actions={
-            <ChartLegend
-              items={[
-                { label: 'Online', color: 'var(--color-chart-1)', value: latest?.online ?? lab.onlineCount },
-                { label: 'Seated', color: 'var(--color-chart-2)', value: latest?.seated ?? lab.seatedCount },
-              ]}
-            />
-          }
-        >
-          <LineChart
-            data={lab.history}
-            series={[
-              { key: 'online', label: 'Online', color: 'var(--color-chart-1)' },
-              { key: 'seated', label: 'Seated', color: 'var(--color-chart-2)' },
-            ]}
-            yMax={TOTAL_SEATS}
-            height={240}
-            formatX={(x) => timeFmt.format(x)}
-            empty="Collecting live readings — the trend appears after the first minute."
-            ariaLabel="Stations online and students seated over time"
-          />
-        </Panel>
-
-        <Panel
-          className="xl:col-span-4"
-          title="Current class"
-          description={isAdmin ? 'Lab-wide live class' : 'Your live class'}
-          actions={<Badge variant={classLive ? 'success' : 'secondary'}>{classLive ? 'Live' : 'Standby'}</Badge>}
-        >
-          <div className="flex h-full flex-col gap-4">
-            {classLive && currentClass ? (
-              <dl className="space-y-2.5 text-sm">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Title</dt>
-                  <dd className="truncate font-medium text-foreground">{currentClass.title}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Class code</dt>
-                  <dd className="font-mono font-bold tracking-widest text-foreground">{currentClass.code}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Students joined</dt>
-                  <dd className="font-semibold text-foreground tabular-nums">{currentClass.memberCount}</dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="text-sm text-muted-foreground">No class is running. Start one from Class control to give students a join code.</p>
-            )}
-            <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Seats filled</span>
-                <span className="font-semibold text-foreground tabular-nums">
-                  {lab.seatedCount} / {STUDENT_SEATS}
-                </span>
-              </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-pill bg-muted">
-                <div className="h-full rounded-pill bg-brand" style={{ width: `${Math.min(100, Math.round((lab.seatedCount / STUDENT_SEATS) * 100))}%` }} />
-              </div>
-            </div>
-            <Button asChild variant="outline" className="mt-auto w-full">
-              <Link to="/class-control">
-                {classLive ? 'Manage class' : 'Start a class'}
-                <ArrowRight />
-              </Link>
-            </Button>
-          </div>
-        </Panel>
-      </div>
-
-      {/* Row 4 — recent work */}
-      <Panel
-        className="mt-grid-gap"
-        title="Recent submissions"
-        description="Latest work handed in by students"
-        actions={
-          <Link to="/gradebook" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-            Open gradebook
-            <ArrowRight className="h-3 w-3" />
-          </Link>
-        }
-        bodyClassName="px-0 pb-2"
+      {/* Lab Connection Drawer */}
+      <LabDrawer
+        open={drawer?.kind === 'connection'}
+        onOpenChange={(open) => !open && setDrawer(null)}
+        title="Lab connection"
       >
-        {submissions.recent.length === 0 ? (
-          <p className="mx-5 mb-3 rounded-control border border-dashed border-input px-4 py-8 text-center text-xs text-muted-foreground">
-            {attemptsLoading ? 'Loading…' : 'Nothing submitted yet.'}
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead>
-                <tr className="border-y border-hairline bg-muted/40 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                  <th className="px-5 py-2.5 font-semibold">Student</th>
-                  <th className="px-3 py-2.5 font-semibold">Work</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Score</th>
-                  <th className="px-5 py-2.5 text-right font-semibold">Submitted</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline">
-                {submissions.recent.map((a) => {
-                  const pct = scorePercent(a);
-                  return (
-                    <tr key={a.id}>
-                      <td className="px-5 py-3">
-                        <p className="font-medium text-foreground">{a.student.fullName}</p>
-                        <p className="text-xs text-muted-foreground">{a.student.serviceNumber}</p>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="truncate text-foreground">{a.exercise.title}</p>
-                        <p className="text-xs text-muted-foreground">{activityLabel(a.exercise.type)}</p>
-                      </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums text-foreground">
-                        {pct === null ? <span className="font-normal text-muted-foreground">To mark</span> : `${pct}%`}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-3 text-right text-xs text-muted-foreground">{relativeTime(a.submittedAt!)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <p className="mb-[22px] text-[13px] leading-[1.7] text-[#5B6964]">
+          {lab.connectionLost
+            ? 'The dashboard has stopped receiving station readings. A dash means the current count is unknown.'
+            : 'The teacher station and the 40 student seats are counted separately. Unassigned devices stay outside the 41 mapped positions.'}
+        </p>
+
+        <div>
+          <DrawerDataLine label="Connection" value={lab.connectionLost ? 'Disconnected' : 'Connected'} />
+          <DrawerDataLine label="Teacher station" value={TEACHER_DRAWER_LABEL[lab.teacher.status] ?? 'Unknown'} />
+          <DrawerDataLine
+            label="Mapped stations online"
+            value={<span className="tabular-nums">{lab.connectionLost ? '—' : `${lab.onlineCount} / ${TOTAL_SEATS}`}</span>}
+          />
+          <DrawerDataLine
+            label="Student seats occupied"
+            value={<span className="tabular-nums">{lab.connectionLost ? '—' : `${lab.seatedCount} / ${STUDENT_SEATS}`}</span>}
+          />
+          <DrawerDataLine
+            label="Unassigned devices online"
+            value={<span className="tabular-nums">{lab.connectionLost ? '—' : lab.connectedUnassignedCount}</span>}
+          />
+        </div>
+
+        <div className="mt-[25px] flex flex-wrap items-center gap-[12px]">
+          {lab.connectionLost ? (
+            <button
+              type="button"
+              disabled={reconnecting}
+              onClick={() => void handleReconnect()}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] bg-[#0B473B] px-[16px] py-[9px] text-[13px] font-[560] text-white transition-colors duration-150 hover:bg-[#0D5D4C] disabled:opacity-55"
+            >
+              {reconnecting ? 'Reconnecting…' : 'Reconnect'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDrawer({ kind: 'devices' })}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] bg-[#0B473B] px-[16px] py-[9px] text-[13px] font-[560] text-white transition-colors duration-150 hover:bg-[#0D5D4C]"
+            >
+              Review devices
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setDrawer(null)}
+            className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] border border-[#D5DFD8] bg-white px-[16px] py-[9px] text-[13px] font-[560] text-[#182922] transition-colors duration-150 hover:bg-[#F4F7F5]"
+          >
+            Close
+          </button>
+        </div>
+      </LabDrawer>
+
+      {/* Submission Details Drawer */}
+      <LabDrawer
+        open={drawer?.kind === 'submission'}
+        onOpenChange={(open) => !open && setDrawer(null)}
+        title={drawer?.kind === 'submission' ? drawer.attempt.exercise.title : ''}
+      >
+        {drawer?.kind === 'submission' && (() => {
+          const a = drawer.attempt;
+          const pct = scorePercent(a);
+          return (
+            <>
+              <div>
+                <DrawerDataLine label="Student" value={a.student.fullName} />
+                <DrawerDataLine
+                  label="Service number"
+                  value={<span className="font-mono tabular-nums">{a.student.serviceNumber}</span>}
+                />
+                <DrawerDataLine label="Exercise" value={activityCategoryLabel(a.exercise.type)} />
+                <DrawerDataLine
+                  label="Score"
+                  value={
+                    pct === null
+                      ? 'Pending review'
+                      : `${pct}%${a.scoreOverride ? ' (overridden)' : ''}`
+                  }
+                />
+                {a.submittedAt && (
+                  <DrawerDataLine
+                    label="Submitted"
+                    value={`${formatSubmissionDateTime(a.submittedAt)} · ${formatRelativeSubmissionTime(a.submittedAt)}`}
+                  />
+                )}
+              </div>
+
+              <div className="mt-[25px] flex flex-wrap items-center gap-[12px]">
+                <Link
+                  to="/gradebook"
+                  onClick={() => setDrawer(null)}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] bg-[#0B473B] px-[16px] py-[9px] text-[13px] font-[560] text-white transition-colors duration-150 hover:bg-[#0D5D4C]"
+                >
+                  View gradebook
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setDrawer(null)}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] border border-[#D5DFD8] bg-white px-[16px] py-[9px] text-[13px] font-[560] text-[#182922] transition-colors duration-150 hover:bg-[#F4F7F5]"
+                >
+                  Done
+                </button>
+              </div>
+            </>
+          );
+        })()}
+      </LabDrawer>
+
+      {/* Score Category Drawer */}
+      <LabDrawer
+        open={drawer?.kind === 'category'}
+        onOpenChange={(open) => !open && setDrawer(null)}
+        title={drawer?.kind === 'category' ? drawer.category.label : ''}
+      >
+        {drawer?.kind === 'category' && (
+          <>
+            <div>
+              <DrawerDataLine
+                label="Average score"
+                value={drawer.category.average !== null ? `${drawer.category.average}%` : '—'}
+              />
+              <DrawerDataLine label="Scored attempts" value={drawer.category.count} />
+              <DrawerDataLine label="Period" value={SCORE_PERIOD_LABELS[drawer.period]} />
+            </div>
+
+            {drawer.category.recentAttempts.length > 0 && (
+              <div className="mt-[22px]">
+                <h3 className="mb-[10px] text-[15px] font-[635] tracking-[-0.025em] text-[#182922]">
+                  Recent submissions
+                </h3>
+                <div>
+                  {drawer.category.recentAttempts.map((a, idx) => {
+                    const pct = scorePercent(a);
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => setDrawer({ kind: 'submission', attempt: a })}
+                        className={cn(
+                          'grid h-[54px] w-full grid-cols-[1.4fr_0.9fr_0.5fr] items-center gap-[10px] border-t border-[#EBEEEB] text-left text-[12px] font-[440] tabular-nums transition-colors duration-150 hover:bg-[#F6F8F6]',
+                          idx === 0 && 'border-t-0',
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-[7px] font-[560] text-[#182922]">
+                          <span
+                            className={cn(
+                              'inline-grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full text-[10.5px] font-semibold',
+                              avatarColorClass(a.student.id),
+                            )}
+                            aria-hidden
+                          >
+                            {studentInitials(a.student.fullName)}
+                          </span>
+                          <span className="truncate">{a.student.fullName}</span>
+                        </span>
+                        <span className="truncate text-[11px] text-[#4E5E56]">{a.exercise.title}</span>
+                        <span
+                          className={cn(
+                            'text-right font-[610]',
+                            pct === null ? 'font-[480] text-[#876022]' : 'text-[#182922]',
+                          )}
+                        >
+                          {pct === null ? 'Pending' : `${pct}%`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-[25px] flex flex-wrap items-center gap-[12px]">
+              <Link
+                to="/gradebook"
+                onClick={() => setDrawer(null)}
+                className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] bg-[#0B473B] px-[16px] py-[9px] text-[13px] font-[560] text-white transition-colors duration-150 hover:bg-[#0D5D4C]"
+              >
+                View gradebook
+              </Link>
+              <button
+                type="button"
+                onClick={() => setDrawer(null)}
+                className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] border border-[#D5DFD8] bg-white px-[16px] py-[9px] text-[13px] font-[560] text-[#182922] transition-colors duration-150 hover:bg-[#F4F7F5]"
+              >
+                Close
+              </button>
+            </div>
+          </>
         )}
-      </Panel>
+      </LabDrawer>
+
+      {/* Non-intrusive Status Notification */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[28px] left-1/2 z-50 max-w-[min(94vw,500px)] -translate-x-1/2 rounded-[7px] bg-[#102F27] px-[18px] py-[12px] text-[13px] text-white shadow-[0_8px_24px_rgba(8,40,27,0.2)]"
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 }

@@ -111,7 +111,7 @@ export function RemoteControlView({ stationId, onClose }: { stationId: string; o
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/90">
-      <header className="flex items-center gap-3 bg-slate-900 px-4 py-2 text-sm text-slate-200">
+      <header className="flex items-center gap-3 border-b border-student-sidebar-border bg-student-sidebar px-4 py-2 text-sm text-student-sidebar-ink">
         <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
         Remote control — station {stationId}
         {error && <span className="text-red-400">{error}</span>}

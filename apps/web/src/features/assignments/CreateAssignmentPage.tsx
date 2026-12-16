@@ -16,9 +16,10 @@ import { VocabularyTestBuilder, validateQuestion } from './VocabularyTestBuilder
 import { DEFAULT_SETTINGS_DRAFT, TestSettingsPanel, settingsDraftToApi, settingsDraftValid, type TestSettingsDraft } from './TestSettingsPanel';
 import { kindBySlug, type AssignmentKind } from './assignment-kinds';
 import { analyseQuestionList, MAX_QUESTIONS } from './question-list';
+import { PageTitle } from '../../components/layout/PageTitle';
+import { Panel } from '../../components/layout/Panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -178,18 +179,17 @@ function AssignmentList({ kind }: { kind: AssignmentKind }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Your {kind.label.toLowerCase()}s</CardTitle>
-        <CardDescription>
-          {kind.type === 'WRITING_TEST'
-            ? 'Open one to read the essays and mark them.'
-            : kind.type === 'READING_TEST'
-              ? 'Open one to listen to each student and mark them.'
-              : 'Open one to see every student’s answers.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
+    <Panel
+      title={`Your ${kind.label.toLowerCase()}s`}
+      description={
+        kind.type === 'WRITING_TEST'
+          ? 'Open one to read the essays and mark them.'
+          : kind.type === 'READING_TEST'
+            ? 'Open one to listen to each student and mark them.'
+            : 'Open one to see every student’s answers.'
+      }
+      flush
+    >
         {isLoading ? (
           <div className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
@@ -197,43 +197,44 @@ function AssignmentList({ kind }: { kind: AssignmentKind }) {
         ) : !data || data.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">No {kind.label.toLowerCase()}s yet.</p>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Assignment</TableHead>
-                {!hidesQuestionCount && <TableHead>Questions</TableHead>}
-                <TableHead>Submitted</TableHead>
-                <TableHead>Result</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((a) => (
-                <TableRow key={a.id}>
-                  <TableCell>
-                    <p className="font-medium">{a.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {a.teacherName} · {new Date(a.createdAt).toLocaleDateString()}
-                    </p>
-                  </TableCell>
-                  {!hidesQuestionCount && <TableCell>{a.questionCount}</TableCell>}
-                  <TableCell>
-                    {a.submitted}/{a.assigned}
-                  </TableCell>
-                  <TableCell>{result(a)}</TableCell>
-                  <TableCell>
-                    <Link to={`/assignments/${kind.slug}/${a.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-                      Results
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </TableCell>
+          <div data-flush-table>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Assignment</TableHead>
+                  {!hidesQuestionCount && <TableHead>Questions</TableHead>}
+                  <TableHead>Submitted</TableHead>
+                  <TableHead>Result</TableHead>
+                  <TableHead />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {data.map((a) => (
+                  <TableRow key={a.id}>
+                    <TableCell>
+                      <p className="font-medium text-foreground">{a.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {a.teacherName} · {new Date(a.createdAt).toLocaleDateString()}
+                      </p>
+                    </TableCell>
+                    {!hidesQuestionCount && <TableCell className="tabular-nums">{a.questionCount}</TableCell>}
+                    <TableCell className="tabular-nums">
+                      {a.submitted}/{a.assigned}
+                    </TableCell>
+                    <TableCell className="tabular-nums">{result(a)}</TableCell>
+                    <TableCell className="text-right">
+                      <Link to={`/assignments/${kind.slug}/${a.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">
+                        Results
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }
 
@@ -337,22 +338,15 @@ function CreateAssignmentForm({ kind }: { kind: AssignmentKind }) {
     },
   });
 
-  const Icon = kind.icon;
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="mb-1 flex items-center gap-2">
-          <Icon className="h-5 w-5 text-primary" />
-          <h1 className="text-xl font-semibold">{kind.label}</h1>
-        </div>
-        <p className="text-sm text-muted-foreground">{kind.description}</p>
-      </div>
+    <div className="space-y-4">
+      <PageTitle title={kind.label} subtitle={kind.description} />
 
       {classId && (
-        <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">
-          <School className="h-5 w-5 shrink-0 text-primary" />
+        <div className="flex items-center gap-3 rounded-control border border-brand/25 bg-brand-soft px-4 py-2.5">
+          <School className="h-4 w-4 shrink-0 text-brand" />
           <div className="flex-1 text-sm">
-            <span className="font-medium">
+            <span className="font-medium text-foreground">
               {linkedClass ? linkedClass.name : 'Class'}
             </span>
             {linkedClass && (
@@ -368,6 +362,7 @@ function CreateAssignmentForm({ kind }: { kind: AssignmentKind }) {
             type="button"
             className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             title="Show all students instead"
+            aria-label="Clear class filter and show all students"
             onClick={() => {
               setSearchParams({});
               setSelected([]);
@@ -379,13 +374,12 @@ function CreateAssignmentForm({ kind }: { kind: AssignmentKind }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">New {kind.label.toLowerCase()}</CardTitle>
-            <CardDescription>Students see it under My Assignments within about 30 seconds.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Panel
+          title={`New ${kind.label.toLowerCase()}`}
+          description="Students see it under My Assignments within about 30 seconds."
+          bodyClassName="space-y-4"
+        >
             <div className="space-y-1.5">
               <Label htmlFor="as-title">Title</Label>
               <Input id="as-title" value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder={TITLE_PLACEHOLDER[kind.type]} maxLength={200} />
@@ -534,8 +528,7 @@ function CreateAssignmentForm({ kind }: { kind: AssignmentKind }) {
                   ? 'Save test'
                   : `Create & send to ${selected.length} ${selected.length === 1 ? 'student' : 'students'}`}
             </Button>
-          </CardContent>
-        </Card>
+        </Panel>
 
         <AssignmentList kind={kind} />
       </div>

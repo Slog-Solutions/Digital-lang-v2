@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 import type { StationStatusRow } from '@lab/shared';
 import { apiFetch } from '../../lib/api-client';
 import { getControlSocket } from '../../lib/socket-client';
 import { queryKeys } from '../../lib/query-keys';
+import { useAuthStore } from '../../stores/auth-store';
+import {
+  computeLabStats,
+  STUDENT_SEATS,
+  TOTAL_SEATS,
+  type LabStats,
+} from './seat-states';
 
-export const TOTAL_SEATS = 41; // Annexure-I: 1 teacher + 40 student stations
-export const STUDENT_SEATS = TOTAL_SEATS - 1;
+export { TOTAL_SEATS, STUDENT_SEATS };
 
 export type OccupancySample = {
   x: number; // epoch ms
@@ -24,104 +30,241 @@ function loadHistory(): OccupancySample[] {
     const raw = sessionStorage.getItem(HISTORY_KEY);
     const parsed = raw ? (JSON.parse(raw) as OccupancySample[]) : [];
     const cutoff = Date.now() - MAX_SAMPLES * SAMPLE_EVERY_MS;
-    return Array.isArray(parsed) ? parsed.filter((s) => s.x >= cutoff) : [];
+    return Array.isArray(parsed)
+      ? parsed
+          .filter((s) => typeof s?.x === 'number' && s.x >= cutoff)
+          .map((s) => ({
+            x: s.x,
+            online: Math.max(0, Math.min(TOTAL_SEATS, Number(s.online) || 0)),
+            seated: Math.max(0, Math.min(STUDENT_SEATS, Number(s.seated) || 0)),
+          }))
+      : [];
   } catch {
     return [];
   }
 }
 
 /**
- * Rolling occupancy history for the overview's line chart. There is no
- * server-side time series for station presence, so this is sampled in the
- * browser from the live feed while Lab control / Class control is open, and
- * kept in sessionStorage so a reload or a hop between the two pages doesn't
- * wipe it. The chart labels it as exactly that.
+ * Rolling occupancy history for the overview's line chart. Sampled in the
+ * browser from the live registered-station feed while Lab control / Class
+ * control is open, and persisted in sessionStorage across reloads/navigation.
+ * Never fabricates missing periods.
  */
 const useOccupancyHistory = create<{ samples: OccupancySample[]; push: (s: OccupancySample) => void }>((set) => ({
   samples: loadHistory(),
   push: (sample) =>
     set((state) => {
+      const clamped: OccupancySample = {
+        x: sample.x,
+        online: Math.max(0, Math.min(TOTAL_SEATS, sample.online)),
+        seated: Math.max(0, Math.min(STUDENT_SEATS, sample.seated)),
+      };
       const last = state.samples[state.samples.length - 1];
-      // Collapse samples that land within half an interval of the last one
-      // (e.g. both pages mounting), keeping the newest reading.
-      const base = last && sample.x - last.x < SAMPLE_EVERY_MS / 2 ? state.samples.slice(0, -1) : state.samples;
-      const samples = [...base, sample].slice(-MAX_SAMPLES);
+      const base = last && clamped.x - last.x < SAMPLE_EVERY_MS / 2 ? state.samples.slice(0, -1) : state.samples;
+      const samples = [...base, clamped].slice(-MAX_SAMPLES);
       try {
         sessionStorage.setItem(HISTORY_KEY, JSON.stringify(samples));
       } catch {
-        // Storage unavailable — history just won't survive a reload.
+        // Storage unavailable — history lives in memory for this session.
       }
       return { samples };
     }),
 }));
 
+interface LabBoardState {
+  rows: Map<string, StationStatusRow>;
+  hasSnapshot: boolean;
+  socketError: boolean;
+  socketConnected: boolean;
+  setFull: (list: StationStatusRow[]) => void;
+  applyDelta: (patch: Partial<StationStatusRow> & { stationId: string }) => boolean;
+  setSocketState: (connected: boolean, error: boolean) => void;
+}
+
+const useLabBoardStore = create<LabBoardState>((set, get) => ({
+  rows: new Map(),
+  hasSnapshot: false,
+  socketError: false,
+  socketConnected: false,
+  setFull: (list) =>
+    set({
+      rows: new Map(list.map((r) => [r.stationId, r])),
+      hasSnapshot: true,
+    }),
+  applyDelta: (patch) => {
+    const existing = get().rows.get(patch.stationId);
+    if (!existing) return false;
+    set((state) => {
+      const next = new Map(state.rows);
+      next.set(patch.stationId, { ...existing, ...patch });
+      return { rows: next };
+    });
+    return true;
+  },
+  setSocketState: (connected, error) => set({ socketConnected: connected, socketError: error }),
+}));
+
+let activeSubscribers = 0;
+let socketCleanup: (() => void) | null = null;
+let samplerTimer: number | null = null;
+
+function pushCurrentSample(): void {
+  const { hasSnapshot, socketError, rows } = useLabBoardStore.getState();
+  if (!hasSnapshot || socketError) return;
+  const stats = computeLabStats(Array.from(rows.values()));
+  useOccupancyHistory.getState().push({
+    x: Date.now(),
+    online: stats.onlineCount,
+    seated: stats.seatedCount,
+  });
+}
+
+function retainSharedSocket(onUnknownDelta: () => void): () => void {
+  activeSubscribers += 1;
+  if (activeSubscribers === 1) {
+    const socket = getControlSocket();
+    useLabBoardStore.getState().setSocketState(socket.connected, false);
+
+    const onFull = (list: StationStatusRow[]) => {
+      const role = useAuthStore.getState().user?.role;
+      const store = useLabBoardStore.getState();
+      if (role === 'ADMIN') {
+        // Backend emits unmerged DB rows to ADMIN on socket connect; rely on
+        // merged /control/status-board so offline stations do not show stale READY status.
+        store.setSocketState(true, false);
+        onUnknownDelta();
+        return;
+      }
+      store.setFull(list);
+      store.setSocketState(true, false);
+    };
+    const onDelta = (patch: Partial<StationStatusRow> & { stationId: string }) => {
+      const applied = useLabBoardStore.getState().applyDelta(patch);
+      if (!applied) onUnknownDelta();
+    };
+    const onConnect = () => useLabBoardStore.getState().setSocketState(true, false);
+    const onDisconnect = () => useLabBoardStore.getState().setSocketState(false, true);
+    const onConnectError = () => useLabBoardStore.getState().setSocketState(false, true);
+
+    socket.on('lab:status', onFull);
+    socket.on('lab:status:delta', onDelta);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onConnectError);
+
+    samplerTimer = window.setInterval(pushCurrentSample, SAMPLE_EVERY_MS);
+
+    socketCleanup = () => {
+      socket.off('lab:status', onFull);
+      socket.off('lab:status:delta', onDelta);
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect_error', onConnectError);
+      if (samplerTimer !== null) {
+        window.clearInterval(samplerTimer);
+        samplerTimer = null;
+      }
+    };
+  }
+
+  return () => {
+    activeSubscribers = Math.max(0, activeSubscribers - 1);
+    if (activeSubscribers === 0 && socketCleanup) {
+      socketCleanup();
+      socketCleanup = null;
+    }
+  };
+}
+
+export interface UseLabStatusResult extends LabStats {
+  rows: Map<string, StationStatusRow>;
+  stations: StationStatusRow[];
+  history: OccupancySample[];
+  isLoading: boolean;
+  isError: boolean;
+  socketError: boolean;
+  socketConnected: boolean;
+  connectionLost: boolean;
+  refetch: () => Promise<unknown>;
+  reconnect: () => Promise<void>;
+}
+
 /**
- * The live station board: the REST snapshot (refetched every 10s) with the
- * control socket's full/delta pushes layered on top. Shared by Lab control
- * and Class control so both read the same state the same way.
+ * Shared live station board: REST snapshot (refetched every 10s via TanStack
+ * Query, deduplicated across callers) + single ref-counted `/control` socket
+ * subscription + unified 41-station / 40-student counting logic.
  */
-export function useLabStatus() {
-  const { data: initial, refetch } = useQuery({
+export function useLabStatus(): UseLabStatusResult {
+  const queryClient = useQueryClient();
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const rows = useLabBoardStore((s) => s.rows);
+  const hasSnapshot = useLabBoardStore((s) => s.hasSnapshot);
+  const socketError = useLabBoardStore((s) => s.socketError);
+  const socketConnected = useLabBoardStore((s) => s.socketConnected);
+  const setFull = useLabBoardStore((s) => s.setFull);
+  const history = useOccupancyHistory((s) => s.samples);
+
+  const { data: initial, refetch, isError, isLoading } = useQuery({
     queryKey: queryKeys.stationsStatusBoard,
     queryFn: () => apiFetch<StationStatusRow[]>('/control/status-board'),
     refetchInterval: 10_000,
+    enabled: Boolean(accessToken),
   });
-  const [rows, setRows] = useState<Map<string, StationStatusRow>>(new Map());
 
   useEffect(() => {
-    if (!initial) return;
-    setRows(new Map(initial.map((r) => [r.stationId, r])));
-  }, [initial]);
+    if (initial) {
+      setFull(initial);
+    }
+  }, [initial, setFull]);
 
   useEffect(() => {
-    const socket = getControlSocket();
-    const onFull = (list: StationStatusRow[]) => setRows(new Map(list.map((r) => [r.stationId, r])));
-    const onDelta = (patch: Partial<StationStatusRow> & { stationId: string }) =>
-      setRows((prev) => {
-        const next = new Map(prev);
-        const existing = next.get(patch.stationId);
-        next.set(patch.stationId, { ...(existing as StationStatusRow), ...patch });
-        return next;
-      });
-    socket.on('lab:status', onFull);
-    socket.on('lab:status:delta', onDelta);
-    return () => {
-      socket.off('lab:status', onFull);
-      socket.off('lab:status:delta', onDelta);
-    };
-  }, []);
+    if (!accessToken) return;
+    return retainSharedSocket(() => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.stationsStatusBoard });
+    });
+  }, [accessToken, queryClient]);
+
+  const connectionLost = isError || socketError;
 
   const derived = useMemo(() => {
     const stations = Array.from(rows.values());
-    const bySeat = new Map(stations.map((r) => [r.seatNo, r]));
-    const unclaimed = stations.filter((r) => r.seatNo === null);
-    const takenSeats = new Set(stations.map((r) => r.seatNo).filter((n): n is number => n !== null));
-    return {
-      stations,
-      bySeat,
-      unclaimed,
-      freeSeats: Array.from({ length: TOTAL_SEATS }, (_, i) => i + 1).filter((n) => !takenSeats.has(n)),
-      onlineCount: stations.filter((r) => r.lifecycle !== 'OFFLINE').length,
-      seatedCount: stations.filter((r) => r.currentUser).length,
-      lockedCount: stations.filter((r) => r.lock || r.lifecycle === 'LOCKED').length,
-      screenLockedCount: stations.filter((r) => r.lock?.screen).length,
-      sharingCount: stations.filter((r) => r.screenSharing).length,
-      errorCount: stations.filter((r) => r.lifecycle === 'ERROR').length,
-    };
-  }, [rows]);
+    const stats = computeLabStats(stations, { connectionLost });
+    return { stations, ...stats };
+  }, [rows, connectionLost]);
 
-  // Sample occupancy once data has arrived, then every 30s.
-  const push = useOccupancyHistory((s) => s.push);
-  const history = useOccupancyHistory((s) => s.samples);
-  const hasData = rows.size > 0;
+  // Record an immediate sample whenever live registered counts change.
   const { onlineCount, seatedCount } = derived;
   useEffect(() => {
-    if (!hasData) return;
-    const sample = () => push({ x: Date.now(), online: onlineCount, seated: seatedCount });
-    sample();
-    const id = window.setInterval(sample, SAMPLE_EVERY_MS);
-    return () => window.clearInterval(id);
-  }, [hasData, onlineCount, seatedCount, push]);
+    if (!hasSnapshot || connectionLost) return;
+    useOccupancyHistory.getState().push({
+      x: Date.now(),
+      online: onlineCount,
+      seated: seatedCount,
+    });
+  }, [hasSnapshot, connectionLost, onlineCount, seatedCount]);
 
-  return { rows, refetch, history, ...derived };
+  const reconnect = useCallback(async () => {
+    const socket = getControlSocket();
+    socket.auth = { token: useAuthStore.getState().accessToken };
+    if (!socket.connected) {
+      socket.connect();
+    }
+    await Promise.all([
+      refetch(),
+      queryClient.invalidateQueries({ queryKey: ['classroom', 'current'] }),
+    ]);
+  }, [queryClient, refetch]);
+
+  return {
+    rows,
+    refetch,
+    reconnect,
+    history,
+    isLoading,
+    isError,
+    socketError,
+    socketConnected,
+    connectionLost,
+    ...derived,
+  };
 }

@@ -18,7 +18,7 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { StorageService } from '../../common/storage/storage.service';
 import { Public } from '../../common/guards/jwt-auth.guard';
 import { StationAuthGuard } from '../../common/guards/station-auth.guard';
-import { StationOrStaffGuard } from '../../common/guards/station-or-staff.guard';
+import { StationOrStudentGuard } from '../../common/guards/station-or-student.guard';
 import type { JwtPayload } from '../auth/auth.service';
 import { MediaAssetsService } from '../media-assets/media-assets.service';
 import { PronunciationService } from './pronunciation.service';
@@ -56,7 +56,7 @@ export class PronunciationController {
    * StationOrStaffGuard); results are cached server-side per text/voice, so
    * a whole class asking at once costs one synthesis run. */
   @Roles()
-  @UseGuards(StationOrStaffGuard)
+  @UseGuards(StationOrStudentGuard)
   @HttpCode(HttpStatus.OK) // computes a result, creates nothing — not a 201
   @Post('speak')
   speak(@Body(new ZodValidationPipe(zSpeakDto)) dto: SpeakDto) {

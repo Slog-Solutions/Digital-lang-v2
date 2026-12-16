@@ -153,9 +153,9 @@ export function MyClassesPanel({ onOpen }: { onOpen: (batchId: string) => void }
   );
 
   return (
-    <Card className="w-full max-w-2xl">
+    <Card className="w-full max-w-5xl rounded-card border-student-border bg-student-card shadow-card">
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle className="text-base">My classes</CardTitle>
+        <CardTitle className="text-lg font-bold text-student-ink">My classes</CardTitle>
         {hasClasses && !showJoin && (
           <Button variant="ghost" size="sm" onClick={() => setShowJoin(true)}>
             Join another class
@@ -165,7 +165,7 @@ export function MyClassesPanel({ onOpen }: { onOpen: (batchId: string) => void }
       <CardContent className="space-y-4">
         {isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
         {isError && <p className="text-sm text-destructive">Could not load your classes.</p>}
-        {notice && <p className="text-sm text-emerald-600">{notice}</p>}
+        {notice && <p className="text-sm text-status-online">{notice}</p>}
 
         {classes && !hasClasses && !showJoin && (
           <div className="space-y-3 rounded-md border border-dashed p-4">

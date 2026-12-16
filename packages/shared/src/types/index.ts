@@ -8,3 +8,5 @@ export * from './dictionary.js';
 export * from './recording.js';
 export * from './timed-test.js';
 export * from './english-course.js';
+export * from './learning-content.js';
+export * from './language-games.js';

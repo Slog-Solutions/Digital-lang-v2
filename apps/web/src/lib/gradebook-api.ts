@@ -26,7 +26,15 @@ export interface AttemptRow {
   submittedAt: string | null;
   exercise: { id: string; title: string; type: string };
   student: { id: string; fullName: string; serviceNumber: string };
-  scoreOverride: { id: string; oldScore: number | null; newScore: number; reason: string } | null;
+  scoreOverride: {
+    id: string;
+    oldScore: number | null;
+    newScore: number;
+    maxScore?: number | null;
+    grade?: string | null;
+    reason: string;
+    teacherAnswer?: string | null;
+  } | null;
 }
 
 export interface GradebookAssignmentRow {
@@ -54,10 +62,22 @@ export const gradebookApi = {
   listAttempts: (filter: { studentId?: string; exerciseId?: string; status?: string } = {}) =>
     apiFetch<AttemptRow[]>(`/gradebook/attempts?${toQueryString(filter)}`),
   getAttempt: (id: string) => apiFetch(`/gradebook/attempts/${id}`),
-  override: (attemptId: string, newScore: number, reason: string) =>
+  override: (
+    attemptId: string,
+    newScore: number,
+    reason: string,
+    extra?: { maxScore?: number; grade?: string; teacherAnswer?: string },
+  ) =>
     apiFetch(`/gradebook/attempts/${attemptId}/override`, {
       method: 'POST',
-      body: JSON.stringify({ attemptId, newScore, reason }),
+      body: JSON.stringify({
+        attemptId,
+        newScore,
+        reason,
+        ...(extra?.maxScore !== undefined ? { maxScore: extra.maxScore } : {}),
+        ...(extra?.grade?.trim() ? { grade: extra.grade.trim() } : {}),
+        ...(extra?.teacherAnswer?.trim() ? { teacherAnswer: extra.teacherAnswer.trim() } : {}),
+      }),
     }),
   /** Fetch a recording file as an authenticated blob URL for
    * teacher playback — <audio src> can't carry Authorization headers,

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PRONUNCIATION_TEXT_MAX_LENGTH, UserRole } from '@lab/shared';
-import { Mic, CheckCircle2, AlertTriangle, ChevronRight, Send } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ChevronRight, Mic, Send } from 'lucide-react';
 import { pronunciationApi, type PronunciationVoice } from '../../lib/pronunciation-api';
 import { batchesApi } from '../../lib/batches-api';
 import { usersApi, type UserRow } from '../../lib/users-api';
 import { queryKeys } from '../../lib/query-keys';
+import { PageTitle } from '../../components/layout/PageTitle';
+import { Panel } from '../../components/layout/Panel';
 import { StudentPicker } from './StudentPicker';
 import { AssignPronunciationDialog } from './AssignPronunciationDialog';
 import { Button } from '@/components/ui/button';
@@ -14,7 +16,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -105,26 +106,28 @@ export function PronunciationAuthoringPage() {
 
   const canCreate = Boolean(title.trim()) && Boolean(sourceText.trim()) && selected.length > 0;
 
-  return (
-    <div className="space-y-8">
-      {/* ── Header ────────────────────────────────────────────────────── */}
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <Mic className="h-5 w-5 text-primary" />
-          <h1 className="text-xl font-semibold">Pronunciation Activity</h1>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Annexure-I Ser 7 — give students a sentence, paragraph or word to record themselves saying; you listen and score their pronunciation.
-        </p>
-      </div>
+  const VOICE_LABELS: Record<string, string> = {
+    en_GB: 'British English (en_GB)',
+    en_US: 'American English (en_US)',
+  };
+  const VOICE_SHORT: Record<string, string> = {
+    en_GB: 'British',
+    en_US: 'American',
+  };
 
-      {/* ── Pipeline status banner ────────────────────────────────────── */}
+  return (
+    <div className="space-y-4">
+      <PageTitle
+        title="Pronunciation Activity"
+        subtitle="Give students a sentence, paragraph, or word to record and score their pronunciation (Annexure-I Ser 7)."
+      />
+
       {pipelineStatus && (
         <div
-          className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${
+          className={`flex items-start gap-3 rounded-control border px-4 py-3 text-sm ${
             pipelineStatus.ipa && pipelineStatus.voice
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-status-online'
-              : 'border-amber-500/30 bg-amber-500/10 text-status-pending'
+              ? 'border-brand/25 bg-brand-soft text-brand'
+              : 'border-[#C89440]/40 bg-[#FFF8EB] text-[#7A5011]'
           }`}
         >
           {pipelineStatus.ipa && pipelineStatus.voice ? (
@@ -136,18 +139,17 @@ export function PronunciationAuthoringPage() {
             <span className="font-medium">Offline speech pipeline: </span>
             {pipelineStatus.ipa && pipelineStatus.voice
               ? 'eSpeak-NG (IPA) and Piper (model voice) are both available — students can hear a model reading before they record.'
-              : `${!pipelineStatus.ipa ? 'eSpeak-NG (IPA) not configured. ' : ''}${!pipelineStatus.voice ? 'Piper (model voice) not configured.' : ''} Recording still works without the pipeline — students just won't hear a model voice.`}
+              : `${!pipelineStatus.ipa ? 'eSpeak-NG (IPA) not configured. ' : ''}${!pipelineStatus.voice ? 'Piper (model voice) not configured.' : ''} Recording still works without the pipeline — students just won’t hear a model voice.`}
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">New pronunciation exercise</CardTitle>
-            <CardDescription>Students see it under My Assignments within about 30 seconds.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Panel
+          title="New pronunciation exercise"
+          description="Students see it under My Assignments within about 30 seconds."
+          bodyClassName="space-y-4"
+        >
             <div className="space-y-1.5">
               <Label htmlFor="pe-title">Title</Label>
               <Input id="pe-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder='e.g. "Unit 3 — daily routines"' maxLength={200} />
@@ -156,7 +158,7 @@ export function PronunciationAuthoringPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="pe-text">Text (a sentence, paragraph or word)</Label>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {sourceText.length}/{PRONUNCIATION_TEXT_MAX_LENGTH}
                 </span>
               </div>
@@ -174,12 +176,12 @@ export function PronunciationAuthoringPage() {
             <div className="space-y-1.5">
               <Label htmlFor="pe-voice">Model voice</Label>
               <Select value={voice} onValueChange={(v) => setVoice(v as PronunciationVoice)}>
-                <SelectTrigger id="pe-voice" className="w-48">
+                <SelectTrigger id="pe-voice" className="w-56">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="en_GB">🇬🇧 en_GB (British)</SelectItem>
-                  <SelectItem value="en_US">🇺🇸 en_US (American)</SelectItem>
+                  <SelectItem value="en_GB">British English (en_GB)</SelectItem>
+                  <SelectItem value="en_US">American English (en_US)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -219,7 +221,7 @@ export function PronunciationAuthoringPage() {
               <Input id="pe-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-44" />
             </div>
 
-            {create.isError && <p className="text-sm text-destructive">{create.error instanceof Error ? create.error.message : 'Could not create the exercise'}</p>}
+            {create.isError && <p role="alert" className="text-sm text-destructive">{create.error instanceof Error ? create.error.message : 'Could not create the exercise'}</p>}
             {created && (
               <p className="flex flex-wrap items-center gap-1.5 text-sm text-status-online">
                 <CheckCircle2 className="h-4 w-4" />
@@ -239,16 +241,13 @@ export function PronunciationAuthoringPage() {
             >
               {create.isPending ? 'Creating…' : `Create & send to ${selected.length} ${selected.length === 1 ? 'student' : 'students'}`}
             </Button>
-          </CardContent>
-        </Card>
+        </Panel>
 
-        {/* ── Existing exercises table ─────────────────────────────────── */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Your Pronunciation Exercises</CardTitle>
-            <CardDescription>Open one to assign it to more students or review what's been recorded.</CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
+        <Panel
+          title="Your Pronunciation Exercises"
+          description="Open one to assign it to more students or review what's been recorded."
+          flush
+        >
             {!pronunciationExercises || pronunciationExercises.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-12 text-center">
                 <Mic className="h-8 w-8 text-muted-foreground/40" />
@@ -256,66 +255,67 @@ export function PronunciationAuthoringPage() {
                 <p className="text-xs text-muted-foreground">Fill in the form on the left to send your first one.</p>
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Voice</TableHead>
-                    <TableHead>Assigned</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pronunciationExercises.map((ex) => {
-                    const toReview = ex.submitted - ex.reviewed;
-                    return (
-                      <TableRow key={ex.id} className="group">
-                        <TableCell className="font-medium">{ex.title}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">
-                            {ex.config.voice ?? '—'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {ex.assigned === 0 ? (
-                            <span className="text-xs text-muted-foreground">Not assigned</span>
-                          ) : toReview > 0 ? (
-                            <Badge variant="warning" className="text-xs">
-                              {toReview} to review
+              <div data-flush-table>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Voice</TableHead>
+                      <TableHead>Assigned</TableHead>
+                      <TableHead />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pronunciationExercises.map((ex) => {
+                      const toReview = ex.submitted - ex.reviewed;
+                      return (
+                        <TableRow key={ex.id} className="group">
+                          <TableCell className="font-medium text-foreground">{ex.title}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" title={ex.config.voice ? VOICE_LABELS[ex.config.voice] ?? ex.config.voice : undefined}>
+                              {ex.config.voice ? VOICE_SHORT[ex.config.voice] ?? ex.config.voice : '—'}
                             </Badge>
-                          ) : (
-                            <span className="text-sm">
-                              {ex.submitted}/{ex.assigned} submitted
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-end gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setAssignTarget({ id: ex.id, title: ex.title })}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                            >
-                              <Send className="h-3.5 w-3.5" />
-                              Assign
-                            </button>
-                            <Link
-                              to={`/pronunciation/${ex.id}/review`}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                            >
-                              Review
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            </Link>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap tabular-nums">
+                            {ex.assigned === 0 ? (
+                              <span className="text-xs text-muted-foreground">Not assigned</span>
+                            ) : toReview > 0 ? (
+                              <Badge variant="warning">
+                                {toReview} to review
+                              </Badge>
+                            ) : (
+                              <span className="text-xs">
+                                {ex.submitted}/{ex.assigned} submitted
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => setAssignTarget({ id: ex.id, title: ex.title })}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                Assign
+                              </button>
+                              <Link
+                                to={`/pronunciation/${ex.id}/review`}
+                                className="inline-flex items-center gap-0.5 text-xs font-medium text-brand hover:underline"
+                              >
+                                Review
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </Link>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             )}
-          </CardContent>
-        </Card>
+        </Panel>
       </div>
 
       <AssignPronunciationDialog exercise={assignTarget} onClose={() => setAssignTarget(null)} />

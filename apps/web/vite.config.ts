@@ -13,6 +13,7 @@ export default defineConfig({
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
   server: {
+    host: true,
     port: 5173,
     proxy: {
       // Port 3000 collides with another local Docker project on this
@@ -20,8 +21,8 @@ export default defineConfig({
       // to stop the lab server's dev traffic from being intercepted.
       // Keep this in sync with apps/server/.env's PORT.
       // 127.0.0.1 (not localhost) avoids Node resolving to IPv6 ::1.
-      '/api': { target: 'http://127.0.0.1:3010', changeOrigin: true },
-      '/socket.io': { target: 'http://127.0.0.1:3010', ws: true, changeOrigin: true },
+      '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/socket.io': { target: 'http://127.0.0.1:8080', ws: true, changeOrigin: true },
     },
   },
   build: {

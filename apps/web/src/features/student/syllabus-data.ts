@@ -12,7 +12,7 @@ export interface SyllabusNodeItem {
   action?: {
     type: string;
     [key: string]: any;
-  };
+  } | null;
   objectives?: string[];
   children?: SyllabusNodeItem[];
 }
@@ -25,7 +25,7 @@ export interface SyllabusSpace {
   tag: string;
   cefr: string;
   description: string;
-  iconType: 'check' | 'book' | 'lock' | 'audio' | 'music' | 'headphones' | 'notebook' | 'chart';
+  iconType: 'check' | 'book' | 'lock' | 'audio' | 'music' | 'headphones' | 'notebook' | 'chart' | 'sparkles';
   totalItems: number;
   totalLessons: number;
   totalExercises: number;
@@ -65,7 +65,7 @@ export interface StudentScoreRecord {
   formattedDate: string;
   recommendations?: string;
   teacherNotes?: string;
-  teacherNotesDate?: string;
+  teacherNotesDate?: string | null;
   recommendedReviewUnit?: string;
 }
 
@@ -156,10 +156,12 @@ export interface TenseWiseQuizzesData {
 export interface TenseMicroQuizItem {
   id: string;
   question: string;
-  verb: string;
+  verb?: string;
+  level?: string;
   options: string[];
   answer: string;
   explanation: string;
+  [key: string]: any;
 }
 
 export interface TenseReference {
@@ -3810,294 +3812,7 @@ export const SENTENCE_READING_DATA: {
   ]
 };
 
-export const STUDENT_SCORE_RECORDS: StudentScoreRecord[] = [
-  {
-    "attemptId": "att_1793774573113_6rm1o",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "10_lis_bank",
-    "unitId": "10_lis_bank",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Listening Question Bank: 30 Activities & Comprehension Quizzes",
-    "testCategory": "General",
-    "score": 5,
-    "total": 5,
-    "percentage": 100,
-    "grade": "A (Mastery)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 195,
-    "timestamp": 1793774573113,
-    "formattedDate": "Nov 4, 2026, 12:12 PM",
-    "recommendations": "",
-    "teacherNotes": "",
-    "teacherNotesDate": null,
-    "recommendedReviewUnit": ""
-  },
-  {
-    "attemptId": "att_seed_004",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "10_tense_quizzes",
-    "unitId": "10_tense_quizzes",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Tense-Wise Diagnostics Exam (50 MCQs)",
-    "testCategory": "Grammar & Tenses",
-    "score": 44,
-    "total": 50,
-    "percentage": 88,
-    "grade": "B (Proficient)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 1140,
-    "timestamp": 1793766980120,
-    "formattedDate": "Nov 4, 2026, 10:06 AM",
-    "recommendations": "Marked progress! Past and future aspects are rock solid. Practice complex subordinate clauses to achieve perfect mastery.",
-    "teacherNotes": "Remarkable improvement! Your score jumped from 68% to 88%. Excellent mastery of past anteriority and future continuous.",
-    "teacherNotesDate": "Nov 4, 2026, 11:06 AM",
-    "recommendedReviewUnit": "10_Grammar_And_Test_Bank -> Tense_Wise_Quizzes"
-  },
-  {
-    "attemptId": "att_seed_011",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "10_lis_bank",
-    "unitId": "10_lis_bank",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Listening Question Bank: 30 Activities & Comprehension Quizzes",
-    "testCategory": "Listening Comprehension",
-    "score": 5,
-    "total": 5,
-    "percentage": 100,
-    "grade": "A (Mastery)",
-    "difficulty": "Foundation",
-    "timeSpentSeconds": 240,
-    "timestamp": 1793752580120,
-    "formattedDate": "Nov 4, 2026, 06:06 AM",
-    "recommendations": "Exceptional listening recall and nuance comprehension under normal conversational tempo. Ready for Intermediate level.",
-    "teacherNotes": "Terrific focus! Accurately caught times, locations, and narrative shifts.",
-    "teacherNotesDate": "Nov 4, 2026, 07:06 AM",
-    "recommendedReviewUnit": "10_Grammar_And_Test_Bank -> Listening_Question_Bank"
-  },
-  {
-    "attemptId": "att_seed_012",
-    "studentId": "STU-102",
-    "studentName": "Priya (STU-102)",
-    "testId": "10_lis_bank",
-    "unitId": "10_lis_bank",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Listening Question Bank: 30 Activities & Comprehension Quizzes",
-    "testCategory": "Listening Comprehension",
-    "score": 4,
-    "total": 5,
-    "percentage": 80,
-    "grade": "B (Proficient)",
-    "difficulty": "Foundation",
-    "timeSpentSeconds": 290,
-    "timestamp": 1793741780120,
-    "formattedDate": "Nov 4, 2026, 03:06 AM",
-    "recommendations": "Strong overall gist and outcome comprehension. Pay closer attention to spoken timestamps and gate numbers.",
-    "teacherNotes": "Good attempt. Continue training ear on rapid spoken numbers and schedules.",
-    "teacherNotesDate": "Nov 4, 2026, 05:06 AM",
-    "recommendedReviewUnit": "10_Grammar_And_Test_Bank -> Listening_Question_Bank"
-  },
-  {
-    "attemptId": "att_seed_009",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "10_vocab_bank",
-    "unitId": "10_vocab_bank",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Vocabulary Question Bank (20-MCQ Diagnostic)",
-    "testCategory": "Vocabulary",
-    "score": 18,
-    "total": 20,
-    "percentage": 90,
-    "grade": "A (Mastery)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 520,
-    "timestamp": 1793738180120,
-    "formattedDate": "Nov 4, 2026, 02:06 AM",
-    "recommendations": "Strong collegiate vocabulary knowledge! Practice subtle antonym contrasts to achieve perfect retention.",
-    "teacherNotes": "Excellent work on the 20-question vocabulary quiz! Very strong synonym recall.",
-    "teacherNotesDate": "Nov 4, 2026, 04:06 AM",
-    "recommendedReviewUnit": "10_Grammar_And_Test_Bank -> Vocabulary_Question_Bank"
-  },
-  {
-    "attemptId": "att_seed_010",
-    "studentId": "STU-102",
-    "studentName": "Priya (STU-102)",
-    "testId": "10_vocab_bank",
-    "unitId": "10_vocab_bank",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Vocabulary Question Bank (20-MCQ Diagnostic)",
-    "testCategory": "Vocabulary",
-    "score": 17,
-    "total": 20,
-    "percentage": 85,
-    "grade": "B (Proficient)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 580,
-    "timestamp": 1793723780120,
-    "formattedDate": "Nov 3, 2026, 10:06 PM",
-    "recommendations": "Good performance on antonyms and synonyms. Review academic definitions in the dictionary view.",
-    "teacherNotes": "Consistent effort. Keep practicing definition-based questions.",
-    "teacherNotesDate": "Nov 4, 2026, 12:06 AM",
-    "recommendedReviewUnit": "10_Grammar_And_Test_Bank -> Vocabulary_Question_Bank"
-  },
-  {
-    "attemptId": "att_seed_003",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "09_read_up_speed_up_easy",
-    "unitId": "09_read_up_speed_up_easy",
-    "folderId": "09_reading_and_listening_lab",
-    "testName": "Read Up Speed Up: Level 1 ΓÇô A Day at the Library",
-    "testCategory": "Reading Comprehension",
-    "score": 5,
-    "total": 5,
-    "percentage": 100,
-    "grade": "A (Mastery)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 165,
-    "timestamp": 1793687780120,
-    "formattedDate": "Nov 3, 2026, 12:06 PM",
-    "recommendations": "Flawless comprehension score! Completed well within the 5-minute allocation. Ready for Level 2 Medium.",
-    "teacherNotes": "Great job identifying factual details and character actions. Continue building reading speed on Level 2.",
-    "teacherNotesDate": "Nov 3, 2026, 02:06 PM",
-    "recommendedReviewUnit": "09_Reading_And_Listening_Lab -> Read_Up_Speed_Up"
-  },
-  {
-    "attemptId": "att_seed_005",
-    "studentId": "STU-102",
-    "studentName": "Priya (STU-102)",
-    "testId": "10_tense_quizzes",
-    "unitId": "10_tense_quizzes",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Tense-Wise Diagnostics Exam (50 MCQs)",
-    "testCategory": "Grammar & Tenses",
-    "score": 47,
-    "total": 50,
-    "percentage": 94,
-    "grade": "A (Mastery)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 980,
-    "timestamp": 1793687780120,
-    "formattedDate": "Nov 3, 2026, 12:06 PM",
-    "recommendations": "Outstanding mastery. Ready for advanced C1 declamation drills.",
-    "teacherNotes": "Top of cohort performance.",
-    "teacherNotesDate": "Nov 3, 2026, 04:06 PM",
-    "recommendedReviewUnit": "06_Level_C1_Advanced"
-  },
-  {
-    "attemptId": "att_seed_002",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "10_tense_quizzes",
-    "unitId": "10_tense_quizzes",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Tense-Wise Diagnostics Exam (50 MCQs)",
-    "testCategory": "Grammar & Tenses",
-    "score": 38,
-    "total": 50,
-    "percentage": 76,
-    "grade": "C (Competent)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 1320,
-    "timestamp": 1793601380120,
-    "formattedDate": "Nov 2, 2026, 12:06 PM",
-    "recommendations": "Review temporal conjunctions (before/after/when) with past perfect. Practice Unit 03 Verb Forms.",
-    "teacherNotes": "Good effort, but still getting tripped up on sentences combining simple past with past perfect.",
-    "teacherNotesDate": "Nov 2, 2026, 08:06 PM",
-    "recommendedReviewUnit": "03_Level_A2_Elementary -> Verb_And_Its_Forms"
-  },
-  {
-    "attemptId": "att_seed_008",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "07_minimal_pairs",
-    "unitId": "07_minimal_pairs",
-    "folderId": "07_pronunciation_lab",
-    "testName": "Vowel & Consonant Minimal Pair Discrimination",
-    "testCategory": "Speaking & Pronunciation",
-    "score": 27,
-    "total": 30,
-    "percentage": 90,
-    "grade": "A (Mastery)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 380,
-    "timestamp": 1793558180120,
-    "formattedDate": "Nov 2, 2026, 12:06 AM",
-    "recommendations": "Acoustic auditory discrimination is sharp. Ready for rapid connected speech chaining.",
-    "teacherNotes": "Great ear for phonemic contrasts like /i:/ vs /╔¬/ and /p/ vs /b/.",
-    "teacherNotesDate": "Nov 2, 2026, 10:06 AM",
-    "recommendedReviewUnit": "07_Pronunciation_Lab -> Word_And_Phrasal_Stress"
-  },
-  {
-    "attemptId": "att_seed_007",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "a2_verb_and_its_forms",
-    "unitId": "a2_verb_and_its_forms",
-    "folderId": "03_level_a2_elementary",
-    "testName": "Verb Forms & Conjugation Mastery Quiz",
-    "testCategory": "Grammar & Tenses",
-    "score": 25,
-    "total": 30,
-    "percentage": 83,
-    "grade": "B (Proficient)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 580,
-    "timestamp": 1793514980120,
-    "formattedDate": "Nov 1, 2026, 12:06 PM",
-    "recommendations": "Review irregular 3-column verbs (arise/arose/arisen, break/broke/broken).",
-    "teacherNotes": "Good understanding of base and past simple. Continue memorizing V3 participle forms.",
-    "teacherNotesDate": "Nov 1, 2026, 07:06 PM",
-    "recommendedReviewUnit": "03_Level_A2_Elementary -> Verb_And_Its_Forms"
-  },
-  {
-    "attemptId": "att_seed_001",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "10_tense_quizzes",
-    "unitId": "10_tense_quizzes",
-    "folderId": "10_grammar_and_test_bank",
-    "testName": "Tense-Wise Diagnostics Exam (50 MCQs)",
-    "testCategory": "Grammar & Tenses",
-    "score": 34,
-    "total": 50,
-    "percentage": 68,
-    "grade": "D (Developing)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 1480,
-    "timestamp": 1793428580120,
-    "formattedDate": "Oct 31, 2026, 12:06 PM",
-    "recommendations": "Targeted practice needed in auxiliary verb selections (had been vs was, will have vs will be).",
-    "teacherNotes": "Initial diagnostic baseline. Review A2 Elementary Verb and Its Forms before retaking.",
-    "teacherNotesDate": "Nov 1, 2026, 04:06 AM",
-    "recommendedReviewUnit": "03_Level_A2_Elementary -> Verb_And_Its_Forms"
-  },
-  {
-    "attemptId": "att_seed_006",
-    "studentId": "STU-101",
-    "studentName": "Rohan (STU-101)",
-    "testId": "01_pt_reading",
-    "unitId": "01_pt_reading",
-    "folderId": "pre_a1",
-    "testName": "Pre-A1 Placement Diagnostic: Reading Comprehension",
-    "testCategory": "Reading Comprehension",
-    "score": 18,
-    "total": 20,
-    "percentage": 90,
-    "grade": "A (Mastery)",
-    "difficulty": "Normal",
-    "timeSpentSeconds": 420,
-    "timestamp": 1793342180120,
-    "formattedDate": "Oct 30, 2026, 12:06 PM",
-    "recommendations": "Solid placement baseline demonstrating strong readiness for A2/B1 curriculum.",
-    "teacherNotes": "Initial diagnostic baseline. Clear reading proficiency demonstrated.",
-    "teacherNotesDate": "Oct 30, 2026, 10:06 PM",
-    "recommendedReviewUnit": "03_Level_A2_Elementary"
-  }
-];
+export const STUDENT_SCORE_RECORDS: StudentScoreRecord[] = [];
 
 export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
   {
@@ -4187,7 +3902,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "name": "Reading",
         "displayName": "60 Progressive Bilingual Sentences (5 Levels)",
         "type": "exercise",
-        "description": "Master 60 progressive sentences across 5 levels from Basics to Intermediate with native audio and Hindi translation drills.",
+        "description": "Master 60 progressive sentences across 5 levels from Basics to Intermediate with native audio and Hindi translation drills (60 questions · 1 mark each · Total 60 marks).",
         "action": {
           "type": "sentence_reading"
         }
@@ -4203,9 +3918,9 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "cefr": "A1",
     "description": "Complete foundation curriculum covering phonics, vocabulary, sentence construction, conversations, and grammar.",
     "iconType": "book",
-    "totalItems": 64,
-    "totalLessons": 48,
-    "totalExercises": 16,
+    "totalItems": 41,
+    "totalLessons": 32,
+    "totalExercises": 9,
     "completedCount": 0,
     "progressPercent": 0,
     "averageScore": null,
@@ -4215,7 +3930,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
       "lesson": "Uppercase & Lowercase Letter Sounds",
       "category": "Phonics + Alphabet",
       "timeEstimate": "10 min remaining",
-      "questionProgress": "Lesson 1 of 48",
+      "questionProgress": "Lesson 1 of 32",
       "description": "Master English alphabet phonemes, capital and small letters, and phonemic blending."
     },
     "units": [
@@ -4552,7 +4267,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "name": "Building_First_Sentences",
         "displayName": "Building First Sentences",
         "type": "folder",
-        "description": "Complete sentence construction curriculum: Subject Pronouns, Am/Is/Are, Demonstratives, Articles, Positive & Negative Sentences, Questions, Word Order, and Assessment.",
+        "description": "Complete sentence construction curriculum: Subject Pronouns, Am/Is/Are, Demonstratives, and Articles.",
         "children": [
           {
             "id": "a1_u04_subject_pronouns",
@@ -4637,81 +4352,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
               "Practice interactive exercises and self-evaluation",
               "Demonstrate CEFR-aligned learning outcomes"
             ]
-          },
-          {
-            "id": "a1_u04_positive_sentences",
-            "name": "Positive_Sentences",
-            "displayName": "Positive Sentences",
-            "type": "lesson",
-            "action": {
-              "type": "building_first_sentences"
-            },
-            "description": "Constructing affirmative declarative clauses (Subject + Verb + Object).",
-            "objectives": [
-              "Master core competencies for Positive Sentences",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u04_negative_sentences",
-            "name": "Negative_Sentences",
-            "displayName": "Negative Sentences",
-            "type": "lesson",
-            "action": {
-              "type": "building_first_sentences"
-            },
-            "description": "Negative particles: not, isn't, aren't, don't, doesn't.",
-            "objectives": [
-              "Master core competencies for Negative Sentences",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u04_basic_question_sentences",
-            "name": "Basic_Question_Sentences",
-            "displayName": "Basic Question Sentences",
-            "type": "lesson",
-            "action": {
-              "type": "building_first_sentences"
-            },
-            "description": "Subject-auxiliary inversion in basic interrogative clauses.",
-            "objectives": [
-              "Master core competencies for Basic Question Sentences",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u04_word_order",
-            "name": "Word_Order",
-            "displayName": "Word Order",
-            "type": "lesson",
-            "action": {
-              "type": "building_first_sentences"
-            },
-            "description": "Standard English declarative and interrogative word order rules.",
-            "objectives": [
-              "Master core competencies for Word Order",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u04_sentence_building_exercises",
-            "name": "Sentence_Building_Exercises",
-            "displayName": "Sentence Building Exercises",
-            "type": "exercise",
-            "action": {
-              "type": "building_first_sentences"
-            },
-            "description": "Interactive sentence unscramble and syntax construction drills.",
-            "objectives": [
-              "Master core competencies for Sentence Building Exercises",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
           }
         ]
       },
@@ -4720,7 +4360,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "name": "Questions_And_Answers",
         "displayName": "Questions And Answers",
         "type": "folder",
-        "description": "Complete English-Hindi questions module: WH-words, Yes/No questions, short answers, asking info, understanding instructions, and simple responses.",
+        "description": "Complete English-Hindi questions module: WH-words (What, Who, Where), Yes/No questions, and asking info.",
         "children": [
           {
             "id": "a1_u05_what_who_where",
@@ -4733,21 +4373,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
             "description": "Information questions inquiring about objects, persons, and locations.",
             "objectives": [
               "Master core competencies for What Who Where",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u05_when_why_how",
-            "name": "When_Why_How",
-            "displayName": "When Why How",
-            "type": "lesson",
-            "action": {
-              "type": "questions_and_answers"
-            },
-            "description": "Asking about time, reasons, methods, and manners.",
-            "objectives": [
-              "Master core competencies for When Why How",
               "Practice interactive exercises and self-evaluation",
               "Demonstrate CEFR-aligned learning outcomes"
             ]
@@ -4768,21 +4393,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
             ]
           },
           {
-            "id": "a1_u05_short_answers",
-            "name": "Short_Answers",
-            "displayName": "Short Answers",
-            "type": "lesson",
-            "action": {
-              "type": "questions_and_answers"
-            },
-            "description": "Natural spoken short responses: Yes, I do; No, she isn't.",
-            "objectives": [
-              "Master core competencies for Short Answers",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
             "id": "a1_u05_asking_info",
             "name": "Asking_For_Information",
             "displayName": "Asking For Information",
@@ -4796,51 +4406,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
               "Practice interactive exercises and self-evaluation",
               "Demonstrate CEFR-aligned learning outcomes"
             ]
-          },
-          {
-            "id": "a1_u05_understanding_instructions",
-            "name": "Understanding_Instructions",
-            "displayName": "Understanding Instructions",
-            "type": "lesson",
-            "action": {
-              "type": "questions_and_answers"
-            },
-            "description": "Comprehending sequential spoken guidance and rules.",
-            "objectives": [
-              "Master core competencies for Understanding Instructions",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u05_simple_responses",
-            "name": "Giving_Simple_Responses",
-            "displayName": "Giving Simple Responses",
-            "type": "exercise",
-            "action": {
-              "type": "questions_and_answers"
-            },
-            "description": "Practicing direct spontaneous verbal answers.",
-            "objectives": [
-              "Master core competencies for Giving Simple Responses",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u05_qa_practice",
-            "name": "Question_And_Answer_Practice",
-            "displayName": "Question And Answer Practice",
-            "type": "exercise",
-            "action": {
-              "type": "questions_and_answers"
-            },
-            "description": "Interactive dialogue exchange simulator.",
-            "objectives": [
-              "Master core competencies for Question And Answer Practice",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
           }
         ]
       },
@@ -4849,7 +4414,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "name": "First_Conversations",
         "displayName": "First Conversations",
         "type": "folder",
-        "description": "Complete English-Hindi first conversations curriculum: Self-Introduction, Greetings and Goodbyes, Asking & Answering Simple Questions, Family, Daily Activities, Listening, Role-Play, and Speaking Without Memorizing.",
+        "description": "Complete English-Hindi first conversations curriculum: Self-Introduction, Greetings and Goodbyes, Everyday Dialogues, and Listening to Simple Spoken English.",
         "children": [
           {
             "id": "a1_u06_self_intro",
@@ -4877,51 +4442,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
             "description": "Standard social departure rituals and parting expressions.",
             "objectives": [
               "Master core competencies for Greetings And Goodbyes",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u06_simple_qa",
-            "name": "Asking_And_Answering_Simple_Questions",
-            "displayName": "Asking And Answering Simple Questions",
-            "type": "lesson",
-            "action": {
-              "type": "first_conversations"
-            },
-            "description": "Maintaining two-way social dialogue turns.",
-            "objectives": [
-              "Master core competencies for Asking And Answering Simple Questions",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u06_family",
-            "name": "Talking_About_Family",
-            "displayName": "Talking About Family",
-            "type": "lesson",
-            "action": {
-              "type": "first_conversations"
-            },
-            "description": "Describing household members, ages, and occupations.",
-            "objectives": [
-              "Master core competencies for Talking About Family",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u06_daily_activities",
-            "name": "Talking_About_Daily_Activities",
-            "displayName": "Talking About Daily Activities",
-            "type": "lesson",
-            "action": {
-              "type": "first_conversations"
-            },
-            "description": "Conversing about morning routines, work, and free time.",
-            "objectives": [
-              "Master core competencies for Talking About Daily Activities",
               "Practice interactive exercises and self-evaluation",
               "Demonstrate CEFR-aligned learning outcomes"
             ]
@@ -4955,51 +4475,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
               "Practice interactive exercises and self-evaluation",
               "Demonstrate CEFR-aligned learning outcomes"
             ]
-          },
-          {
-            "id": "a1_u06_guided_speaking",
-            "name": "Guided_Speaking",
-            "displayName": "Guided Speaking",
-            "type": "exercise",
-            "action": {
-              "type": "first_conversations"
-            },
-            "description": "Prompted speech practice with visual cues.",
-            "objectives": [
-              "Master core competencies for Guided Speaking",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u06_role_play",
-            "name": "Role_Play",
-            "displayName": "Role Play",
-            "type": "exercise",
-            "action": {
-              "type": "first_conversations"
-            },
-            "description": "Branching roleplay simulation with virtual partners.",
-            "objectives": [
-              "Master core competencies for Role Play",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u06_speaking_unmemorized",
-            "name": "Speaking_Without_Memorizing",
-            "displayName": "Speaking Without Memorizing",
-            "type": "exercise",
-            "action": {
-              "type": "first_conversations"
-            },
-            "description": "Spontaneous improvisation drills without fixed scripts.",
-            "objectives": [
-              "Master core competencies for Speaking Without Memorizing",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
           }
         ]
       },
@@ -5008,23 +4483,8 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "name": "Daily_Life_And_Basic_Grammar",
         "displayName": "Daily Life And Basic Grammar",
         "type": "folder",
-        "description": "Complete English-Hindi grammar curriculum: Present Simple, Have/Has, There Is/Are, Singular/Plural, Adjectives, Prepositions of Place, Frequency Words, Daily Routines, Mixed 20-Question Assessment, and Sentence Building.",
+        "description": "Complete English-Hindi grammar curriculum: Have/Has, There Is/Are, Singular/Plural, Basic Adjectives, Prepositions of Place, and Grammar Practice.",
         "children": [
-          {
-            "id": "a1_u07_present_simple",
-            "name": "Present_Simple_Tense",
-            "displayName": "Present Simple Tense",
-            "type": "lesson",
-            "action": {
-              "type": "daily_life_grammar"
-            },
-            "description": "Habitual actions, universal truths, and third-person -s inflection.",
-            "objectives": [
-              "Master core competencies for Present Simple Tense",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
           {
             "id": "a1_u07_have_has",
             "name": "Have_And_Has",
@@ -5101,36 +4561,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
             ]
           },
           {
-            "id": "a1_u07_frequency_words",
-            "name": "Frequency_Words",
-            "displayName": "Frequency Words",
-            "type": "lesson",
-            "action": {
-              "type": "daily_life_grammar"
-            },
-            "description": "Adverbs of frequency: always, usually, often, sometimes, never.",
-            "objectives": [
-              "Master core competencies for Frequency Words",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u07_daily_routines",
-            "name": "Daily_Routines",
-            "displayName": "Daily Routines",
-            "type": "lesson",
-            "action": {
-              "type": "daily_life_grammar"
-            },
-            "description": "Wake up, eat breakfast, commute to work, study, go to sleep.",
-            "objectives": [
-              "Master core competencies for Daily Routines",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
             "id": "a1_u07_grammar_practice",
             "name": "Grammar_Practice",
             "displayName": "Grammar Practice",
@@ -5152,7 +4582,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "name": "Basic_Writing",
         "displayName": "Basic Writing",
         "type": "folder",
-        "description": "Complete English-Hindi basic writing curriculum: Letter Writing Practice, Word Spellings, Sentence Writing, Personal Details, Simple Descriptions, Short Messages, Guided Paragraphs, and 50-mark Writing Assessment.",
+        "description": "Complete English-Hindi basic writing curriculum: Letter Writing Practice, Sentence Writing, Personal Details, and Short Messages.",
         "children": [
           {
             "id": "a1_u10_letter_writing",
@@ -5166,22 +4596,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
             "description": "Informal friendly letters and formal leave applications with standard formatting.",
             "objectives": [
               "Master core competencies for Letter Writing Practice",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u10_word_spelling",
-            "name": "Word_Spelling",
-            "displayName": "Word Spelling",
-            "type": "exercise",
-            "action": {
-              "type": "basic_writing",
-              "topic": "topic-2"
-            },
-            "description": "Spelling correction portal with 15 essential vocabulary terms and practice checks.",
-            "objectives": [
-              "Master core competencies for Word Spelling",
               "Practice interactive exercises and self-evaluation",
               "Demonstrate CEFR-aligned learning outcomes"
             ]
@@ -5219,22 +4633,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
             ]
           },
           {
-            "id": "a1_u10_simple_descriptions",
-            "name": "Simple_Descriptions",
-            "displayName": "Simple Descriptions",
-            "type": "lesson",
-            "action": {
-              "type": "basic_writing",
-              "topic": "topic-5"
-            },
-            "description": "Describing people, places, classroom settings, and everyday objects using adjectives.",
-            "objectives": [
-              "Master core competencies for Simple Descriptions",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
             "id": "a1_u10_short_messages",
             "name": "Short_Messages",
             "displayName": "Short Messages",
@@ -5246,38 +4644,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
             "description": "Drafting polite text notes, invitations, absence notifications, and message evaluator.",
             "objectives": [
               "Master core competencies for Short Messages",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u10_guided_paragraph",
-            "name": "Guided_Paragraph_Writing",
-            "displayName": "Guided Paragraph Writing",
-            "type": "lesson",
-            "action": {
-              "type": "basic_writing",
-              "topic": "topic-7"
-            },
-            "description": "Opening, supporting, and closing structure with guided daily routine and goal templates.",
-            "objectives": [
-              "Master core competencies for Guided Paragraph Writing",
-              "Practice interactive exercises and self-evaluation",
-              "Demonstrate CEFR-aligned learning outcomes"
-            ]
-          },
-          {
-            "id": "a1_u10_writing_assessment",
-            "name": "Writing_Assessment",
-            "displayName": "Writing Assessment",
-            "type": "exercise",
-            "action": {
-              "type": "basic_writing",
-              "topic": "topic-8"
-            },
-            "description": "Summative 50-mark comprehensive written evaluation with rubric scorecards.",
-            "objectives": [
-              "Master core competencies for Writing Assessment",
               "Practice interactive exercises and self-evaluation",
               "Demonstrate CEFR-aligned learning outcomes"
             ]
@@ -5305,12 +4671,12 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "recentGrade": "B (Proficient)",
     "timeSpentMinutes": 10,
     "pickup": {
-      "unit": "Unit 02 · Verb And Its Forms",
-      "lesson": "Verb Forms & Conjugation Mastery: V1-V5 Forms",
-      "category": "Grammar + Conjugation",
-      "timeEstimate": "8 min remaining",
-      "questionProgress": "Lesson 1 of 9",
-      "description": "Master regular and irregular verbs across V1 Base, V2 Past, V3 Participle, V4 -ing, and V5 -s/-es."
+      "unit": "Unit 01 · Daily Routines",
+      "lesson": "Daily Routine Video Masterclass & Core Routine Vocabulary",
+      "category": "Vocabulary + Sequencing",
+      "timeEstimate": "15 min remaining",
+      "questionProgress": "Lesson 1 of 8",
+      "description": "Master everyday actions, chronological connectors, and describe your daily morning routine in English."
     },
     "units": [
       {
@@ -5608,17 +4974,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         },
         "description": "Master formal debates and discussions: definitions, comparison table, expressions for agreeing/disagreeing, 5-stage debate structure, mobile phones sample debate, online learning discussion, and practice quiz.",
         "objectives": []
-      },
-      {
-        "id": "b2_u08_assessment",
-        "name": "Assessment",
-        "displayName": "Assessment",
-        "type": "exercise",
-        "action": {
-          "type": "b2_assessment"
-        },
-        "description": "Summative B2 upper-intermediate exit exam: Advanced English Grammar (20 Topics ├ù 5 Questions = 100 practice items).",
-        "objectives": []
       }
     ]
   },
@@ -5666,7 +5021,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "action": {
           "type": "advanced_vocab"
         },
-        "description": "C1 academic word list, idiomatic collocations, and register nuances.",
+        "description": "Merriam-Webster Database Vocabulary Quiz (290 questions): Synonyms, Antonyms, and Definitions across Easy, Medium, and Harder tiers with speech pronunciation, countdown timer, streak tracking, and instant feedback.",
         "objectives": []
       },
       {
@@ -5720,7 +5075,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "slug": "pronunciation_lab",
     "sidebarLabel": "Pronunciation_Lab",
     "displayName": "Pronunciation Lab",
-    "tag": "Ser 1 · Pronunciation",
+    "tag": "Module 1 · Pronunciation",
     "cefr": "All Levels",
     "description": "Complete speech and phonetics training laboratory.",
     "iconType": "audio",
@@ -5793,13 +5148,13 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "slug": "rhythm_from_rain_land",
     "sidebarLabel": "Rhythm_Rain_Land",
     "displayName": "Rhythm Rain Land",
-    "tag": "Ser 2 · Prosody",
+    "tag": "Module 2 · Prosody",
     "cefr": "All Levels",
     "description": "Expressive prosody, rhythm texts, poetry, and storytelling laboratory.",
     "iconType": "music",
-    "totalItems": 12,
+    "totalItems": 8,
     "totalLessons": 5,
-    "totalExercises": 5,
+    "totalExercises": 3,
     "completedCount": 0,
     "progressPercent": 0,
     "averageScore": null,
@@ -5890,44 +5245,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         },
         "description": "Watch 5 English story videos and speak along with the narrator to improve listening, pronunciation, rhythm, and fluency.",
         "objectives": []
-      },
-      {
-        "id": "08_listen_imitate",
-        "name": "Listen_And_Imitate",
-        "displayName": "Listen And Imitate",
-        "type": "exercise",
-        "action": null,
-        "description": "Mimicry practice matching expressive pitch contours.",
-        "objectives": []
-      },
-      {
-        "id": "08_back_chaining",
-        "name": "Back_Chaining_Activities",
-        "displayName": "Back Chaining Activities",
-        "type": "exercise",
-        "action": {
-          "type": "back_chaining"
-        },
-        "description": "Building long phrases backwards from terminal words.",
-        "objectives": []
-      },
-      {
-        "id": "08_personal_recordings",
-        "name": "Personal_Recording_Collection",
-        "displayName": "Personal Recording Collection",
-        "type": "resource",
-        "action": null,
-        "description": "Cloud archive of learner rhythm readings.",
-        "objectives": []
-      },
-      {
-        "id": "08_student_recordings",
-        "name": "Student_Recordings",
-        "displayName": "Student Recordings",
-        "type": "resource",
-        "action": null,
-        "description": "Peer showcase and acoustic progress benchmarks.",
-        "objectives": []
       }
     ]
   },
@@ -5936,7 +5253,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "slug": "reading_and_listening_lab",
     "sidebarLabel": "Reading_Listening_Lab",
     "displayName": "Reading & Listening Lab",
-    "tag": "Ser 3 · Comprehension",
+    "tag": "Module 3 · Comprehension",
     "cefr": "All Levels",
     "description": "Comprehensive receptive skill training across reading and listening.",
     "iconType": "headphones",
@@ -5987,13 +5304,13 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "slug": "grammar_and_test_bank",
     "sidebarLabel": "Grammar_And_Test_Bank",
     "displayName": "Grammar & Test Bank",
-    "tag": "Ser 4 · Assessment",
+    "tag": "Module 4 · Assessment",
     "cefr": "All Levels",
     "description": "Comprehensive grammatical reference library and adaptive test bank.",
     "iconType": "notebook",
-    "totalItems": 15,
-    "totalLessons": 2,
-    "totalExercises": 8,
+    "totalItems": 7,
+    "totalLessons": 0,
+    "totalExercises": 6,
     "completedCount": 0,
     "progressPercent": 0,
     "averageScore": 87,
@@ -6018,28 +5335,6 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
           "type": "tense_wise_quiz"
         },
         "description": "Comprehensive 50-question diagnostic exam across Present, Past, Future, and Mixed Tenses with 25-minute timer and 12-tenses masterclass guide.",
-        "objectives": []
-      },
-      {
-        "id": "10_grammar_lessons",
-        "name": "Grammar_Lessons",
-        "displayName": "Grammar Lessons",
-        "type": "lesson",
-        "action": {
-          "type": "grammar"
-        },
-        "description": "Over 50 comprehensive grammatical reference modules from A1 to C1: syntax, morphology, explanations, and rules.",
-        "objectives": []
-      },
-      {
-        "id": "10_grammar_categories",
-        "name": "Grammar_Topic_Categories",
-        "displayName": "Grammar Topic Categories",
-        "type": "resource",
-        "action": {
-          "type": "grammar"
-        },
-        "description": "Structured taxonomic breakdown by parts of speech, verbs, clause architecture, and complex sentence mechanics.",
         "objectives": []
       },
       {
@@ -6098,68 +5393,12 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
         "objectives": []
       },
       {
-        "id": "10_error_practice",
-        "name": "Error_Based_Follow_Up_Practice",
-        "displayName": "Error Based Follow Up Practice",
-        "type": "exercise",
-        "action": null,
-        "description": "Adaptive review quizzes generated from student mistake logs and high-frequency error patterns.",
-        "objectives": []
-      },
-      {
-        "id": "10_targeted_remediation",
-        "name": "Targeted_Grammar_Remediation",
-        "displayName": "Targeted Grammar Remediation",
-        "type": "lesson",
-        "action": {
-          "type": "grammar"
-        },
-        "description": "Focused 5-minute micro-lessons for recurring error areas and fossilized grammatical mistakes.",
-        "objectives": []
-      },
-      {
-        "id": "10_question_bank",
-        "name": "Question_Bank",
-        "displayName": "Question Bank",
-        "type": "resource",
-        "action": null,
-        "description": "Master repository of all assessment and practice questions across grammar, vocabulary, listening, and reading.",
-        "objectives": []
-      },
-      {
-        "id": "10_difficulty_levels",
-        "name": "Question_Difficulty_Levels",
-        "displayName": "Question Difficulty Levels",
-        "type": "resource",
-        "action": null,
-        "description": "Calibrated psychometric question difficulty categories across Easy, Medium, Hard, and Extreme.",
-        "objectives": []
-      },
-      {
-        "id": "10_random_test",
-        "name": "Randomized_Test_Generation",
-        "displayName": "Randomized Test Generation",
-        "type": "exercise",
-        "action": null,
-        "description": "Dynamic test builder creating randomized balanced exams matching international proficiency standards.",
-        "objectives": []
-      },
-      {
         "id": "10_attempt_history",
         "name": "Attempt_History",
         "displayName": "Attempt History",
         "type": "resource",
         "action": null,
-        "description": "Chronological timeline of all past student test attempts, diagnostic breakdowns, and score histories.",
-        "objectives": []
-      },
-      {
-        "id": "10_answer_keys",
-        "name": "Answer_Keys",
-        "displayName": "Answer Keys",
-        "type": "resource",
-        "action": null,
-        "description": "Explanatory solutions and pedagogical rationales for all test bank items with common misconception alerts.",
+        "description": "Chronological archive of submitted writing tasks, full written responses, rubric scores, and grammar evaluations.",
         "objectives": []
       }
     ]
@@ -6169,7 +5408,7 @@ export const DATABASE_SYLLABUS_SPACES: SyllabusSpace[] = [
     "slug": "scores_and_progress",
     "sidebarLabel": "Scores_And_Progress",
     "displayName": "Scores & Progress",
-    "tag": "Ser 5 · Analytics",
+    "tag": "Module 5 · Analytics",
     "cefr": "Diagnostic",
     "description": "Comprehensive student gradebook, progress radar, and analytics dashboard.",
     "iconType": "chart",
@@ -6377,3 +5616,5 @@ export function getStudentOverallSummary() {
     streakDays: 7
   };
 }
+
+export * from './reading-listening-data';

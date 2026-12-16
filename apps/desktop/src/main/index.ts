@@ -71,7 +71,7 @@ function reconcileOverlay(): void {
   }
 }
 
-// ── Electron-native input lock (spec: electron-input-lock-feature.md) ──────
+// ── Electron-native input lock (spec: docs/specs/electron-input-lock-feature.md) ──────
 //
 // Single source of truth for whether input is frozen. Both mouse and keyboard
 // always stay in sync through this flag (spec §Part 1, §Part 3 last bullet).

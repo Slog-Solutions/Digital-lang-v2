@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import { PageTitle } from '@/components/layout/PageTitle';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 // import { StudyModulesTab } from './StudyModulesTab'; // only used by the commented-out Study Modules tab below
 import { MediaFilesTab } from '../media/MediaFilesTab';
@@ -24,13 +25,12 @@ export function StudyLibraryPage() {
   const tab: TabId = TABS.find((t) => t === requested) ?? 'files';
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Study Library</h1>
-        <p className="text-sm text-muted-foreground">
-          Everything students can study from: exercise modules, and the files you share with them — worksheets, texts, audio, video and images.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        title="Study Library"
+        subtitle="Shared worksheets, texts, audio, video and images for student consoles"
+        breadcrumbs={[{ label: 'Lab control', to: '/dashboard' }, { label: 'Study Library' }]}
+      />
 
       <Tabs value={tab} onValueChange={(next) => setParams({ tab: next }, { replace: true })}>
         <TabsList>

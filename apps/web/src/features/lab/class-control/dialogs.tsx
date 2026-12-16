@@ -60,13 +60,13 @@ export function ConfirmDialog({
 
 const TEMPLATES = [
   'Please put on your headphones.',
-  'Eyes on the instructorâ€™s screen, please.',
+  'Eyes on the instructor’s screen, please.',
   '5 minutes remaining.',
   'Please save your work now.',
   'Raise your hand if you need help.',
 ];
 
-/** Compose a message to the selected consoles â€” replaces window.prompt. */
+/** Compose a message to the selected consoles — replaces window.prompt. */
 export function MessageDialog({
   open,
   onOpenChange,
@@ -133,7 +133,7 @@ export function MessageDialog({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void send();
             }}
-            placeholder="Type a messageâ€¦"
+            placeholder="Type a message…"
             rows={4}
             maxLength={280}
             aria-label="Message"
@@ -148,15 +148,19 @@ export function MessageDialog({
                   aria-checked={severity === s}
                   onClick={() => setSeverity(s)}
                   className={cn(
-                    'rounded-[9px] px-3 py-1 font-medium capitalize transition-colors',
-                    severity === s ? (s === 'warning' ? 'bg-status-pending/15 text-status-pending' : 'bg-brand-soft text-brand') : 'text-muted-foreground',
+                    'rounded-control px-3 py-1 font-medium capitalize transition-colors',
+                    severity === s
+                      ? s === 'warning'
+                        ? 'bg-[#FEF3C7] text-[#78350F]'
+                        : 'bg-brand-soft text-brand'
+                      : 'text-muted-foreground',
                   )}
                 >
                   {s === 'info' ? 'Notice' : 'Warning'}
                 </button>
               ))}
             </div>
-            <span className="text-muted-foreground tabular-nums">{text.length} / 280 Â· Ctrl+Enter to send</span>
+            <span className="text-muted-foreground tabular-nums">{text.length} / 280 · Ctrl+Enter to send</span>
           </div>
         </div>
 

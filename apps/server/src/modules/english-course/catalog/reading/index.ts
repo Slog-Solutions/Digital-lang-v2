@@ -1,3 +1,4 @@
+import { a2 } from '../optional-a2';
 import { activity, choice, ids } from '../build';
 import { countWords } from '../../grading';
 import type { CatalogActivity, CatalogTag, CatalogTrack } from '../types';
@@ -263,6 +264,7 @@ export const READING_TAGS: Record<string, CatalogTag> = {
   'reading.detail': { label: 'Reading for detail', activityKey: 'reading.tips' },
   'reading.inference': { label: 'Reading between the lines (inference)', activityKey: 'reading.tips' },
   'reading.vocabulary': { label: 'Working out words from context', activityKey: 'reading.tips' },
+  ...a2?.A2_VOCAB_TAGS,
 };
 
 const TARGET_WPM: Record<Passage['cefr'], number> = { A2: 120, B1: 160, B2: 200, C1: 240 };
@@ -342,6 +344,8 @@ export const READING_TRACK: CatalogTrack = {
         }),
       ],
     },
+    // The A2 pathway guide, vocabulary lessons and untimed careful reading (see ../a2).
+    ...(a2?.A2_READING_UNITS ?? []),
     ...LEVELS.map((level) => ({
       key: `reading-${level.cefr.toLowerCase()}`,
       title: level.title,

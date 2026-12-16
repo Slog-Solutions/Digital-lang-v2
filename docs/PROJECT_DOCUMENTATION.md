@@ -35,7 +35,7 @@
    - [Native Bridge (`packages/native-bridge`)](#native-bridge-packagesnative-bridge)
    - [Shared Contract Package (`packages/shared`)](#shared-contract-package-packagesshared)
    - [Load Simulation Tool (`tools/sim`)](#load-simulation-tool-toolssim)
-   - [Dictionary Pipeline (`tools/dictionary-build`)](#dictionary-pipeline-toolsdictionary-build)
+   - [Dictionary Pipeline (`tools/dictionary-build`)](#offline-dictionary-build-one-time-developer-task)
 5. [Pedagogical Activity Engines](#5-pedagogical-activity-engines)
    - [Model Imitation](#model-imitation)
    - [Round Table Discussion](#round-table-discussion)
@@ -46,11 +46,11 @@
    - [Content Exercises (SCORM / xAPI / HTML5)](#content-exercises-scorm--xapi--html5)
    - [CEFR-Aligned English Courseware Engine](#cefr-aligned-english-courseware-engine)
 6. [Offline Specialized Subsystems](#6-offline-specialized-subsystems)
-   - [Offline Pronunciation & TTS Engine (Piper + eSpeak-NG)](#offline-pronunciation--tts-engine-piper--espeak-ng)
-   - [Offline SQLite Dictionary Engine (OEWN)](#offline-sqlite-dictionary-engine-oewn)
+   - [Offline Pronunciation & TTS Engine (Piper + eSpeak-NG)](#6-offline-specialized-subsystems)
+   - [Offline SQLite Dictionary Engine (OEWN)](#6-offline-specialized-subsystems)
 7. [Database Schema & Data Models](#7-database-schema--data-models)
    - [Entity-Relationship Diagram](#entity-relationship-diagram)
-   - [Model Descriptions & Relationships](#model-descriptions--relationships)
+   - [Model Descriptions & Key Columns](#model-descriptions--key-columns)
 8. [Real-Time Network Protocols & Event Contracts](#8-real-time-network-protocols--event-contracts)
    - [Socket.IO Control Namespace (`/control`)](#socketio-control-namespace-control)
    - [LiveKit Room & Track Topology](#livekit-room--track-topology)
@@ -194,7 +194,7 @@ sequenceDiagram
 
 ### Phase 3: Instructor Authentication & Classroom Management
 1. The instructor opens `https://192.168.1.100/` in Google Chrome on the Teacher PC.
-2. The teacher authenticates via `POST /api/auth/login` using credentials (`TCH-001` / `Teacher@12345`). The server issues an HMAC-SHA256 signed JWT token containing user ID, role (`TEACHER`), and name.
+2. The teacher authenticates via `POST /api/auth/login` using their service number and password (e.g. `TCH-001` / `<initial teacher password>`; see [Server Setup](#server-setup-automated-one-command-deployment)). The server issues an HMAC-SHA256 signed JWT token containing user ID, role (`TEACHER`), and name.
 3. The dashboard connects to `/control` Socket.IO using the JWT and joins `dash:<teacherId>` and `dash:all` rooms.
 4. The teacher creates or resumes a `LiveClass` (`POST /api/classroom/start`), which issues a 6-character random class code (e.g. `K9W2XP`). Any student entering this code joins the live class; alternatively, selecting an existing `Batch` automatically enrolls and attaches all signed-in students in that batch without typing a code.
 
@@ -301,14 +301,14 @@ Lab Management(Offline)/
 ### Central Backend (`apps/server`)
 - **Framework:** NestJS 12 running on Node.js 24 LTS.
 - **ORM & Database:** Prisma 5 connecting to PostgreSQL 16.
-- **WebSocket Gateway:** [`ControlGateway`](file:///e:/Lab%20Management(Offline)/apps/server/src/modules/control/control.gateway.ts) mounted at `/control` using Socket.IO.
-- **Media Controller:** [`MediaService`](file:///e:/Lab%20Management(Offline)/apps/server/src/modules/media/media.service.ts) leveraging `livekit-server-sdk` for room provisioning, token generation, and track permissions.
+- **WebSocket Gateway:** [`ControlGateway`](/apps/server/src/modules/control/control.gateway.ts) mounted at `/control` using Socket.IO.
+- **Media Controller:** [`MediaService`](/apps/server/src/modules/media/media.service.ts) leveraging `livekit-server-sdk` for room provisioning, token generation, and track permissions.
 - **File Storage:** Local disk engine under `apps/server/LabData/` managing audio takes, student recordings, SCORM unzipped packages, and media assets with HTTP 206 range-request streaming.
 
 ### Web Application (`apps/web`)
 - **Framework:** React 19, Vite 6, React Router 7 (`createHashRouter` ensuring clean operation under Electron `app://` protocol and web browsers alike).
 - **Styling:** Tailwind CSS v4 using semantic CSS `@theme` variables.
-- **State & Query Management:** TanStack React Query v5 for server state caching and Zustand for local stores ([`auth-store.ts`](file:///e:/Lab%20Management(Offline)/apps/web/src/stores/auth-store.ts), [`dictionary-store.ts`](file:///e:/Lab%20Management(Offline)/apps/web/src/stores/dictionary-store.ts)).
+- **State & Query Management:** TanStack React Query v5 for server state caching and Zustand for local stores ([`auth-store.ts`](/apps/web/src/stores/auth-store.ts), [`dictionary-store.ts`](/apps/web/src/stores/dictionary-store.ts)).
 - **WebRTC Client:** `livekit-client` managing audio/video DOM attachments, speaking detection, and data channel messaging.
 
 ### Desktop Client (`apps/desktop`)
@@ -638,6 +638,7 @@ The system uses an **editorial console design** crafted for long-duration survei
    .\deploy\Install-Server.ps1
    ```
    *This script validates Docker, builds all production containers, initializes PostgreSQL volumes, executes Prisma migrations, seeds military demo accounts, and verifies health.*
+   The initial demo passwords appear in the script's final summary (they are defined in `apps/server/prisma/seed.ts`); change them from the admin console (*Users*) before real use.
 
 ### Workstation PC Client Deployment
 

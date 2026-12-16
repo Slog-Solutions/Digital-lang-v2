@@ -242,20 +242,34 @@ export function ClassControlPage() {
     <div>
       <PageTitle
         title="Class control"
-        subtitle="Run the class, broadcast, and control student consoles"
+        subtitle="Run the class, broadcast and control student consoles"
         breadcrumbs={[{ label: 'Lab control', to: '/dashboard' }, { label: 'Class control' }]}
         actions={
           <Button asChild variant="outline" size="sm">
             <Link to="/sessions">
-              <Users2 />
+              <Users2 aria-hidden />
               Session builder
             </Link>
           </Button>
         }
       />
 
+      {(lab.isError || lab.socketError) && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-control border border-[#F5C2BA] bg-[#FCECE9] px-4 py-2.5 text-xs font-medium text-[#8F2617]"
+        >
+          <span>
+            <strong>Control socket unavailable</strong> — Station updates and console actions may be delayed until reconnection.
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={() => void lab.refetch()}>
+            Retry connection
+          </Button>
+        </div>
+      )}
+
       {/* Run the class */}
-      <div className="grid grid-cols-1 gap-grid-gap xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-5">
           <ClassSessionCard
             currentClass={currentClass ?? null}
@@ -288,11 +302,19 @@ export function ClassControlPage() {
         </div>
       </div>
 
+      <UnclaimedStationsPanel
+        stations={lab.unclaimed}
+        freeSeats={lab.freeSeats}
+        assigningId={assigningId}
+        onAssign={handleAssignSeat}
+        isAdmin={isAdmin}
+      />
+
       {/* Seats */}
       <Panel
-        className="mt-grid-gap"
-        title="Seats"
-        description={`${TOTAL_SEATS} consoles · ${lab.onlineCount} online · ${lab.seatedCount} seated${classLive ? '' : ' · no class running'}`}
+        className="mt-4"
+        title="Classroom seats"
+        description={`${TOTAL_SEATS} seats (T host + 1–40) · ${lab.onlineCount} online · ${lab.seatedCount} seated${classLive ? '' : ' · no class running'}`}
         actions={
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick select">
             <span className="mr-1 text-xs text-muted-foreground">Select:</span>
@@ -302,7 +324,7 @@ export function ClassControlPage() {
                 type="button"
                 disabled={q.ids.length === 0}
                 onClick={() => setSelected(new Set(q.ids))}
-                className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-input bg-card px-3 text-xs font-medium text-foreground transition-colors hover:border-brand/50 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-7 items-center gap-1.5 rounded-control border border-input bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:border-brand hover:bg-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {q.label}
                 <span className="rounded-pill bg-muted px-1.5 text-[10px] font-semibold tabular-nums text-muted-foreground">{q.ids.length}</span>
@@ -313,11 +335,9 @@ export function ClassControlPage() {
       >
         <SeatLegend />
 
-        <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-          {/* The action bar lives in the grid's column so, while it sticks to
-              the viewport bottom, it can never cover the inspector's buttons. */}
+        <div className="mt-3 grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+          {/* Docked in-flow above the grid so it can never cover bottom seats or the inspector */}
           <div className="min-w-0">
-            <SeatGrid bySeat={lab.bySeat} unclaimed={lab.unclaimed} selected={selected} isAdmin={isAdmin} onSeatClick={onSeatClick} />
             {selectedIds.length > 0 && (
               <SelectionBar
                 count={selectedIds.length}
@@ -328,8 +348,9 @@ export function ClassControlPage() {
                 onClear={() => setSelected(new Set())}
               />
             )}
+            <SeatGrid bySeat={lab.bySeat} selected={selected} isAdmin={isAdmin} onSeatClick={onSeatClick} />
           </div>
-          <aside className="xl:sticky xl:top-[86px] xl:self-start">
+          <aside className="xl:sticky xl:top-[80px] xl:self-start">
             <SeatInspector
               selected={selectedRows}
               isAdmin={isAdmin}
@@ -350,10 +371,6 @@ export function ClassControlPage() {
             />
           </aside>
         </div>
-
-        {isAdmin && (
-          <UnclaimedStationsPanel stations={lab.unclaimed} freeSeats={lab.freeSeats} assigningId={assigningId} onAssign={handleAssignSeat} />
-        )}
       </Panel>
 
       <Panel
@@ -430,14 +447,16 @@ export function ClassControlPage() {
         <div
           role="status"
           className={cn(
-            'fixed bottom-6 right-6 z-50 flex max-w-sm items-start gap-2.5 rounded-control border bg-card px-4 py-3 text-sm',
-            notice.tone === 'error' ? 'border-destructive/40 text-destructive' : 'border-status-online/40 text-foreground',
+            'staff-overlay fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-2.5 rounded-control border bg-card px-4 py-3 text-xs font-medium',
+            notice.tone === 'error'
+              ? 'border-[#F5C2BA] bg-[#FCECE9] text-[#8F2617]'
+              : 'border-[#B8DEC6] text-foreground',
           )}
         >
           {notice.tone === 'error' ? (
-            <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           ) : (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-status-online" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-status-online" aria-hidden />
           )}
           <span>{notice.text}</span>
         </div>

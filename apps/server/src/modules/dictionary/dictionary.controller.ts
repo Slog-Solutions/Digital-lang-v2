@@ -12,6 +12,7 @@ import {
 } from '@lab/shared';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/guards/jwt-auth.guard';
 import type { JwtPayload } from '../auth/auth.service';
 import { DictionaryAccessGuard } from './dictionary-access.guard';
 import { DictionaryService } from './dictionary.service';
@@ -36,23 +37,25 @@ export class DictionaryController {
    * the dictionary itself is unavailable (spec §5's own "must start
    * anyway" posture extends to this route: the About screen needs
    * something to render either way). */
+  @Public()
   @Get('meta')
   meta(): DictionaryMeta {
     return this.dictionary.meta();
   }
 
+  @Public()
   @UseGuards(DictionaryAccessGuard)
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('lookup')
   lookup(
     @Query(new ZodValidationPipe(zDictionaryLookupQuery)) query: DictionaryLookupQuery,
-    @CurrentUser() user: JwtPayload,
+    @CurrentUser() user?: JwtPayload,
   ): DictionaryLookupResult {
     this.assertAvailable();
     const result = this.dictionary.lookup(query.q);
     // Fire-and-forget (spec §8) — never on the response's critical path.
     this.log.logLookup({
-      stationId: user.kind === 'station' ? user.sub : null,
+      stationId: user?.kind === 'station' ? user.sub : null,
       word: result.query,
       resolvedHeadword: result.headword,
       found: result.found,
@@ -62,6 +65,7 @@ export class DictionaryController {
 
   /** 180/min — a 150ms-debounced type-ahead (spec §6.2) still needs
    * meaningfully more headroom than a deliberate lookup submission. */
+  @Public()
   @UseGuards(DictionaryAccessGuard)
   @Throttle({ default: { limit: 180, ttl: 60_000 } })
   @Get('suggest')
@@ -70,6 +74,7 @@ export class DictionaryController {
     return this.dictionary.suggest(query.q, query.limit);
   }
 
+  @Public()
   @UseGuards(DictionaryAccessGuard)
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('search')

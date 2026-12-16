@@ -126,14 +126,14 @@ export function ContentExercisesPage() {
                 <td className="px-4 py-3">{r.gradeLevel}</td>
                 <td className="px-4 py-3">{r.cefrLevel ? <Badge variant="outline">{r.cefrLevel}</Badge> : '—'}</td>
                 <td className="px-4 py-3 text-muted-foreground">{r.package?.publisher ?? '—'}</td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-4 py-3 text-right tabular-nums">
                   {r.completedBy}/{r.assigned}
                 </td>
-                <td className="px-4 py-3 text-right">{r.average !== null ? `${Math.round(r.average)}%` : '—'}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{r.average !== null ? `${Math.round(r.average)}%` : '—'}</td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1.5">
                     {r.package && (
-                      <Button asChild size="sm" variant="ghost" title="Preview">
+                      <Button asChild size="sm" variant="ghost" title="Preview" aria-label={`Preview ${r.title}`}>
                         <a href={previewUrl(r.package)} target="_blank" rel="noreferrer">
                           <ExternalLink className="h-4 w-4" />
                         </a>

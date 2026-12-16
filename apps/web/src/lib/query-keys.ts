@@ -45,9 +45,25 @@ export const queryKeys = {
   translationTestRun: (id: string) => ['translation', 'test-runs', id] as const,
   studentAssignments: ['student', 'assignments'] as const,
   studentStudyLibrary: ['student', 'study-library'] as const,
+  studentActivityEvents: ['student', 'activity-events'] as const,
+  englishCourseCatalog: ['english-course', 'catalog'] as const,
+  englishCourseProgress: ['english-course', 'progress'] as const,
   /** A student's record of one class (My Classes -> open a class). */
   classHistory: (batchId: string) => ['class-history', batchId] as const,
   classHistoryAll: ['class-history'] as const,
   dictionaryTopWords: (days: number) => ['dictionary', 'top-words', days] as const,
   classRecordings: ['class-recordings'] as const,
+  /** Database-driven learning content (/api/learning). */
+  learningLanguages: ['learning', 'languages'] as const,
+  learningSyllabus: (language: string, course: string) => ['learning', 'syllabus', language, course] as const,
+  learningCurriculum: (course: string) => ['learning', 'curriculum', course] as const,
+  learningProgress: (course: string) => ['learning', 'progress', course] as const,
+  learningAttempts: (lessonId: string) => ['learning', 'attempts', lessonId] as const,
+  learningSearch: (course: string, q: string) => ['learning', 'search', course, q] as const,
+  learningWorkspace: ['learning', 'workspace'] as const,
+  learningLesson: (course: string, lessonKey: string) => ['learning', 'lesson', course, lessonKey] as const,
+  /** API-backed Language Games catalogue & detail. */
+  languageGames: (filterKey: string, studentId: string | null) =>
+    ['language-games', filterKey, studentId] as const,
+  languageGame: (id: string) => ['language-games', 'detail', id] as const,
 };

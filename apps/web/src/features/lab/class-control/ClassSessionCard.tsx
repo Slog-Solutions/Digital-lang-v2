@@ -7,7 +7,7 @@ import { CopyButton } from '@/components/ui/copy-button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from './dialogs';
 
-/** Start / end the live class, with its join code front and centre while live. */
+/** Start / end the live class in a compact strip matching BroadcastPanel's height. */
 export function ClassSessionCard({
   currentClass,
   isAdmin,
@@ -30,46 +30,49 @@ export function ClassSessionCard({
   const fill = Math.min(100, Math.round((seatedCount / Math.max(1, studentSeats)) * 100));
 
   return (
-    <section className="flex h-full flex-col rounded-card border border-hairline bg-card p-5">
+    <section className="flex h-full flex-col justify-between gap-3 rounded-card border border-hairline bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold text-foreground">Class session</h2>
+          <h2 className="text-[14px] font-bold leading-snug text-foreground">Class session</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">{isAdmin ? 'Lab-wide live class' : 'Your live class'}</p>
         </div>
         <Badge variant={live ? 'success' : 'secondary'}>{live ? 'Live' : 'Standby'}</Badge>
       </div>
 
       {live && currentClass ? (
-        <div className="mt-4 flex flex-1 flex-col gap-4">
-          <p className="truncate text-base font-semibold text-foreground">{currentClass.title}</p>
-          <div className="flex items-center justify-between gap-3 rounded-control bg-brand-soft px-4 py-3">
-            <div>
-              <p className="text-[11px] font-medium text-brand">Join code</p>
-              <p className="font-mono text-2xl font-bold tracking-[0.2em] text-brand">{currentClass.code}</p>
-            </div>
-            <CopyButton value={currentClass.code} label="class code" />
-          </div>
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">
-                {currentClass.memberCount} joined · {seatedCount} seated
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13.5px] font-bold text-foreground">{currentClass.title}</p>
+            <div className="mt-1.5 flex items-center gap-2.5 text-xs text-muted-foreground tabular-nums">
+              <span>
+                {currentClass.memberCount} joined · {seatedCount} / {studentSeats} seated
               </span>
-              <span className="font-semibold text-foreground tabular-nums">
-                {seatedCount} / {studentSeats}
+              <span className="h-1.5 w-24 overflow-hidden rounded-pill bg-muted">
+                <span className="block h-full rounded-pill bg-brand transition-[width]" style={{ width: `${fill}%` }} />
               </span>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-pill bg-muted">
-              <div className="h-full rounded-pill bg-brand transition-[width]" style={{ width: `${fill}%` }} />
-            </div>
           </div>
-          <Button variant="outline" className="mt-auto w-full text-destructive hover:text-destructive" onClick={() => setConfirmEnd(true)}>
-            <Square />
-            End class
-          </Button>
+
+          <div className="flex items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 rounded-control border border-[#B8D0C4] bg-brand-soft px-2.5 py-1 text-brand">
+              <span className="font-mono text-sm font-bold tracking-[0.16em]">{currentClass.code}</span>
+              <CopyButton value={currentClass.code} label="class code" />
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="border-[#E3B5AE] text-destructive hover:bg-[#FCECE9] hover:text-destructive"
+              onClick={() => setConfirmEnd(true)}
+            >
+              <Square className="h-3.5 w-3.5" aria-hidden />
+              End class
+            </Button>
+          </div>
         </div>
       ) : (
         <form
-          className="mt-4 flex flex-1 flex-col gap-3"
+          className="flex flex-wrap items-center gap-2"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
@@ -81,10 +84,15 @@ export function ClassSessionCard({
             }
           }}
         >
-          <p className="text-sm text-muted-foreground">Start a class to give students a join code and open the broadcast room.</p>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Class title (optional)" aria-label="Class title" />
-          <Button type="submit" className="mt-auto w-full" disabled={busy}>
-            <Play />
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Class title (optional)"
+            aria-label="Class title"
+            className="h-9 min-w-[180px] flex-1"
+          />
+          <Button type="submit" size="sm" className="h-9 px-3.5" disabled={busy}>
+            <Play aria-hidden />
             {busy ? 'Starting…' : 'Start class'}
           </Button>
         </form>

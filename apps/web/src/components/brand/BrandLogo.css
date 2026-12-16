@@ -1,0 +1,90 @@
+.dll-book-root {
+  display: inline-block;
+  position: relative;
+  user-select: none;
+  background: transparent;
+}
+
+.dll-book-wrap {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+}
+
+.dll-book-interactive {
+  appearance: none;
+  display: block;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.dll-book-interactive:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+  border-radius: 6px;
+}
+
+.dll-book-pause {
+  position: absolute;
+  top: 0;
+  right: -28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: transparent;
+  color: currentColor;
+  opacity: 0.42;
+  cursor: pointer;
+  transition: opacity 0.16s ease, background-color 0.16s ease;
+}
+
+.dll-book-pause:hover,
+.dll-book-pause:focus-visible {
+  opacity: 0.92;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.dll-book-pause:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.dll-book-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.dll-book-leaf {
+  transform-origin: 0 0;
+}
+
+.dll-book-hinge {
+  transform-origin: 69.5px 103px;
+  transition: transform 0.32s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dll-book-interactive:not([data-open]):hover .dll-book-hinge {
+    transform: rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dll-book-hinge,
+  .dll-book-pause {
+    transition: none;
+  }
+}

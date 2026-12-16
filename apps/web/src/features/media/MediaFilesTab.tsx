@@ -10,10 +10,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 // import { Checkbox } from '@/components/ui/checkbox'; // only used by the commented-out upload checkbox
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Panel } from '../../components/layout/Panel';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ConfirmDialog } from '../lab/class-control/dialogs';
 import { AssetPreviewDialog } from './AssetPreviewDialog';
 import { AssetSharingDialog } from './AssetSharingDialog';
 import { ALL_STUDENTS, ClassAudiencePicker, isAudienceComplete, toSharedBatchIds, useSharableClasses } from './ClassAudiencePicker';
@@ -65,6 +66,8 @@ export function MediaFilesTab() {
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderKind, setNewFolderKind] = useState<string>(AssetKind.AUDIO);
+  const [confirmDeleteFolder, setConfirmDeleteFolder] = useState<MediaFolder | null>(null);
+  const [confirmDeleteAsset, setConfirmDeleteAsset] = useState<MediaAsset | null>(null);
 
   const selectedFolder: MediaFolder | null = folders?.find((f) => f.id === folderFilter) ?? null;
   const folderNameById = useMemo(() => new Map((folders ?? []).map((f) => [f.id, f.name])), [folders]);
@@ -197,25 +200,36 @@ export function MediaFilesTab() {
     return (assets ?? []).filter((a) => (a.folderId ?? null) === id).length;
   }
 
+  const ASSET_KIND_LABELS: Record<string, string> = {
+    audio: 'Audio',
+    video: 'Video',
+    image: 'Image',
+    text: 'Document',
+  };
+  const SCOPE_LABELS: Record<string, string> = {
+    PRIVATE: 'Private',
+    DEPARTMENT: 'Department',
+    INSTITUTION: 'Institution',
+  };
+  const formatAssetKind = (value: string): string => ASSET_KIND_LABELS[value.toLowerCase()] ?? value;
+  const formatScope = (value: string): string => SCOPE_LABELS[value] ?? value;
+
   const chipClass = (active: boolean): string =>
-    `rounded-pill border px-3 py-1 text-sm transition-colors ${active ? 'border-brand bg-brand text-brand-ink' : 'border-border bg-card hover:bg-accent'}`;
+    `rounded-control border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-brand bg-brand text-brand-ink' : 'border-border bg-card text-foreground hover:bg-accent'}`;
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-base">Folders</CardTitle>
-          <div className="flex gap-2">
+      <Panel
+        title="Folders"
+        actions={
+          <>
             {selectedFolder && (user?.role === 'ADMIN' || selectedFolder.ownerId === user?.id) && (
               <Button
                 size="sm"
                 variant="ghost"
+                className="text-destructive hover:text-destructive"
                 disabled={removeFolder.isPending}
-                onClick={() => {
-                  if (window.confirm(`Delete the folder "${selectedFolder.name}"? Its files stay in the library, just not in a folder.`)) {
-                    removeFolder.mutate(selectedFolder.id);
-                  }
-                }}
+                onClick={() => setConfirmDeleteFolder(selectedFolder)}
               >
                 Delete folder
               </Button>
@@ -223,38 +237,36 @@ export function MediaFilesTab() {
             <Button size="sm" variant="outline" onClick={() => setNewFolderOpen(true)}>
               New folder
             </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <button type="button" className={chipClass(folderFilter === 'all')} onClick={() => setFolderFilter('all')}>
-            All files ({assets?.length ?? 0})
+          </>
+        }
+        bodyClassName="flex flex-wrap gap-2"
+      >
+        <button type="button" className={chipClass(folderFilter === 'all')} onClick={() => setFolderFilter('all')}>
+          All files <span className="tabular-nums opacity-75">({assets?.length ?? 0})</span>
+        </button>
+        <button type="button" className={chipClass(folderFilter === 'unfiled')} onClick={() => setFolderFilter('unfiled')}>
+          Not in a folder <span className="tabular-nums opacity-75">({folderCount(null)})</span>
+        </button>
+        {folders?.map((f) => (
+          <button key={f.id} type="button" className={chipClass(folderFilter === f.id)} onClick={() => setFolderFilter(f.id)}>
+            {f.name} <span className="tabular-nums opacity-75">· {formatAssetKind(f.kind)} ({folderCount(f.id)})</span>
           </button>
-          <button type="button" className={chipClass(folderFilter === 'unfiled')} onClick={() => setFolderFilter('unfiled')}>
-            Not in a folder ({folderCount(null)})
-          </button>
-          {folders?.map((f) => (
-            <button key={f.id} type="button" className={chipClass(folderFilter === f.id)} onClick={() => setFolderFilter(f.id)}>
-              {f.name} <span className="opacity-70">· {f.kind} ({folderCount(f.id)})</span>
-            </button>
-          ))}
-        </CardContent>
-      </Card>
+        ))}
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            Upload{selectedFolder ? ` to "${selectedFolder.name}"` : ''}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-3">
+      <Panel
+        title={`Upload${selectedFolder ? ` to “${selectedFolder.name}”` : ''}`}
+        bodyClassName="flex flex-wrap items-end gap-3"
+      >
           <div className="space-y-1.5">
-            <Label>Files (pick one or several)</Label>
+            <Label htmlFor="media-files-input">Files (pick one or several)</Label>
             <input
+              id="media-files-input"
               ref={fileRef}
               type="file"
               multiple
               accept={selectedFolder && selectedFolder.kind !== AssetKind.TEXT ? `${selectedFolder.kind}/*` : undefined}
-              className="block text-sm"
+              className="block text-sm text-foreground"
               onChange={(e) => {
                 const picked = e.target.files;
                 setPickedCount(picked?.length ?? 0);
@@ -266,17 +278,17 @@ export function MediaFilesTab() {
             <Label>Kind</Label>
             {selectedFolder || pickedCount > 1 ? (
               <p className="flex h-10 w-32 items-center text-sm text-muted-foreground">
-                {selectedFolder ? selectedFolder.kind : 'Per file'}
+                {selectedFolder ? formatAssetKind(selectedFolder.kind) : 'Per file'}
               </p>
             ) : (
               <Select value={kind} onValueChange={setKind}>
-                <SelectTrigger className="w-32">
+                <SelectTrigger className="w-32" aria-label="Upload file kind">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.values(AssetKind).map((k) => (
                     <SelectItem key={k} value={k}>
-                      {k}
+                      {formatAssetKind(k)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -284,8 +296,9 @@ export function MediaFilesTab() {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label>Title</Label>
+            <Label htmlFor="media-file-title">Title</Label>
             <Input
+              id="media-file-title"
               value={pickedCount > 1 ? '' : title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={pickedCount > 1}
@@ -336,15 +349,14 @@ export function MediaFilesTab() {
                 ? `Upload ${pickedCount} files`
                 : 'Upload'}
           </Button>
-          {error && <p className="w-full text-sm text-destructive">{error}</p>}
-        </CardContent>
-      </Card>
+          {error && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
+      </Panel>
 
-      <Card>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : (
+      <Panel flush>
+        {isLoading ? (
+          <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+        ) : (
+          <div data-flush-table>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -361,7 +373,7 @@ export function MediaFilesTab() {
               <TableBody>
                 {visibleAssets?.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
                       No files here yet.
                     </TableCell>
                   </TableRow>
@@ -379,11 +391,11 @@ export function MediaFilesTab() {
                   return (
                     <TableRow key={asset.id}>
                       <TableCell>
-                        {asset.title ?? asset.filename}
+                        <span className="font-medium text-foreground">{asset.title ?? asset.filename}</span>
                         {inModules && <p className="text-xs text-muted-foreground">In module: {inModules.join(', ')}</p>}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{asset.kind}</Badge>
+                        <Badge variant="outline">{formatAssetKind(asset.kind)}</Badge>
                       </TableCell>
                       <TableCell>
                         {editable ? (
@@ -409,9 +421,9 @@ export function MediaFilesTab() {
                           <span className="text-xs text-muted-foreground">{asset.folderId ? folderNameById.get(asset.folderId) : '—'}</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{asset.scope}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{(asset.sizeBytes / 1024).toFixed(1)} KB</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{new Date(asset.createdAt).toLocaleString()}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{formatScope(asset.scope)}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">{(asset.sizeBytes / 1024).toFixed(1)} KB</TableCell>
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">{new Date(asset.createdAt).toLocaleString()}</TableCell>
                       <TableCell className="text-center">
                         <span title={hint} className="inline-flex">
                           <Button
@@ -426,43 +438,59 @@ export function MediaFilesTab() {
                           </Button>
                         </span>
                       </TableCell>
-                      <TableCell className="flex justify-end gap-2">
-                        <Button size="sm" variant="outline" onClick={() => setPreviewAsset(asset)}>
-                          Open
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => remove.mutate(asset.id)}>
-                          Delete
-                        </Button>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => setPreviewAsset(asset)}>
+                            Open
+                          </Button>
+                          {editable && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-muted-foreground hover:text-destructive"
+                              onClick={() => setConfirmDeleteAsset(asset)}
+                            >
+                              Delete
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </Panel>
 
       <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>New folder</DialogTitle>
+            <DialogDescription>Group library files by content type so they are quick to locate.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Folder name</Label>
-              <Input value={newFolderName} onChange={(e) => setNewFolderName(e.target.value)} placeholder="e.g. A1 Listening audio" maxLength={100} />
+              <Label htmlFor="new-folder-name">Folder name</Label>
+              <Input
+                id="new-folder-name"
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                placeholder="e.g. A1 Listening audio"
+                maxLength={100}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Type of content it holds</Label>
               <Select value={newFolderKind} onValueChange={setNewFolderKind}>
-                <SelectTrigger className="w-40">
+                <SelectTrigger className="w-40" aria-label="Folder content type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.values(AssetKind).map((k) => (
                     <SelectItem key={k} value={k}>
-                      {k}
+                      {formatAssetKind(k)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -470,12 +498,51 @@ export function MediaFilesTab() {
             </div>
           </div>
           <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setNewFolderOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={() => createFolder.mutate()} disabled={createFolder.isPending || !newFolderName.trim()}>
               {createFolder.isPending ? 'Creating…' : 'Create folder'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmDeleteFolder !== null}
+        onOpenChange={(v) => {
+          if (!v) setConfirmDeleteFolder(null);
+        }}
+        title="Delete folder?"
+        description={
+          confirmDeleteFolder
+            ? `Delete the folder “${confirmDeleteFolder.name}”? Its files stay in the library, just unfiled.`
+            : ''
+        }
+        confirmLabel="Delete folder"
+        destructive
+        onConfirm={async () => {
+          if (confirmDeleteFolder) await removeFolder.mutateAsync(confirmDeleteFolder.id);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmDeleteAsset !== null}
+        onOpenChange={(v) => {
+          if (!v) setConfirmDeleteAsset(null);
+        }}
+        title="Delete file?"
+        description={
+          confirmDeleteAsset
+            ? `Permanently delete “${confirmDeleteAsset.title ?? confirmDeleteAsset.filename}”?`
+            : ''
+        }
+        confirmLabel="Delete file"
+        destructive
+        onConfirm={async () => {
+          if (confirmDeleteAsset) await remove.mutateAsync(confirmDeleteAsset.id);
+        }}
+      />
 
       <AssetPreviewDialog asset={previewAsset} onClose={() => setPreviewAsset(null)} />
       <AssetSharingDialog asset={sharingAsset} onClose={() => setSharingAsset(null)} />

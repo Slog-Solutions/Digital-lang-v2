@@ -38,7 +38,7 @@ function ChangeSeat({
   onChangeSeat,
 }: {
   station: StationStatusRow;
-  bySeat: Map<number | null, StationStatusRow>;
+  bySeat: ReadonlyMap<number, StationStatusRow>;
   onChangeSeat: (stationId: string, seatNo: number) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -142,7 +142,7 @@ export function SeatInspector({
   onShareToClass: (stationId: string) => void;
   onStopSharing: (stationId: string) => void;
   onReleaseStudent: (stationId: string) => Promise<void>;
-  bySeat: Map<number | null, StationStatusRow>;
+  bySeat: ReadonlyMap<number, StationStatusRow>;
   /** Admin-only — omitted for a teacher, which hides the control. */
   onChangeSeat?: (stationId: string, seatNo: number) => Promise<void>;
 }) {
@@ -150,15 +150,18 @@ export function SeatInspector({
 
   if (selected.length === 0) {
     return (
-      <div className="rounded-control border border-dashed border-input p-4 text-xs text-muted-foreground">
-        <MousePointerClick className="h-5 w-5 text-brand" aria-hidden />
-        <p className="mt-2 text-sm font-medium text-foreground">Select seats to control them</p>
-        <ul className="mt-3 space-y-2">
-          <li>Click a seat to select it — click again to deselect.</li>
+      <div className="rounded-control border border-hairline bg-card p-4 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-foreground">
+          <MousePointerClick className="h-4 w-4 text-brand" aria-hidden />
+          <p className="text-sm font-bold">Seat inspector</p>
+        </div>
+        <p className="mt-1.5 text-xs text-muted-foreground">Select one or more seats to inspect hardware details or send commands.</p>
+        <ul className="mt-3 space-y-2 border-t border-hairline pt-3">
+          <li>Click a seat to select — click again to deselect.</li>
           <li>
             <Kbd>Shift</Kbd> + click selects a range of seats.
           </li>
-          <li>Use the quick-select buttons above for whole groups.</li>
+          <li>Use the quick-select buttons above the grid for whole groups.</li>
           <li>
             <Kbd>Esc</Kbd> clears the selection.
           </li>
@@ -210,8 +213,8 @@ export function SeatInspector({
 
       <div className="px-4 py-3">
         {station.currentUser ? (
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream text-xs font-bold text-brand">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand">
               {station.currentUser.fullName
                 .split(/\s+/)
                 .map((p) => p[0])
@@ -220,8 +223,8 @@ export function SeatInspector({
                 .toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">{station.currentUser.fullName}</p>
-              <p className="text-xs text-muted-foreground">{station.currentUser.serviceNumber}</p>
+              <p className="break-words text-sm font-bold text-foreground">{station.currentUser.fullName}</p>
+              <p className="font-mono text-xs text-muted-foreground">{station.currentUser.serviceNumber}</p>
             </div>
           </div>
         ) : (

@@ -5,16 +5,14 @@ import { dictionaryReportsApi } from '../../lib/dictionary-reports-api';
 import { getRuntimeConfig } from '../../lib/runtime-config';
 import { useAuthStore } from '../../stores/auth-store';
 import { queryKeys } from '../../lib/query-keys';
+import { PageTitle } from '@/components/layout/PageTitle';
+import { Panel } from '@/components/layout/Panel';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-/** Ser 4 report tool export. A plain <a href> can't carry the bearer
- * token, so downloads go through an authenticated fetch -> blob -> a
- * synthetic click, same pattern as the media library's "Open" action. */
 async function downloadReport(path: string, filename: string): Promise<void> {
   const { serverUrl } = getRuntimeConfig();
   const token = useAuthStore.getState().accessToken;
@@ -50,55 +48,54 @@ export function ReportsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Reports</h1>
-        <p className="text-sm text-muted-foreground">Export attempt results — every student, exercise, score and override.</p>
-      </div>
+    <div>
+      <PageTitle
+        title="Reports"
+        subtitle="Export attempt results and convert top student dictionary lookups into vocabulary practice"
+        breadcrumbs={[{ label: 'Lab control', to: '/dashboard' }, { label: 'Reports' }]}
+      />
 
-      <Card className="max-w-lg">
-        <CardHeader>
-          <CardTitle className="text-base">Attempts Report</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Select value={exerciseId || 'all'} onValueChange={(v) => setExerciseId(v === 'all' ? '' : v)}>
-            <SelectTrigger>
-              <SelectValue placeholder="All exercises" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All exercises</SelectItem>
-              {exercises?.map((ex) => (
-                <SelectItem key={ex.id} value={ex.id}>
-                  {ex.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <div className="flex gap-2">
-            <Button onClick={() => void download('xlsx')} disabled={busy !== null}>
-              {busy === 'xlsx' ? 'Generating…' : 'Download XLSX'}
-            </Button>
-            <Button variant="outline" onClick={() => void download('pdf')} disabled={busy !== null}>
-              {busy === 'pdf' ? 'Generating…' : 'Download PDF'}
-            </Button>
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <Panel title="Attempts Report" description="Every student, exercise, score and audited override">
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="rep-ex">Exercise scope</Label>
+              <Select value={exerciseId || 'all'} onValueChange={(v) => setExerciseId(v === 'all' ? '' : v)}>
+                <SelectTrigger id="rep-ex" className="max-w-md">
+                  <SelectValue placeholder="All exercises" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All exercises</SelectItem>
+                  {exercises?.map((ex) => (
+                    <SelectItem key={ex.id} value={ex.id}>
+                      {ex.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => void download('xlsx')} disabled={busy !== null}>
+                {busy === 'xlsx' ? 'Generating…' : 'Download XLSX'}
+              </Button>
+              <Button variant="outline" onClick={() => void download('pdf')} disabled={busy !== null}>
+                {busy === 'pdf' ? 'Generating…' : 'Download PDF'}
+              </Button>
+            </div>
+            {error && (
+              <p role="alert" className="rounded-control border border-[#F5C2BA] bg-[#FCECE9] px-3 py-2 text-xs font-medium text-[#8F2617]">
+                {error}
+              </p>
+            )}
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-        </CardContent>
-      </Card>
+        </Panel>
 
-      <DictionaryLookupsReport />
+        <DictionaryLookupsReport />
+      </div>
     </div>
   );
 }
 
-/** Spec §8 (optional-but-built) — "words your class looked up most this
- * week" and one-click "add these to an item bank". Deliberately not
- * batch-scoped, same as the Attempts report above and Gradebook/Reports
- * generally (BatchAccessService's own doc comment: a student can be in
- * more than one batch, so scoping an aggregate like this through
- * Enrollment is ambiguous). Privacy note per spec §8: this is vocabulary
- * telemetry (which words, how often), not browsing history, retained for
- * a bounded period and purgeable by an admin. */
 function DictionaryLookupsReport() {
   const queryClient = useQueryClient();
   const [days, setDays] = useState(7);
@@ -131,57 +128,52 @@ function DictionaryLookupsReport() {
   }
 
   return (
-    <Card className="max-w-lg">
-      <CardHeader>
-        <CardTitle className="text-base">Dictionary Lookups</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-xs text-muted-foreground">
-          Vocabulary telemetry — which words your students looked up, and how often. Retained for a bounded period; an admin can
-          purge it.
-        </p>
-        <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
-          <SelectTrigger className="w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="7">Last 7 days</SelectItem>
-            <SelectItem value="30">Last 30 days</SelectItem>
-            <SelectItem value="90">Last 90 days</SelectItem>
-          </SelectContent>
-        </Select>
+    <Panel title="Dictionary Lookups" description="Top looked-up vocabulary words (exportable to a Vocabulary Test)">
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="dict-days">Time window</Label>
+          <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
+            <SelectTrigger id="dict-days" className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7">Last 7 days</SelectItem>
+              <SelectItem value="30">Last 30 days</SelectItem>
+              <SelectItem value="90">Last 90 days</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-        <div className="max-h-64 space-y-1 overflow-y-auto">
-          {words?.length === 0 && <p className="text-sm text-muted-foreground">No lookups in this period.</p>}
+        <div className="max-h-60 divide-y divide-hairline overflow-y-auto rounded-control border border-hairline">
+          {words?.length === 0 && <p className="px-3 py-4 text-xs text-muted-foreground">No lookups recorded in this period.</p>}
           {words?.map((row) => (
-            <label key={row.word} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-accent/50">
+            <label key={row.word} className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm hover:bg-muted/40">
               <Checkbox checked={picked.has(row.word)} onCheckedChange={() => togglePick(row.word)} />
-              <span className="flex-1">{row.word}</span>
-              <span className="text-xs text-muted-foreground">{row.count}×</span>
+              <span className="flex-1 font-medium text-foreground">{row.word}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">{row.count}&times;</span>
             </label>
           ))}
-          {isError && <p className="text-sm text-destructive">Could not load the dictionary report.</p>}
+          {isError && <p className="px-3 py-3 text-xs text-destructive">Could not load the dictionary report.</p>}
         </div>
 
         {picked.size > 0 && (
-          <div className="space-y-2 border-t border-border pt-3">
+          <div className="space-y-2 border-t border-hairline pt-3">
             <Label htmlFor="dict-export-title">New Vocabulary Test title</Label>
-            <Input
-              id="dict-export-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Words the class struggled with"
-              maxLength={120}
-            />
-            <Button
-              size="sm"
-              disabled={!title.trim() || exportMutation.isPending}
-              onClick={() => exportMutation.mutate()}
-            >
-              {exportMutation.isPending ? 'Adding…' : `Add ${picked.size} word(s) to an item bank`}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                id="dict-export-title"
+                className="min-w-[200px] flex-1"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Words the class struggled with"
+                maxLength={120}
+              />
+              <Button size="sm" disabled={!title.trim() || exportMutation.isPending} onClick={() => exportMutation.mutate()}>
+                {exportMutation.isPending ? 'Adding…' : `Add ${picked.size} word${picked.size === 1 ? '' : 's'}`}
+              </Button>
+            </div>
             {exportMutation.isError && (
-              <p className="text-sm text-destructive">
+              <p className="text-xs text-destructive">
                 {exportMutation.error instanceof Error ? exportMutation.error.message : 'Export failed'}
               </p>
             )}
@@ -189,11 +181,11 @@ function DictionaryLookupsReport() {
         )}
 
         {exported && (
-          <p className="text-sm text-status-online">
+          <p className="rounded-control border border-[#B8DEC6] bg-[#E7F4EC] px-3 py-2 text-xs font-medium text-[#0F5A2E]">
             Created a Vocabulary Test with {exported.itemCount} word(s) — find it under Exercises.
           </p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }

@@ -1,6 +1,7 @@
 import { apiFetch } from './api-client';
 
 export type PronunciationVoice = 'en_US' | 'en_GB';
+export type SpeakVoice = PronunciationVoice | 'hi_IN';
 
 /** Either half may be null when the offline pipeline (eSpeak-NG / Piper)
  * isn't installed on the server — `warnings` says which, and callers should
@@ -95,7 +96,7 @@ export const pronunciationApi = {
     }),
   /** Staff-side model voice (e.g. hearing the word while grading). The
    * student seat's equivalent is stationApi.speakPronunciation. */
-  speak: (text: string, voice: PronunciationVoice) =>
+  speak: (text: string, voice: SpeakVoice) =>
     apiFetch<SpeakResult>('/pronunciation/speak', { method: 'POST', body: JSON.stringify({ text, voice }) }),
 
   exercises: {

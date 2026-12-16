@@ -92,34 +92,34 @@ export function StudyLibraryPanel({ control, active }: { control: StationControl
   }
 
   return (
-    <Card className="w-full max-w-2xl">
+    <Card className="w-full max-w-5xl rounded-card border-student-border bg-student-card shadow-card">
       <CardHeader>
-        <CardTitle className="text-base">Study Material</CardTitle>
+        <CardTitle className="text-lg font-bold text-student-ink">Study Material</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {library.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
         {/* A failed refresh keeps showing the last list; only a first load that
             never succeeded says so, instead of claiming the library is empty. */}
         {library.isError && !modules && (
-          <p className="text-sm text-amber-500">Could not load the study material — check your connection or tell your teacher.</p>
+          <p className="text-sm text-status-pending">Could not load the study material — check your connection or tell your teacher.</p>
         )}
         {modules?.length === 0 && files?.length === 0 && (
           <p className="text-sm text-muted-foreground">No study material yet. Your teacher hasn't published any modules or files.</p>
         )}
         {modules?.map((mod) => (
           <div key={mod.id}>
-            <p className="mb-1.5 text-sm font-medium">{mod.title}</p>
+            <p className="mb-1.5 text-sm font-semibold text-student-ink">{mod.title}</p>
             {mod.description && (
-              <div className="mb-2 rounded-md border border-border bg-muted/30 p-2.5">
+              <div className="mb-2 rounded-control border border-student-border bg-student-canvas p-2.5">
                 <p className="mb-0.5 text-xs font-medium text-muted-foreground">How to use this</p>
                 <p className="whitespace-pre-wrap text-sm">{mod.description}</p>
               </div>
             )}
             <div className="space-y-1.5">
               {mod.exercises.map((ex) => (
-                <div key={ex.id} className="flex items-center justify-between rounded-md border border-border p-2">
-                  <div>
-                    <p className="text-sm">{ex.title}</p>
+                <div key={ex.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-student-border bg-student-card p-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-student-ink">{ex.title}</p>
                     <p className="text-xs text-muted-foreground">{ex.type}</p>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => void startExercise(ex.id)}>

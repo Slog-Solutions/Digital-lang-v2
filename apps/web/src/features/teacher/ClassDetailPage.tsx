@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageTitle } from '@/components/layout/PageTitle';
+import { Panel } from '@/components/layout/Panel';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -93,44 +94,53 @@ export function ClassDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <Link to="/classes" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-          <ArrowLeft className="h-4 w-4" /> My classes
-        </Link>
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold">{cls.name}</h1>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setNewName(cls.name);
-              setError(null);
-              setRenameOpen(true);
-            }}
-          >
-            Rename
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        title={cls.name}
+        subtitle={`Class code ${cls.code} · ${cls.studentCount} ${cls.studentCount === 1 ? 'student' : 'students'} enrolled`}
+        breadcrumbs={[{ label: 'Lab control', to: '/dashboard' }, { label: 'My classes', to: '/classes' }, { label: cls.name }]}
+        actions={
+          <div className="flex items-center gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/classes">
+                <ArrowLeft aria-hidden />
+                My classes
+              </Link>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setNewName(cls.name);
+                setError(null);
+                setRenameOpen(true);
+              }}
+            >
+              Rename
+            </Button>
+          </div>
+        }
+      />
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-control border border-[#F5C2BA] bg-[#FCECE9] px-3 py-2 text-xs font-medium text-[#8F2617]">
+          {error}
+        </p>
+      )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Joining</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <Panel title="Joining">
+        <div className="space-y-3">
           <div className="flex items-center gap-2">
             <span className="w-20 text-xs text-muted-foreground">Class code</span>
-            <span className="font-mono text-sm">{cls.code}</span>
+            <span className="font-mono text-sm font-semibold">{cls.code}</span>
             <CopyButton value={cls.code} label="class code" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-20 text-xs text-muted-foreground">Join key</span>
-            <span className="font-mono text-sm">{cls.joinKey ?? '—'}</span>
+            <span className="font-mono text-sm font-semibold">{cls.joinKey ?? '—'}</span>
             {cls.joinKey && <CopyButton value={cls.joinKey} label="join key" />}
             <Button variant="outline" size="sm" onClick={() => setRegenOpen(true)}>
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Regenerate key
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Regenerate key
             </Button>
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -142,64 +152,56 @@ export function ClassDetailPage() {
             Accept new students
             <Badge variant={cls.joinOpen ? 'success' : 'secondary'}>{cls.joinOpen ? 'Open' : 'Closed'}</Badge>
           </label>
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
 
       <LiveClassCard classId={id} batchName={cls.name} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Create Assignment</CardTitle>
-          <CardDescription>Create an assignment for students in this class.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {ASSIGNMENT_KINDS.map(({ slug, label, icon: Icon, description }) => (
-              <Link
-                key={slug}
-                to={`/assignments/${slug}?classId=${id}`}
-                className="group flex flex-col gap-2 rounded-lg border border-border p-4 transition-colors hover:border-primary hover:bg-accent/50"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-5 w-5 text-primary" />
-                    <span className="text-sm font-medium">{label}</span>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      <Panel title="Create Assignment" description="Create an assignment for students in this class">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {ASSIGNMENT_KINDS.map(({ slug, label, icon: Icon, description }) => (
+            <Link
+              key={slug}
+              to={`/assignments/${slug}?classId=${id}`}
+              className="group flex flex-col gap-2 rounded-control border border-hairline bg-card p-3.5 transition-colors hover:border-brand hover:bg-accent/40"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 text-brand" aria-hidden />
+                  <span className="text-sm font-semibold">{label}</span>
                 </div>
-                <p className="text-xs text-muted-foreground">{description}</p>
-              </Link>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+                <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </div>
+              <p className="text-xs text-muted-foreground">{description}</p>
+            </Link>
+          ))}
+        </div>
+      </Panel>
 
       <ClassActivitiesCard classId={id} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Students ({cls.studentCount})</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Panel flush title={`Students (${cls.studentCount})`}>
+        <div data-flush-table>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Service no.</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Joined</TableHead>
-                <TableHead className="w-24" />
+                <TableHead className="w-24 text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {roster?.map((s) => (
                 <TableRow key={s.userId}>
-                  <TableCell className="font-mono text-xs">{s.user.serviceNumber}</TableCell>
+                  <TableCell className="font-mono text-xs font-semibold">{s.user.serviceNumber}</TableCell>
                   <TableCell>{s.user.fullName}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{new Date(s.enrolledAt).toLocaleDateString()}</TableCell>
-                  <TableCell>
+                  <TableCell className="text-xs text-muted-foreground tabular-nums">{new Date(s.enrolledAt).toLocaleDateString()}</TableCell>
+                  <TableCell className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="text-[#8F2617] hover:bg-[#FCECE9] hover:text-[#8F2617]"
                       onClick={() => {
                         setError(null);
                         setRemoving(s);
@@ -212,15 +214,15 @@ export function ClassDetailPage() {
               ))}
               {roster?.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={4} className="py-6 text-center text-xs text-muted-foreground">
                     No students yet. Share the class code and join key.
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
 
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent>
@@ -232,6 +234,9 @@ export function ClassDetailPage() {
             <Input id="rename-class" value={newName} onChange={(e) => setNewName(e.target.value)} />
           </div>
           <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRenameOpen(false)} disabled={update.isPending}>
+              Cancel
+            </Button>
             <Button
               onClick={() => update.mutate({ name: newName.trim() })}
               disabled={update.isPending || !newName.trim() || newName.trim() === cls.name}
@@ -248,10 +253,12 @@ export function ClassDetailPage() {
             <DialogTitle>Regenerate the join key?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            The old key stops working immediately. Students who have already joined are not affected — only people who
-            still need to join will need the new key.
+            The old key stops working immediately. Students who have already joined are not affected — only people who still need to join will need the new key.
           </p>
           <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRegenOpen(false)} disabled={regenerate.isPending}>
+              Cancel
+            </Button>
             <Button onClick={() => regenerate.mutate()} disabled={regenerate.isPending}>
               {regenerate.isPending ? 'Regenerating…' : 'Regenerate key'}
             </Button>
@@ -268,6 +275,9 @@ export function ClassDetailPage() {
             They leave this class. If joining is open they can rejoin with the class code and join key.
           </p>
           <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRemoving(null)} disabled={removeStudent.isPending}>
+              Cancel
+            </Button>
             <Button variant="destructive" onClick={() => removing && removeStudent.mutate(removing.userId)} disabled={removeStudent.isPending}>
               {removeStudent.isPending ? 'Removing…' : 'Remove'}
             </Button>
