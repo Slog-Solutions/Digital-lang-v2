@@ -94,7 +94,7 @@ export function SeatGrid({
   isAdmin,
   onSeatClick,
 }: {
-  bySeat: Map<number | null, StationStatusRow>;
+  bySeat: ReadonlyMap<number, StationStatusRow>;
   selected: Set<string>;
   isAdmin: boolean;
   onSeatClick: (stationId: string, seatNo: number | null, shift: boolean) => void;

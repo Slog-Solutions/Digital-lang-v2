@@ -1,38 +1,58 @@
+import { lazy, Suspense, type ComponentType } from 'react';
 import { createHashRouter, Navigate } from 'react-router-dom';
 import { RootErrorBoundary } from './RootErrorBoundary';
 import { LoginPage } from '../features/auth/LoginPage';
-import { LabOverviewPage } from '../features/lab/LabOverviewPage';
-import { ClassControlPage } from '../features/lab/ClassControlPage';
-import { BatchesPage } from '../features/admin/BatchesPage';
-import { BatchDetailPage } from '../features/admin/BatchDetailPage';
-import { UsersPage } from '../features/admin/UsersPage';
-import { RoundTableMonitorPage } from '../features/teacher/round-table/RoundTableMonitorPage';
-import { SessionBuilderPage } from '../features/teacher/SessionBuilderPage';
-import { MyClassesPage } from '../features/teacher/MyClassesPage';
-import { ClassDetailPage } from '../features/teacher/ClassDetailPage';
-import { ExercisesPage } from '../features/exercises/ExercisesPage';
-import { ExerciseDetailPage } from '../features/exercises/ExerciseDetailPage';
-import { StudyLibraryPage } from '../features/courseware/StudyLibraryPage';
-import { TranslationPage } from '../features/translation/TranslationPage';
-import { GradebookPage } from '../features/gradebook/GradebookPage';
-import { ReportsPage } from '../features/reports/ReportsPage';
-import { StudentReportsPage } from '../features/student-reports/StudentReportsPage';
-import { StudentReportCardPage } from '../features/student-reports/StudentReportCardPage';
-import { ClassRecordingsPage } from '../features/recordings/ClassRecordingsPage';
-import { StudentConsole } from '../features/student/StudentConsole';
-import { PronunciationAuthoringPage } from '../features/exercises/PronunciationAuthoringPage';
-import { PronunciationReviewPage } from '../features/exercises/PronunciationReviewPage';
-import { PronunciationTestsPage } from '../features/exercises/PronunciationTestsPage';
-import { PronunciationTestResultsPage } from '../features/exercises/PronunciationTestResultsPage';
-import { CreateAssignmentPage } from '../features/assignments/CreateAssignmentPage';
-import { AssignmentResultsPage } from '../features/assignments/AssignmentResultsPage';
-import { LiveTestBoardPage } from '../features/teacher/tests/LiveTestBoardPage';
-import { ContentExercisesPage } from '../features/content/ContentExercisesPage';
-import { ContentExerciseReportPage } from '../features/content/ContentExerciseReportPage';
 import { ProtectedRoute } from './ProtectedRoute';
-import { TeacherLayout } from './TeacherLayout';
 import { TRANSLATION_ENABLED } from '../lib/features';
 import { getRuntimeConfig } from '../lib/runtime-config';
+
+function lazyRoute<TModule extends Record<string, unknown>>(
+  loader: () => Promise<TModule>,
+  exportName: keyof TModule,
+) {
+  const LazyComponent = lazy(async () => {
+    const mod = await loader();
+    return { default: mod[exportName] as ComponentType<object> };
+  });
+
+  return function LazyRouteElement() {
+    return (
+      <Suspense fallback={<div className="min-h-dvh bg-student-canvas" aria-busy="true" />}>
+        <LazyComponent />
+      </Suspense>
+    );
+  };
+}
+
+const TeacherLayout = lazyRoute(() => import('./TeacherLayout'), 'TeacherLayout');
+const LabOverviewPage = lazyRoute(() => import('../features/lab/LabOverviewPage'), 'LabOverviewPage');
+const ClassControlPage = lazyRoute(() => import('../features/lab/ClassControlPage'), 'ClassControlPage');
+const BatchesPage = lazyRoute(() => import('../features/admin/BatchesPage'), 'BatchesPage');
+const BatchDetailPage = lazyRoute(() => import('../features/admin/BatchDetailPage'), 'BatchDetailPage');
+const UsersPage = lazyRoute(() => import('../features/admin/UsersPage'), 'UsersPage');
+const RoundTableMonitorPage = lazyRoute(() => import('../features/teacher/round-table/RoundTableMonitorPage'), 'RoundTableMonitorPage');
+const SessionBuilderPage = lazyRoute(() => import('../features/teacher/SessionBuilderPage'), 'SessionBuilderPage');
+const MyClassesPage = lazyRoute(() => import('../features/teacher/MyClassesPage'), 'MyClassesPage');
+const ClassDetailPage = lazyRoute(() => import('../features/teacher/ClassDetailPage'), 'ClassDetailPage');
+const ExercisesPage = lazyRoute(() => import('../features/exercises/ExercisesPage'), 'ExercisesPage');
+const ExerciseDetailPage = lazyRoute(() => import('../features/exercises/ExerciseDetailPage'), 'ExerciseDetailPage');
+const StudyLibraryPage = lazyRoute(() => import('../features/courseware/StudyLibraryPage'), 'StudyLibraryPage');
+const TranslationPage = lazyRoute(() => import('../features/translation/TranslationPage'), 'TranslationPage');
+const GradebookPage = lazyRoute(() => import('../features/gradebook/GradebookPage'), 'GradebookPage');
+const ReportsPage = lazyRoute(() => import('../features/reports/ReportsPage'), 'ReportsPage');
+const StudentReportsPage = lazyRoute(() => import('../features/student-reports/StudentReportsPage'), 'StudentReportsPage');
+const StudentReportCardPage = lazyRoute(() => import('../features/student-reports/StudentReportCardPage'), 'StudentReportCardPage');
+const ClassRecordingsPage = lazyRoute(() => import('../features/recordings/ClassRecordingsPage'), 'ClassRecordingsPage');
+const StudentConsole = lazyRoute(() => import('../features/student/StudentConsole'), 'StudentConsole');
+const PronunciationAuthoringPage = lazyRoute(() => import('../features/exercises/PronunciationAuthoringPage'), 'PronunciationAuthoringPage');
+const PronunciationReviewPage = lazyRoute(() => import('../features/exercises/PronunciationReviewPage'), 'PronunciationReviewPage');
+const PronunciationTestsPage = lazyRoute(() => import('../features/exercises/PronunciationTestsPage'), 'PronunciationTestsPage');
+const PronunciationTestResultsPage = lazyRoute(() => import('../features/exercises/PronunciationTestResultsPage'), 'PronunciationTestResultsPage');
+const CreateAssignmentPage = lazyRoute(() => import('../features/assignments/CreateAssignmentPage'), 'CreateAssignmentPage');
+const AssignmentResultsPage = lazyRoute(() => import('../features/assignments/AssignmentResultsPage'), 'AssignmentResultsPage');
+const LiveTestBoardPage = lazyRoute(() => import('../features/teacher/tests/LiveTestBoardPage'), 'LiveTestBoardPage');
+const ContentExercisesPage = lazyRoute(() => import('../features/content/ContentExercisesPage'), 'ContentExercisesPage');
+const ContentExerciseReportPage = lazyRoute(() => import('../features/content/ContentExerciseReportPage'), 'ContentExerciseReportPage');
 
 /**
  * createHashRouter — works byte-identically under app:// (Electron),

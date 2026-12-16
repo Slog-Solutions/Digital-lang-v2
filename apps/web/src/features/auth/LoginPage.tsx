@@ -1,4 +1,12 @@
-import { useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch, ApiError } from '../../lib/api-client';
 import { useAuthStore } from '../../stores/auth-store';
@@ -20,6 +28,8 @@ interface LoginResponse {
   accessToken: string;
   user: { id: string; role: 'ADMIN' | 'TEACHER' | 'STUDENT'; fullName: string };
 }
+
+const EXIT_TRANSITION_MS = 220;
 
 // 23 waveform bars extracted directly from the original design
 const WAVEFORM_BARS = [
@@ -48,52 +58,128 @@ const WAVEFORM_BARS = [
   { h: 6, active: false },
 ];
 
+function staggerStyle(delayMs: number, durationMs = 380): CSSProperties {
+  return {
+    '--enter-delay': `${delayMs}ms`,
+    '--enter-duration': `${durationMs}ms`,
+  } as CSSProperties;
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 export function LoginPage() {
   const [serviceNumber, setServiceNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shaking, setShaking] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const [showSplash, setShowSplash] = useState(() => shouldShowInitialSplash());
+  const [hasSplashHistory] = useState(() => showSplash);
+  const [entranceActive, setEntranceActive] = useState(() => !showSplash);
+
   const setSession = useAuthStore((s) => s.setSession);
   const navigate = useNavigate();
 
   const loginPanelRef = useRef<HTMLDivElement | null>(null);
+  const logoTargetRef = useRef<HTMLButtonElement | null>(null);
   const heroBackgroundRef = useRef<HTMLDivElement | null>(null);
   const heroFadeRef = useRef<HTMLDivElement | null>(null);
   const heroOrbitsRef = useRef<HTMLDivElement | null>(null);
   const heroHeadlineRef = useRef<HTMLDivElement | null>(null);
   const sculptureTargetRef = useRef<HTMLImageElement | null>(null);
   const practiceCardRef = useRef<HTMLDivElement | null>(null);
+  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shakeFrameRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current !== null) {
+        clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+      if (shakeFrameRef.current) {
+        cancelAnimationFrame(shakeFrameRef.current);
+        shakeFrameRef.current = 0;
+      }
+    };
+  }, []);
+
+  const handleRevealStart = useCallback(() => {
+    setEntranceActive(true);
+  }, []);
 
   const handleSplashComplete = useCallback(() => {
     setShowSplash(false);
+    setEntranceActive(true);
+  }, []);
+
+  const triggerErrorFeedback = useCallback((message: string) => {
+    setError(message);
+    setShaking(false);
+    cancelAnimationFrame(shakeFrameRef.current);
+    shakeFrameRef.current = requestAnimationFrame(() => {
+      setShaking(true);
+    });
   }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading || exiting) return;
+
     const trimmed = serviceNumber.trim();
     if (!trimmed) {
-      setError('Enter your service number.');
+      triggerErrorFeedback('Enter your service number.');
       return;
     }
     if (!password) {
-      setError('Enter your password.');
+      triggerErrorFeedback('Enter your password.');
       return;
     }
+
     setError(null);
+    setShaking(false);
     setLoading(true);
+
     try {
       const res = await apiFetch<LoginResponse>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ serviceNumber: trimmed, password }),
       });
+
       setSession(res.accessToken, res.user);
-      navigate(res.user.role === 'STUDENT' ? '/student' : '/dashboard');
+      const destination = res.user.role === 'STUDENT' ? '/student' : '/dashboard';
+
+      // Preload target route bundle concurrently while fading out login cleanly
+      if (res.user.role === 'STUDENT') {
+        void import('../student/StudentConsole');
+      } else {
+        void import('../../app/TeacherLayout');
+        void import('../lab/LabOverviewPage');
+      }
+
+      if (prefersReducedMotion()) {
+        navigate(destination);
+        return;
+      }
+
+      setExiting(true);
+      navTimerRef.current = setTimeout(() => {
+        navTimerRef.current = null;
+        navigate(destination);
+      }, EXIT_TRANSITION_MS);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Login failed — check the server connection');
-    } finally {
+      triggerErrorFeedback(
+        err instanceof ApiError ? err.message : 'Login failed — check the server connection',
+      );
       setLoading(false);
     }
   }
@@ -102,9 +188,34 @@ export function LoginPage() {
     setCapsLock(e.getModifierState('CapsLock'));
   }
 
+  const stageAttr = entranceActive ? 'enter' : 'waiting';
+  // Coordinated stagger: 80–380ms after splash background begins entering, or shortened when skipped
+  const delays = hasSplashHistory
+    ? {
+        badge: staggerStyle(80, 380),
+        heading: staggerStyle(140, 380),
+        service: staggerStyle(200, 380),
+        password: staggerStyle(260, 380),
+        submit: staggerStyle(320, 380),
+        assist: staggerStyle(380, 380),
+        card: staggerStyle(220, 420),
+        heroTitle: staggerStyle(260, 420),
+      }
+    : {
+        badge: staggerStyle(45, 350),
+        heading: staggerStyle(85, 350),
+        service: staggerStyle(125, 350),
+        password: staggerStyle(165, 350),
+        submit: staggerStyle(205, 350),
+        assist: staggerStyle(245, 350),
+        card: staggerStyle(160, 380),
+        heroTitle: staggerStyle(200, 380),
+      };
+
   return (
     <div
-      className={`relative flex min-h-dvh w-full ${showSplash ? 'bg-[#051f19]' : 'bg-student-canvas'} text-student-ink overflow-x-hidden lg:h-dvh lg:overflow-hidden select-none`}
+      data-exiting={exiting ? 'true' : undefined}
+      className={`relative flex min-h-dvh w-full ${showSplash ? 'bg-[#051f19]' : 'bg-student-canvas'} text-student-ink overflow-x-hidden lg:h-dvh lg:overflow-hidden select-none transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
     >
       {/* ── LEFT: SIGN-IN FORM PANEL ───────────────────────────────────── */}
       <div
@@ -125,25 +236,60 @@ export function LoginPage() {
         {/* Vertically balanced form column */}
         <div className="relative z-20 flex flex-1 items-center">
           <main className="mx-auto w-full max-w-[360px] py-4 lg:mx-0">
-            <div className="mb-7">
-              <BrandLogo variant="full" className="h-10 sm:h-11 w-auto object-contain" />
+            <div className="mb-6">
+              <BrandLogo
+                ref={logoTargetRef}
+                variant="stacked"
+                theme="light"
+                animated
+                autoPlay
+                paused={showSplash || exiting}
+                initialDelay={1000}
+                greetingDuration={2300}
+                restDuration={2500}
+                size="medium"
+                className="w-[208px] sm:w-[220px]"
+                style={showSplash ? { opacity: 0 } : undefined}
+              />
             </div>
 
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-student-primary">
+            <span
+              data-stage={stageAttr}
+              style={delays.badge}
+              className="dll-login-stagger block text-[11px] font-semibold uppercase tracking-[0.18em] text-student-primary"
+            >
               WELCOME BACK
             </span>
-            <h1 className="mt-2 text-[28px] sm:text-[30px] font-semibold leading-tight tracking-tight text-student-ink">
+            <h1
+              data-stage={stageAttr}
+              style={delays.heading}
+              className="dll-login-stagger mt-2 text-[28px] sm:text-[30px] font-semibold leading-tight tracking-tight text-student-ink"
+            >
               Sign in to your console
             </h1>
 
-            <form onSubmit={onSubmit} noValidate className="mt-7 space-y-5">
+            <form
+              onSubmit={onSubmit}
+              onAnimationEnd={(ev) => {
+                if (ev.animationName === 'dll-login-shake') setShaking(false);
+              }}
+              noValidate
+              className={`mt-7 space-y-5 ${shaking ? 'dll-form-shake' : ''}`}
+            >
               {/* Service Number Input (8px label gap, 48px input height) */}
-              <div className="space-y-2">
+              <div
+                data-stage={stageAttr}
+                style={delays.service}
+                className="dll-login-stagger space-y-2"
+              >
                 <label className="block text-[13px] font-medium text-student-ink" htmlFor="serviceNumber">
                   Service number
                 </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-student-muted" aria-hidden="true" />
+                <div className="group relative">
+                  <User
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-student-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:text-student-primary"
+                    aria-hidden="true"
+                  />
                   <input
                     id="serviceNumber"
                     name="username"
@@ -153,7 +299,7 @@ export function LoginPage() {
                     spellCheck={false}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? 'login-error' : undefined}
-                    className="h-12 w-full rounded-control border border-student-border bg-student-card pl-10 pr-4 text-[14px] text-student-ink placeholder:text-student-muted shadow-2xs transition-[border-color,box-shadow] focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20"
+                    className="h-12 w-full rounded-control border border-student-border bg-student-card pl-10 pr-4 text-[14px] text-student-ink placeholder:text-student-muted shadow-2xs transition-[border-color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20"
                     value={serviceNumber}
                     onChange={(e) => setServiceNumber(e.target.value)}
                     placeholder="e.g. TCH-001"
@@ -164,12 +310,19 @@ export function LoginPage() {
               </div>
 
               {/* Password Input (8px label gap, 48px input height) */}
-              <div className="space-y-2">
+              <div
+                data-stage={stageAttr}
+                style={delays.password}
+                className="dll-login-stagger space-y-2"
+              >
                 <label className="block text-[13px] font-medium text-student-ink" htmlFor="password">
                   Password
                 </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-student-muted" aria-hidden="true" />
+                <div className="group relative">
+                  <Lock
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-student-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:text-student-primary"
+                    aria-hidden="true"
+                  />
                   <input
                     id="password"
                     name="password"
@@ -177,7 +330,7 @@ export function LoginPage() {
                     autoComplete="current-password"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? 'login-error' : undefined}
-                    className="h-12 w-full rounded-control border border-student-border bg-student-card pl-10 pr-12 text-[14px] text-student-ink placeholder:text-student-muted shadow-2xs transition-[border-color,box-shadow] focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20"
+                    className="h-12 w-full rounded-control border border-student-border bg-student-card pl-10 pr-12 text-[14px] text-student-ink placeholder:text-student-muted shadow-2xs transition-[border-color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-student-primary focus:outline-none focus:ring-2 focus:ring-student-primary/20"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyDown={trackCapsLock}
@@ -191,9 +344,13 @@ export function LoginPage() {
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     title={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-student-muted hover:bg-student-soft hover:text-student-primary transition-colors cursor-pointer"
+                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-student-muted transition-[color,background-color,transform] duration-150 hover:bg-student-soft hover:text-student-primary active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-student-primary cursor-pointer"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4 transition-opacity duration-150" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4 transition-opacity duration-150" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
                 {capsLock && (
@@ -208,35 +365,50 @@ export function LoginPage() {
                 <div
                   id="login-error"
                   role="alert"
-                  className="flex items-center gap-2 rounded-control border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 animate-in fade-in"
+                  className="dll-error-enter flex items-center gap-2 rounded-control border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
 
-              {/* Submit Button (48px height, mathematically centered label) */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="relative flex h-12 w-full items-center justify-center rounded-control bg-student-primary px-6 text-[15px] font-medium text-white shadow-md hover:bg-student-primary-hover active:scale-[0.99] transition-[background-color,transform] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              {/* Submit Button (48px height, restrained hover elevation & 4px arrow shift) */}
+              <div
+                data-stage={stageAttr}
+                style={delays.submit}
+                className="dll-login-stagger"
               >
-                <span className="text-center">
-                  {loading ? (
-                    <span className="inline-flex items-center justify-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-student-soft" aria-hidden="true" />
-                      <span>Signing in…</span>
-                    </span>
-                  ) : (
-                    'Sign in'
+                <button
+                  type="submit"
+                  disabled={loading || exiting}
+                  className="group relative flex h-12 w-full items-center justify-center rounded-control bg-student-primary px-6 text-[15px] font-medium text-white shadow-sm hover:bg-student-primary-hover hover:shadow-[0_6px_16px_rgba(11,63,53,0.18)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-student-primary focus-visible:ring-offset-2 transition-[background-color,box-shadow,transform] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed disabled:hover:shadow-sm"
+                >
+                  <span className="inline-flex items-center justify-center gap-2 text-center transition-opacity duration-150">
+                    {loading || exiting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-student-soft" aria-hidden="true" />
+                        <span>Signing in…</span>
+                      </>
+                    ) : (
+                      <span>Sign in</span>
+                    )}
+                  </span>
+                  {!(loading || exiting) && (
+                    <ArrowRight
+                      className="pointer-events-none absolute right-5 h-5 w-5 text-student-soft shrink-0 transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1 motion-reduce:transition-none"
+                      aria-hidden="true"
+                    />
                   )}
-                </span>
-                <ArrowRight className="pointer-events-none absolute right-5 h-5 w-5 text-student-soft shrink-0" aria-hidden="true" />
-              </button>
+                </button>
+              </div>
             </form>
 
             {/* Password Assistance */}
-            <div className="mt-6 space-y-1 text-[13px] text-student-muted">
+            <div
+              data-stage={stageAttr}
+              style={delays.assist}
+              className="dll-login-stagger mt-6 space-y-1 text-[13px] text-student-muted"
+            >
               <p>Forgot your password?</p>
               <p className="font-semibold text-student-primary">Contact your lab administrator.</p>
             </div>
@@ -249,7 +421,7 @@ export function LoginPage() {
         aria-label="Digital Language Lab Overview"
         className="relative hidden lg:flex flex-1 flex-col justify-center overflow-hidden py-8 xl:py-10 pl-24 pr-8 xl:pl-28 xl:pr-12 2xl:pl-36 2xl:pr-16 text-white"
       >
-        {/* Hero radial green backdrop (split onto inner layer so splash can reveal panels cleanly) */}
+        {/* Hero radial green backdrop */}
         <div
           ref={heroBackgroundRef}
           aria-hidden="true"
@@ -274,24 +446,21 @@ export function LoginPage() {
           ref={heroOrbitsRef}
           aria-hidden="true"
           style={showSplash ? { opacity: 0 } : undefined}
-          className={`pointer-events-none absolute inset-0 ${showSplash ? 'z-[14]' : ''} overflow-hidden`}
+          className={`pointer-events-none absolute inset-0 ${showSplash ? 'z-[14]' : ''} overflow-hidden [contain:layout_style]`}
         >
-          {/* Orbit 3 (outermost 860px) */}
-          <div className="animate-voice-orbit-cw-slow absolute left-[54%] top-[40%] h-[860px] w-[860px] rounded-full border border-[#91bba0]/10">
+          <div className={`${showSplash ? '' : 'animate-voice-orbit-cw-slow '}absolute left-[54%] top-[40%] h-[860px] w-[860px] rounded-full border border-[#91bba0]/10`}>
             <div className="absolute left-[14%] top-[18%] h-1.5 w-1.5 rounded-full bg-[#caed9e]/80 shadow-[0_0_10px_#caed9e]" />
           </div>
-          {/* Orbit 2 (middle 700px) */}
-          <div className="animate-voice-orbit-ccw-mid absolute left-[54%] top-[40%] h-[700px] w-[700px] rounded-full border border-[#91bba0]/15">
+          <div className={`${showSplash ? '' : 'animate-voice-orbit-ccw-mid '}absolute left-[54%] top-[40%] h-[700px] w-[700px] rounded-full border border-[#91bba0]/15`}>
             <div className="absolute right-[4%] top-[45%] h-1.5 w-1.5 rounded-full bg-[#caed9e] shadow-[0_0_12px_#caed9e]" />
             <div className="absolute left-[18%] bottom-[12%] h-1 w-1 rounded-full bg-[#caed9e]/80 shadow-[0_0_8px_#caed9e]" />
           </div>
-          {/* Orbit 1 (innermost 540px) */}
-          <div className="animate-voice-orbit-cw-fast absolute left-[54%] top-[40%] h-[540px] w-[540px] rounded-full border border-[#91bba0]/20">
+          <div className={`${showSplash ? '' : 'animate-voice-orbit-cw-fast '}absolute left-[54%] top-[40%] h-[540px] w-[540px] rounded-full border border-[#91bba0]/20`}>
             <div className="absolute left-[32%] top-[2%] h-1.5 w-1.5 rounded-full bg-[#caed9e] shadow-[0_0_10px_#caed9e]" />
           </div>
         </div>
 
-        {/* Integrated Centerpiece & Hero Headline (scales smoothly across 720p–1080p) */}
+        {/* Integrated Centerpiece & Hero Headline */}
         <div className={`relative ${showSplash ? '' : 'z-20'} mx-auto my-auto flex w-full max-w-[600px] flex-col gap-6 xl:gap-8 2xl:gap-10 py-2`}>
           {/* Generative Voice Sculpture & Floating Waveform Card */}
           <div className="flex flex-col items-center justify-center pb-5">
@@ -301,17 +470,22 @@ export function LoginPage() {
                   ref={sculptureTargetRef}
                   src={voiceSculptureUrl}
                   alt="Generative Voice Sculpture"
+                  decoding="async"
                   draggable={false}
                   style={showSplash ? { opacity: 0 } : undefined}
                   className={`${showSplash ? '' : 'animate-voice-sculpture '}h-[clamp(256px,37dvh,392px)] w-[clamp(300px,43dvh,456px)] object-contain drop-shadow-[0_25px_60px_rgba(4,29,23,0.7)] select-none`}
                 />
               </div>
 
-              {/* Floating Voice Card anchored cleanly over lower-left outer arc */}
+              {/* Floating Voice Card */}
               <div
                 ref={practiceCardRef}
-                style={showSplash ? { opacity: 0 } : undefined}
-                className={`absolute top-[65%] -left-5 xl:-left-7 ${showSplash ? 'z-[30]' : 'z-20'} flex min-w-[230px] flex-col gap-2 rounded-2xl border border-[#bfe6bd]/25 bg-[#163a2e]/90 px-4 py-3 shadow-2xl backdrop-blur-md`}
+                data-stage={stageAttr}
+                style={{
+                  ...delays.card,
+                  ...(showSplash ? { opacity: 0 } : {}),
+                }}
+                className={`dll-login-stagger absolute top-[65%] -left-5 xl:-left-7 ${showSplash ? 'z-[30]' : 'z-20 backdrop-blur-md'} flex min-w-[230px] flex-col gap-2 rounded-2xl border border-[#bfe6bd]/25 bg-[#163a2e]/90 px-4 py-3 shadow-2xl`}
               >
                 <div className="text-[11.5px] font-medium leading-none text-[#e8f3dd]">
                   Pronunciation practice
@@ -325,7 +499,11 @@ export function LoginPage() {
                         animationDelay: bar.active ? `${i * 90}ms` : undefined,
                       }}
                       className={`w-[2.5px] rounded-full transition-[transform,opacity] duration-300 ${
-                        bar.active ? 'bg-[#c8e9a7] animate-voice-bar' : 'bg-[#668f78]'
+                        bar.active
+                          ? showSplash
+                            ? 'bg-[#c8e9a7]'
+                            : 'bg-[#c8e9a7] animate-voice-bar'
+                          : 'bg-[#668f78]'
                       }`}
                     />
                   ))}
@@ -337,8 +515,12 @@ export function LoginPage() {
           {/* Hero Headline */}
           <div
             ref={heroHeadlineRef}
-            style={showSplash ? { opacity: 0 } : undefined}
-            className="relative z-[15]"
+            data-stage={stageAttr}
+            style={{
+              ...delays.heroTitle,
+              ...(showSplash ? { opacity: 0 } : {}),
+            }}
+            className="dll-login-stagger relative z-[15]"
           >
             <h2 className="max-w-xl text-[32px] xl:text-[36px] 2xl:text-[40px] font-medium leading-[1.12] tracking-tight text-[#f1f6e6]">
               Every voice in the lab,
@@ -352,6 +534,8 @@ export function LoginPage() {
       {showSplash && (
         <SplashScreen
           onComplete={handleSplashComplete}
+          onRevealStart={handleRevealStart}
+          logoTargetRef={logoTargetRef}
           sculptureTargetRef={sculptureTargetRef}
           loginPanelRef={loginPanelRef}
           heroBackgroundRef={heroBackgroundRef}

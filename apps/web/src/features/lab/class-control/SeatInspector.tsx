@@ -38,7 +38,7 @@ function ChangeSeat({
   onChangeSeat,
 }: {
   station: StationStatusRow;
-  bySeat: Map<number | null, StationStatusRow>;
+  bySeat: ReadonlyMap<number, StationStatusRow>;
   onChangeSeat: (stationId: string, seatNo: number) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -142,7 +142,7 @@ export function SeatInspector({
   onShareToClass: (stationId: string) => void;
   onStopSharing: (stationId: string) => void;
   onReleaseStudent: (stationId: string) => Promise<void>;
-  bySeat: Map<number | null, StationStatusRow>;
+  bySeat: ReadonlyMap<number, StationStatusRow>;
   /** Admin-only — omitted for a teacher, which hides the control. */
   onChangeSeat?: (stationId: string, seatNo: number) => Promise<void>;
 }) {

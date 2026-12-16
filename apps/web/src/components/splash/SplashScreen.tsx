@@ -1,28 +1,44 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
-import voiceSculptureUrl from '@/assets/voice-sculpture.png';
+import { useEffect, useRef, type RefObject } from 'react';
+import {
+  BRAND_COLORS,
+  SPEAKING_BOOK_LAYOUTS,
+  SPEAKING_BOOK_LEAF_PATH,
+} from '@/components/brand/speaking-book-data';
+import { GlyphGroupSvg } from '@/components/brand/SpeakingBookInteractive';
 import { markSplashConsumed } from './splash-session';
 import { VoiceWaveCanvas, type VoiceWaveCanvasHandle } from './VoiceWaveCanvas';
 import './SplashScreen.css';
 
-const VOICE_IMAGE_ASPECT = 2033 / 1815;
-const STAGE_INTRO_MS = 690;
-const FAST_READY_THRESHOLD_MS = 250;
-const FAST_REVEAL_MS = 2050;
-const PROTOTYPE_REVEAL_MS = 2250;
-const TRANSITION_DURATION_MS = 760;
+const STAGE_SYMBOL_MS = 640;
+const STAGE_WAVE_START_MS = 220;
+const STAGE_WAVE_FADE_MS = 480;
+const STAGE_WORDMARK_START_MS = 300;
+const STAGE_WORDMARK_FADE_MS = 450;
+const STAGE_BREATH_START_MS = 840;
+const STAGE_BREATH_DURATION_MS = 820;
+const STAGE_CAPTION_START_MS = 500;
+const STAGE_CAPTION_FADE_MS = 360;
+
+const FAST_READY_THRESHOLD_MS = 350;
+const FAST_REVEAL_MS = 1800;
+const PROTOTYPE_REVEAL_MS = 1950;
+const TRANSITION_DURATION_MS = 680;
 const FAST_DISMISS_DURATION_MS = 180;
 const REDUCED_HOLD_MS = 380;
 const REDUCED_FADE_MS = 200;
-const MAX_WAIT_TIMEOUT_MS = 5200;
+const MAX_WAIT_TIMEOUT_MS = 3500;
 
-interface BoxMetrics {
+interface RectMetrics {
   x: number;
   y: number;
-  size: number;
+  width: number;
+  height: number;
 }
 
 export interface SplashScreenProps {
   onComplete: () => void;
+  onRevealStart?: () => void;
+  logoTargetRef: RefObject<HTMLElement | null>;
   sculptureTargetRef: RefObject<HTMLImageElement | null>;
   loginPanelRef: RefObject<HTMLDivElement | null>;
   heroBackgroundRef: RefObject<HTMLDivElement | null>;
@@ -36,17 +52,61 @@ const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const easeSmooth = (v: number): number => v * v * (3 - 2 * v);
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 
+// Precompute an exact 129-point lookup table for cubic-bezier(0.22, 1, 0.36, 1)
+// once at module load so runtime FLIP evaluation is O(1) with zero per-frame allocations.
+const BEZIER_STEPS = 128;
+const BEZIER_OUT_LUT = (() => {
+  const lut = new Float32Array(BEZIER_STEPS + 1);
+  const sampleBezier = (t: number, p1: number, p2: number) => {
+    const u = 1 - t;
+    return 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t;
+  };
+  for (let i = 0; i <= BEZIER_STEPS; i++) {
+    const xTarget = i / BEZIER_STEPS;
+    let lo = 0;
+    let hi = 1;
+    let mid = xTarget;
+    for (let iter = 0; iter < 14; iter++) {
+      mid = 0.5 * (lo + hi);
+      const x = sampleBezier(mid, 0.22, 0.36);
+      if (x < xTarget) lo = mid;
+      else hi = mid;
+    }
+    lut[i] = sampleBezier(mid, 1, 1);
+  }
+  lut[BEZIER_STEPS] = 1;
+  return lut;
+})();
+
+function easeOutExpoBezier(t: number): number {
+  const clamped = clamp01(t);
+  const scaled = clamped * BEZIER_STEPS;
+  const idx = scaled | 0;
+  if (idx >= BEZIER_STEPS) return 1;
+  const frac = scaled - idx;
+  return mix(BEZIER_OUT_LUT[idx]!, BEZIER_OUT_LUT[idx + 1]!, frac);
+}
+
 function isModifierKey(key: string): boolean {
   return key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta' || key === 'CapsLock';
 }
 
+function interpolateHexColor(t: number): string {
+  const r = Math.round(mix(250, 11, t));
+  const g = Math.round(mix(247, 63, t));
+  const b = Math.round(mix(238, 53, t));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 /**
- * Full-viewport brand splash and seamless sculpture handoff into LoginPage.
- * Coordinates entrance, flowing waveforms, and dynamic FLIP transition to the
- * measured login sculpture rect while keeping LoginPage responsive to input.
+ * High-60fps Splash screen showcasing the Ivory Speaking Book entrance,
+ * gentle opening breath, converging sound waves, and FLIP handoff using
+ * cubic-bezier(0.22, 1, 0.36, 1) into LoginPage without duplicating artwork.
  */
 export function SplashScreen({
   onComplete,
+  onRevealStart,
+  logoTargetRef,
   sculptureTargetRef,
   loginPanelRef,
   heroBackgroundRef,
@@ -64,14 +124,19 @@ export function SplashScreen({
   const captionRef = useRef<HTMLParagraphElement | null>(null);
   const dotsRef = useRef<HTMLSpanElement | null>(null);
   const emblemRef = useRef<HTMLDivElement | null>(null);
-  const voiceImgRef = useRef<HTMLImageElement | null>(null);
-  const tonesRef = useRef<HTMLDivElement | null>(null);
+  const symbolGroupRef = useRef<SVGGElement | null>(null);
+  const leftHingeRef = useRef<SVGGElement | null>(null);
+  const rightHingeRef = useRef<SVGGElement | null>(null);
+  const wordmarkGroupRef = useRef<SVGGElement | null>(null);
 
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const onRevealStartRef = useRef(onRevealStart);
+  onRevealStartRef.current = onRevealStart;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     let rafId = 0;
+    let initRafId = 0;
     let safetyTimerId = 0;
     let completed = false;
     let disposed = false;
@@ -79,12 +144,17 @@ export function SplashScreen({
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const desktopQuery = window.matchMedia('(min-width: 1024px)');
 
-    let fromMetrics: BoxMetrics = { x: window.innerWidth / 2, y: window.innerHeight * 0.415, size: 260 };
-    let toMetrics: BoxMetrics = { ...fromMetrics };
+    let fromMetrics: RectMetrics = {
+      x: window.innerWidth / 2 - 200,
+      y: window.innerHeight * 0.415 - 60,
+      width: 400,
+      height: 180,
+    };
+    let toMetrics: RectMetrics = { ...fromMetrics };
     let isHeroHidden = !desktopQuery.matches;
+    let pendingMeasure = false;
 
-    const toneBars = tonesRef.current ? Array.from(tonesRef.current.children) as HTMLElement[] : [];
-    const dotEls = dotsRef.current ? Array.from(dotsRef.current.children) as HTMLElement[] : [];
+    const dotEls = dotsRef.current ? (Array.from(dotsRef.current.children) as HTMLElement[]) : [];
 
     const startTime = performance.now();
     let appReady = false;
@@ -92,16 +162,39 @@ export function SplashScreen({
     let revealAtMs = PROTOTYPE_REVEAL_MS;
     let fastDismissStartMs: number | null = null;
     let fastDismissBaseExit = 0;
-    let lastWaveDrawMs = -100;
     let lastFrameMs = startTime;
     let slowFrames = 0;
+    let qualityDegraded = false;
     let waveDrawnOnceStatic = false;
+    let waveClearedOnExit = false;
     let consumedMarked = false;
+    let revealStartedFired = false;
+
+    // Dirty-state caches eliminate hundreds of redundant style mutations on hidden/static DOM nodes
+    const cache = {
+      panelOpacity: '0.0000',
+      cardOpacity: '0.0000',
+      targetLogoOpacity: '0.0000',
+      targetSculptureOpacity: '0.0000',
+      waveOpacity: '',
+      shieldPointer: 'auto',
+      wordingOpacity: '',
+      emblemColor: BRAND_COLORS.ivory as string,
+      emblemOpacity: '',
+      symbolOpacity: '',
+      hingeTransform: '',
+      wordmarkOpacity: '',
+      wordmarkTransform: '',
+    };
 
     const finish = () => {
       if (completed || disposed) return;
       completed = true;
       markSplashConsumed();
+      if (initRafId) {
+        cancelAnimationFrame(initRafId);
+        initRafId = 0;
+      }
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
@@ -116,58 +209,76 @@ export function SplashScreen({
     const setLoginOpacity = (
       panelOpacity: number,
       cardOpacity: number,
+      targetLogoOpacity: number,
       targetSculptureOpacity: number,
     ) => {
       const pStr = panelOpacity.toFixed(4);
+      if (pStr !== cache.panelOpacity) {
+        cache.panelOpacity = pStr;
+        if (loginPanelRef.current) loginPanelRef.current.style.opacity = pStr;
+        if (heroBackgroundRef.current) heroBackgroundRef.current.style.opacity = pStr;
+        if (heroFadeRef.current) heroFadeRef.current.style.opacity = pStr;
+        if (heroOrbitsRef.current) heroOrbitsRef.current.style.opacity = pStr;
+        if (heroHeadlineRef.current) heroHeadlineRef.current.style.opacity = pStr;
+      }
+
       const cStr = cardOpacity.toFixed(4);
-      if (loginPanelRef.current) loginPanelRef.current.style.opacity = pStr;
-      if (heroBackgroundRef.current) heroBackgroundRef.current.style.opacity = pStr;
-      if (heroFadeRef.current) heroFadeRef.current.style.opacity = pStr;
-      if (heroOrbitsRef.current) heroOrbitsRef.current.style.opacity = pStr;
-      if (heroHeadlineRef.current) heroHeadlineRef.current.style.opacity = pStr;
-      if (practiceCardRef.current) practiceCardRef.current.style.opacity = cStr;
-      if (sculptureTargetRef.current) {
-        sculptureTargetRef.current.style.opacity = targetSculptureOpacity.toFixed(4);
+      if (cStr !== cache.cardOpacity) {
+        cache.cardOpacity = cStr;
+        if (practiceCardRef.current) practiceCardRef.current.style.opacity = cStr;
+      }
+
+      const lStr = targetLogoOpacity.toFixed(4);
+      if (lStr !== cache.targetLogoOpacity) {
+        cache.targetLogoOpacity = lStr;
+        if (logoTargetRef.current) logoTargetRef.current.style.opacity = lStr;
+      }
+
+      const sStr = targetSculptureOpacity.toFixed(4);
+      if (sStr !== cache.targetSculptureOpacity) {
+        cache.targetSculptureOpacity = sStr;
+        if (sculptureTargetRef.current) sculptureTargetRef.current.style.opacity = sStr;
       }
     };
 
     const measure = () => {
+      pendingMeasure = false;
       const anchor = anchorRef.current;
       if (!anchor) return;
       const a = anchor.getBoundingClientRect();
       if (a.width <= 0 || a.height <= 0) return;
 
       fromMetrics = {
-        x: a.left + a.width / 2,
-        y: a.top + a.height / 2,
-        size: a.width,
+        x: a.left,
+        y: a.top,
+        width: a.width,
+        height: a.height,
       };
-      waveRef.current?.measure(a.width);
+      waveRef.current?.measure(a.width * 0.54);
 
-      const targetImg = sculptureTargetRef.current;
-      const b = targetImg?.getBoundingClientRect();
-      const aspect =
-        targetImg && targetImg.naturalWidth > 0 && targetImg.naturalHeight > 0
-          ? targetImg.naturalWidth / targetImg.naturalHeight
-          : VOICE_IMAGE_ASPECT;
+      isHeroHidden = !desktopQuery.matches;
+      const targetLogo = logoTargetRef.current;
+      const b = targetLogo?.getBoundingClientRect();
 
-      if (!desktopQuery.matches || !b || b.width <= 0 || b.height <= 0) {
-        isHeroHidden = true;
-        toMetrics = { ...fromMetrics };
-      } else {
-        isHeroHidden = false;
+      if (b && b.width > 0 && b.height > 0) {
         toMetrics = {
-          x: b.left + b.width / 2,
-          y: b.top + b.height / 2,
-          size: Math.min(b.width, b.height * aspect),
+          x: b.left,
+          y: b.top,
+          width: b.width,
+          height: b.height,
         };
+      } else {
+        toMetrics = { ...fromMetrics };
       }
 
-      lastWaveDrawMs = -100;
       waveDrawnOnceStatic = false;
     };
 
     const render = (ms: number) => {
+      if (pendingMeasure) {
+        measure();
+      }
+
       const still = motionQuery.matches;
 
       let p = 0;
@@ -175,7 +286,10 @@ export function SplashScreen({
         const dismissProgress = clamp01((ms - fastDismissStartMs) / FAST_DISMISS_DURATION_MS);
         p = mix(fastDismissBaseExit, 1, dismissProgress);
       } else if (still) {
-        const reducedStart = readyAtMs < Number.POSITIVE_INFINITY ? Math.max(readyAtMs, REDUCED_HOLD_MS) : MAX_WAIT_TIMEOUT_MS;
+        const reducedStart =
+          readyAtMs < Number.POSITIVE_INFINITY
+            ? Math.max(readyAtMs, REDUCED_HOLD_MS)
+            : MAX_WAIT_TIMEOUT_MS;
         p = clamp01((ms - reducedStart) / REDUCED_FADE_MS);
       } else {
         p = appReady ? clamp01((ms - revealAtMs) / TRANSITION_DURATION_MS) : 0;
@@ -183,95 +297,139 @@ export function SplashScreen({
 
       const playMs = still ? 1090 : Math.min(ms, revealAtMs);
       const t = playMs * 0.001;
-      const intro = still ? 1 : 1 - Math.pow(1 - clamp01(ms / STAGE_INTRO_MS), 3);
-      const titleIn = still ? 1 : easeSmooth(clamp01((ms - 95) / 450));
-      const exit = still ? easeSmooth(clamp01((p - 0.5) * 2)) : easeSmooth(p);
-      const fade = still ? easeSmooth(clamp01(p * 2)) : easeSmooth(clamp01(p * 1.9));
 
-      // Draw waves only while visible; statically once when reduced motion is active
+      const symbolIntro = still ? 1 : easeOutExpoBezier(clamp01(ms / STAGE_SYMBOL_MS));
+      const waveAppear = still
+        ? 1
+        : easeSmooth(clamp01((ms - STAGE_WAVE_START_MS) / STAGE_WAVE_FADE_MS));
+      const wordmarkIn = still
+        ? 1
+        : easeSmooth(clamp01((ms - STAGE_WORDMARK_START_MS) / STAGE_WORDMARK_FADE_MS));
+      const exit = still ? easeSmooth(clamp01((p - 0.5) * 2)) : easeOutExpoBezier(p);
+      const fade = still ? easeSmooth(clamp01(p * 2)) : easeSmooth(clamp01(p * 1.95));
+
+      // Draw sound waves only once visible & active; clear once faded to free rasterizer work cleanly
       if (still) {
         if (!waveDrawnOnceStatic && fade < 1) {
           waveRef.current?.draw(t, 1);
           waveDrawnOnceStatic = true;
         }
-      } else if (fade < 1) {
-        const minInterval = slowFrames > 3 ? 32 : 0;
-        if (ms - lastWaveDrawMs >= minInterval || ms < lastWaveDrawMs) {
-          waveRef.current?.draw(t, intro);
-          lastWaveDrawMs = ms;
-        }
+      } else if (waveAppear > 0 && fade < 1) {
+        waveRef.current?.draw(t, waveAppear);
+      } else if (fade >= 1 && !waveClearedOnExit) {
+        waveClearedOnExit = true;
+        waveRef.current?.clear();
       }
 
-      if (waveContainerRef.current) {
-        waveContainerRef.current.style.opacity = String(intro * (1 - fade));
-      }
-      if (skyRef.current) {
-        // Keep #sky solid at 1 underneath the fading-in LoginPage panels so
-        // (1 - exit) * sky + exit * LoginPage is a pure linear crossfade.
-        skyRef.current.style.opacity = '1';
-      }
-      const panelOpacity = still ? exit : easeSmooth(clamp01((p - 0.38) / 0.62));
-      if (shieldRef.current) {
-        shieldRef.current.style.pointerEvents = panelOpacity >= 0.45 || fastDismissStartMs !== null ? 'none' : 'auto';
+      const waveOpacityStr = (waveAppear * (1 - fade)).toFixed(4);
+      if (waveOpacityStr !== cache.waveOpacity) {
+        cache.waveOpacity = waveOpacityStr;
+        if (waveContainerRef.current) waveContainerRef.current.style.opacity = waveOpacityStr;
       }
 
-      if (wordingRef.current) {
-        wordingRef.current.style.opacity = String(titleIn * (1 - fade));
-        wordingRef.current.style.transform = still
-          ? 'translateY(0px)'
-          : `translateY(${(10 * (1 - titleIn) + fade * 5).toFixed(2)}px)`;
+      const panelOpacity = still ? exit : easeSmooth(clamp01((p - 0.25) / 0.72));
+      if (!revealStartedFired && panelOpacity > 0) {
+        revealStartedFired = true;
+        onRevealStartRef.current?.();
       }
-      if (captionRef.current) {
-        captionRef.current.style.opacity = String(still ? 1 : easeSmooth(clamp01((playMs - 300) / 440)));
+      const shieldPtr = panelOpacity >= 0.45 || fastDismissStartMs !== null ? 'none' : 'auto';
+      if (shieldPtr !== cache.shieldPointer) {
+        cache.shieldPointer = shieldPtr;
+        if (shieldRef.current) shieldRef.current.style.pointerEvents = shieldPtr;
       }
 
-      const size = mix(fromMetrics.size * (0.91 + 0.09 * intro), isHeroHidden || still ? fromMetrics.size : toMetrics.size, exit);
-      const x = mix(fromMetrics.x, isHeroHidden || still ? fromMetrics.x : toMetrics.x, exit) - size / 2;
-      const y = mix(fromMetrics.y, isHeroHidden || still ? fromMetrics.y : toMetrics.y, exit) - size / 2;
+      const captionFade = still
+        ? 1
+        : easeSmooth(clamp01((playMs - STAGE_CAPTION_START_MS) / STAGE_CAPTION_FADE_MS));
+      const wordingOpStr = (captionFade * (1 - fade)).toFixed(4);
+      if (wordingOpStr !== cache.wordingOpacity) {
+        cache.wordingOpacity = wordingOpStr;
+        if (wordingRef.current) wordingRef.current.style.opacity = wordingOpStr;
+      }
+      if (captionRef.current && captionRef.current.style.opacity !== '1') {
+        captionRef.current.style.opacity = '1';
+      }
+
+      // GPU FLIP glide from center splash Speaking Book rect to left LoginPage BrandLogo rect
+      const introScale = still ? 1 : 0.9 + 0.1 * symbolIntro;
+      const targetScale = fromMetrics.width > 0 ? toMetrics.width / fromMetrics.width : 1;
+      const scale = still ? 1 : mix(introScale, targetScale, exit);
+
+      const pivotX = 0.5 * fromMetrics.width;
+      const pivotY = 0.33 * fromMetrics.height;
+      const introLeft = fromMetrics.x + pivotX * (1 - introScale);
+      const introTop = fromMetrics.y + pivotY * (1 - introScale);
+      const left = still ? fromMetrics.x : mix(introLeft, toMetrics.x, exit);
+      const top = still ? fromMetrics.y : mix(introTop, toMetrics.y, exit);
+
+      const colorBlend = still ? 0 : easeSmooth(clamp01((p - 0.42) / 0.48));
+      const wordmarkOpacity = Math.max(wordmarkIn, exit);
+      const symbolOpacity = still ? 1 : Math.max(0.24 + 0.76 * symbolIntro, exit);
+      const emblemOpStr = still ? (1 - fade).toFixed(4) : symbolOpacity.toFixed(4);
+      const nextColor = colorBlend <= 0 ? BRAND_COLORS.ivory : interpolateHexColor(colorBlend);
 
       if (emblemRef.current) {
-        const scale = fromMetrics.size > 0 ? size / fromMetrics.size : 1;
-        emblemRef.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
-        emblemRef.current.style.opacity = still
-          ? String(1 - fade)
-          : String((0.26 + 0.74 * intro) * (isHeroHidden ? 1 - exit : 1));
-      }
-
-      if (voiceImgRef.current) {
-        const angle = still ? 0 : (-14 + 14 * intro + 3.9 * t) * (1 - exit);
-        const offsetX = still ? '0.700' : (0.7 * (1 - exit)).toFixed(3);
-        const offsetY = still ? '1.250' : (1.25 * (1 - exit)).toFixed(3);
-        voiceImgRef.current.style.transform = `translate(${offsetX}%, ${offsetY}%) rotate(${angle.toFixed(3)}deg)`;
-        if (!isHeroHidden && !still && exit > 0.02) {
-          const shadowAlpha = (0.7 * exit).toFixed(3);
-          voiceImgRef.current.style.filter = `drop-shadow(0 25px 60px rgba(4, 29, 23, ${shadowAlpha}))`;
-        } else {
-          voiceImgRef.current.style.filter = 'none';
+        emblemRef.current.style.transform = `translate3d(${left.toFixed(2)}px, ${top.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+        if (nextColor !== cache.emblemColor) {
+          cache.emblemColor = nextColor;
+          emblemRef.current.style.color = nextColor;
+        }
+        if (emblemOpStr !== cache.emblemOpacity) {
+          cache.emblemOpacity = emblemOpStr;
+          emblemRef.current.style.opacity = emblemOpStr;
         }
       }
 
-      if (tonesRef.current) {
-        tonesRef.current.style.opacity = String(1 - fade);
+      const symOpStr = still ? '1' : symbolOpacity.toFixed(4);
+      if (symOpStr !== cache.symbolOpacity) {
+        cache.symbolOpacity = symOpStr;
+        if (symbolGroupRef.current) symbolGroupRef.current.style.opacity = symOpStr;
       }
 
-      for (let i = 0; i < toneBars.length; i++) {
-        const bar = toneBars[i];
-        const sy = still ? 1 : 0.81 + 0.18 * Math.cos(7 * t - i * 0.91) + 0.1 * Math.sin(4 * t + i * 0.54);
-        bar.style.transform = `scaleY(${sy.toFixed(4)})`;
+      // Subtle settle followed by gentle automatic opening breath between 840ms..1660ms
+      const settleDeg = still ? 0 : 4.5 * (1 - symbolIntro) * (1 - exit);
+      const breathProgress = clamp01((playMs - STAGE_BREATH_START_MS) / STAGE_BREATH_DURATION_MS);
+      const breathDeg =
+        still || breathProgress <= 0 || breathProgress >= 1
+          ? 0
+          : -4.2 * Math.sin(Math.PI * breathProgress) * (1 - exit);
+      const hingeDeg = settleDeg + breathDeg;
+      const hingeTransform = Math.abs(hingeDeg) > 0.02 ? `rotate(${hingeDeg.toFixed(2)}deg)` : '';
+      if (hingeTransform !== cache.hingeTransform) {
+        cache.hingeTransform = hingeTransform;
+        if (leftHingeRef.current) leftHingeRef.current.style.transform = hingeTransform;
+        if (rightHingeRef.current) rightHingeRef.current.style.transform = hingeTransform;
+      }
+
+      const wmOpStr = wordmarkOpacity.toFixed(4);
+      const wmTransform = still
+        ? 'translateY(0px)'
+        : `translateY(${(12 * (1 - wordmarkIn) * (1 - exit)).toFixed(2)}px)`;
+      if (wordmarkGroupRef.current) {
+        if (wmOpStr !== cache.wordmarkOpacity) {
+          cache.wordmarkOpacity = wmOpStr;
+          wordmarkGroupRef.current.style.opacity = wmOpStr;
+        }
+        if (wmTransform !== cache.wordmarkTransform) {
+          cache.wordmarkTransform = wmTransform;
+          wordmarkGroupRef.current.style.transform = wmTransform;
+        }
       }
 
       for (let i = 0; i < dotEls.length; i++) {
-        const dot = dotEls[i];
-        dot.style.opacity = still ? '0.8' : (0.65 + 0.35 * Math.cos(6 * t - i * 0.95)).toFixed(3);
+        dotEls[i]!.style.opacity = still
+          ? '0.8'
+          : (0.65 + 0.35 * Math.cos(6 * t - i * 0.95)).toFixed(3);
       }
 
       const cardOpacity = isHeroHidden
         ? 0
         : still
           ? exit
-          : easeSmooth(clamp01((p - 0.59) / 0.41));
-      const targetSculptureOpacity = still && !isHeroHidden ? exit : 0;
-      setLoginOpacity(panelOpacity, cardOpacity, targetSculptureOpacity);
+          : easeSmooth(clamp01((p - 0.55) / 0.45));
+      const targetLogoOpacity = still ? exit : 0;
+      const targetSculptureOpacity = isHeroHidden ? 0 : panelOpacity;
+      setLoginOpacity(panelOpacity, cardOpacity, targetLogoOpacity, targetSculptureOpacity);
 
       return p;
     };
@@ -287,7 +445,7 @@ export function SplashScreen({
       } else {
         revealAtMs = readyAtMs;
       }
-      measure();
+      pendingMeasure = true;
     };
 
     const triggerFastDismiss = () => {
@@ -309,8 +467,16 @@ export function SplashScreen({
         const elapsed = now - startTime;
         const delta = now - lastFrameMs;
         lastFrameMs = now;
-        if (delta > 28) slowFrames++;
-        else if (slowFrames > 0) slowFrames--;
+
+        // Adapt wave canvas quality automatically on lower-spec CPUs once past first paint warmup
+        if (elapsed > 360 && !qualityDegraded) {
+          if (delta > 26) slowFrames++;
+          else if (slowFrames > 0) slowFrames--;
+          if (slowFrames >= 2) {
+            qualityDegraded = true;
+            waveRef.current?.setQuality('medium');
+          }
+        }
 
         if (!consumedMarked && elapsed > 0) {
           consumedMarked = true;
@@ -328,59 +494,21 @@ export function SplashScreen({
       }
     };
 
-    // Asset readiness without artificial connectivity delays
+    // Never block splash first frame on hidden right-side login artwork
     const waitFonts =
       typeof document !== 'undefined' && document.fonts?.ready
         ? Promise.race([
             document.fonts.ready.catch(() => undefined),
-            new Promise<void>((resolve) => window.setTimeout(resolve, 1000)),
+            new Promise<void>((resolve) => window.setTimeout(resolve, 180)),
           ])
         : Promise.resolve();
 
-    const waitImage = (img: HTMLImageElement | null): Promise<'ok' | 'error'> => {
-      if (!img) return Promise.resolve('ok');
-      if (img.complete) {
-        if (img.naturalWidth === 0) return Promise.resolve('error');
-        return typeof img.decode === 'function'
-          ? img.decode().then(() => 'ok' as const, () => 'ok' as const)
-          : Promise.resolve('ok');
+    waitFonts.then(() => {
+      if (!disposed && !completed) {
+        markReady();
       }
-      return new Promise((resolve) => {
-        const onLoad = () => {
-          cleanup();
-          if (typeof img.decode === 'function') {
-            img.decode().then(() => resolve('ok'), () => resolve('ok'));
-          } else {
-            resolve('ok');
-          }
-        };
-        const onErr = () => {
-          cleanup();
-          resolve('error');
-        };
-        const cleanup = () => {
-          img.removeEventListener('load', onLoad);
-          img.removeEventListener('error', onErr);
-        };
-        img.addEventListener('load', onLoad, { once: true });
-        img.addEventListener('error', onErr, { once: true });
-      });
-    };
-
-    Promise.all([
-      waitFonts,
-      waitImage(voiceImgRef.current),
-      waitImage(sculptureTargetRef.current),
-    ]).then(([, splashStatus, targetStatus]) => {
-      if (disposed || completed) return;
-      if (splashStatus === 'error' || targetStatus === 'error') {
-        finish();
-        return;
-      }
-      markReady();
     });
 
-    // Never allow a stuck splash screen
     safetyTimerId = window.setTimeout(() => {
       if (!completed && !disposed) {
         if (!appReady) {
@@ -393,17 +521,11 @@ export function SplashScreen({
     }, MAX_WAIT_TIMEOUT_MS);
 
     const onResize = () => {
-      measure();
-      if (!completed && !disposed) {
-        render(performance.now() - startTime);
-      }
+      pendingMeasure = true;
     };
 
     const onMotionChange = () => {
-      measure();
-      if (!completed && !disposed) {
-        render(performance.now() - startTime);
-      }
+      pendingMeasure = true;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -420,16 +542,22 @@ export function SplashScreen({
     window.addEventListener('keydown', onKeyDown, { capture: true, passive: true });
     window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
 
-    try {
-      measure();
-      render(0);
-      rafId = requestAnimationFrame(tick);
-    } catch {
-      finish();
-    }
+    // Defer initial bounding-box measurement to the first animation frame after
+    // React's layout flush so mount triggers zero synchronous forced reflows.
+    initRafId = requestAnimationFrame(() => {
+      if (disposed || completed) return;
+      try {
+        measure();
+        render(0);
+        rafId = requestAnimationFrame(tick);
+      } catch {
+        finish();
+      }
+    });
 
     return () => {
       disposed = true;
+      if (initRafId) cancelAnimationFrame(initRafId);
       if (rafId) cancelAnimationFrame(rafId);
       if (safetyTimerId) {
         window.clearTimeout(safetyTimerId);
@@ -446,9 +574,12 @@ export function SplashScreen({
     heroHeadlineRef,
     heroOrbitsRef,
     loginPanelRef,
+    logoTargetRef,
     practiceCardRef,
     sculptureTargetRef,
   ]);
+
+  const stacked = SPEAKING_BOOK_LAYOUTS.stacked;
 
   return (
     <div className="dll-splash-root" role="region" aria-label="Digital Language Lab launch">
@@ -460,8 +591,36 @@ export function SplashScreen({
         <VoiceWaveCanvas ref={waveRef} className="h-full w-full block" />
       </div>
 
+      <div ref={emblemRef} className="dll-splash-emblem" aria-hidden="true">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width={stacked.width}
+          height={stacked.height}
+          viewBox={stacked.viewBox}
+          fill="currentColor"
+          className="dll-splash-logo-svg"
+        >
+          <g ref={wordmarkGroupRef}>
+            {stacked.wordmarkGroups.map((group, idx) => (
+              <GlyphGroupSvg key={idx} group={group} />
+            ))}
+          </g>
+          <g ref={symbolGroupRef} transform={stacked.symbolTransform}>
+            <g fill="currentColor">
+              <g ref={leftHingeRef} className="dll-splash-hinge">
+                <path d={SPEAKING_BOOK_LEAF_PATH} />
+              </g>
+              <g transform="translate(144 0) scale(-1 1)">
+                <g ref={rightHingeRef} className="dll-splash-hinge">
+                  <path d={SPEAKING_BOOK_LEAF_PATH} />
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
       <div ref={wordingRef} className="dll-splash-wording" aria-hidden="true">
-        <p className="dll-splash-title">Digital Language Lab</p>
         <p ref={captionRef} className="dll-splash-caption">
           Opening your console
           <span ref={dotsRef} className="dll-splash-dots" aria-hidden="true">
@@ -470,23 +629,6 @@ export function SplashScreen({
             <i />
           </span>
         </p>
-      </div>
-
-      <div ref={emblemRef} className="dll-splash-emblem" aria-hidden="true">
-        <img
-          ref={voiceImgRef}
-          src={voiceSculptureUrl}
-          alt=""
-          draggable={false}
-          className="dll-splash-voice"
-        />
-        <div ref={tonesRef} className="dll-splash-tones">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
       </div>
 
       <div role="status" aria-live="polite" className="sr-only">
