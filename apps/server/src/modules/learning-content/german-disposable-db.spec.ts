@@ -33,7 +33,7 @@ describe.skipIf(!TEST_DB_URL)('Disposable PostgreSQL + HTTP API End-to-End Verif
   let unclaimedStationToken = '';
   let claimedStationToken = '';
   let draftMediaId = '';
-  let draftLessonKey = '02__draft_test_only';
+  const draftLessonKey = '02__draft_test_only';
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DB_URL!;
