@@ -1,4 +1,4 @@
-import { A2_GRAMMAR_TAGS, A2_GRAMMAR_UNIT } from '../a2';
+import { a2 } from '../optional-a2';
 import { activity, ids, say, type ItemDraft } from '../build';
 import type { CatalogActivity, CatalogTag, CatalogTrack, CatalogUnit } from '../types';
 import type { Tense } from './helpers';
@@ -160,14 +160,14 @@ export const GRAMMAR_TRACK: CatalogTrack = {
       }),
     ),
     // A2 grammar beyond the tenses (see ../a2): its own lessons and quizzes, not part of the tense banks.
-    A2_GRAMMAR_UNIT,
+    ...(a2 ? [a2.A2_GRAMMAR_UNIT] : []),
     TEST_UNIT,
   ],
 };
 
 export const GRAMMAR_TAGS: Record<string, CatalogTag> = {
   ...Object.fromEntries(TENSES.map((t) => [tagOf(t.key), { label: t.title, activityKey: lessonKey(t.key) }] as const)),
-  ...A2_GRAMMAR_TAGS,
+  ...a2?.A2_GRAMMAR_TAGS,
 };
 
 /** For the spec: how many distinct questions the bank holds. */

@@ -391,6 +391,10 @@ function courseAnswer(item: JsonObject): JsonObject | null {
 
 async function englishCourse(levels: BundleLevel[], modules: BundleModule[], lessons: LessonDraft[], tags: BundleTag[], assessments: BundleAssessment[]): Promise<void> {
   const { courseKey } = ENGLISH_COURSE;
+  // The base catalog is enough for CI, but a deployable bundle needs the private lessons.
+  if (!existsSync(path.join(REPO, path.dirname(ENGLISH_COURSE.catalogFile), 'a2', 'index.ts'))) {
+    throw new Error('Cannot extract the full English course without the private catalog/a2 sources. See docs/learning-content.md.');
+  }
   const mod = await load(ENGLISH_COURSE.catalogFile);
   const validate = mod.validateCatalog as () => string[];
   const problems = validate();
