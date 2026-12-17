@@ -226,6 +226,9 @@ import {
   type WrittenTaskSubmissionDetails,
 } from './resultTracker';
 import { HelpAndSupportModal } from './HelpAndSupportModal';
+import { LanguageFlag } from './dashboard/LanguageFlag';
+import { DesktopEnglishReader } from './desktop/DesktopEnglishReader';
+import { DesktopHeader, type DesktopLessonChromeProps } from './desktop/DesktopHeader';
 import { DATABASE_SYLLABUS_SPACES, STUDENT_SCORE_RECORDS, SENTENCE_READING_DATA, PRE_A1_STORIES, TENSE_WISE_QUIZZES_DATA, TENSES_DATABASE, getStudentOverallSummary, READ_UP_SPEED_UP_DATA, ACTIVE_LISTENING_LAB_DATA, EXTENDED_ACTIVE_LISTENING_EXERCISES } from './content/english-lab-content';
 import type { SyllabusSpace, SyllabusNodeItem, ReadingSentence, ReadingLevel, ParagraphStory, TenseQuizQuestion, TenseQuizSection, TenseReference } from './content/types/syllabus-data';
 import type { SpeedReadingExercise, SpeedReadingQuestion, ActiveListeningMCQQuestion, ActiveListeningClozeQuestion } from './content/types/reading-listening-data';
@@ -247,6 +250,7 @@ interface LingoWorkspaceProps {
   /** This seat's station token — what authenticates the report-card telemetry. */
   stationToken?: string | null;
   seatText?: string | null;
+  desktopChrome?: DesktopLessonChromeProps;
   onOpenDrawer?: () => void;
   onExit?: () => void;
   onSignOut?: () => void;
@@ -417,6 +421,7 @@ export function LingoWorkspace({
   onExit,
   onSignOut,
   onOpenDictionary,
+  desktopChrome,
   onOpenAssignment,
   onOpenAssignments,
 }: LingoWorkspaceProps) {
@@ -1309,7 +1314,18 @@ export function LingoWorkspace({
   }, []);
 
   // Navigation tabs: 'dashboard' | 'learning_path' | 'lesson'
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'learning_path' | 'lesson'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'learning_path' | 'lesson'>(() => {
+    if (!desktopChrome || typeof window === 'undefined') return 'dashboard';
+    try {
+      const rawCompleted = localStorage.getItem(`lab.completed_stories_${displayStudentId}`);
+      const parsed: unknown = rawCompleted ? JSON.parse(rawCompleted) : [];
+      const done = new Set(Array.isArray(parsed) ? (parsed as string[]) : []);
+      const hasIncompletePreA1Story = PRE_A1_STORIES.some((s) => !done.has(s.id) && !done.has(`story_${s.id}`));
+      return hasIncompletePreA1Story ? 'lesson' : 'dashboard';
+    } catch {
+      return 'lesson';
+    }
+  });
 
   // Daily study-time log (per YYYY-MM-DD key) accumulated during active lesson sessions
   const [dailyStudyLog, setDailyStudyLog] = useState<Record<string, DailyStudyBucket>>(() => {
@@ -2767,11 +2783,23 @@ export function LingoWorkspace({
   }, [displayStudentId]);
 
   const [preA1Mode, setPreA1Mode] = useState<'story' | 'sentences'>('story');
-  const [selectedStoryIdx, setSelectedStoryIdx] = useState<number>(() =>
-    typeof initialPreA1Resume?.selectedStoryIdx === 'number'
-      ? initialPreA1Resume.selectedStoryIdx
-      : 0
-  ); // 0 = The Tortoise and the Hare
+  const [selectedStoryIdx, setSelectedStoryIdx] = useState<number>(() => {
+    if (typeof initialPreA1Resume?.selectedStoryIdx === 'number') {
+      return initialPreA1Resume.selectedStoryIdx;
+    }
+    if (desktopChrome && typeof window !== 'undefined') {
+      try {
+        const rawCompleted = localStorage.getItem(`lab.completed_stories_${displayStudentId}`);
+        const parsed: unknown = rawCompleted ? JSON.parse(rawCompleted) : [];
+        const done = new Set(Array.isArray(parsed) ? (parsed as string[]) : []);
+        const idx = PRE_A1_STORIES.findIndex((s) => !done.has(s.id) && !done.has(`story_${s.id}`));
+        if (idx >= 0) return idx;
+      } catch {
+        /* fallback to first story */
+      }
+    }
+    return 0;
+  }); // 0 = The Tortoise and the Hare
   const prevStoryIdxRef = useRef<number>(selectedStoryIdx);
   const [speedShowHindi, setSpeedShowHindi] = useState<boolean>(true);
   const [playingParagraphIdx, setPlayingParagraphIdx] = useState<number | null>(null);
@@ -2833,7 +2861,15 @@ export function LingoWorkspace({
     if (activeSpaceId && activeSpaceId !== selectedSpaceId) {
       setSelectedSpaceId(activeSpaceId);
     }
-  }, [overallCurrentSpaceProgress, selectedSpaceId]);
+    if (desktopChrome) {
+      if (!activeSpaceId || activeSpaceId === 'pre_a1') {
+        setPreA1Mode('story');
+        setActiveTab('lesson');
+      } else {
+        setActiveTab('dashboard');
+      }
+    }
+  }, [overallCurrentSpaceProgress, selectedSpaceId, desktopChrome]);
 
   // Ensure the student cannot remain positioned inside a locked syllabus space
   useEffect(() => {
@@ -3303,8 +3339,7 @@ export function LingoWorkspace({
     }
   }, [selectedStoryIdx]);
 
-  const handleSaveAndQuitStory = () => {
-    stopAudio();
+  const recordStoryQuizAttempt = (): { score: number; total: number; percentage: number } => {
     const storyId = activeStory.id;
     const matchingUnitId = `story_${storyId}`;
 
@@ -3389,6 +3424,12 @@ export function LingoWorkspace({
     };
 
     recordStudentAttempt(newRec);
+    return { score: correctCount, total, percentage: pct };
+  };
+
+  const handleSaveAndQuitStory = () => {
+    stopAudio();
+    recordStoryQuizAttempt();
     setStoryQuizIdx(0);
     setStoryQuizAnswers({});
     setStoryQuizSubmitted(false);
@@ -4651,8 +4692,99 @@ export function LingoWorkspace({
     activeUnitTitle,
   ]);
 
+  const desktopSavedStoryAttempt = useMemo(() => {
+    if (!activeStory) return undefined;
+    const expectedUnit = `${activeStory.title} (${activeStory.hindiTitle})`;
+    const match = studentAttempts.find(
+      (a) => a.spaceId === 'pre_a1' && a.unitName === expectedUnit,
+    );
+    return match
+      ? {
+          score: match.score,
+          total: match.total,
+          percentage: match.percentage,
+          grade: match.grade,
+        }
+      : undefined;
+  }, [activeStory, studentAttempts]);
+
+  if (
+    desktopChrome &&
+    activeTab === 'lesson' &&
+    currentSpace.id === 'pre_a1' &&
+    preA1Mode === 'story' &&
+    activeStory
+  ) {
+    return (
+      <>
+        <VideoFavouriteAutoDecorator
+          selectedSpaceId={selectedSpaceId}
+          activeUnitId={activeUnitId || undefined}
+          activeLessonTitle={activeLessonTitle}
+        />
+        <DesktopEnglishReader
+          studentId={displayStudentId}
+          desktopChrome={desktopChrome}
+          story={activeStory}
+          allStories={PRE_A1_STORIES}
+          storyIndex={selectedStoryIdx}
+          completedStories={completedStories}
+          savedAttempt={desktopSavedStoryAttempt}
+          onSelectStory={(idx) => {
+            stopAudio();
+            setSelectedStoryIdx(idx);
+          }}
+          onBackHome={() => {
+            stopAudio();
+            onExit?.();
+          }}
+          onOpenSyllabus={() => {
+            stopAudio();
+            setSelectedSpaceId('pre_a1');
+            setActiveTab('dashboard');
+          }}
+          onOpenDictionary={() => onOpenDictionary?.()}
+          showHindi={showHindi}
+          onToggleHindi={() => setShowHindi((h) => !h)}
+          isPlayingAudio={isPlayingAudio}
+          playingAudioKey={playingAudioKey}
+          audioSpeed={audioSpeed}
+          onCycleAudioSpeed={() =>
+            setAudioSpeed((s) => (s === '1×' ? '1.25×' : s === '1.25×' ? '0.75×' : '1×'))
+          }
+          onPlayAudio={(text, passageIdx, lang, audioKey) =>
+            playAudio(text, passageIdx, lang, audioKey)
+          }
+          onStopAudio={stopAudio}
+          quizAnswers={storyQuizAnswers}
+          onSelectQuizAnswer={(qIdx, oIdx) =>
+            setStoryQuizAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))
+          }
+          onSubmitQuizAttempt={() => {
+            stopAudio();
+            return recordStoryQuizAttempt();
+          }}
+          onResetQuiz={() => {
+            setStoryQuizAnswers({});
+            setStoryQuizSubmitted(false);
+          }}
+        />
+        <HelpAndSupportModal
+          isOpen={isHelpModalOpen}
+          onClose={() => setIsHelpModalOpen(false)}
+        />
+      </>
+    );
+  }
+
   return (
-    <div className="student-shell flex flex-col h-screen w-screen max-h-screen overflow-hidden bg-student-canvas text-student-ink font-sans antialiased select-none">
+    <div
+      className={
+        desktopChrome
+          ? 'student-desktop sd-lesson-shell flex flex-col h-full w-full overflow-hidden font-sans antialiased select-none'
+          : 'student-shell flex flex-col h-screen w-screen max-h-screen overflow-hidden bg-student-canvas text-student-ink font-sans antialiased select-none'
+      }
+    >
       {/* ── GLOBAL VIDEO FAVOURITE AUTO-DECORATOR ── */}
       <VideoFavouriteAutoDecorator
         selectedSpaceId={selectedSpaceId}
@@ -4661,6 +4793,34 @@ export function LingoWorkspace({
       />
 
       {/* ── TOP HEADER (FULL PAGE LENGTH / WIDTH) ─────────────────────────── */}
+      {desktopChrome ? (
+        <DesktopHeader
+          mode="lesson"
+          onBackHome={() => {
+            stopAudio();
+            onExit?.();
+          }}
+          breadcrumb={{
+            language: 'English',
+            flag: <LanguageFlag code="en" className="h-full w-full" />,
+            lessonTitle:
+              activeTab === 'lesson'
+                ? activeLessonTitle || currentSpace.displayName
+                : currentSpace.displayName,
+            onLanguageClick:
+              activeTab !== 'dashboard' || activeLessonTitle
+                ? () => {
+                    stopAudio();
+                    setActiveLessonTitle(null);
+                    setActiveUnitTitle(null);
+                    setActiveUnitId(null);
+                    setActiveTab('dashboard');
+                  }
+                : undefined,
+          }}
+          {...desktopChrome}
+        />
+      ) : (
       <header className="flex h-16 w-full items-center justify-between border-b border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink px-4 sm:px-6 shrink-0 z-30">
         {/* Navigation / Mobile Menu Hamburger + Language Lab Brand Logo */}
         <div className="flex items-center gap-3">
@@ -4834,6 +4994,7 @@ export function LingoWorkspace({
             </HoverCard>
           </div>
       </header>
+      )}
 
       {/* ── BODY ROW: SIDEBAR + MAIN CONTENT AREA ─────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden relative">

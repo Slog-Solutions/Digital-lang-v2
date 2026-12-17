@@ -35,9 +35,7 @@ interface RectMetrics {
   height: number;
 }
 
-export interface SplashScreenProps {
-  onComplete: () => void;
-  onRevealStart?: () => void;
+interface LoginTargets {
   logoTargetRef: RefObject<HTMLElement | null>;
   sculptureTargetRef: RefObject<HTMLImageElement | null>;
   loginPanelRef: RefObject<HTMLDivElement | null>;
@@ -47,6 +45,11 @@ export interface SplashScreenProps {
   heroHeadlineRef: RefObject<HTMLDivElement | null>;
   practiceCardRef: RefObject<HTMLDivElement | null>;
 }
+
+export type SplashScreenProps = {
+  onComplete: () => void;
+  onRevealStart?: () => void;
+} & ({ variant: 'desktop' } | ({ variant?: 'web' } & LoginTargets));
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const easeSmooth = (v: number): number => v * v * (3 - 2 * v);
@@ -103,19 +106,20 @@ function interpolateHexColor(t: number): string {
  * gentle opening breath, converging sound waves, and FLIP handoff using
  * cubic-bezier(0.22, 1, 0.36, 1) into LoginPage without duplicating artwork.
  */
-export function SplashScreen({
-  onComplete,
-  onRevealStart,
-  logoTargetRef,
-  sculptureTargetRef,
-  loginPanelRef,
-  heroBackgroundRef,
-  heroFadeRef,
-  heroOrbitsRef,
-  heroHeadlineRef,
-  practiceCardRef,
-}: SplashScreenProps) {
-  const skyRef = useRef<HTMLDivElement | null>(null);
+export function SplashScreen(props: SplashScreenProps) {
+  const { onComplete, onRevealStart } = props;
+  const desktop = props.variant === 'desktop';
+  const {
+    logoTargetRef,
+    sculptureTargetRef,
+    loginPanelRef,
+    heroBackgroundRef,
+    heroFadeRef,
+    heroOrbitsRef,
+    heroHeadlineRef,
+    practiceCardRef,
+  }: Partial<LoginTargets> = desktop ? {} : props;
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const shieldRef = useRef<HTMLDivElement | null>(null);
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const waveRef = useRef<VoiceWaveCanvasHandle | null>(null);
@@ -153,6 +157,7 @@ export function SplashScreen({
     let toMetrics: RectMetrics = { ...fromMetrics };
     let isHeroHidden = !desktopQuery.matches;
     let pendingMeasure = false;
+    let measuredDesktopHandoff = false;
 
     const dotEls = dotsRef.current ? (Array.from(dotsRef.current.children) as HTMLElement[]) : [];
 
@@ -172,6 +177,7 @@ export function SplashScreen({
 
     // Dirty-state caches eliminate hundreds of redundant style mutations on hidden/static DOM nodes
     const cache = {
+      rootOpacity: '1.0000',
       panelOpacity: '0.0000',
       cardOpacity: '0.0000',
       targetLogoOpacity: '0.0000',
@@ -215,29 +221,29 @@ export function SplashScreen({
       const pStr = panelOpacity.toFixed(4);
       if (pStr !== cache.panelOpacity) {
         cache.panelOpacity = pStr;
-        if (loginPanelRef.current) loginPanelRef.current.style.opacity = pStr;
-        if (heroBackgroundRef.current) heroBackgroundRef.current.style.opacity = pStr;
-        if (heroFadeRef.current) heroFadeRef.current.style.opacity = pStr;
-        if (heroOrbitsRef.current) heroOrbitsRef.current.style.opacity = pStr;
-        if (heroHeadlineRef.current) heroHeadlineRef.current.style.opacity = pStr;
+        if (loginPanelRef?.current) loginPanelRef.current.style.opacity = pStr;
+        if (heroBackgroundRef?.current) heroBackgroundRef.current.style.opacity = pStr;
+        if (heroFadeRef?.current) heroFadeRef.current.style.opacity = pStr;
+        if (heroOrbitsRef?.current) heroOrbitsRef.current.style.opacity = pStr;
+        if (heroHeadlineRef?.current) heroHeadlineRef.current.style.opacity = pStr;
       }
 
       const cStr = cardOpacity.toFixed(4);
       if (cStr !== cache.cardOpacity) {
         cache.cardOpacity = cStr;
-        if (practiceCardRef.current) practiceCardRef.current.style.opacity = cStr;
+        if (practiceCardRef?.current) practiceCardRef.current.style.opacity = cStr;
       }
 
       const lStr = targetLogoOpacity.toFixed(4);
       if (lStr !== cache.targetLogoOpacity) {
         cache.targetLogoOpacity = lStr;
-        if (logoTargetRef.current) logoTargetRef.current.style.opacity = lStr;
+        if (logoTargetRef?.current) logoTargetRef.current.style.opacity = lStr;
       }
 
       const sStr = targetSculptureOpacity.toFixed(4);
       if (sStr !== cache.targetSculptureOpacity) {
         cache.targetSculptureOpacity = sStr;
-        if (sculptureTargetRef.current) sculptureTargetRef.current.style.opacity = sStr;
+        if (sculptureTargetRef?.current) sculptureTargetRef.current.style.opacity = sStr;
       }
     };
 
@@ -257,7 +263,9 @@ export function SplashScreen({
       waveRef.current?.measure(a.width * 0.54);
 
       isHeroHidden = !desktopQuery.matches;
-      const targetLogo = logoTargetRef.current;
+      const targetLogo = desktop
+        ? document.querySelector<HTMLElement>('.student-desktop .sd-login-art .sd-voice-mark')
+        : logoTargetRef?.current;
       const b = targetLogo?.getBoundingClientRect();
 
       if (b && b.width > 0 && b.height > 0) {
@@ -293,6 +301,13 @@ export function SplashScreen({
         p = clamp01((ms - reducedStart) / REDUCED_FADE_MS);
       } else {
         p = appReady ? clamp01((ms - revealAtMs) / TRANSITION_DURATION_MS) : 0;
+      }
+
+      // The login route loads asynchronously. Read its geometry once at handoff,
+      // before drawing. With a restored session there is no login logo to target.
+      if (desktop && p > 0 && !measuredDesktopHandoff) {
+        measuredDesktopHandoff = true;
+        measure();
       }
 
       const playMs = still ? 1090 : Math.min(ms, revealAtMs);
@@ -332,7 +347,17 @@ export function SplashScreen({
         revealStartedFired = true;
         onRevealStartRef.current?.();
       }
-      const shieldPtr = panelOpacity >= 0.45 || fastDismissStartMs !== null ? 'none' : 'auto';
+      if (desktop && rootRef.current) {
+        // Fade the complete overlay rather than restyling the mounted student UI.
+        const reveal = still ? easeSmooth(p) : easeSmooth(clamp01((p - 0.45) / 0.55));
+        const opacity = (1 - reveal).toFixed(4);
+        if (opacity !== cache.rootOpacity) {
+          cache.rootOpacity = opacity;
+          rootRef.current.style.opacity = opacity;
+        }
+      }
+      const allowInteraction = !desktop && (panelOpacity >= 0.45 || fastDismissStartMs !== null);
+      const shieldPtr = allowInteraction ? 'none' : 'auto';
       if (shieldPtr !== cache.shieldPointer) {
         cache.shieldPointer = shieldPtr;
         if (shieldRef.current) shieldRef.current.style.pointerEvents = shieldPtr;
@@ -350,7 +375,7 @@ export function SplashScreen({
         captionRef.current.style.opacity = '1';
       }
 
-      // GPU FLIP glide from center splash Speaking Book rect to left LoginPage BrandLogo rect
+      // Glide to the visible login mark, or stay centered when there is no target.
       const introScale = still ? 1 : 0.9 + 0.1 * symbolIntro;
       const targetScale = fromMetrics.width > 0 ? toMetrics.width / fromMetrics.width : 1;
       const scale = still ? 1 : mix(introScale, targetScale, exit);
@@ -362,7 +387,7 @@ export function SplashScreen({
       const left = still ? fromMetrics.x : mix(introLeft, toMetrics.x, exit);
       const top = still ? fromMetrics.y : mix(introTop, toMetrics.y, exit);
 
-      const colorBlend = still ? 0 : easeSmooth(clamp01((p - 0.42) / 0.48));
+      const colorBlend = still || desktop ? 0 : easeSmooth(clamp01((p - 0.42) / 0.48));
       const wordmarkOpacity = Math.max(wordmarkIn, exit);
       const symbolOpacity = still ? 1 : Math.max(0.24 + 0.76 * symbolIntro, exit);
       const emblemOpStr = still ? (1 - fade).toFixed(4) : symbolOpacity.toFixed(4);
@@ -429,7 +454,7 @@ export function SplashScreen({
           : easeSmooth(clamp01((p - 0.55) / 0.45));
       const targetLogoOpacity = still ? exit : 0;
       const targetSculptureOpacity = isHeroHidden ? 0 : panelOpacity;
-      setLoginOpacity(panelOpacity, cardOpacity, targetLogoOpacity, targetSculptureOpacity);
+      if (!desktop) setLoginOpacity(panelOpacity, cardOpacity, targetLogoOpacity, targetSculptureOpacity);
 
       return p;
     };
@@ -514,7 +539,7 @@ export function SplashScreen({
         if (!appReady) {
           markReady();
         }
-        if (motionQuery.matches) {
+        if (desktop || motionQuery.matches) {
           finish();
         }
       }
@@ -530,6 +555,10 @@ export function SplashScreen({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || isModifierKey(e.key)) return;
+      if (desktop) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       triggerFastDismiss();
     };
 
@@ -539,7 +568,7 @@ export function SplashScreen({
 
     window.addEventListener('resize', onResize, { passive: true });
     motionQuery.addEventListener('change', onMotionChange);
-    window.addEventListener('keydown', onKeyDown, { capture: true, passive: true });
+    window.addEventListener('keydown', onKeyDown, { capture: true, passive: !desktop });
     window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
 
     // Defer initial bounding-box measurement to the first animation frame after
@@ -569,6 +598,7 @@ export function SplashScreen({
       window.removeEventListener('pointerdown', onPointerDown, { capture: true });
     };
   }, [
+    desktop,
     heroBackgroundRef,
     heroFadeRef,
     heroHeadlineRef,
@@ -582,8 +612,13 @@ export function SplashScreen({
   const stacked = SPEAKING_BOOK_LAYOUTS.stacked;
 
   return (
-    <div className="dll-splash-root" role="region" aria-label="Digital Language Lab launch">
-      <div ref={skyRef} className="dll-splash-sky" aria-hidden="true" />
+    <div
+      ref={rootRef}
+      className={desktop ? 'dll-splash-root dll-splash-desktop' : 'dll-splash-root'}
+      role="region"
+      aria-label="Digital Language Lab launch"
+    >
+      <div className="dll-splash-sky" aria-hidden="true" />
       <div ref={shieldRef} className="dll-splash-interaction-shield" aria-hidden="true" />
       <div ref={anchorRef} className="dll-splash-anchor" aria-hidden="true" />
 

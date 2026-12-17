@@ -1,9 +1,12 @@
 import { getRuntimeConfig } from '@/lib/runtime-config';
 
-const SPLASH_SEEN_KEY = 'dll.web.splash.seen';
+const WEB_KEY = 'dll.web.splash.seen';
+const DESKTOP_KEY = 'dll.desktop.splash.seen';
 
 let initialized = false;
 let bootEligible = false;
+let desktopEligible = false;
+let sessionKey = WEB_KEY;
 let consumed = false;
 
 export interface SplashEligibilityInput {
@@ -35,7 +38,7 @@ export function isInitialSplashEligible({ platform, hash, seenInSession }: Splas
 
 function readSessionSeen(): boolean {
   try {
-    return window.sessionStorage.getItem(SPLASH_SEEN_KEY) === '1';
+    return window.sessionStorage.getItem(sessionKey) === '1';
   } catch {
     return false;
   }
@@ -43,7 +46,7 @@ function readSessionSeen(): boolean {
 
 function writeSessionSeen(): void {
   try {
-    window.sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
+    window.sessionStorage.setItem(sessionKey, '1');
   } catch {
     // Storage unavailable (private/restricted context); module state still guards this runtime.
   }
@@ -58,10 +61,15 @@ export function initSplashSession(): void {
   initialized = true;
 
   const platform = getRuntimeConfig().platform;
+  sessionKey = platform === 'desktop' ? DESKTOP_KEY : WEB_KEY;
   const seenInSession = readSessionSeen();
   const hash = window.location.hash;
 
   bootEligible = isInitialSplashEligible({ platform, hash, seenInSession });
+  // Electron starts at the root, then redirects to #/student. The same window
+  // retains its session across refresh, tray restore and student sign-out.
+  const path = normalizeHashPath(hash);
+  desktopEligible = platform === 'desktop' && !seenInSession && (path === '/' || path === '/student');
   // Always mark the tab session as started so direct visits to /dashboard or /student
   // never trigger the splash later when navigating or signing out to /login.
   writeSessionSeen();
@@ -76,6 +84,13 @@ export function shouldShowInitialSplash(): boolean {
   if (!initialized) initSplashSession();
   if (getRuntimeConfig().platform === 'desktop') return false;
   return bootEligible && !consumed;
+}
+
+/** Independent of the staff login gate. Read-only during Strict Mode render. */
+export function shouldShowDesktopSplash(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!initialized) initSplashSession();
+  return desktopEligible && !consumed;
 }
 
 /**
@@ -95,5 +110,7 @@ export function markSplashConsumed(): void {
 export function resetSplashSessionForTest(): void {
   initialized = false;
   bootEligible = false;
+  desktopEligible = false;
+  sessionKey = WEB_KEY;
   consumed = false;
 }

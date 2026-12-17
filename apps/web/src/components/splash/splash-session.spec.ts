@@ -6,6 +6,7 @@ import {
   normalizeHashPath,
   resetSplashSessionForTest,
   shouldShowInitialSplash,
+  shouldShowDesktopSplash,
 } from './splash-session';
 
 function createMockStorage() {
@@ -101,9 +102,40 @@ describe('splash-session', () => {
     expect(storage.getItem('dll.web.splash.seen')).toBe('1');
   });
 
-  it('never shows splash for Electron desktop or Student portal', () => {
+  it.each(['', '#/', '#/student', '#/student?from=tray'])(
+    'shows only the desktop splash once per window for %s',
+    (hash) => {
+      const sessionStorage = setMockWindow({ platform: 'desktop', hash });
+      initSplashSession();
+      expect(shouldShowDesktopSplash()).toBe(true);
+      expect(shouldShowDesktopSplash()).toBe(true);
+      expect(shouldShowInitialSplash()).toBe(false);
+      expect(sessionStorage.getItem('dll.web.splash.seen')).toBeNull();
+      markSplashConsumed();
+      expect(shouldShowDesktopSplash()).toBe(false);
+
+      resetSplashSessionForTest();
+      setMockWindow({ platform: 'desktop', hash: '#/student', sessionStorage });
+      expect(shouldShowDesktopSplash()).toBe(false);
+
+      resetSplashSessionForTest();
+      setMockWindow({ platform: 'desktop', hash: '' });
+      expect(shouldShowDesktopSplash()).toBe(true);
+    },
+  );
+
+  it.each(['', '#/login', '#/student', '#/dashboard'])(
+    'keeps the desktop splash off browser routes including %s',
+    (hash) => {
+      setMockWindow({ platform: 'web', hash });
+      expect(shouldShowDesktopSplash()).toBe(false);
+    },
+  );
+
+  it('keeps the staff splash off Electron and the student route', () => {
     setMockWindow({ platform: 'desktop', hash: '#/login' });
     initSplashSession();
+    expect(shouldShowDesktopSplash()).toBe(false);
     expect(shouldShowInitialSplash()).toBe(false);
 
     resetSplashSessionForTest();

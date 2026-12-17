@@ -55,6 +55,10 @@ import { GermanSelfIntroLessonView } from './GermanSelfIntroLessonView';
 import { GermanNumbersLessonView } from './GermanNumbersLessonView';
 import { GermanNounsLessonView } from './GermanNounsLessonView';
 import { GERMAN_COURSE_SPACES, GERMAN_UNIT_CONTENT } from './content/german-lab-content';
+import { resolveStudentStorageId } from './dashboard/student-catalog';
+import { LanguageFlag } from './dashboard/LanguageFlag';
+import { DesktopGermanOverview } from './desktop/DesktopGermanOverview';
+import { DesktopHeader, type DesktopLessonChromeProps } from './desktop/DesktopHeader';
 import type { GermanCourseSpace, GermanUnitItem } from './content/types/german-syllabus-data';
 // Content now comes from the database (loaded by content/LearningContentGate).
 // Original import, kept for reference:
@@ -69,12 +73,35 @@ interface GermanLabWorkspaceProps {
   student: StudentSessionUser;
   seatText?: string | null;
   isActive?: boolean;
+  desktopChrome?: DesktopLessonChromeProps;
   onOpenDrawer?: () => void;
   onExit?: () => void;
   onSignOut?: () => void;
   onOpenDictionary?: () => void;
   onOpenAssignments?: () => void;
 }
+
+function findGermanAlphabetLocation(): { spaceId: string; moduleKey: string | null; unitId: string } | null {
+  for (const space of GERMAN_COURSE_SPACES) {
+    const unit = space.units.find((u) => Boolean(GERMAN_UNIT_CONTENT[u.id]?.alphabetWidget));
+    if (unit) {
+      return { spaceId: space.id, moduleKey: unit.moduleKey ?? null, unitId: unit.id };
+    }
+  }
+  return null;
+}
+
+const EMPTY_GERMAN_SPACE: GermanCourseSpace = {
+  id: 'empty',
+  folderName: 'empty',
+  sidebarLabel: 'German',
+  displayName: 'German Course',
+  tag: 'German',
+  description: '',
+  iconKey: 'intro',
+  units: [],
+  modules: [],
+};
 
 function getGermanSpaceIcon(iconKey: GermanCourseSpace['iconKey']) {
   switch (iconKey) {
@@ -106,16 +133,32 @@ export function GermanLabWorkspace({
   student,
   seatText,
   isActive: _isActive = true,
+  desktopChrome,
   onOpenDrawer,
   onExit,
   onSignOut,
+  onOpenDictionary,
   onOpenAssignments,
 }: GermanLabWorkspaceProps) {
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string>(GERMAN_COURSE_SPACES[0]?.id ?? '00_COURSE_INTRODUCTION');
-  const [selectedModuleKey, setSelectedModuleKey] = useState<string | null>(null);
-  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
+  const desktopDefaultAlphabet = desktopChrome ? findGermanAlphabetLocation() : null;
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string>(
+    desktopDefaultAlphabet?.spaceId ?? (GERMAN_COURSE_SPACES[0]?.id ?? '00_COURSE_INTRODUCTION'),
+  );
+  const [selectedModuleKey, setSelectedModuleKey] = useState<string | null>(
+    desktopDefaultAlphabet?.moduleKey ?? null,
+  );
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(
+    desktopDefaultAlphabet?.unitId ?? null,
+  );
   const [contentLang, setContentLang] = useState<'en' | 'hi' | 'both'>('en');
   const [isSidebarExpanded, setIsSidebarExpanded] = useState<boolean>(false);
+  const [isDesktopRailExpanded, setIsDesktopRailExpanded] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.innerWidth !== 'number') {
+      return false;
+    }
+    return window.innerWidth >= 1440;
+  });
+  const hasUserToggledDesktopRailRef = useRef(false);
   const [unitNotice, setUnitNotice] = useState<string | null>(null);
   const [isHeaderBellOpen, setIsHeaderBellOpen] = useState<boolean>(false);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
@@ -159,6 +202,19 @@ export function GermanLabWorkspace({
   }, [selectedUnitId, selectedSpaceId]);
 
   useEffect(() => {
+    if (!desktopChrome || typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return;
+    }
+    const handleResize = () => {
+      if (!hasUserToggledDesktopRailRef.current && typeof window.innerWidth === 'number') {
+        setIsDesktopRailExpanded(window.innerWidth >= 1440);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [desktopChrome]);
+
+  useEffect(() => {
     if (!isHeaderBellOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (headerBellRef.current && !headerBellRef.current.contains(e.target as Node)) {
@@ -200,6 +256,8 @@ export function GermanLabWorkspace({
 
   const displayStudentId = student.fullName || student.serviceNumber || 'Student';
   const displaySystemNo = seatText || 'Lab Station';
+  const desktopStorageId = resolveStudentStorageId(student);
+  const isDesktopAlphabetView = Boolean(desktopChrome && activeUnitContent?.alphabetWidget);
 
   const openUnit = (spaceId: string, unit: GermanUnitItem) => {
     setSelectedSpaceId(spaceId);
@@ -216,9 +274,144 @@ export function GermanLabWorkspace({
     openUnit(currentSpace.id, unit);
   };
 
+  const handleGuideSelectLesson = (lvlKey: string, lessonKey: string) => {
+    const targetSpace = GERMAN_COURSE_SPACES.find((s) => s.id === lvlKey);
+    const targetUnit = targetSpace?.units.find((u) => u.id === lessonKey);
+    if (targetUnit) {
+      openUnit(lvlKey, targetUnit);
+      return;
+    }
+    setSelectedSpaceId(lvlKey);
+    setSelectedModuleKey(null);
+    setSelectedUnitId(lessonKey);
+    setUnitNotice(null);
+  };
+
+  if (desktopChrome && !activeUnit) {
+    const resolvedSpace = currentSpace ?? EMPTY_GERMAN_SPACE;
+    return (
+      <>
+        <DesktopGermanOverview
+          desktopChrome={desktopChrome}
+          spaces={GERMAN_COURSE_SPACES}
+          currentSpace={resolvedSpace}
+          visibleModules={visibleModules}
+          activeModule={activeModule}
+          selectedModuleKey={selectedModuleKey}
+          displayedUnits={displayedUnits}
+          progressData={progressData}
+          isRailExpanded={isDesktopRailExpanded}
+          onToggleRail={() => {
+            hasUserToggledDesktopRailRef.current = true;
+            setIsDesktopRailExpanded((prev) => !prev);
+          }}
+          onSelectSpace={(spaceId) => {
+            setSelectedSpaceId(spaceId);
+            setSelectedModuleKey(null);
+            setSelectedUnitId(null);
+            setUnitNotice(null);
+          }}
+          onSelectModule={(modKey) => setSelectedModuleKey(modKey)}
+          onOpenUnit={(spaceId, unit) => openUnit(spaceId, unit)}
+          onExit={onExit}
+          onOpenCourseGuide={() => setIsCourseGuideOpen(true)}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchResults={searchResultsQuery.data}
+          searchLoading={searchResultsQuery.isLoading || searchResultsQuery.isFetching}
+          searchError={searchResultsQuery.isError}
+          onRetrySearch={() => void searchResultsQuery.refetch()}
+          onSelectSearchHit={(hit) => {
+            setSearchQuery('');
+            handleGuideSelectLesson(hit.levelKey, hit.lessonKey);
+          }}
+          unitNotice={unitNotice}
+          onDismissUnitNotice={() => setUnitNotice(null)}
+          mainRef={mainRef}
+        />
+        <GermanCourseGuideModal
+          open={isCourseGuideOpen}
+          onClose={() => setIsCourseGuideOpen(false)}
+          progress={progressData}
+          onSelectLesson={handleGuideSelectLesson}
+        />
+      </>
+    );
+  }
+
+  if (isDesktopAlphabetView && desktopChrome) {
+    return (
+      <div className="student-desktop sd-lesson-shell h-full w-full overflow-y-auto">
+        <div className="sd-main">
+          <DesktopHeader
+            mode="lesson"
+            onBackHome={onExit}
+            breadcrumb={{
+              language: 'German',
+              flag: <LanguageFlag code="de" className="h-full w-full" />,
+              lessonTitle: 'A1 · Pronunciation',
+              onLanguageClick: () => {
+                setSelectedUnitId(null);
+                setUnitNotice(null);
+              },
+            }}
+            {...desktopChrome}
+          />
+          <GermanAlphabetWidget
+            desktopProps={{
+              studentId: desktopStorageId,
+              onOpenDictionary,
+              onOpenAllUnits: () => {
+                setSelectedUnitId(null);
+                setUnitNotice(null);
+              },
+              onBackHome: onExit,
+            }}
+          />
+        </div>
+        <GermanCourseGuideModal
+          open={isCourseGuideOpen}
+          onClose={() => setIsCourseGuideOpen(false)}
+          progress={progressData}
+          onSelectLesson={(lvlKey, lessonKey) => {
+            setSelectedSpaceId(lvlKey);
+            setSelectedModuleKey(null);
+            setSelectedUnitId(lessonKey);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="student-shell relative flex flex-col flex-1 h-screen w-screen overflow-hidden bg-student-canvas text-student-ink font-sans antialiased">
+    <div
+      className={
+        desktopChrome
+          ? 'student-desktop sd-lesson-shell relative flex flex-col flex-1 h-full w-full overflow-hidden font-sans antialiased'
+          : 'student-shell relative flex flex-col flex-1 h-screen w-screen overflow-hidden bg-student-canvas text-student-ink font-sans antialiased'
+      }
+    >
       {/* ── TOP HEADER (FULL PAGE LENGTH / WIDTH — Matches Home & English Lab) */}
+      {desktopChrome ? (
+        <DesktopHeader
+          mode="lesson"
+          onBackHome={onExit}
+          breadcrumb={{
+            language: 'German',
+            flag: <LanguageFlag code="de" className="h-full w-full" />,
+            lessonTitle: activeUnit
+              ? activeUnitContent?.title ?? activeUnit.displayName
+              : currentSpace.displayName,
+            onLanguageClick: activeUnit
+              ? () => {
+                  setSelectedUnitId(null);
+                  setUnitNotice(null);
+                }
+              : undefined,
+          }}
+          {...desktopChrome}
+        />
+      ) : (
       <header className="flex h-16 w-full items-center justify-between border-b border-student-sidebar-border bg-student-sidebar text-student-sidebar-ink px-4 sm:px-6 shrink-0 z-30">
         {/* Navigation / Mobile Menu Hamburger + Language Lab Brand Logo */}
         <div className="flex items-center gap-3">
@@ -378,6 +571,7 @@ export function GermanLabWorkspace({
           </HoverCard>
         </div>
       </header>
+      )}
 
       {/* ── BODY ROW: SIDEBAR + MAIN CONTENT AREA ─────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden relative">
@@ -502,6 +696,7 @@ export function GermanLabWorkspace({
         {/* ── MAIN CONTENT AREA (DASHBOARD) ─────────────────────────────────── */}
         <div className="flex flex-1 flex-col min-h-0 overflow-hidden h-full bg-student-canvas">
           {/* Breadcrumbs */}
+          {!desktopChrome && (
           <div className="px-4 sm:px-6 lg:px-8 pt-4 pb-1 shrink-0 select-none">
             <Breadcrumb>
               <BreadcrumbList>
@@ -588,6 +783,7 @@ export function GermanLabWorkspace({
               </BreadcrumbList>
             </Breadcrumb>
           </div>
+          )}
 
           <main
             ref={mainRef}

@@ -34,6 +34,10 @@ export interface StationControlEvents {
    * lets a caller forget "the newest floor I have seen" so the authoritative
    * snapshot is never discarded as stale after a server restart. */
   onConnect?: () => void;
+  /** Real socket disconnect notification for UI status indicators. */
+  onDisconnect?: (reason: string) => void;
+  /** Socket connection failure notification. */
+  onConnectError?: (error: Error) => void;
   /** Ser 3 Round Table: the server-owned floor changed. */
   onRoundTableFloor?: (floor: RoundTableFloor) => void;
   /** A Round Table action was refused (not your turn, not the chairman...). */
@@ -100,6 +104,12 @@ export class StationControlClient {
     this.socket.on('connect', () => {
       this.events.onConnect?.();
       this.sendHello();
+    });
+    this.socket.on('disconnect', (reason: string) => {
+      this.events.onDisconnect?.(reason);
+    });
+    this.socket.on('connect_error', (err: Error) => {
+      this.events.onConnectError?.(err);
     });
     this.socket.on('rt:floor', (floor: RoundTableFloor) => this.events.onRoundTableFloor?.(floor));
     this.socket.on('rt:error', (payload: { groupId: string; message: string }) => this.events.onRoundTableError?.(payload));
@@ -202,6 +212,10 @@ export class StationControlClient {
       lockState: this.currentLockState,
       activityId: this.currentActivityId,
     });
+  }
+
+  isConnected(): boolean {
+    return Boolean(this.socket?.connected);
   }
 
   disconnect(): void {

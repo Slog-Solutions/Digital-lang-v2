@@ -22,11 +22,14 @@ import type { StationControlClient } from '../../lib/station-control-client';
 import { stationApi } from '../../lib/station-api';
 import { batchesApi } from '../../lib/batches-api';
 import { englishCourseApi } from '../../lib/english-course-api';
+import { learningApi } from '../../lib/learning-api';
 import { queryKeys } from '../../lib/query-keys';
 import type { StudentSessionUser } from '../../stores/student-session-store';
 import languageLabImg from '../../assets/language-lab.jpg';
 import weekendPlansImg from '../../assets/weekend_plans.png';
 import type { StudentSection } from './StudentDrawer';
+import { DesktopHomeView } from './desktop/DesktopHomeView';
+import { isStudentDesktop } from './useStudentDesktopTheme';
 import { useStudyLibrary } from './use-study-library';
 import { LanguageFlag } from './dashboard/LanguageFlag';
 import {
@@ -63,7 +66,14 @@ export function StudentHome({
   onNavigate: (section: StudentSection) => void;
   onOpenSpeakingLanguage: (loecsenKey: string | null) => void;
 }) {
+  const desktopMode = isStudentDesktop();
   const [selectedLangKey, setSelectedLangKey] = useState<string>('english');
+
+  const germanProgress = useQuery({
+    queryKey: queryKeys.learningProgress('german-lab'),
+    queryFn: () => learningApi.courseProgress('german-lab', control.getToken()).catch(() => undefined),
+    enabled: desktopMode && active,
+  });
 
   const classes = useQuery({ queryKey: queryKeys.myClasses, queryFn: batchesApi.mine });
   const assignments = useQuery({
@@ -141,6 +151,24 @@ export function StudentHome({
       return;
     }
     onOpenSpeakingLanguage(lang.loecsenKey ?? null);
+  }
+
+  if (desktopMode) {
+    return (
+      <DesktopHomeView
+        student={student}
+        snapshot={snapshot}
+        assignments={assignments.data}
+        assignmentsLoading={assignments.isPending}
+        classesCount={(classes.data ?? []).length}
+        courseProgress={courseProgress.data}
+        catalogTracks={catalog.data}
+        germanProgress={germanProgress.data}
+        activityDatesFromServer={serverDates}
+        onNavigate={onNavigate}
+        onOpenLanguage={handleSelectLanguage}
+      />
+    );
   }
 
   return (

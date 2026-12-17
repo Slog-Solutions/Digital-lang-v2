@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LessonContentGate } from './content/LessonContentGate';
+import { DesktopGermanAlphabetView } from './desktop/DesktopGermanAlphabetView';
+
+export interface DesktopAlphabetWidgetProps {
+  studentId: string;
+  onOpenDictionary?: () => void;
+  onOpenAllUnits?: () => void;
+  onBackHome?: () => void;
+}
 
 export interface GermanAlphabetLetter {
   letter: string;
@@ -101,18 +109,26 @@ interface CachedAudio {
   duration: number;
 }
 
-function GermanAlphabetWidgetContent({ content }: { content: GermanAlphabetWidgetBlocks }) {
+function GermanAlphabetWidgetContent({
+  content,
+  desktopProps,
+}: {
+  content: GermanAlphabetWidgetBlocks;
+  desktopProps?: DesktopAlphabetWidgetProps;
+}) {
   const { GERMAN_ALPHABET_DATA } = content;
   const letterMap = useMemo(
     () => new Map(GERMAN_ALPHABET_DATA.map((item) => [item.letter, item])),
     []
   );
 
-  const [heroLetter, setHeroLetter] = useState<GermanAlphabetLetter>(
-    () => letterMap.get('ß') || GERMAN_ALPHABET_DATA[0]
-  );
+  const initialLetterObj =
+    (desktopProps ? letterMap.get('Ä') : letterMap.get('ß')) ||
+    letterMap.get('ß') ||
+    GERMAN_ALPHABET_DATA[0];
+  const [heroLetter, setHeroLetter] = useState<GermanAlphabetLetter>(initialLetterObj);
   const [heroAnimKey, setHeroAnimKey] = useState<number>(1);
-  const [activeKey, setActiveKey] = useState<string>('ß');
+  const [activeKey, setActiveKey] = useState<string>(initialLetterObj?.letter ?? 'Ä');
   const [typedLetters, setTypedLetters] = useState<TypedEntry[]>([]);
   const [currentSpeakingId, setCurrentSpeakingId] = useState<number | null>(null);
   const [isPlayingAll, setIsPlayingAll] = useState<boolean>(false);
@@ -326,8 +342,10 @@ function GermanAlphabetWidgetContent({ content }: { content: GermanAlphabetWidge
     setIsPlayingAll(false);
     setTypedLetters([]);
     setCurrentSpeakingId(null);
-    setActiveKey('');
-  }, []);
+    if (!desktopProps) {
+      setActiveKey('');
+    }
+  }, [desktopProps]);
 
   const handleInputLetter = useCallback(
     (letterObj: GermanAlphabetLetter) => {
@@ -353,6 +371,7 @@ function GermanAlphabetWidgetContent({ content }: { content: GermanAlphabetWidge
 
   // Physical Keyboard Support
   useEffect(() => {
+    if (desktopProps) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const target = e.target as HTMLElement | null;
@@ -375,7 +394,40 @@ function GermanAlphabetWidgetContent({ content }: { content: GermanAlphabetWidge
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [clearAll, handleInputLetter, letterMap]);
+  }, [clearAll, desktopProps, handleInputLetter, letterMap]);
+
+  if (desktopProps) {
+    return (
+      <DesktopGermanAlphabetView
+        studentId={desktopProps.studentId}
+        letters={GERMAN_ALPHABET_DATA}
+        activeKey={activeKey}
+        isPlayingAll={isPlayingAll}
+        onSelectLetter={(item) => {
+          clearAll();
+          setHeroLetter(item);
+          setActiveKey(item.letter);
+          enqueueLetter(item, true);
+        }}
+        onSpeakLetter={(item) => {
+          clearAll();
+          setHeroLetter(item);
+          setActiveKey(item.letter);
+          enqueueLetter(item, true);
+        }}
+        onTogglePlayAll={() => {
+          if (isPlayingAllRef.current) {
+            clearAll();
+          } else {
+            startPlayAll();
+          }
+        }}
+        onOpenDictionary={desktopProps.onOpenDictionary}
+        onOpenAllUnits={desktopProps.onOpenAllUnits}
+        onBackHome={desktopProps.onBackHome}
+      />
+    );
+  }
 
   return (
     <div className="w-full flex flex-col items-center gap-6 py-2">
@@ -610,10 +662,14 @@ function GermanAlphabetWidgetContent({ content }: { content: GermanAlphabetWidge
 type GermanAlphabetWidgetBlocks = { GERMAN_ALPHABET_DATA: GermanAlphabetLetter[] };
 
 /** Loads this lesson's content from the database, then shows the lesson. */
-export function GermanAlphabetWidget() {
+export function GermanAlphabetWidget({
+  desktopProps,
+}: {
+  desktopProps?: DesktopAlphabetWidgetProps;
+} = {}) {
   return (
     <LessonContentGate<GermanAlphabetWidgetBlocks> course="german-lab" lessonKey="01__01_Alphabet_and_Pronunciation">
-      {(content) => <GermanAlphabetWidgetContent content={content} />}
+      {(content) => <GermanAlphabetWidgetContent content={content} desktopProps={desktopProps} />}
     </LessonContentGate>
   );
 }

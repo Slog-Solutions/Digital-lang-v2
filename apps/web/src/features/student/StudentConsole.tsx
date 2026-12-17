@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Award, BarChart3, Bell, ChevronDown, ChevronRight, HelpCircle, LogOut, Menu, Mic, MicOff, Settings } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AudioLines, Award, BarChart3, Bell, ChevronDown, ChevronRight, HelpCircle, LogOut, Menu, Mic, MicOff, Radio, Settings, WifiOff } from 'lucide-react';
 import { Track } from 'livekit-client';
 import type { CommandEnvelope, CourseTrack, DesiredStationState, RoundTableFloor, TimedTestState, TranslationCaption } from '@lab/shared';
 import { ActivityType, CommandType, seatLabel, shouldHandleDictionaryShortcut } from '@lab/shared';
@@ -73,6 +73,26 @@ import { LearningContentGate } from './content/LearningContentGate';
 import { useLearningContentVersion } from './content/content-version-store';
 import { DictionaryPanel } from '../dictionary/DictionaryPanel';
 import { SelectionLookupPopover } from '../dictionary/SelectionLookupPopover';
+import './student-desktop.css';
+import {
+  getFirstName,
+  getInitials,
+  isStudentDesktop,
+  readDesktopGermanExplored,
+  useStudentDesktopTheme,
+} from './useStudentDesktopTheme';
+import { DesktopSidebar } from './desktop/DesktopSidebar';
+import { DesktopHeader, type DesktopLessonChromeProps } from './desktop/DesktopHeader';
+import {
+  AccountModal,
+  JoinClassDialog,
+  NotificationsDialog,
+  StationDetailsDialog,
+  TeacherMessageModal,
+  type DesktopNotificationItem,
+  type TeacherBroadcastMessage,
+} from './desktop/DesktopDialogs';
+import { writeLastDesktopCourse } from './desktop/DesktopHomeView';
 
 const SIDEBAR_COLLAPSE_KEY = 'lab.student.sidebar.collapsed';
 
@@ -140,9 +160,23 @@ function talkRoomFor(snap: DesiredStationState): string | null {
  */
 export function StudentConsole() {
   const [snapshot, setSnapshot] = useState<DesiredStationState | null>(null);
+  const desktopMode = isStudentDesktop();
+  useStudentDesktopTheme(desktopMode);
+  const dictionaryOpen = useDictionaryStore((s) => s.open);
+
   const [identity, setIdentity] = useState<{ stationId: string; seatNo: number } | null>(null);
+  const [stationConnection, setStationConnection] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
   const [micOn, setMicOn] = useState(false);
+  const [classSpeakers, setClassSpeakers] = useState<string[]>([]);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [toast, setToast] = useState<{ text: string; severity: 'info' | 'warning' } | null>(null);
+  const [teacherMessage, setTeacherMessage] = useState<TeacherBroadcastMessage | null>(null);
+  const [teacherMessageHistory, setTeacherMessageHistory] = useState<TeacherBroadcastMessage[]>([]);
+  const [stationDetailsOpen, setStationDetailsOpen] = useState(false);
+  const [joinClassOpen, setJoinClassOpen] = useState(false);
+  const [desktopNotifOpen, setDesktopNotifOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [seenDesktopNotifIds, setSeenDesktopNotifIds] = useState<Set<string>>(() => new Set());
   const [stationToken, setStationToken] = useState<string | null>(null);
   // A station can end up watching more than one ScreenShare track at once
   // — the instructor's own broadcast and a teacher-spotlighted student's
@@ -243,6 +277,7 @@ export function StudentConsole() {
     return target && target in SECTION_TITLES ? target : 'home';
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
+  const [lastLessonSection, setLastLessonSection] = useState<'language-lab' | 'german-lab' | 'course' | null>(null);
   const [speakingLangKey, setSpeakingLangKey] = useState<string | null>(null);
   const [languageGamesNav, setLanguageGamesNav] = useState<{
     languageCode: string | null;
@@ -348,6 +383,13 @@ export function StudentConsole() {
       },
       onConnect: () => {
         rtFloorRef.current = null;
+        setStationConnection('connected');
+      },
+      onDisconnect: () => {
+        setStationConnection('disconnected');
+      },
+      onConnectError: () => {
+        setStationConnection('disconnected');
       },
       onRoundTableFloor: (floor) => applyRoundTableFloor(floor),
       onRoundTableError: (e) => showRoundTableError(e.message),
@@ -418,6 +460,10 @@ export function StudentConsole() {
       // A shared seat's next student must never see the previous
       // student's own waiting/results screen or transient workspace UI.
       setHeldTest(null);
+      setTeacherMessage(null);
+      setTeacherMessageHistory([]);
+      setSeenDesktopNotifIds(new Set());
+      setLastLessonSection(null);
       setSpeakingLangKey(null);
       setRequestedCourseTrack(null);
       setBellOpen(false);
@@ -585,7 +631,18 @@ export function StudentConsole() {
   function handleCommand(envelope: CommandEnvelope, control: StationControlClient): void {
     if (envelope.type === CommandType.MESSAGE) {
       const payload = envelope.payload as { text: string; severity: 'info' | 'warning' };
-      showToast(payload.text, payload.severity);
+      if (desktopMode) {
+        const entry: TeacherBroadcastMessage = {
+          id: envelope.id || `${Date.now()}`,
+          text: payload.text,
+          severity: payload.severity,
+          receivedAt: new Date().toISOString(),
+        };
+        setTeacherMessage(entry);
+        setTeacherMessageHistory((prev) => [entry, ...prev].slice(0, 12));
+      } else {
+        showToast(payload.text, payload.severity);
+      }
     }
     // Ser 4: the teacher launched a content exercise "directly to students"
     // — open the Assignments section and start it (only if someone is
@@ -675,6 +732,8 @@ export function StudentConsole() {
                 onDataReceived: (payload, topic) => {
                   if (topic === TRANSLATION_CAPTIONS_TOPIC) handleCaption(payload);
                 },
+                onActiveSpeakersChanged: (ids) => setClassSpeakers(ids),
+                onAudioPlaybackChanged: (canPlay) => setAudioBlocked(!canPlay),
               })
             : new LiveKitRoomClient({
                 onTrackSubscribed: (handle) => attachTrack(handle),
@@ -956,6 +1015,99 @@ export function StudentConsole() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- contentVersion signals new syllabus data
   }, [student, catalogQuery.data, courseProgressQuery.data, contentVersion]);
 
+  const storageStudentId = student ? resolveStudentStorageId(student) : null;
+
+  useEffect(() => {
+    if (!desktopMode || !storageStudentId) return;
+    if (section === 'language-lab') {
+      setLastLessonSection('language-lab');
+      writeLastDesktopCourse(storageStudentId, 'english-lab');
+    } else if (section === 'german-lab') {
+      setLastLessonSection('german-lab');
+      writeLastDesktopCourse(storageStudentId, 'german-lab');
+    } else if (section === 'course') {
+      setLastLessonSection('course');
+      writeLastDesktopCourse(storageStudentId, 'english-course');
+    }
+  }, [desktopMode, section, storageStudentId]);
+
+  const systemNumberLabel = identity
+    ? identity.seatNo > 1
+      ? String(identity.seatNo - 1)
+      : seatLabel(identity.seatNo)
+    : '—';
+  const stationConnected = stationConnection !== 'disconnected';
+  const teacherSpeaking = classSpeakers.some((id) => id.startsWith('st:teacher:'));
+
+  const isNewDesktopStudent = useMemo(() => {
+    if (!studentSnapshot || !storageStudentId) return false;
+    return (
+      !studentSnapshot.hasAnyPersistedActivity &&
+      readDesktopGermanExplored(storageStudentId).length === 0
+    );
+  }, [studentSnapshot, storageStudentId]);
+
+  const desktopNotifications = useMemo<DesktopNotificationItem[]>(() => {
+    const items: DesktopNotificationItem[] = [];
+    if (snapshot?.liveClass) {
+      items.push({
+        id: `live:${snapshot.liveClass.id}`,
+        title: snapshot.liveClass.title,
+        detail: `${snapshot.liveClass.teacherName} · Class in progress`,
+        actionSection: 'class',
+      });
+    }
+    for (const msg of teacherMessageHistory) {
+      items.push({
+        id: `msg:${msg.id}`,
+        title: 'Message from your teacher',
+        detail: msg.text,
+        actionSection: snapshot?.liveClass ? 'class' : undefined,
+      });
+    }
+    for (const row of sortedNotifications) {
+      if (row.latestAttempt?.status === 'SUBMITTED' || row.latestAttempt?.status === 'SCORED' || row.latestAttempt?.status === 'GRADED') {
+        continue;
+      }
+      items.push({
+        id: `asg:${row.assignment.id}`,
+        title: row.exercise.title,
+        detail: row.assignment.dueAt ? `Due ${new Date(row.assignment.dueAt).toLocaleDateString()}` : 'Pending assignment',
+        actionSection: 'assignments',
+      });
+    }
+    return items;
+  }, [snapshot?.liveClass, teacherMessageHistory, sortedNotifications]);
+
+  const unseenDesktopCount = useMemo(
+    () => desktopNotifications.filter((n) => !seenDesktopNotifIds.has(n.id)).length,
+    [desktopNotifications, seenDesktopNotifIds],
+  );
+
+  function handleOpenDesktopBell(): void {
+    setSeenDesktopNotifIds(new Set(desktopNotifications.map((n) => n.id)));
+    setDesktopNotifOpen(true);
+  }
+
+  const desktopChromeProps: DesktopLessonChromeProps = {
+    systemLabel: systemNumberLabel,
+    connected: stationConnected,
+    onOpenStationDetails: () => setStationDetailsOpen(true),
+    hasLiveClass: Boolean(snapshot?.liveClass),
+    onLiveClassAction: () => {
+      if (snapshot?.liveClass) {
+        setSection('class');
+      } else {
+        setJoinClassOpen(true);
+      }
+    },
+    micOn,
+    micDisabled: snapshot?.activity?.type === ActivityType.ROUND_TABLE,
+    onToggleMic: () => void toggleMic(),
+    unreadCount: unseenDesktopCount,
+    onOpenNotifications: handleOpenDesktopBell,
+  };
+
   function toggleSidebarCollapsed(): void {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -1002,9 +1154,30 @@ export function StudentConsole() {
   // something live to see (a shared screen or a running activity).
   const classVisible = student ? section === 'class' : screenShareCount > 0 || !!snapshot?.activity;
 
+  const shellHeadingTitle =
+    section === 'home'
+      ? `${isNewDesktopStudent ? 'Welcome' : 'Welcome back'}, ${getFirstName(student?.fullName)}`
+      : section === 'class'
+        ? 'Live class'
+        : SECTION_TITLES[section];
+
   return (
-    <div className="student-shell flex min-h-screen bg-student-canvas text-student-ink">
-      {student && controlRef.current && (
+    <div
+      className={
+        desktopMode
+          ? student && sidebarCollapsed
+            ? 'student-desktop is-collapsed'
+            : 'student-desktop'
+          : 'student-shell flex min-h-screen bg-student-canvas text-student-ink'
+      }
+    >
+      {desktopMode && student && (
+        <a href="#sd-main-content" className="sd-skip">
+          Skip to main content
+        </a>
+      )}
+
+      {!desktopMode && student && controlRef.current && (
         <StudentSidebar
           section={section}
           onSelect={navigateSection}
@@ -1019,8 +1192,48 @@ export function StudentConsole() {
         />
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border bg-student-sidebar/95 px-4 py-3 text-student-sidebar-ink backdrop-blur sm:px-6">
+      {desktopMode && student && controlRef.current && (
+        <DesktopSidebar
+          activeSection={section}
+          collapsed={sidebarCollapsed}
+          studentName={student.fullName}
+          hasLiveClass={Boolean(snapshot?.liveClass)}
+          pendingAssignmentsCount={pendingAssignments}
+          onSelectSection={navigateSection}
+          onOpenDictionary={() => useDictionaryStore.getState().setOpen(true)}
+          onOpenHelp={() => setHelpOpen(true)}
+          onOpenAccount={() => setAccountModalOpen(true)}
+        />
+      )}
+
+      <div className={desktopMode ? (student ? 'sd-main' : 'w-full') : 'flex min-w-0 flex-1 flex-col'}>
+        {desktopMode && student && (
+          <DesktopHeader
+            mode="shell"
+            title={shellHeadingTitle}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={toggleSidebarCollapsed}
+            systemLabel={systemNumberLabel}
+            connected={stationConnected}
+            onOpenStationDetails={() => setStationDetailsOpen(true)}
+            hasLiveClass={Boolean(snapshot?.liveClass)}
+            onLiveClassAction={() => {
+              if (snapshot?.liveClass) {
+                setSection('class');
+              } else {
+                setJoinClassOpen(true);
+              }
+            }}
+            micOn={micOn}
+            micDisabled={snapshot?.activity?.type === ActivityType.ROUND_TABLE}
+            onToggleMic={() => void toggleMic()}
+            unreadCount={unseenDesktopCount}
+            onOpenNotifications={handleOpenDesktopBell}
+          />
+        )}
+
+        {!desktopMode && (
+          <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-student-sidebar-border bg-student-sidebar/95 px-4 py-3 text-student-sidebar-ink backdrop-blur sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             {!student && (
               <>
@@ -1358,8 +1571,9 @@ export function StudentConsole() {
             )}
           </div>
         </header>
+        )}
 
-        {student && (
+        {!desktopMode && student && (
           <StudentDrawer
             open={drawerOpen}
             onOpenChange={setDrawerOpen}
@@ -1376,7 +1590,7 @@ export function StudentConsole() {
           />
         )}
 
-        {toast && (
+        {!desktopMode && toast && (
           <div
             role="status"
             className={`mx-4 mt-4 rounded-control px-4 py-2 text-sm sm:mx-6 ${
@@ -1393,8 +1607,12 @@ export function StudentConsole() {
             <main>'s own overflow-y-auto actually take effect inside a flex
             child, which a flex item's default min-height:auto would otherwise
             prevent. */}
-        <div className="flex flex-1 min-h-0">
-          <main className="flex flex-1 min-w-0 flex-col items-center gap-4 overflow-y-auto p-4 sm:p-6">
+        <div
+          id={desktopMode ? 'sd-main-content' : undefined}
+          tabIndex={desktopMode ? -1 : undefined}
+          className={desktopMode ? 'sd-content' : 'flex flex-1 min-h-0'}
+        >
+          <main className={desktopMode ? 'w-full' : 'flex flex-1 min-w-0 flex-col items-center gap-4 overflow-y-auto p-4 sm:p-6'}>
         {/* The live/class view. ALWAYS mounted (only hidden) — LiveKit
             attaches broadcast/remote-control tracks to the containers in
             here regardless of sign-in state or which section is showing, and
@@ -1403,17 +1621,104 @@ export function StudentConsole() {
             keeps a fixed slot, so screenShareContainerRef's <div> is never
             unmounted or re-parented and panes attached before a re-render
             never get orphaned. */}
-        <section data-section="class" className={`flex w-full flex-col items-center gap-4 ${classVisible ? '' : 'hidden'}`}>
+        <section
+          data-section="class"
+          className={`${
+            desktopMode && student && (snapshot?.liveClass || snapshot?.activity || screenShareCount > 0)
+              ? 'sd-card sd-live-screen w-full'
+              : 'flex w-full flex-col items-center gap-4'
+          } ${classVisible ? '' : 'hidden'}`}
+        >
+          {desktopMode && student && (snapshot?.liveClass || snapshot?.activity || screenShareCount > 0) && (
+            <div className="sd-panel-top">
+              <span className="sd-meta">
+                <span className="sd-dot" aria-hidden="true" />
+                <span>{snapshot?.liveClass ? 'Class in progress' : 'Live activity in progress'}</span>
+              </span>
+              {snapshot?.liveClass?.teacherName && (
+                <span className="text-[var(--sd-label)] text-[var(--sd-muted)]">{snapshot.liveClass.teacherName}</span>
+              )}
+            </div>
+          )}
+
+          {desktopMode && audioBlocked && (
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-[#c88630]/40 bg-[#fcf1df] px-4 py-2.5 text-sm text-[#6b4116]">
+              <span>Click to enable classroom audio playback on this station.</span>
+              <button
+                type="button"
+                className="sd-btn sd-primary !min-h-8 !py-1.5 !px-3"
+                onClick={() => {
+                  roomsRef.current.forEach((client) => void client.room.startAudio());
+                  setAudioBlocked(false);
+                }}
+              >
+                Enable audio
+              </button>
+            </div>
+          )}
+
           {/* Sign-in never asks for a class, so a seat with no live class
               yet attaches to the teacher's one here. Gated on a real
               snapshot so it doesn't flash before the first push arrives. */}
-          {student && snapshot && !snapshot.liveClass && <JoinLiveClassCard stationToken={stationToken} />}
-          {student && snapshot?.liveClass && (
+          {!desktopMode && student && snapshot && !snapshot.liveClass && <JoinLiveClassCard stationToken={stationToken} />}
+          {desktopMode && student && snapshot && !snapshot.liveClass && !snapshot.activity && screenShareCount === 0 && (
+            !stationConnected ? (
+              <section className="sd-card sd-list w-full">
+                <div className="sd-info">
+                  <WifiOff className="sd-icon" />
+                  <div>
+                    <h2>Connection lost</h2>
+                    <p>Reconnect to the lab server to join your teacher’s live class.</p>
+                  </div>
+                </div>
+                <div className="sd-modal-actions !justify-start">
+                  <button
+                    type="button"
+                    className="sd-btn sd-primary"
+                    onClick={() => controlRef.current?.refreshSession()}
+                  >
+                    Reconnect
+                  </button>
+                </div>
+              </section>
+            ) : (
+              <div className="w-full max-w-2xl">
+                <JoinLiveClassCard stationToken={stationToken} />
+              </div>
+            )
+          )}
+
+          {!desktopMode && student && snapshot?.liveClass && (
             <div className="w-full max-w-2xl rounded-control border border-hairline bg-brand-soft px-4 py-3 text-sm">
               <span className="font-medium">You're in {snapshot.liveClass.title}</span>
               <span className="text-muted-foreground"> · {snapshot.liveClass.teacherName}</span>
             </div>
           )}
+
+          {desktopMode && student && snapshot?.liveClass && screenShareCount === 0 && !snapshot?.activity && !heldTest && (
+            <div className="sd-on-air">
+              <div className="sd-teacher-avatar" aria-hidden="true">
+                {getInitials(snapshot.liveClass.teacherName)}
+              </div>
+              <h2>{snapshot.liveClass.title}</h2>
+              <p className="sd-live-sub">
+                {teacherSpeaking
+                  ? `${snapshot.liveClass.teacherName} is speaking`
+                  : `${snapshot.liveClass.teacherName} · Waiting for audio`}
+              </p>
+              <div className={`sd-live-status-pill ${teacherSpeaking ? 'is-speaking' : ''}`} role="status">
+                {teacherSpeaking ? <AudioLines className="sd-icon" /> : <Radio className="sd-icon" />}
+                <span>
+                  {!stationConnected
+                    ? 'Connection interrupted'
+                    : teacherSpeaking
+                      ? 'Live teacher audio active'
+                      : 'Connected to classroom audio'}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Only for a signed-in student in a class: the language is
               stored against the USER, so an unclaimed seat has nothing to
               save it to. Absent `translation` means the server has no
@@ -1427,7 +1732,7 @@ export function StudentConsole() {
             />
           )}
 
-          <div className="w-full max-h-[60vh]">
+          <div className={desktopMode ? (screenShareCount === 0 ? 'hidden' : 'my-4 w-full max-h-[60vh]') : 'w-full max-h-[60vh]'}>
             <div
               ref={screenShareContainerRef}
               className={
@@ -1436,7 +1741,7 @@ export function StudentConsole() {
                   : 'grid w-full gap-3 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]'
               }
             />
-            {screenShareCount === 0 && student && snapshot?.liveClass && (
+            {!desktopMode && screenShareCount === 0 && student && snapshot?.liveClass && (
               <div className="flex h-48 w-full items-center justify-center rounded-control bg-black text-sm text-white/50">
                 No screen is being shared right now
               </div>
@@ -1479,23 +1784,37 @@ export function StudentConsole() {
               />
             </div>
           )}
+
+          {desktopMode && student && (snapshot?.liveClass || snapshot?.activity || screenShareCount > 0) && (
+            <div className="sd-class-actions">
+              <button
+                type="button"
+                className={`sd-btn ${micOn ? 'sd-primary' : 'sd-secondary'}`}
+                disabled={snapshot?.activity?.type === ActivityType.ROUND_TABLE}
+                aria-pressed={micOn}
+                onClick={() => void toggleMic()}
+              >
+                {micOn ? <Mic className="sd-icon" /> : <MicOff className="sd-icon" />}
+                <span>{micOn ? 'Mute' : 'Unmute'}</span>
+              </button>
+              <button
+                type="button"
+                className="sd-btn sd-primary"
+                onClick={() => setSection(lastLessonSection ?? 'home')}
+              >
+                <span>{lastLessonSection ? 'Return to lesson' : 'Return home'}</span>
+                <ArrowRight className="sd-icon" />
+              </button>
+            </div>
+          )}
         </section>
 
-        {/* A live teacher-run activity is station/group-scoped, not
-            personal — classroom-control features are deliberately
-            identity-free (see StationsService.claim's doc comment), so
-            they render above regardless of sign-in state. Everything
-            personal is behind a real student credential: this login page
-            replaces the old passwordless "type your service number" card.
-            A VOCABULARY_TEST is the one live activity that's an exception —
-            it needs a signed-in student to actually attempt (see heldTest
-            above), so it must not hide this screen the way every other
-            live activity correctly does. */}
         {(!snapshot?.activity || snapshot.activity.type === ActivityType.VOCABULARY_TEST) && !student && (
           <StudentSignInScreen
             stationToken={stationToken}
             defaultSystemNumber={identity && identity.seatNo > 1 ? identity.seatNo - 1 : null}
             seatText={seatText}
+            connected={stationConnected}
             onStationSessionStale={() => controlRef.current?.refreshSession()}
           />
         )}
@@ -1704,6 +2023,7 @@ export function StudentConsole() {
                 student={student}
                 stationToken={stationToken}
                 seatText={seatText}
+                desktopChrome={desktopMode ? desktopChromeProps : undefined}
                 onOpenDrawer={() => setDrawerOpen(true)}
                 onExit={() => setSection('home')}
                 onSignOut={() => void signOut()}
@@ -1727,6 +2047,7 @@ export function StudentConsole() {
                 student={student}
                 seatText={seatText}
                 isActive={section === 'german-lab'}
+                desktopChrome={desktopMode ? desktopChromeProps : undefined}
                 onOpenDrawer={() => setDrawerOpen(true)}
                 onExit={() => setSection('home')}
                 onSignOut={() => void signOut()}
@@ -1737,11 +2058,71 @@ export function StudentConsole() {
           </LearningContentGate>
         )}
           </main>
-          {student && controlRef.current && (
+          {!desktopMode && student && controlRef.current && (
             <DictionaryPanel control={controlRef.current} dictionaryEnabled={dictionaryEnabled} />
           )}
         </div>
       </div>
+
+      {desktopMode && student && controlRef.current && dictionaryOpen && (
+        <div
+          className={
+            section === 'language-lab' || section === 'german-lab'
+              ? 'fixed inset-y-0 right-0 z-50 flex bg-white shadow-2xl border-l border-[#dfe5e0]'
+              : 'fixed inset-y-0 right-0 z-40 flex bg-white shadow-2xl border-l border-[#dfe5e0]'
+          }
+        >
+          <DictionaryPanel control={controlRef.current} dictionaryEnabled={dictionaryEnabled} />
+        </div>
+      )}
+
+      {desktopMode && student && (
+        <>
+          <StationDetailsDialog
+            open={stationDetailsOpen}
+            onClose={() => setStationDetailsOpen(false)}
+            systemLabel={systemNumberLabel}
+            connected={stationConnected}
+            signedIn={true}
+            onReconnect={() => controlRef.current?.refreshSession()}
+          />
+          <JoinClassDialog
+            open={joinClassOpen}
+            onClose={() => setJoinClassOpen(false)}
+            stationToken={stationToken}
+            connected={stationConnected}
+            onOpenLiveClass={() => setSection('class')}
+          />
+          <TeacherMessageModal
+            message={teacherMessage}
+            liveClassTitle={snapshot?.liveClass?.title ?? null}
+            hasSavedLesson={Boolean(lastLessonSection) || section === 'language-lab' || section === 'german-lab'}
+            onClose={() => setTeacherMessage(null)}
+            onViewLiveClass={() => setSection('class')}
+          />
+          <NotificationsDialog
+            open={desktopNotifOpen}
+            onClose={() => setDesktopNotifOpen(false)}
+            items={desktopNotifications}
+            onNavigate={setSection}
+          />
+          <AccountModal
+            open={accountModalOpen}
+            onClose={() => setAccountModalOpen(false)}
+            studentName={student.fullName}
+            serviceNumber={student.serviceNumber}
+            systemLabel={systemNumberLabel}
+            onNavigate={setSection}
+            onSignOut={() => void signOut()}
+          />
+        </>
+      )}
+
+      {desktopMode && toast && (
+        <div className="sd-toast" role="status" aria-live="polite">
+          {toast.text}
+        </div>
+      )}
 
       {student && <SelectionLookupPopover dictionaryEnabled={dictionaryEnabled} />}
       {student && <HelpAndSupportModal isOpen={helpOpen} onClose={() => setHelpOpen(false)} />}

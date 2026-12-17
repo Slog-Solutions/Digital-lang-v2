@@ -12,6 +12,13 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Above desktop navigation, below classroom dialogs and station notices. */
+.dll-splash-root.dll-splash-desktop {
+  position: fixed;
+  z-index: 40;
+  will-change: opacity;
+}
+
 .dll-splash-sky {
   position: fixed;
   inset: 0;

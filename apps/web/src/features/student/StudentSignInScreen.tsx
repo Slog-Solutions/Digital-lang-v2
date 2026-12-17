@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { getRuntimeConfig } from '../../lib/runtime-config';
 import { stationApi } from '../../lib/station-api';
 import { useStudentSession } from '../../stores/student-session-store';
+import { DesktopSignInView } from './desktop/DesktopSignInView';
+import { isStudentDesktop, STATION_SYSTEM_MAX, STATION_SYSTEM_MIN } from './useStudentDesktopTheme';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -76,16 +78,20 @@ export function StudentSignInScreen({
   stationToken,
   defaultSystemNumber,
   seatText,
+  connected = true,
   onStationSessionStale,
 }: {
   stationToken: string | null;
   defaultSystemNumber: number | null;
   seatText: string | null;
+  connected?: boolean;
   /** Called when the server rejected the seat's own token (not the
    * student's password) — StudentConsole reconnects to mint a fresh one. */
   onStationSessionStale?: () => void;
 }) {
+  const desktopMode = isStudentDesktop();
   const setSession = useStudentSession((s) => s.setSession);
+  const editedSystemRef = useRef(false);
   // Both start EMPTY: a pre-filled demo login (STU-001 / student123) never
   // matched the seeded accounts (Student@12345), so a student who just pressed
   // "Sign in" was always rejected. A real student types their own.
@@ -94,6 +100,11 @@ export function StudentSignInScreen({
   const [password, setPassword] = useState('');
   const [systemNumber, setSystemNumber] = useState(defaultSystemNumber !== null ? String(defaultSystemNumber) : '1');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!desktopMode || editedSystemRef.current || defaultSystemNumber === null) return;
+    setSystemNumber(String(defaultSystemNumber));
+  }, [desktopMode, defaultSystemNumber]);
   const [error, setError] = useState<string | null>(null);
 
   const systemNumberValue = Number(systemNumber) || 1;
@@ -125,6 +136,18 @@ export function StudentSignInScreen({
     if (!password) {
       setError('Enter your password.');
       return;
+    }
+    if (desktopMode) {
+      const parsedSystem = Number(systemNumber);
+      if (
+        !systemNumber.trim() ||
+        !Number.isInteger(parsedSystem) ||
+        parsedSystem < STATION_SYSTEM_MIN ||
+        parsedSystem > STATION_SYSTEM_MAX
+      ) {
+        setError(`Enter a system number from ${STATION_SYSTEM_MIN} to ${STATION_SYSTEM_MAX}.`);
+        return;
+      }
     }
     setBusy(true);
     setError(null);
@@ -187,6 +210,30 @@ export function StudentSignInScreen({
 
   function onEnter(e: React.KeyboardEvent): void {
     if (e.key === 'Enter') void signIn();
+  }
+
+  if (desktopMode) {
+    return (
+      <DesktopSignInView
+        serviceNumber={serviceNumber}
+        password={password}
+        systemNumber={systemNumber}
+        seatText={seatText}
+        connected={connected}
+        waitingForServer={waitingForServer}
+        busy={busy}
+        error={error}
+        onChangeServiceNumber={setServiceNumber}
+        onChangePassword={setPassword}
+        onChangeSystemNumber={(val) => {
+          editedSystemRef.current = true;
+          setSystemNumber(val);
+          if (error) setError(null);
+        }}
+        onSubmit={() => void signIn()}
+        onReconnect={onStationSessionStale}
+      />
+    );
   }
 
   return (
